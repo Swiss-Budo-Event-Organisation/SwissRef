@@ -12,7 +12,7 @@ import { createPersonalAddress, updateAddress } from "../../../lib/requests";
 import { AddressType } from "../../../lib/types";
 import { useProfileQuery } from "../hooks/useUserQueries";
 import { canApproveAccounts } from "../../../hooks/usePermissions";
-import ProfileSection, { SectionField, SectionValues } from "./ProfileSection";
+import ProfileSection, { SectionField, SectionGroup, SectionValues } from "./ProfileSection";
 import EmailStatus from "../../Accounts/components/EmailStatus";
 import PushDevice from "./PushDevice";
 import DeleteOwnAccount from "./DeleteOwnAccount";
@@ -72,13 +72,14 @@ const SHARING = (): SectionField[] =>
         type: "switch",
     }));
 
-const NOTIFICATIONS = (): SectionField[] => [
+const APPROVALS = (): SectionField[] => [
     {
         name: "approval_notifications",
         label: i18n.t("user:profile.notifications"),
         type: "select",
         options: notificationChoices(),
         help: i18n.t("user:profile.notificationsHelp"),
+        group: "approvals",
     },
 ];
 
@@ -86,15 +87,21 @@ const NOTIFICATIONS = (): SectionField[] => [
  * A switch for each kind of notification the user may choose on a channel.
  * The kinds come from the server, so a new one shows up without a change
  * here; its English name is the label until the interface has its own.
+ * The field is named after the channel and the kind, as both channels may offer the same kind.
  */
-const KINDS = (kinds: NotificationKind[]): SectionField[] =>
+const KINDS = (channel: NotificationChannel, kinds: NotificationKind[]): SectionField[] =>
     kinds.map((kind) => ({
-        name: kind.key,
+        name: `${channel}.${kind.key}`,
         label: i18n.t(`user:notificationKinds.${kind.key}` as "user:notificationKinds.invitations", {
             defaultValue: kind.name,
         }),
         type: "switch",
+        group: channel,
     }));
+
+/** Whether each kind of a channel is chosen, by the name of its field. */
+const chosen = (channel: NotificationChannel, kinds: NotificationKind[]): SectionValues =>
+    Object.fromEntries(kinds.map((kind) => [`${channel}.${kind.key}`, kind.subscribed]));
 
 /** The address is optional, but once begun it needs a street and a city. */
 function validateAddress(values: SectionValues): FieldErrors {
@@ -156,11 +163,24 @@ function ProfilePage({ pk }: { pk: number }) {
     }
 
     async function saveChosen(channel: NotificationChannel, values: SectionValues) {
+        const prefix = `${channel}.`;
+        const keys = Object.keys(values).filter((name) => name.startsWith(prefix));
+        if (keys.every((name) => values[name] === notificationValues[name])) return;
         const kinds = await saveNotifications(
             channel,
-            Object.keys(values).filter((key) => values[key] === true),
+            keys.filter((name) => values[name] === true).map((name) => name.slice(prefix.length)),
         );
         queryClient.setQueryData(queryKeys.notifications(channel), kinds);
+    }
+
+    /** Saves the groups of the notifications that changed. */
+    async function saveNotificationSettings(values: SectionValues) {
+        const approvals = values.approval_notifications;
+        if (approvals !== undefined && approvals !== notificationValues.approval_notifications) {
+            await save({ account: { approval_notifications: approvals } });
+        }
+        await saveChosen("email", values);
+        await saveChosen("push", values);
     }
 
     async function saveAddress(values: SectionValues) {
@@ -199,8 +219,6 @@ function ProfilePage({ pk }: { pk: number }) {
         bank: t("profile.bank"),
         sharing: t("profile.sharing"),
         notifications: t("profile.notificationsTitle"),
-        push: t("push.title"),
-        email: t("emailNotifications.title"),
     };
     function editable(section: keyof typeof titles) {
         return {
@@ -215,6 +233,26 @@ function ProfilePage({ pk }: { pk: number }) {
             },
         };
     }
+
+    // The notifications: account approvals for those who approve them, then e-mails and push.
+    const approver = canApproveAccounts(data);
+    const emailKinds = emailQuery.data ?? [];
+    const pushKinds = pushQuery.data;
+    const notificationFields: SectionField[] = [
+        ...(approver ? APPROVALS() : []),
+        ...KINDS("email", emailKinds),
+        ...KINDS("push", pushKinds ?? []),
+    ];
+    const notificationValues: SectionValues = {
+        ...(approver ? { approval_notifications: data.account?.approval_notifications ?? "never" } : {}),
+        ...chosen("email", emailKinds),
+        ...chosen("push", pushKinds ?? []),
+    };
+    const notificationGroups: SectionGroup[] = [
+        { key: "approvals", title: t("profile.approvalsTitle") },
+        { key: "email", title: t("emailNotifications.title"), help: t("emailNotifications.help") },
+        { key: "push", title: t("push.title") },
+    ];
 
     const contact: SectionField[] = [
         email,
@@ -231,7 +269,6 @@ function ProfilePage({ pk }: { pk: number }) {
                 <ProfileSection
                     {...editable("personal")}
                     fields={PERSONAL()}
-                    defaultOpen
                     values={{ first_name: data.first_name, last_name: data.last_name, dob: referee.dob }}
                     onSave={({ first_name, last_name, dob }) => save({ first_name, last_name }, { dob: dob || null })}
                 />
@@ -274,30 +311,14 @@ function ProfilePage({ pk }: { pk: number }) {
                     onSave={(values) => save({}, values)}
                     footer={<p className="text-body-secondary small mt-2 mb-0">{t("common:fields.sharingHelp")}</p>}
                 />
-                {canApproveAccounts(data) && (
+                {(notificationFields.length > 0 || pushKinds !== undefined) && (
                     <ProfileSection
                         {...editable("notifications")}
-                        fields={NOTIFICATIONS()}
-                        values={{ approval_notifications: data.account?.approval_notifications ?? "never" }}
-                        onSave={(values) => save({ account: values })}
-                    />
-                )}
-                {pushQuery.data !== undefined && (
-                    <ProfileSection
-                        {...editable("push")}
-                        fields={KINDS(pushQuery.data)}
-                        values={Object.fromEntries(pushQuery.data.map((kind) => [kind.key, kind.subscribed]))}
-                        onSave={(values) => saveChosen("push", values)}
-                        footer={<PushDevice />}
-                    />
-                )}
-                {emailQuery.data !== undefined && emailQuery.data.length > 0 && (
-                    <ProfileSection
-                        {...editable("email")}
-                        fields={KINDS(emailQuery.data)}
-                        values={Object.fromEntries(emailQuery.data.map((kind) => [kind.key, kind.subscribed]))}
-                        onSave={(values) => saveChosen("email", values)}
-                        footer={<p className="text-body-secondary small mt-2 mb-0">{t("emailNotifications.help")}</p>}
+                        fields={notificationFields}
+                        groups={notificationGroups}
+                        values={notificationValues}
+                        onSave={saveNotificationSettings}
+                        footer={pushKinds !== undefined && <PushDevice />}
                     />
                 )}
                 <DeleteOwnAccount name={[data.first_name, data.last_name].join(" ").trim() || data.username} />

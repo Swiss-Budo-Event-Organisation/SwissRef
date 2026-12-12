@@ -100,25 +100,23 @@ describe("ProfilePage", () => {
         expect(sharing.getAllByText("No")).toHaveLength(4);
     });
 
-    it("starts with the sections collapsed and opens them", async () => {
+    it("collapses the sections and opens them again", async () => {
         const user = userEvent.setup();
         renderPage();
         const toggle = await screen.findByRole("button", { name: "Bank details" });
-        expect(toggle).toHaveAttribute("aria-expanded", "false");
-        expect(screen.getByRole("button", { name: "Personal details" })).toHaveAttribute("aria-expanded", "true");
-        for (const title of ["Contact", "Address", "Visible to other users"]) {
-            expect(screen.getByRole("button", { name: title })).toHaveAttribute("aria-expanded", "false");
-        }
+        expect(toggle).toHaveAttribute("aria-expanded", "true");
         // Grades and examinations have a page of their own.
         expect(screen.queryByRole("button", { name: "Examinations" })).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Grades" })).not.toBeInTheDocument();
         await user.click(toggle);
-        expect(toggle).toHaveAttribute("aria-expanded", "true");
-        await user.click(toggle);
         expect(toggle).toHaveAttribute("aria-expanded", "false");
+        await user.click(toggle);
+        expect(toggle).toHaveAttribute("aria-expanded", "true");
 
         // The pen opens a collapsed section to edit it.
         const contact = screen.getByRole("button", { name: "Contact" });
+        await user.click(contact);
+        expect(contact).toHaveAttribute("aria-expanded", "false");
         await user.click(screen.getByRole("button", { name: "Edit Contact" }));
         expect(contact).toHaveAttribute("aria-expanded", "true");
         expect(screen.getByLabelText("Phone number")).toBeInTheDocument();
@@ -136,7 +134,6 @@ describe("ProfilePage", () => {
         // The pen leads back to the section being edited.
         expect(screen.getByLabelText(/E-mail address/)).toHaveFocus();
         expect(screen.queryByLabelText("IBAN")).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Bank details" })).toHaveAttribute("aria-expanded", "false");
 
         // Once the contact is saved, the bank details may be edited.
         await user.click(screen.getByRole("button", { name: "Save" }));
@@ -144,12 +141,30 @@ describe("ProfilePage", () => {
         expect(await screen.findByLabelText("IBAN")).toBeInTheDocument();
     });
 
-    it("shows the notifications only to those who may approve accounts", async () => {
+    it("shows the account approvals only to those who may approve accounts", async () => {
         // Staff status alone doesn't count.
         responses["/api/user/9/"] = { ...profile, is_staff: true };
         renderPage();
-        expect(await screen.findByRole("button", { name: "Personal details" })).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: "Notifications" })).not.toBeInTheDocument();
+        const notifications = await section("Notifications");
+        expect(await notifications.findByRole("heading", { name: "Push notifications" })).toBeInTheDocument();
+        expect(notifications.queryByRole("heading", { name: "Account approvals" })).not.toBeInTheDocument();
+        expect(notifications.queryByText("E-mail me when accounts await approval")).not.toBeInTheDocument();
+    });
+
+    it("starts with every section open", async () => {
+        renderPage();
+        await section("Notifications");
+        for (const title of [
+            "Personal details",
+            "Contact",
+            "Address",
+            "Bank details",
+            "Visible to other users",
+            "Notifications",
+            "Delete account",
+        ]) {
+            expect(screen.getByRole("button", { name: title })).toHaveAttribute("aria-expanded", "true");
+        }
     });
 
     it("saves the e-mail setting of approvers", async () => {
@@ -157,6 +172,7 @@ describe("ProfilePage", () => {
         const user = userEvent.setup();
         renderPage();
         const notifications = await section("Notifications");
+        expect(notifications.getByRole("heading", { name: "Account approvals" })).toBeInTheDocument();
         expect(notifications.getByText("Never")).toBeInTheDocument();
         await user.click(notifications.getByRole("button", { name: "Edit Notifications" }));
         await user.selectOptions(
@@ -166,6 +182,8 @@ describe("ProfilePage", () => {
         await user.click(notifications.getByRole("button", { name: "Save" }));
 
         expect(api.patch).toHaveBeenCalledWith("/api/user/9/", { account: { approval_notifications: "daily" } });
+        // The notifications that weren't changed aren't saved again.
+        expect(api.put).not.toHaveBeenCalled();
     });
 
     it("edits the phone numbers", async () => {
@@ -456,59 +474,92 @@ describe("ProfilePage", () => {
     });
 });
 
-describe("ProfilePage push notifications", () => {
+describe("ProfilePage notifications", () => {
+    it("shows the e-mails and push notifications in one section, each under its heading", async () => {
+        renderPage();
+        const notifications = await section("Notifications");
+        const headings = await notifications.findAllByRole("heading", { level: 3 });
+        expect(headings.map((heading) => heading.textContent)).toEqual(["E-mail reminders", "Push notifications"]);
+        expect(notifications.getByText("The e-mails go to your e-mail address.")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Push notifications" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "E-mail reminders" })).not.toBeInTheDocument();
+    });
+
     it("saves which push notifications the user gets", async () => {
         responses["/api/notifications/push/"] = kinds(["invitations"]);
         const user = userEvent.setup();
         renderPage();
-        const push = await section("Push notifications");
-        await user.click(push.getByRole("button", { name: "Edit Push notifications" }));
-        expect(push.queryByLabelText("When an account awaits approval")).not.toBeInTheDocument();
-        expect(push.getByLabelText("When I am invited to a competition")).toBeChecked();
-        await user.click(push.getByLabelText("When I am invited to a competition"));
-        await user.click(push.getByLabelText("When someone else changes the status of my application"));
-        await user.click(push.getByRole("button", { name: "Save" }));
+        const notifications = await section("Notifications");
+        await notifications.findByRole("heading", { name: "Push notifications" });
+        await user.click(notifications.getByRole("button", { name: "Edit Notifications" }));
+        expect(notifications.queryByLabelText("When an account awaits approval")).not.toBeInTheDocument();
+        expect(notifications.getByLabelText("When I am invited to a competition")).toBeChecked();
+        await user.click(notifications.getByLabelText("When I am invited to a competition"));
+        await user.click(notifications.getByLabelText("When someone else changes the status of my application"));
+        await user.click(notifications.getByRole("button", { name: "Save" }));
 
         expect(api.put).toHaveBeenCalledWith("/api/notifications/push/", { subscribed: ["applications"] });
+        expect(api.put).toHaveBeenCalledTimes(1);
         expect(api.patch).not.toHaveBeenCalled();
+    });
+
+    it("keeps a kind offered on both channels apart", async () => {
+        responses["/api/notifications/push/"] = kinds(["attendance"]);
+        const user = userEvent.setup();
+        renderPage();
+        const notifications = await section("Notifications");
+        await notifications.findByRole("heading", { name: "Push notifications" });
+        await user.click(notifications.getByRole("button", { name: "Edit Notifications" }));
+        const [email, push] = notifications.getAllByLabelText(/attendance at a competition I lead/);
+        expect(email).not.toBeChecked();
+        expect(push).toBeChecked();
+        await user.click(email);
+        await user.click(notifications.getByRole("button", { name: "Save" }));
+
+        expect(api.put).toHaveBeenCalledWith("/api/notifications/email/", { subscribed: ["attendance"] });
+        expect(api.put).toHaveBeenCalledTimes(1);
     });
 
     it("offers what the server offers, e.g. those about accounts to approvers", async () => {
         responses["/api/notifications/push/"] = kinds([], ["invitations", "pending_accounts", "new_kind"]);
         const user = userEvent.setup();
         renderPage();
-        const push = await section("Push notifications");
-        await user.click(push.getByRole("button", { name: "Edit Push notifications" }));
-        expect(push.getByLabelText("When an account awaits approval")).not.toBeChecked();
+        const notifications = await section("Notifications");
+        await notifications.findByRole("heading", { name: "Push notifications" });
+        await user.click(notifications.getByRole("button", { name: "Edit Notifications" }));
+        expect(notifications.getByLabelText("When an account awaits approval")).not.toBeChecked();
         // A kind the interface doesn't know yet shows its name from the server.
-        expect(push.getByLabelText("Name of new_kind")).not.toBeChecked();
+        expect(notifications.getByLabelText("Name of new_kind")).not.toBeChecked();
     });
 
-    it("chooses the e-mail reminders in their own section", async () => {
+    it("saves the e-mail reminders", async () => {
         (api.put as Mock).mockResolvedValue({
             data: kinds(["weekly_invitations"], ["attendance", "weekly_invitations", "due_invitations"]),
         });
         const user = userEvent.setup();
         renderPage();
-        const email = await section("E-mail reminders");
-        await user.click(email.getByRole("button", { name: "Edit E-mail reminders" }));
-        await user.click(email.getByLabelText("A summary of the competitions I am invited to this week"));
-        await user.click(email.getByRole("button", { name: "Save" }));
+        const notifications = await section("Notifications");
+        await notifications.findByRole("heading", { name: "E-mail reminders" });
+        await user.click(notifications.getByRole("button", { name: "Edit Notifications" }));
+        await user.click(notifications.getByLabelText("A summary of the competitions I am invited to this week"));
+        await user.click(notifications.getByRole("button", { name: "Save" }));
 
         expect(api.put).toHaveBeenCalledWith("/api/notifications/email/", { subscribed: ["weekly_invitations"] });
+        expect(api.put).toHaveBeenCalledTimes(1);
     });
 
-    it("has no e-mail section while the server offers no e-mails", async () => {
+    it("has no e-mail heading while the server offers no e-mails", async () => {
         responses["/api/notifications/email/"] = [];
         renderPage();
-        await section("Push notifications");
+        const notifications = await section("Notifications");
+        await notifications.findByRole("heading", { name: "Push notifications" });
         expect(screen.queryByText("E-mail reminders")).not.toBeInTheDocument();
     });
 
     it("tells when the browser can't receive them", async () => {
         renderPage();
-        const push = await section("Push notifications");
-        expect(await push.findByText(/this browser can't receive push notifications/)).toBeInTheDocument();
-        expect(push.queryByRole("button", { name: "Turn on for this device" })).not.toBeInTheDocument();
+        const notifications = await section("Notifications");
+        expect(await notifications.findByText(/this browser can't receive push notifications/)).toBeInTheDocument();
+        expect(notifications.queryByRole("button", { name: "Turn on for this device" })).not.toBeInTheDocument();
     });
 });

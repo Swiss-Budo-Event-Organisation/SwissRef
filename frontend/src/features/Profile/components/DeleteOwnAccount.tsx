@@ -32,7 +32,7 @@ function DeleteOwnAccount({ name }: { name: string }) {
     }
 
     return (
-        <CollapsibleCard title={t("deleteAccount.title")}>
+        <CollapsibleCard title={t("deleteAccount.title")} defaultOpen>
             <p className="text-body-secondary">{t("deleteAccount.intro")}</p>
             <Button variant="outline-danger" onClick={() => setShow(true)}>
                 <i className="bi bi-trash me-1" aria-hidden="true" /> {t("deleteAccount.button")}

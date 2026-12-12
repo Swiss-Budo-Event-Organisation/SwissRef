@@ -8,6 +8,7 @@
     "bank": "Bankverbindung",
     "sharing": "Für andere Benutzer sichtbar",
     "notificationsTitle": "Benachrichtigungen",
+    "approvalsTitle": "Kontofreigaben",
     "blocked": "Speichere oder verwirf zuerst «{{section}}».",
     "saved": "«{{section}}» wurde gespeichert."
   },

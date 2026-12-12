@@ -8,6 +8,7 @@
     "bank": "Bank details",
     "sharing": "Visible to other users",
     "notificationsTitle": "Notifications",
+    "approvalsTitle": "Account approvals",
     "blocked": "Save or cancel “{{section}}” first.",
     "saved": "“{{section}}” was saved."
   },
