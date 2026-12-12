@@ -16,8 +16,6 @@ export type EventType = {
     accommodations?: AccommodationOfferType[];
     /** The user's own accommodation request for the event, if they made one. */
     own_accommodation_request?: AccommodationRequestType | null;
-    /** Whether the user may see and forward the accommodation requests (admins, invitors). */
-    can_manage_accommodation?: boolean;
 };
 /** An accommodation offered at an event. */
 export type AccommodationOfferType = {

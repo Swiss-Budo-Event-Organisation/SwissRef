@@ -8,7 +8,6 @@ import QueryStatus from "../../../components/QueryStatus";
 import { useEventQuery } from "../hooks/useEventsQueries";
 import EventSummary from "./EventSummary";
 import EventGrades from "../../Grades/components/EventGrades";
-import BookingList from "./BookingList";
 import OwnAccommodation from "./OwnAccommodation";
 
 function Structure({ count, children }: { count: number; children: ReactNode }) {
@@ -60,7 +59,6 @@ function EventContent({ event }: { event: EventType }) {
                     ))}
                 </Structure>
             )}
-            {event.can_manage_accommodation && <BookingList event={event.id} />}
             <EventGrades event={event.id} />
         </>
     );

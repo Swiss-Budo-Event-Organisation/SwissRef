@@ -71,6 +71,7 @@ beforeEach(() => {
             { id: 7, user: 7, name: "John Doe" },
             { id: 8, user: 18, name: "Jane Roe" },
         ],
+        "/api/events/1/accommodation-requests/": [],
     };
     (getRequest as Mock).mockImplementation(async (url: string) => {
         if (!(url in responses)) throw new Error(`Unexpected request ${url}`);
@@ -109,6 +110,24 @@ describe("InvitationView", () => {
     it("shows the accommodation each referee asked for", async () => {
         renderView();
         expect(await screen.findByText(/Hotel Bern · Vegetarian/)).toBeInTheDocument();
+    });
+
+    it("offers the accommodation requests for booking when the event has accommodation", async () => {
+        (getRequest as Mock).mockImplementation(async (url: string) => {
+            if (url === "/api/competition/3/invitation/")
+                return { ...invitation, competition: { ...invitation.competition, has_accommodation: true } };
+            if (url === "/api/referees/") return [];
+            if (url === "/api/events/1/accommodation-requests/") return [];
+            throw new Error(`Unexpected request ${url}`);
+        });
+        renderView();
+        expect(await screen.findByRole("button", { name: "Accommodation requests" })).toBeInTheDocument();
+    });
+
+    it("leaves out the booking list when the event has no accommodation", async () => {
+        renderView();
+        await screen.findByText(/Hotel Bern · Vegetarian/);
+        expect(screen.queryByRole("button", { name: "Accommodation requests" })).not.toBeInTheDocument();
     });
 
     it("shows the not found page for a missing competition", async () => {

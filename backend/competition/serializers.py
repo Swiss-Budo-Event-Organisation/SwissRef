@@ -516,7 +516,6 @@ class EventSerializer(serializers.ModelSerializer):
     own_accommodation_request = serializers.SerializerMethodField()
     can_edit = serializers.SerializerMethodField()
     can_view_details = serializers.SerializerMethodField()
-    can_manage_accommodation = serializers.SerializerMethodField()
 
     class Meta:
         model = Event
@@ -537,7 +536,6 @@ class EventSerializer(serializers.ModelSerializer):
             "own_accommodation_request",
             "can_edit",
             "can_view_details",
-            "can_manage_accommodation",
         ]
         read_only_fields = ["created", "modified", "creator", "status"]
         # DRF's UniqueForYearValidator makes slug and start required even on
@@ -575,18 +573,6 @@ class EventSerializer(serializers.ModelSerializer):
         if request is None:
             return None
         return AccommodationRequestSerializer(request, context=self.context).data
-
-    def get_can_manage_accommodation(self, event) -> bool:
-        """
-        Whether the requesting user may see and forward the accommodation
-        requests: those who may edit the event and its invitors.
-        """
-        request = self.context.get("request")
-        if request is None or not event.accommodations.all():
-            return False
-        if self._user_may("competition.change_event", event):
-            return True
-        return accommodation_requests.can_manage_requests(request.user, event)
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
