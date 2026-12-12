@@ -1,0 +1,16 @@
+{% extends "email/base.html" %}{% load i18n %}
+{% block content %}
+  <p>{% if recipient %}{% blocktranslate %}Dear {{ recipient }}{% endblocktranslate %}{% else %}{% translate "Hello" %}{% endif %}</p>
+  <p>{% if sender %}{% blocktranslate with name=event.name %}{{ sender }} sends you the accommodation requests of the referees invited to {{ name }}.{% endblocktranslate %}{% else %}{% blocktranslate with name=event.name %}Here are the accommodation requests of the referees invited to {{ name }}.{% endblocktranslate %}{% endif %} {% translate "The list is also attached as a CSV file." %}</p>
+  {% if message %}<p>{{ message|linebreaksbr }}</p>{% endif %}
+  {% if rows %}
+  <table cellpadding="4" style="border-collapse: collapse;">
+    <tr>{% for cell in header %}<th align="left" style="border-bottom: 1px solid #ccc;">{{ cell }}</th>{% endfor %}</tr>
+    {% for row in rows %}
+    <tr>{% for cell in row %}<td style="border-bottom: 1px solid #eee;">{{ cell }}</td>{% endfor %}</tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p>{% translate "No invited referee asked for accommodation." %}</p>
+  {% endif %}
+{% endblock %}

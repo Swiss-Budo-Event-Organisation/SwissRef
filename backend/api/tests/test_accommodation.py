@@ -1,0 +1,382 @@
+import csv
+import io
+from datetime import timedelta
+
+from django.core import mail
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APITestCase
+
+from competition.invitations import cancel_application
+from competition.invitations import save_invitation
+from competition.invitations import send_invitation
+from competition.models import Accommodation
+from competition.models import AccommodationRequest
+from competition.models import Application
+from helper.models import Address
+from ref_sys.tests.factories import make_competition
+from ref_sys.tests.factories import make_event
+from ref_sys.tests.factories import make_user
+from ref_sys.tests.factories import member_of
+
+
+class AccommodationTestCase(APITestCase):
+    def setUp(self):
+        self.admin = member_of("admin", "Region 1 Admin", email="admin@example.com")
+        self.anna = member_of(
+            "anna", "Region 1", email="anna@example.com", last_name="Aebi"
+        )
+        self.ben = member_of("ben", "Region 1", email="ben@example.com")
+        self.event = make_event("Swiss Open")
+        self.day1 = make_competition(
+            self.event, self.admin.referee, ["Region 1"], minimum_level=None
+        )
+        self.day2 = make_competition(
+            self.event,
+            self.admin.referee,
+            ["Region 1"],
+            minimum_level=None,
+            start=self.day1.start + timedelta(days=1),
+        )
+        self.hotel = self.offer("Hotel")
+        self.first_day = self.day1.start.date()
+
+    def offer(self, name, event=None, **kwargs):
+        return Accommodation.objects.create(
+            event=event or self.event,
+            name=name,
+            address=Address.objects.create(street=f"{name} Street", city="Bern"),
+            **kwargs,
+        )
+
+    def apply(self, user, competition, request=None):
+        self.client.force_authenticate(user)
+        data = {"user": user.referee.pk, "competition": competition.pk}
+        if request is not None:
+            data["accommodation_request"] = request
+        return self.client.post(reverse("application-create-list"), data, format="json")
+
+    def hotel_request(self, **kwargs):
+        return {
+            "accommodation": self.hotel.pk,
+            "arrival": str(self.first_day - timedelta(days=1)),
+            "departure": str(self.first_day + timedelta(days=1)),
+            "remark": "Vegetarian",
+            **kwargs,
+        }
+
+
+class TestApplyWithRequest(AccommodationTestCase):
+    def test_first_application_creates_the_request(self):
+        response = self.apply(self.anna, self.day1, self.hotel_request())
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        request = AccommodationRequest.objects.get()
+        self.assertEqual(
+            (request.event, request.referee, request.accommodation, request.remark),
+            (self.event, self.anna.referee, self.hotel, "Vegetarian"),
+        )
+        self.assertEqual(response.data["accommodation_request"]["id"], request.pk)
+        self.assertEqual(Application.objects.get().accommodation_request, request)
+
+    def test_none_needed_is_a_request_too(self):
+        response = self.apply(self.anna, self.day1, {"accommodation": None})
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertIsNone(AccommodationRequest.objects.get().accommodation)
+
+    def test_request_needed_when_the_event_offers_accommodation(self):
+        response = self.apply(self.anna, self.day1)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("accommodation_request", response.data)
+        self.assertFalse(Application.objects.exists())
+
+    def test_no_request_without_offers(self):
+        event = make_event("Small Cup")
+        day = make_competition(event, self.admin.referee, ["Region 1"])
+        day.minimum_level = None
+        day.save()
+
+        response = self.apply(self.anna, day)
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertIsNone(response.data["accommodation_request"])
+        self.assertFalse(AccommodationRequest.objects.exists())
+
+    def test_second_day_uses_the_same_request(self):
+        self.apply(self.anna, self.day1, self.hotel_request())
+
+        response = self.apply(self.anna, self.day2)
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        request = AccommodationRequest.objects.get()
+        self.assertEqual(
+            list(request.applications.order_by("pk")),
+            list(Application.objects.order_by("pk")),
+        )
+
+    def test_offer_of_another_event_is_refused(self):
+        other = self.offer("Elsewhere", event=make_event("Other"))
+
+        response = self.apply(
+            self.anna, self.day1, self.hotel_request(accommodation=other.pk)
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Application.objects.exists())
+
+    def test_departure_before_arrival_is_refused(self):
+        request = self.hotel_request(
+            arrival=str(self.first_day), departure=str(self.first_day - timedelta(1))
+        )
+
+        response = self.apply(self.anna, self.day1, request)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("departure", response.data)
+
+    def test_stay_must_fit_the_offer(self):
+        self.hotel.start = self.day1.start - timedelta(hours=12)
+        self.hotel.save()
+
+        response = self.apply(
+            self.anna,
+            self.day1,
+            self.hotel_request(arrival=str(self.first_day - timedelta(days=3))),
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("arrival", response.data)
+
+    def test_admin_added_application_links_the_request(self):
+        self.apply(self.anna, self.day1, self.hotel_request())
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.post(
+            reverse("event-applications", args=[self.event.pk]),
+            {"user": self.anna.referee.pk, "competition": self.day2.pk},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        application = Application.objects.get(pk=response.data["id"])
+        self.assertIsNotNone(application.accommodation_request)
+
+
+class TestOwnRequest(AccommodationTestCase):
+    def setUp(self):
+        super().setUp()
+        self.apply(self.anna, self.day1, self.hotel_request())
+        self.request = AccommodationRequest.objects.get()
+        self.url = reverse("accommodation-request", args=[self.request.pk])
+
+    def test_event_shows_own_request(self):
+        response = self.client.get(reverse("event-detail", args=[self.event.pk]))
+
+        own = response.data["own_accommodation_request"]
+        self.assertEqual(own["accommodation_name"], "Hotel")
+        self.assertTrue(own["can_edit"])
+        self.assertEqual(response.data["accommodations"][0]["name"], "Hotel")
+
+    def test_referee_changes_request(self):
+        response = self.client.patch(
+            self.url, {"accommodation": None, "remark": ""}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.request.refresh_from_db()
+        self.assertIsNone(self.request.accommodation)
+
+    def test_others_cannot_see_it(self):
+        self.client.force_authenticate(self.ben)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+
+    def test_locked_once_invited(self):
+        invitation = save_invitation(self.day1, [self.anna.referee], "Invitation")
+        send_invitation(invitation, self.admin, email=False)
+        self.client.force_authenticate(self.anna)
+
+        response = self.client.patch(self.url, {"remark": "x"}, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(self.client.get(self.url).data["can_edit"])
+
+    def test_dropped_when_last_application_is_withdrawn(self):
+        self.apply(self.anna, self.day2)
+        first, second = Application.objects.order_by("pk")
+
+        cancel_application(first)
+        self.assertTrue(AccommodationRequest.objects.exists())
+        cancel_application(second)
+        self.assertFalse(AccommodationRequest.objects.exists())
+
+    def test_dropped_when_admin_cancels(self):
+        application = Application.objects.get()
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            reverse("event-application-detail", args=[self.event.pk, application.pk]),
+            {"status": Application.Status.CANCELLED},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertFalse(AccommodationRequest.objects.exists())
+
+
+class TestOffersInEventForm(AccommodationTestCase):
+    def form_data(self):
+        self.client.force_authenticate(self.admin)
+        data = self.client.get(reverse("event-edit", args=[self.event.pk])).data
+        for competition in data["competitions"]:
+            for field in ("event", "created", "modified"):
+                competition.pop(field)
+        return {
+            "name": data["name"],
+            "info": data["info"],
+            "location": data["location"],
+            "competitions": data["competitions"],
+            "accommodations": data["accommodations"],
+        }
+
+    def save(self, data):
+        return self.client.put(
+            reverse("event-edit", args=[self.event.pk]), data, format="json"
+        )
+
+    def test_adds_changes_and_removes_offers(self):
+        data = self.form_data()
+        old_address = self.hotel.address_id
+        data["accommodations"][0]["name"] = "Grand Hotel"
+        data["accommodations"][0]["address"]["street"] = "Lake Street"
+        data["accommodations"].append(
+            {
+                "name": "Hostel",
+                "type": Accommodation.RoomType.DORM,
+                "start": None,
+                "end": None,
+                "info": "",
+                "address": {"street": "Station Road", "city": "Bern"},
+            }
+        )
+
+        response = self.save(data)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        names = sorted(self.event.accommodations.values_list("name", flat=True))
+        self.assertEqual(names, ["Grand Hotel", "Hostel"])
+        self.hotel.refresh_from_db()
+        self.assertEqual(self.hotel.address.street, "Lake Street")
+        self.assertFalse(Address.objects.filter(pk=old_address).exists())
+
+        data = self.form_data()
+        data["accommodations"] = []
+        self.assertEqual(self.save(data).status_code, status.HTTP_200_OK)
+        self.assertFalse(self.event.accommodations.exists())
+
+    def test_requested_offer_cannot_be_removed(self):
+        self.apply(self.anna, self.day1, self.hotel_request())
+        data = self.form_data()
+        data["accommodations"] = []
+
+        response = self.save(data)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertTrue(self.event.accommodations.exists())
+
+    def test_names_unique(self):
+        data = self.form_data()
+        data["accommodations"].append({**data["accommodations"][0], "id": None})
+
+        response = self.save(data)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_form_without_accommodations_keeps_them(self):
+        data = self.form_data()
+        del data["accommodations"]
+
+        self.assertEqual(self.save(data).status_code, status.HTTP_200_OK)
+        self.assertTrue(self.event.accommodations.exists())
+
+
+class TestBookingList(AccommodationTestCase):
+    def setUp(self):
+        super().setUp()
+        self.apply(self.anna, self.day1, self.hotel_request())
+        self.apply(self.ben, self.day1, self.hotel_request(remark=""))
+        carl = member_of("carl", "Region 1")
+        self.apply(carl, self.day1, {"accommodation": None})
+        referees = [self.anna.referee, carl.referee]
+        invitation = save_invitation(self.day1, referees, "Invitation")
+        send_invitation(invitation, self.admin, email=False)
+        self.client.force_authenticate(self.admin)
+
+    def url(self, suffix=""):
+        name = "event-accommodation-" + (suffix or "requests")
+        return reverse(name, args=[self.event.pk])
+
+    def test_lists_only_invited_referees_with_an_offer(self):
+        response = self.client.get(self.url())
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual([r["name"] for r in response.data], [self.anna.referee.name])
+
+    def test_csv(self):
+        response = self.client.get(self.url("csv"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("attachment", response["Content-Disposition"])
+        rows = list(csv.reader(io.StringIO(response.content.decode())))
+        self.assertEqual(rows[0][0], "Name")
+        self.assertEqual(rows[1][:2], [self.anna.referee.name, "Hotel"])
+        self.assertEqual(len(rows), 2)
+
+    def test_email_to_users_and_addresses_is_not_saved(self):
+        response = self.client.post(
+            self.url("email"),
+            {
+                "users": [self.ben.pk],
+                "emails": ["booking@hotel.example", "BEN@example.com"],
+                "message": "Please book",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(
+            response.data["recipients"], ["ben@example.com", "booking@hotel.example"]
+        )
+        self.assertEqual(len(mail.outbox), 2)
+        message = mail.outbox[1]
+        self.assertIn("Swiss Open", message.subject)
+        self.assertIn("Please book", message.body)
+        self.assertIn(self.anna.referee.name, message.body)
+        self.assertEqual(message.reply_to, ["admin@example.com"])
+        self.assertEqual(message.attachments[0][2], "text/csv")
+
+    def test_email_needs_a_recipient(self):
+        response = self.client.post(self.url("email"), {}, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(mail.outbox, [])
+
+    def test_only_admins_and_invitors(self):
+        observer = member_of("observer", "Region 1 Observer")
+        for user in (self.anna, observer, make_user("nobody")):
+            with self.subTest(user=user.username):
+                self.client.force_authenticate(user)
+                self.assertEqual(self.client.get(self.url()).status_code, 403)
+                self.assertEqual(self.client.get(self.url("csv")).status_code, 403)
+
+    def test_invitation_page_shows_requests(self):
+        response = self.client.get(
+            reverse("competition-invitation", args=[self.day1.pk])
+        )
+
+        self.assertTrue(response.data["competition"]["has_accommodation"])
+        by_name = {a["name"]: a for a in response.data["applications"]}
+        request = by_name[self.anna.referee.name]["accommodation_request"]
+        self.assertEqual(request["accommodation_name"], "Hotel")
+        self.assertEqual(request["remark"], "Vegetarian")

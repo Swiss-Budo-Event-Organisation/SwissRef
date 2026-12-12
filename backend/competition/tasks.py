@@ -84,8 +84,10 @@ def delete_event(event) -> None:
 
     with transaction.atomic():
         addresses = set(event.accommodations.values_list("address_id", flat=True))
-        # Applications protect their competition and accommodation.
+        # Applications protect their competition, requests their
+        # accommodation.
         Application.objects.filter(competition__event=event).delete()
+        event.accommodation_requests.all().delete()
         event.delete()
         for address in addresses:
             Address.objects.delete_unused(address)

@@ -14,6 +14,7 @@ from django.utils import timezone
 
 from api.tests.helpers import admin_login_data
 from competition.models import Accommodation
+from competition.models import AccommodationRequest
 from competition.models import Application
 from competition.models import Grade
 from competition.models import Invitation
@@ -43,8 +44,11 @@ class TestAdmin(TestCase):
             name="Hotel",
             address=Address.objects.create(street="Hotel Street", city="Bern"),
         )
+        request = AccommodationRequest.objects.create(
+            event=event, referee=referee, accommodation=accommodation
+        )
         application = Application.objects.create(
-            user=referee, competition=competition, accommodation=accommodation
+            user=referee, competition=competition, accommodation_request=request
         )
         invitation = Invitation.objects.create(
             competition=competition, subject="Welcome"

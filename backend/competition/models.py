@@ -305,6 +305,48 @@ class Accommodation(models.Model):
         return self.name
 
 
+class AccommodationRequest(models.Model):
+    """
+    The accommodation a referee asks for at an event: one of its offers, or
+    none (`accommodation` empty) when they don't need one. A referee has one
+    request per event, which all their applications for its competitions
+    point to (see competition.accommodation).
+    """
+
+    event = models.ForeignKey(
+        Event, on_delete=models.CASCADE, related_name="accommodation_requests"
+    )
+    referee = models.ForeignKey(
+        Referee, on_delete=models.CASCADE, related_name="accommodation_requests"
+    )
+    accommodation = models.ForeignKey(
+        Accommodation,
+        on_delete=models.PROTECT,
+        blank=True,
+        null=True,
+        related_name="requests",
+        verbose_name=_("Accommodation"),
+    )
+    arrival = models.DateField(verbose_name=_("Arrival day"), blank=True, null=True)
+    departure = models.DateField(verbose_name=_("Departure day"), blank=True, null=True)
+    remark = models.TextField(verbose_name=_("Remark"), blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["event", "referee"]
+        verbose_name = _("Accommodation request")
+        verbose_name_plural = _("Accommodation requests")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["event", "referee"], name="one_accommodation_request"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.event.name}: {self.referee.name}"
+
+
 class Application(models.Model):
     class Status(models.IntegerChoices):
         NOSHOW = -4, _("No show")
@@ -319,16 +361,14 @@ class Application(models.Model):
     user = models.ForeignKey(Referee, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
-    accommodation = models.ForeignKey(
-        Accommodation, on_delete=models.PROTECT, blank=True, null=True
+    accommodation_request = models.ForeignKey(
+        "AccommodationRequest",
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="applications",
+        verbose_name=_("Accommodation request"),
     )
-    accommodation_arrival = models.DateField(
-        verbose_name=_("Arrival day"), blank=True, null=True
-    )
-    accommodation_departure = models.DateField(
-        verbose_name=_("Departure day"), blank=True, null=True
-    )
-    accommodation_remark = models.TextField(verbose_name=_("Information"), blank=True)
     competition = models.ForeignKey(
         Competition,
         on_delete=models.PROTECT,

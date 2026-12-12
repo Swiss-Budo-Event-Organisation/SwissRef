@@ -35,6 +35,9 @@ from api.views import DetailOwnApplicationView
 from api.views import DetailProfileView
 from api.views import DetailUserView
 from api.views import EditEventWithCompetitionsView
+from api.views import EventAccommodationCsvView
+from api.views import EventAccommodationEmailView
+from api.views import EventAccommodationRequestsView
 from api.views import EventApplicationDetailView
 from api.views import EventApplicationsView
 from api.views import EventGradesView
@@ -53,6 +56,7 @@ from api.views import ListRefereesView
 from api.views import ManageApplicationView
 from api.views import ManageUserView
 from api.views import MarkCompetitionInvitationSentView
+from api.views import OwnAccommodationRequestView
 from api.views import OwnApplicationInvitationView
 from api.views import OwnGradesView
 from api.views import SearchEventsView
@@ -130,6 +134,26 @@ urlpatterns = [
         "events/<int:pk>/applications/<int:application>/",
         EventApplicationDetailView.as_view(),
         name="event-application-detail",
+    ),
+    path(
+        "events/<int:pk>/accommodation-requests/",
+        EventAccommodationRequestsView.as_view(),
+        name="event-accommodation-requests",
+    ),
+    path(
+        "events/<int:pk>/accommodation-requests/csv/",
+        EventAccommodationCsvView.as_view(),
+        name="event-accommodation-csv",
+    ),
+    path(
+        "events/<int:pk>/accommodation-requests/email/",
+        EventAccommodationEmailView.as_view(),
+        name="event-accommodation-email",
+    ),
+    path(
+        "accommodation-requests/<int:pk>/",
+        OwnAccommodationRequestView.as_view(),
+        name="accommodation-request",
     ),
     path("events/<int:pk>/status/", EventStatusView.as_view(), name="event-status"),
     path("events/<int:pk>/grades/", EventGradesView.as_view(), name="event-grades"),

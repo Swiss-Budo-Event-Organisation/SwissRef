@@ -8,6 +8,7 @@ from rest_framework import serializers
 from rest_framework.validators import UniqueTogetherValidator
 
 from accounts.users import display_name
+from competition import accommodation as accommodation_requests
 from competition import attendance
 from competition import grades
 from competition.backends import has_event_perm
@@ -17,6 +18,7 @@ from competition.invitations import locked_referees
 from competition.invitations import observer_referees
 from competition.invitations import with_head_referee_user
 from competition.models import Accommodation
+from competition.models import AccommodationRequest
 from competition.models import Application
 from competition.models import Competition
 from competition.models import CompetitionCategory
@@ -27,6 +29,7 @@ from competition.models import InvitedReferee
 from competition.permissions import can_invite
 from helper.models import Address
 from helper.models import Location
+from helper.serializers import AddressSerializer
 from helper.serializers import LocationSerializer
 from helper.serializers import NewLocationSerializer
 from helper.serializers import public_address
@@ -50,6 +53,169 @@ class AccommodationSerializer(serializers.ModelSerializer):
         return public_address(address)
 
 
+MAX_FORWARD_EMAILS = 20
+
+
+class OfferSerializer(serializers.ModelSerializer):
+    """An accommodation offered at an event, with its address."""
+
+    address = AddressSerializer(read_only=True)
+    type_display = serializers.CharField(source="get_type_display", read_only=True)
+
+    class Meta:
+        model = Accommodation
+        fields = ["id", "name", "start", "end", "type", "type_display", "info"]
+        fields += ["address"]
+        read_only_fields = fields
+
+
+class NestedAccommodationSerializer(serializers.ModelSerializer):
+    """
+    An accommodation saved together with its event (see EventFormSerializer).
+    Existing ones carry their `id`; ones without are new. The address is
+    always entered with it.
+    """
+
+    id = serializers.IntegerField(required=False, allow_null=True)
+    address = AddressSerializer()
+
+    class Meta:
+        model = Accommodation
+        fields = ["id", "name", "start", "end", "type", "info", "address"]
+        extra_kwargs = {"info": {"required": False, "allow_blank": True}}
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        start, end = attrs.get("start"), attrs.get("end")
+        if start is not None and end is not None and end < start:
+            raise serializers.ValidationError(
+                {"end": _("The latest check-out must be after the earliest check-in.")}
+            )
+        return attrs
+
+
+class AccommodationRequestSerializer(serializers.ModelSerializer):
+    """
+    A referee's accommodation request for an event: one of the offers, or
+    none (`accommodation` null). `can_edit` tells whether the referee may
+    still change it (see competition.accommodation).
+    """
+
+    accommodation = serializers.PrimaryKeyRelatedField(
+        queryset=Accommodation.objects.all(), allow_null=True
+    )
+    accommodation_name = serializers.CharField(
+        source="accommodation.name", read_only=True, default=None
+    )
+    can_edit = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AccommodationRequest
+        fields = [
+            "id",
+            "event",
+            "accommodation",
+            "accommodation_name",
+            "arrival",
+            "departure",
+            "remark",
+            "can_edit",
+        ]
+        read_only_fields = ["event"]
+        extra_kwargs = {"remark": {"required": False, "allow_blank": True}}
+
+    def get_can_edit(self, request) -> bool:
+        return not accommodation_requests.is_locked(request)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        event = self.instance.event if self.instance else self.context.get("event")
+        if event is not None:
+            check_request(event, attrs, self.instance)
+        return attrs
+
+
+def check_request(event, attrs, instance=None):
+    def value(field):
+        return attrs.get(field, getattr(instance, field, None))
+
+    errors = accommodation_requests.request_errors(
+        event, value("accommodation"), value("arrival"), value("departure")
+    )
+    if errors:
+        raise serializers.ValidationError(errors)
+
+
+class RequestSummarySerializer(serializers.ModelSerializer):
+    """An accommodation request as the invitation page lists it."""
+
+    accommodation_name = serializers.CharField(
+        source="accommodation.name", read_only=True, default=None
+    )
+
+    class Meta:
+        model = AccommodationRequest
+        fields = ["id", "accommodation", "accommodation_name", "arrival"]
+        fields += ["departure", "remark"]
+        read_only_fields = fields
+
+
+class BookingRequestSerializer(serializers.ModelSerializer):
+    """A request on the booking list of an event (see competition.accommodation)."""
+
+    name = serializers.CharField(source="referee.name", read_only=True)
+    accommodation_name = serializers.CharField(
+        source="accommodation.name", read_only=True
+    )
+    type_display = serializers.CharField(
+        source="accommodation.get_type_display", read_only=True
+    )
+
+    class Meta:
+        model = AccommodationRequest
+        fields = [
+            "id",
+            "referee",
+            "name",
+            "accommodation",
+            "accommodation_name",
+            "type_display",
+            "arrival",
+            "departure",
+            "remark",
+        ]
+        read_only_fields = fields
+
+
+class ForwardRequestsSerializer(serializers.Serializer):
+    """
+    The recipients of the booking list: users, e-mail addresses or both,
+    and an optional message.
+    """
+
+    users = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(is_active=True),
+        many=True,
+        required=False,
+        default=list,
+    )
+    emails = serializers.ListField(
+        child=serializers.EmailField(),
+        required=False,
+        default=list,
+        max_length=MAX_FORWARD_EMAILS,
+    )
+    message = serializers.CharField(allow_blank=True, required=False, default="")
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if not attrs["users"] and not attrs["emails"]:
+            raise serializers.ValidationError(
+                {"users": [_("Choose at least one recipient.")]}
+            )
+        return attrs
+
+
 class ApplicationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Application
@@ -58,14 +224,11 @@ class ApplicationSerializer(serializers.ModelSerializer):
             "user",
             "created",
             "modified",
-            "accommodation",
-            "accommodation_arrival",
-            "accommodation_departure",
-            "accommodation_remark",
+            "accommodation_request",
             "competition",
             "status",
         ]
-        read_only_fields = ["created", "modified"]
+        read_only_fields = ["created", "modified", "accommodation_request"]
         validators = [
             UniqueTogetherValidator(
                 queryset=Application.objects.all(),
@@ -90,6 +253,11 @@ class OwnApplicationSerializer(ApplicationSerializer):
     has_invitation = serializers.SerializerMethodField()
     can_cancel = serializers.BooleanField(source="can_be_cancelled", read_only=True)
     competition_overview = serializers.SerializerMethodField()
+    # Sent with the first application for an event that offers
+    # accommodation; the request is then created with the application.
+    accommodation_request = AccommodationRequestSerializer(
+        required=False, allow_null=True
+    )
 
     class Meta(ApplicationSerializer.Meta):
         fields = [
@@ -111,6 +279,19 @@ class OwnApplicationSerializer(ApplicationSerializer):
 
     def get_competition_overview(self, application) -> dict:
         return CompetitionOverviewSerializer(application.competition).data
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        request = attrs.get("accommodation_request")
+        competition = attrs.get("competition")
+        if request is not None and competition is not None:
+            check_request(competition.event, request)
+        return attrs
+
+    def update(self, instance, validated_data):
+        # The request is changed on its own (see api.views).
+        validated_data.pop("accommodation_request", None)
+        return super().update(instance, validated_data)
 
 
 class EventApplicationSerializer(ApplicationSerializer):
@@ -325,8 +506,12 @@ class CompetitionCategorySerializer(serializers.ModelSerializer):
 class EventSerializer(serializers.ModelSerializer):
     location = LocationSerializer(many=False, read_only=True)
     competitions = CompetitionSerializer(many=True, read_only=True)
+    accommodations = OfferSerializer(many=True, read_only=True)
+    # The requesting referee's accommodation request, if they made one.
+    own_accommodation_request = serializers.SerializerMethodField()
     can_edit = serializers.SerializerMethodField()
     can_view_details = serializers.SerializerMethodField()
+    can_manage_accommodation = serializers.SerializerMethodField()
 
     class Meta:
         model = Event
@@ -344,8 +529,10 @@ class EventSerializer(serializers.ModelSerializer):
             "slug",
             "status",
             "accommodations",
+            "own_accommodation_request",
             "can_edit",
             "can_view_details",
+            "can_manage_accommodation",
         ]
         read_only_fields = ["created", "modified", "creator", "status"]
         # DRF's UniqueForYearValidator makes slug and start required even on
@@ -368,6 +555,33 @@ class EventSerializer(serializers.ModelSerializer):
         including its applications (observers, admins and staff).
         """
         return self._user_may("competition.view_event", event)
+
+    def get_own_accommodation_request(self, event) -> dict | None:
+        if hasattr(event, "own_accommodation_requests"):
+            # Prefetched by events_for_list.
+            requests = event.own_accommodation_requests
+            request = requests[0] if requests else None
+        else:
+            user = getattr(self.context.get("request"), "user", None)
+            referee = getattr(user, "referee", None) if user else None
+            if referee is None:
+                return None
+            request = accommodation_requests.request_of(referee, event)
+        if request is None:
+            return None
+        return AccommodationRequestSerializer(request, context=self.context).data
+
+    def get_can_manage_accommodation(self, event) -> bool:
+        """
+        Whether the requesting user may see and forward the accommodation
+        requests: those who may edit the event and its invitors.
+        """
+        request = self.context.get("request")
+        if request is None or not event.accommodations.all():
+            return False
+        if self._user_may("competition.change_event", event):
+            return True
+        return accommodation_requests.can_manage_requests(request.user, event)
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -581,6 +795,7 @@ class InvitationApplicationSerializer(serializers.ModelSerializer):
     has_email = serializers.SerializerMethodField()
     selectable = serializers.SerializerMethodField()
     account = serializers.SerializerMethodField()
+    accommodation_request = RequestSummarySerializer(read_only=True)
 
     class Meta:
         model = Application
@@ -594,6 +809,7 @@ class InvitationApplicationSerializer(serializers.ModelSerializer):
             "has_email",
             "selectable",
             "account",
+            "accommodation_request",
         ]
 
     def get_has_email(self, application) -> bool:
@@ -684,6 +900,7 @@ class EventFormSerializer(serializers.ModelSerializer):
     )
     new_location = NewLocationSerializer(required=False, write_only=True)
     competitions = NestedCompetitionSerializer(many=True, allow_empty=False)
+    accommodations = NestedAccommodationSerializer(many=True, required=False)
     # Deleting and archiving have their own requests; a new event is active
     # unless the creator chooses to hide it or show it as a preview.
     status = serializers.ChoiceField(
@@ -704,6 +921,7 @@ class EventFormSerializer(serializers.ModelSerializer):
             "slug",
             "status",
             "competitions",
+            "accommodations",
         ]
         read_only_fields = ["start", "end", "slug"]
         extra_kwargs = {"info": {"required": False, "allow_blank": True}}
@@ -720,7 +938,43 @@ class EventFormSerializer(serializers.ModelSerializer):
             )
         if self.instance is not None:
             self._validate_days(attrs["competitions"])
+            if "accommodations" in attrs:
+                self._validate_accommodations(attrs["accommodations"])
+        names = [a["name"].strip().lower() for a in attrs.get("accommodations", [])]
+        if len(names) != len(set(names)):
+            raise serializers.ValidationError(
+                {
+                    "accommodations": [
+                        _("The accommodation name must be unique for each event.")
+                    ]
+                }
+            )
         return attrs
+
+    def _validate_accommodations(self, accommodations):
+        """
+        When editing, the accommodations sent with an id must be offers of
+        this event, each once, and those left out must not be requested.
+        """
+        existing = {a.pk: a for a in self.instance.accommodations.all()}
+        ids = [a.get("id") for a in accommodations if a.get("id") is not None]
+        if any(pk not in existing for pk in ids) or len(ids) != len(set(ids)):
+            raise serializers.ValidationError(
+                {
+                    "accommodations": [
+                        _("An accommodation does not belong to this event.")
+                    ]
+                }
+            )
+        removed = [a for pk, a in existing.items() if pk not in ids]
+        if any(a.requests.exists() for a in removed):
+            raise serializers.ValidationError(
+                {
+                    "accommodations": [
+                        _("An accommodation that referees asked for cannot be removed.")
+                    ]
+                }
+            )
 
     def _validate_days(self, competitions):
         """
@@ -762,12 +1016,48 @@ class EventFormSerializer(serializers.ModelSerializer):
         end = max(c["start"] + c["duration"] for c in competitions)
         return start, end
 
+    @staticmethod
+    def _save_accommodations(event, accommodations):
+        """
+        Create, change and delete the event's accommodations as sent. A
+        changed address is saved as a new one; the old one goes unless
+        something else still uses it.
+        """
+        existing = {a.pk: a for a in event.accommodations.select_related("address")}
+        ids = {a.get("id") for a in accommodations}
+        for pk, accommodation in existing.items():
+            if pk not in ids:
+                address_id = accommodation.address_id
+                accommodation.delete()
+                Address.objects.delete_unused(address_id)
+        for data in accommodations:
+            data = dict(data)
+            pk = data.pop("id", None)
+            address_data = data.pop("address")
+            accommodation = existing.get(pk) or Accommodation(event=event)
+            old_address = accommodation.address if accommodation.pk else None
+            if old_address is not None and all(
+                getattr(old_address, field) == value
+                for field, value in address_data.items()
+            ):
+                address = old_address
+            else:
+                address = Address.objects.create(**address_data)
+            for field, value in data.items():
+                setattr(accommodation, field, value)
+            accommodation.address = address
+            accommodation.save()
+            if old_address is not None and old_address != address:
+                Address.objects.delete_unused(old_address.pk)
+
     @transaction.atomic
     def create(self, validated_data):
         competitions = validated_data.pop("competitions")
+        accommodations = validated_data.pop("accommodations", [])
         self._location(validated_data)
         start, end = self._period(competitions)
         event = Event.create(start=start, end=end, **validated_data)
+        self._save_accommodations(event, accommodations)
         for data in competitions:
             data.pop("id", None)
             categories = data.pop("category")
@@ -778,7 +1068,10 @@ class EventFormSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def update(self, instance, validated_data):
         competitions = validated_data.pop("competitions")
+        accommodations = validated_data.pop("accommodations", None)
         self._location(validated_data)
+        if accommodations is not None:
+            self._save_accommodations(instance, accommodations)
         # The days were checked in validate().
         existing = {c.pk: c for c in instance.competitions.all()}
         ids = {c.get("id") for c in competitions}
@@ -811,6 +1104,9 @@ class EventFormSerializer(serializers.ModelSerializer):
         # With the context, or the fields that depend on the user are empty.
         data["competitions"] = CompetitionSerializer(
             instance.competitions.all(), many=True, context=self.context
+        ).data
+        data["accommodations"] = NestedAccommodationSerializer(
+            instance.accommodations.select_related("address"), many=True
         ).data
         return data
 
@@ -1005,7 +1301,14 @@ def events_for_list(events, user):
     )
     events = with_category_roles(events, user)
     return events.select_related("location").prefetch_related(
-        "accommodations",
+        "accommodations__address",
+        Prefetch(
+            "accommodation_requests",
+            queryset=AccommodationRequest.objects.filter(
+                referee__user=user
+            ).select_related("accommodation"),
+            to_attr="own_accommodation_requests",
+        ),
         Prefetch("competitions", queryset=competitions),
         "competitions__category",
         Prefetch(
