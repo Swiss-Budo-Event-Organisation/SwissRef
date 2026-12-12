@@ -56,6 +56,7 @@ beforeEach(() => {
         "/api/licenses/": [],
         "/api/notifications/push/": kinds(),
         "/api/notifications/email/": kinds([], ["attendance", "weekly_invitations", "due_invitations"]),
+        "/api/calendar/": { enabled: false, url: null },
     };
     (getRequest as Mock).mockImplementation(async (url: string) => {
         if (!(url in responses)) throw new Error(`Unexpected request ${url}`);
