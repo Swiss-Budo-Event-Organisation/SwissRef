@@ -135,15 +135,20 @@ class AccommodationRequestSerializer(serializers.ModelSerializer):
         return attrs
 
 
-def check_request(event, attrs, instance=None):
-    def value(field):
-        return attrs.get(field, getattr(instance, field, None))
+def check_request(event, attrs, instance=None, field=None):
+    """
+    Raise the errors of the request (see competition.accommodation), under
+    the given field when it is nested in another form.
+    """
+
+    def value(name):
+        return attrs.get(name, getattr(instance, name, None))
 
     errors = accommodation_requests.request_errors(
         event, value("accommodation"), value("arrival"), value("departure")
     )
     if errors:
-        raise serializers.ValidationError(errors)
+        raise serializers.ValidationError({field: errors} if field else errors)
 
 
 class RequestSummarySerializer(serializers.ModelSerializer):
@@ -285,7 +290,7 @@ class OwnApplicationSerializer(ApplicationSerializer):
         request = attrs.get("accommodation_request")
         competition = attrs.get("competition")
         if request is not None and competition is not None:
-            check_request(competition.event, request)
+            check_request(competition.event, request, field="accommodation_request")
         return attrs
 
     def update(self, instance, validated_data):

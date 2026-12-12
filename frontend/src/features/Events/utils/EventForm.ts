@@ -39,7 +39,7 @@ export type AccommodationForm = {
     key: number;
     name: string;
     type: string;
-    /** Earliest check-in and latest check-out, "YYYY-MM-DDTHH:MM" or empty. */
+    /** Earliest check-in and latest check-out days, "YYYY-MM-DD" or empty. */
     start: string;
     end: string;
     info: string;
@@ -256,8 +256,8 @@ export function eventToForm(event: EditableEventType): EventForm {
             id: accommodation.id,
             name: accommodation.name,
             type: String(accommodation.type),
-            start: localDateTime(accommodation.start),
-            end: localDateTime(accommodation.end),
+            start: accommodation.start ?? "",
+            end: accommodation.end ?? "",
             info: accommodation.info,
             street: accommodation.address.street,
             houseNumber: accommodation.address.house_number,

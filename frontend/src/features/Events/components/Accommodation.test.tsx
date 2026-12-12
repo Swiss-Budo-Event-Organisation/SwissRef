@@ -104,6 +104,27 @@ describe("applying for an event with accommodation", () => {
         expect(api.post).not.toHaveBeenCalled();
     });
 
+    it("shows when the accommodation is available and checks the stay against it", async () => {
+        const user = userEvent.setup();
+        renderAt(<CompetitionDetail competition={competition} event={event} />);
+
+        await user.click(await screen.findByRole("button", { name: /^Apply/ }));
+        const dialog = await screen.findByRole("dialog");
+        expect(
+            within(dialog).getByText(/Earliest check-in: 30 Nov 2030 · latest check-out: 2 Dec 2030/),
+        ).toBeInTheDocument();
+        await user.click(within(dialog).getByRole("radio", { name: /Hotel Bern/ }));
+        const departure = within(dialog).getByLabelText("Departure day");
+        expect(departure).toHaveAttribute("type", "date");
+        expect(departure).toHaveAttribute("max", "2030-12-02");
+        await user.clear(departure);
+        await user.type(departure, "2030-12-04");
+        await user.click(within(dialog).getByRole("button", { name: "Apply" }));
+
+        expect(within(dialog).getByText("The accommodation is not available on that day.")).toBeInTheDocument();
+        expect(api.post).not.toHaveBeenCalled();
+    });
+
     it("sends nothing when the dialog is closed", async () => {
         const user = userEvent.setup();
         renderAt(<CompetitionDetail competition={competition} event={event} />);

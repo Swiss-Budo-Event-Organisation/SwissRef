@@ -3,7 +3,7 @@ import { Alert, Button, Form, Modal, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import FormField from "../../../components/FormField";
 import SubmitButton from "../../../components/SubmitButton";
-import { formatDateTime } from "../../../lib/helper";
+import { formatDate } from "../../../lib/helper";
 import {
     AccommodationOfferType,
     AccommodationRequestInput,
@@ -38,9 +38,9 @@ function OfferLabel({ offer }: { offer: AccommodationOfferType }) {
                 {[address, city].filter(Boolean).join(", ")}
                 {(offer.start || offer.end) && (
                     <div>
-                        {offer.start && t("request.checkIn", { time: formatDateTime(offer.start) })}
+                        {offer.start && t("request.checkIn", { day: formatDate(offer.start) })}
                         {offer.start && offer.end && " · "}
-                        {offer.end && t("request.checkOut", { time: formatDateTime(offer.end) })}
+                        {offer.end && t("request.checkOut", { day: formatDate(offer.end) })}
                     </div>
                 )}
                 {offer.info && <div>{offer.info}</div>}
@@ -69,6 +69,9 @@ function AccommodationRequestModal({
     const [errors, setErrors] = useState<Record<string, string>>({});
     const offers = event.accommodations ?? [];
     const withOffer = form.accommodation !== "" && form.accommodation !== "none";
+    const chosen = offers.find((o) => String(o.id) === form.accommodation);
+    // The date pickers offer only the days the accommodation is available.
+    const limits = { min: chosen?.start ?? undefined, max: chosen?.end ?? undefined };
 
     function choose(value: string) {
         const offer = offers.find((o) => String(o.id) === value);
@@ -78,7 +81,7 @@ function AccommodationRequestModal({
 
     function submit(e: FormEvent) {
         e.preventDefault();
-        const found = requestErrors(form, (key) => t(key as "request.choose"));
+        const found = requestErrors(form, chosen, (key) => t(key as "request.choose"));
         setErrors(found);
         if (Object.keys(found).length === 0) onSubmit(requestInput(form));
     }
@@ -127,10 +130,17 @@ function AccommodationRequestModal({
                     </fieldset>
                     {withOffer && (
                         <Row>
-                            <FormField id={`${titleId}-arrival`} label={t("request.arrival")} md={6}>
+                            <FormField
+                                id={`${titleId}-arrival`}
+                                label={t("request.arrival")}
+                                md={6}
+                                errors={errors.arrival ? [errors.arrival] : undefined}
+                            >
                                 <Form.Control
                                     type="date"
+                                    {...limits}
                                     value={form.arrival}
+                                    isInvalid={Boolean(errors.arrival)}
                                     disabled={busy}
                                     onChange={(e) => setForm({ ...form, arrival: e.target.value })}
                                 />
@@ -143,6 +153,7 @@ function AccommodationRequestModal({
                             >
                                 <Form.Control
                                     type="date"
+                                    {...limits}
                                     value={form.departure}
                                     isInvalid={Boolean(errors.departure)}
                                     disabled={busy}

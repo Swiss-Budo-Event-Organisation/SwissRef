@@ -71,10 +71,10 @@ function AccommodationFields({ accommodation, index, errors, disabled, onChange,
                 </Row>
                 <Row>
                     <FormField id={id("start")} label={t("accommodation.checkIn")} md={6} errors={errors.start}>
-                        <Form.Control type="datetime-local" {...field("start")} />
+                        <Form.Control type="date" {...field("start")} />
                     </FormField>
                     <FormField id={id("end")} label={t("accommodation.checkOut")} md={6} errors={errors.end}>
-                        <Form.Control type="datetime-local" {...field("end")} />
+                        <Form.Control type="date" {...field("end")} />
                     </FormField>
                 </Row>
                 <Row>

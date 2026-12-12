@@ -181,7 +181,7 @@ describe("buildEventPayload", () => {
                 id: 5,
                 name: " Hotel ",
                 type: "10",
-                start: "2030-11-30T15:00",
+                start: "2030-11-30",
                 street: "Lake Street",
                 city: "Bern",
             },
@@ -191,7 +191,7 @@ describe("buildEventPayload", () => {
                 id: 5,
                 name: "Hotel",
                 type: 10,
-                start: "2030-11-30T15:00",
+                start: "2030-11-30",
                 end: null,
                 info: "",
                 address: {
@@ -209,7 +209,7 @@ describe("buildEventPayload", () => {
         const form = filledForm();
         const hotel = { ...emptyAccommodation(), name: "Hotel", street: "Main", city: "Bern" };
         form.accommodations = [
-            { ...hotel, start: "2030-12-02T10:00", end: "2030-12-01T10:00" },
+            { ...hotel, start: "2030-12-02", end: "2030-12-01" },
             { ...emptyAccommodation(), name: "hotel" },
         ];
         const errors = validateEventForm(form);

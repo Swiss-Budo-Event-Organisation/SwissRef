@@ -134,20 +134,50 @@ class TestApplyWithRequest(AccommodationTestCase):
         response = self.apply(self.anna, self.day1, request)
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("departure", response.data)
+        self.assertIn("departure", response.data["accommodation_request"])
 
     def test_stay_must_fit_the_offer(self):
-        self.hotel.start = self.day1.start - timedelta(hours=12)
+        self.hotel.start = self.first_day - timedelta(days=1)
+        self.hotel.end = self.first_day + timedelta(days=2)
         self.hotel.save()
+        day = timedelta(days=1)
+        cases = {
+            "arrival": {"arrival": str(self.first_day - 2 * day)},
+            "departure": {"departure": str(self.first_day + 3 * day)},
+        }
+        for field, stay in cases.items():
+            with self.subTest(field=field):
+                response = self.apply(self.anna, self.day1, self.hotel_request(**stay))
 
-        response = self.apply(
-            self.anna,
-            self.day1,
-            self.hotel_request(arrival=str(self.first_day - timedelta(days=3))),
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertEqual(
+                    response.data["accommodation_request"][field],
+                    ["The accommodation is not available on that day."],
+                )
+        self.assertFalse(Application.objects.exists())
+
+        # The first and the last day are fine.
+        stay = {
+            "arrival": str(self.hotel.start),
+            "departure": str(self.hotel.end),
+        }
+        response = self.apply(self.anna, self.day1, self.hotel_request(**stay))
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+
+    def test_changed_request_must_fit_the_offer(self):
+        self.hotel.end = self.first_day
+        self.hotel.save()
+        self.apply(self.anna, self.day1, self.hotel_request(departure=None))
+        request = AccommodationRequest.objects.get()
+
+        response = self.client.patch(
+            reverse("accommodation-request", args=[request.pk]),
+            {"departure": str(self.first_day + timedelta(days=1))},
+            format="json",
         )
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("arrival", response.data)
+        self.assertIn("departure", response.data)
 
     def test_admin_added_application_links_the_request(self):
         self.apply(self.anna, self.day1, self.hotel_request())
@@ -254,8 +284,8 @@ class TestOffersInEventForm(AccommodationTestCase):
             {
                 "name": "Hostel",
                 "type": Accommodation.RoomType.DORM,
-                "start": None,
-                "end": None,
+                "start": "2030-05-01",
+                "end": "2030-05-03",
                 "info": "",
                 "address": {"street": "Station Road", "city": "Bern"},
             }
@@ -266,6 +296,8 @@ class TestOffersInEventForm(AccommodationTestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         names = sorted(self.event.accommodations.values_list("name", flat=True))
         self.assertEqual(names, ["Grand Hotel", "Hostel"])
+        hostel = self.event.accommodations.get(name="Hostel")
+        self.assertEqual(str(hostel.start), "2030-05-01")
         self.hotel.refresh_from_db()
         self.assertEqual(self.hotel.address.street, "Lake Street")
         self.assertFalse(Address.objects.filter(pk=old_address).exists())

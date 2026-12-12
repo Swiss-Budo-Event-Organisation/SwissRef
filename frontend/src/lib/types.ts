@@ -23,6 +23,7 @@ export type EventType = {
 export type AccommodationOfferType = {
     id: number;
     name: string;
+    /** The earliest check-in and latest check-out days (YYYY-MM-DD), if limited. */
     start: string | null;
     end: string | null;
     type: number;

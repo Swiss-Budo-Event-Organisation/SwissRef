@@ -1,4 +1,6 @@
+from datetime import UTC
 from datetime import date
+from datetime import datetime
 from datetime import timedelta
 
 from django.db import connection
@@ -85,6 +87,46 @@ class TestMoveRequests(TransactionTestCase):
                 Application.objects.get(pk=pk).accommodation_request_id, request.pk
             )
         self.assertIsNone(Application.objects.get(pk=plain.pk).accommodation_request_id)
+
+
+class TestAvailabilityDays(TransactionTestCase):
+    """The times an accommodation is available become local days."""
+
+    serialized_rollback = True
+
+    def migrate(self, target):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(target)
+        return executor.loader.project_state(target).apps
+
+    def tearDown(self):
+        self.migrate(executor_leaf())
+
+    def test_times_become_local_days(self):
+        apps = self.migrate(AFTER)
+        Address = apps.get_model("helper", "Address")
+        Location = apps.get_model("helper", "Location")
+        Event = apps.get_model("competition", "Event")
+        Accommodation = apps.get_model("competition", "Accommodation")
+        address = Address.objects.create(street="Main", city="Bern")
+        location = Location.objects.create(name="Dojo", address=address)
+        event = Event.objects.create(
+            name="Open", location=location, start=timezone.now(), slug="open"
+        )
+        # 23:30 UTC is already the next day in Zurich.
+        hotel = Accommodation.objects.create(
+            event=event,
+            name="Hotel",
+            address=address,
+            start=datetime(2030, 5, 1, 23, 30, tzinfo=UTC),
+        )
+
+        apps = self.migrate([("competition", "0009_accommodation_days")])
+        Accommodation = apps.get_model("competition", "Accommodation")
+
+        hotel = Accommodation.objects.get(pk=hotel.pk)
+        self.assertEqual((hotel.start, hotel.end), (date(2030, 5, 2), None))
 
 
 def executor_leaf():

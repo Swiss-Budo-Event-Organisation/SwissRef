@@ -30,9 +30,15 @@ export function stay(request: { arrival: string | null; departure: string | null
     return days.join(" – ");
 }
 
-/** The calendar day (YYYY-MM-DD) of a date time from the server, which sends it in local time. */
+/** The calendar day (YYYY-MM-DD) of a day or date time from the server, which sends it in local time. */
 export function localDay(value: string | null): string {
     return value ? value.slice(0, 10) : "";
+}
+
+/** Whether the day lies outside the days the offer is available. */
+function outside(day: string, offer: AccommodationOfferType | undefined): boolean {
+    if (!day || !offer) return false;
+    return Boolean((offer.start && day < offer.start) || (offer.end && day > offer.end));
 }
 
 /**
@@ -86,11 +92,21 @@ export function requestInput(form: RequestForm): AccommodationRequestInput {
     };
 }
 
-/** What is wrong with the form before asking the server, by field. */
-export function requestErrors(form: RequestForm, t: (key: string) => string): Record<string, string> {
+/**
+ * What is wrong with the form before asking the server, by field: the
+ * backend checks the same (see competition.accommodation).
+ */
+export function requestErrors(
+    form: RequestForm,
+    offer: AccommodationOfferType | undefined,
+    t: (key: string) => string,
+): Record<string, string> {
     const errors: Record<string, string> = {};
     if (form.accommodation === "") errors.accommodation = t("events:request.choose");
-    if (form.accommodation !== "none" && form.arrival && form.departure && form.departure < form.arrival) {
+    if (form.accommodation === "none" || form.accommodation === "") return errors;
+    if (outside(form.arrival, offer)) errors.arrival = t("events:request.notAvailable");
+    if (outside(form.departure, offer)) errors.departure = t("events:request.notAvailable");
+    else if (form.arrival && form.departure && form.departure < form.arrival) {
         errors.departure = t("events:request.departureBeforeArrival");
     }
     return errors;
