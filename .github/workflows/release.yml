@@ -58,7 +58,7 @@ jobs:
             *.labels.org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             *.labels.org.opencontainers.image.version=${{ env.SWISSREF_VERSION }}
             *.labels.org.opencontainers.image.revision=${{ github.sha }}
-            *.labels.org.opencontainers.image.licenses=GPL-3.0-only
+            *.labels.org.opencontainers.image.licenses=AGPL-3.0-only
             django.cache-from=type=gha,scope=production-django
             django.cache-to=type=gha,scope=production-django,mode=max,ignore-error=true
             caddy.cache-from=type=gha,scope=production-caddy

@@ -113,4 +113,4 @@ Coverage shows what isn't tested, not that the tests are good: test the behaviou
 
 ## License
 
-By contributing, you agree that your contributions are licensed under the [GNU General Public License v3.0](LICENSE), the same license as the project.
+The project is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). By contributing, you agree that your contributions are licensed under the AGPL-3.0, the same license as the project.

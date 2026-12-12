@@ -127,7 +127,9 @@ Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-GNU General Public License v3.0. See [LICENSE](LICENSE).
+GNU Affero General Public License v3.0 (AGPL-3.0). See [LICENSE](LICENSE).
+
+If you run a modified version of SwissRef as a network service, the AGPL requires you to offer its users the corresponding source code of your version.
 
 ---
 
