@@ -29,7 +29,7 @@ export function useInvitationEmailMutation(competition: number) {
 
 type Callbacks<Variables> = {
     onSuccess: (result: InvitationOverviewType, variables: Variables) => void;
-    onError: (error: unknown) => void;
+    onError: (error: unknown, variables: Variables) => void;
 };
 
 /**

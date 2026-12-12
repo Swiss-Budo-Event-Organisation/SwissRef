@@ -18,12 +18,14 @@ import {
     invitationForm,
     InvitationOverviewType,
     InvitationPayload,
+    invitationConflicts,
     invitationPayload,
     isInvited,
     payloadSnapshot,
     toggleReferee,
 } from "../../utils/Invitation";
 import { errorMessages } from "../../../../lib/errors";
+import ConflictList from "./ConflictList";
 import FurtherRecipients from "./FurtherRecipients";
 import InvitationPreview from "./InvitationPreview";
 import RefereeTable, { Row as TableRow } from "./RefereeTable";
@@ -62,6 +64,24 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
     const listed = new Set(rows.map((r) => r.referee));
     const options = referees.filter((r) => !listed.has(r.id));
 
+    /**
+     * Whether to go ahead although invited referees have an overlapping
+     * appointment, as the server answered. Null if it refused for another
+     * reason.
+     */
+    async function acknowledgeConflicts(error: unknown, action: "save" | "send" | "mark"): Promise<boolean | null> {
+        const conflicts = invitationConflicts(error);
+        if (!conflicts) return null;
+        setErrors([]);
+        return confirm({
+            title: t("conflicts.title"),
+            body: <ConflictList conflicts={conflicts} />,
+            confirmLabel: t(`conflicts.${action}`),
+            cancelLabel: t("conflicts.back"),
+            variant: "primary",
+        });
+    }
+
     const mutation = useSaveInvitationMutation(competition.id, competition.event, {
         onSuccess: (result, { send, payload }) => {
             setErrors([]);
@@ -72,7 +92,11 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
                 toast.warning(t("view.missingEmail", { names: result.missing_email.join(", ") }));
             }
         },
-        onError: (error) => setErrors(errorMessages(error, t("view.saveFailed"))),
+        onError: async (error, { send, payload }) => {
+            const acknowledged = await acknowledgeConflicts(error, send ? "send" : "save");
+            if (acknowledged === null) setErrors(errorMessages(error, t("view.saveFailed")));
+            else if (acknowledged) mutation.mutate({ send, payload: { ...payload, acknowledge_conflicts: true } });
+        },
     });
     const markSent = useMarkSentMutation(competition.id, competition.event, {
         onSuccess: (result) => {
@@ -80,7 +104,11 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
             toast.success(t("view.markedSent"));
             if (result.email) onShowEmail({ email: result.email });
         },
-        onError: (error) => setErrors(errorMessages(error, t("view.markFailed"))),
+        onError: async (error, payload) => {
+            const acknowledged = await acknowledgeConflicts(error, "mark");
+            if (acknowledged === null) setErrors(errorMessages(error, t("view.markFailed")));
+            else if (acknowledged) markSentWithSaved({ ...payload, acknowledge_conflicts: true });
+        },
     });
 
     function save(e: FormEvent) {
@@ -111,7 +139,10 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
             variant: "primary",
         });
         if (!confirmed) return;
-        const payload = invitationPayload(form);
+        markSentWithSaved(invitationPayload(form));
+    }
+
+    function markSentWithSaved(payload: InvitationPayload) {
         markSent.mutate(payload, { onSuccess: () => markSaved(payload) });
     }
 

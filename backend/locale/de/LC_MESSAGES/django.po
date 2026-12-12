@@ -754,6 +754,13 @@ msgstr "Wähle mindestens einen Kampfrichter."
 msgid "Select the head referee."
 msgstr "Wähle den Hauptkampfrichter."
 
+msgid ""
+"Some referees already have an appointment at the same time. Confirm to go "
+"ahead anyway."
+msgstr ""
+"Einige Kampfrichter haben zur gleichen Zeit bereits einen Einsatz. "
+"Bestätige, um trotzdem fortzufahren."
+
 msgid "Registration must close after it opens."
 msgstr "Der Anmeldeschluss muss nach dem Anmeldebeginn liegen."
 

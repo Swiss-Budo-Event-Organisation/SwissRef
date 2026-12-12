@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
     addCopyEmail,
     headReferee,
+    invitationConflicts,
     InvitationForm,
     invitationPayload,
     invitedGroups,
@@ -142,5 +143,25 @@ describe("roles for a referee", () => {
 
     it("keeps the observer role of a referee who is one already", () => {
         expect(values(rolesFor(roles, observers, 2, "observer"))).toEqual(["head_referee", "observer", "referee"]);
+    });
+});
+
+describe("invitation conflicts", () => {
+    const conflicts = [{ referee: 8, name: "Jane Roe", appointments: [] }];
+    const refusal = (status: number, data: unknown) => ({ response: { status, data } });
+
+    it("reads the conflicts of the refusal", () => {
+        expect(invitationConflicts(refusal(409, { code: "invitation_conflicts", conflicts }))).toEqual(conflicts);
+    });
+
+    it("is null for other refusals", () => {
+        expect(invitationConflicts(refusal(409, { code: "event_archived", detail: "Archived" }))).toBeNull();
+        expect(invitationConflicts(refusal(400, { code: "invitation_conflicts", conflicts }))).toBeNull();
+        expect(invitationConflicts(new Error("Network Error"))).toBeNull();
+    });
+
+    it("leaves the acknowledgement out of the snapshot", () => {
+        const payload = invitationPayload(form);
+        expect(payloadSnapshot({ ...payload, acknowledge_conflicts: true })).toBe(payloadSnapshot(payload));
     });
 });

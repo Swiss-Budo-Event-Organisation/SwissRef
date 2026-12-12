@@ -109,5 +109,16 @@
     "forbidden": "Seul l'organisateur de cette compétition peut convoquer des arbitres.",
     "loadFailed": "La convocation n'a pas pu être chargée.",
     "refereesFailed": "Les arbitres n'ont pas pu être chargés."
+  },
+  "conflicts": {
+    "title": "Engagements qui se chevauchent",
+    "intro_one": "Cet arbitre a déjà un engagement au même moment :",
+    "intro_other": "Ces {{count}} arbitres ont déjà un engagement au même moment :",
+    "intro_many": "Ces {{count}} arbitres ont déjà un engagement au même moment :",
+    "question": "Revenez à la convocation pour la modifier, ou continuez quand même.",
+    "back": "Retour à la convocation",
+    "save": "Enregistrer quand même",
+    "send": "Envoyer quand même",
+    "mark": "Marquer comme envoyée quand même"
   }
 }

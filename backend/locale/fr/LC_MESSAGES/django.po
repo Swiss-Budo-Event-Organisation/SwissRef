@@ -759,6 +759,13 @@ msgstr "Sélectionnez au moins un arbitre."
 msgid "Select the head referee."
 msgstr "Sélectionnez l'arbitre en chef."
 
+msgid ""
+"Some referees already have an appointment at the same time. Confirm to go "
+"ahead anyway."
+msgstr ""
+"Certains arbitres ont déjà un engagement au même moment. Confirmez pour "
+"continuer quand même."
+
 msgid "Registration must close after it opens."
 msgstr "La clôture des inscriptions doit suivre leur ouverture."
 

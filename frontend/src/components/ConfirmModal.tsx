@@ -13,6 +13,8 @@ export type ConfirmOptions = {
     variant?: string;
     /** A further action offered beside it, e.g. "Save and leave"; see onExtra. */
     extraLabel?: string;
+    /** The label of the button that goes back, "Cancel" by default. */
+    cancelLabel?: string;
 };
 
 type ConfirmModalProps = ConfirmOptions & {
@@ -35,6 +37,7 @@ export function ConfirmModal({
     confirmLabel,
     variant = "danger",
     extraLabel,
+    cancelLabel,
     busy = false,
     busyLabel,
     onConfirm,
@@ -52,7 +55,7 @@ export function ConfirmModal({
             {body && <Modal.Body className="text-start">{body}</Modal.Body>}
             <Modal.Footer>
                 <Button ref={cancel} variant="secondary" onClick={onCancel} disabled={busy}>
-                    {t("actions.cancel")}
+                    {cancelLabel ?? t("actions.cancel")}
                 </Button>
                 <SubmitButton
                     type="button"

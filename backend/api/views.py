@@ -874,6 +874,10 @@ class CompetitionInvitationView(APIView):
     with all applications. PUT saves the draft: selected applications become
     selected, the others not selected. Referees who didn't apply get an
     application.
+
+    Saving and sending are refused with 409 and the list of conflicts while
+    invited referees have an overlapping appointment, until the request
+    sets acknowledge_conflicts (see competition.conflicts).
     """
 
     permission_classes = [IsAuthenticated]
@@ -900,6 +904,7 @@ class CompetitionInvitationView(APIView):
                 "competition": competition,
                 "send": self.send,
                 "user": request.user,
+                "check_conflicts": True,
             },
         )
         serializer.is_valid(raise_exception=True)

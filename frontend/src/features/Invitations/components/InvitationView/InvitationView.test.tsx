@@ -207,6 +207,134 @@ describe("InvitationView", () => {
         await expectNoAxeViolations();
     });
 
+    describe("overlapping appointments", () => {
+        const conflicts = [
+            {
+                referee: 8,
+                name: "Jane Roe",
+                appointments: [
+                    {
+                        competition: 5,
+                        event: 2,
+                        event_name: "Zurich Cup",
+                        start: "2030-12-01T13:00",
+                        end: "2030-12-01T18:00",
+                        status: 2,
+                        status_display: "Invited",
+                    },
+                ],
+            },
+            {
+                referee: 7,
+                name: "John Doe",
+                appointments: [
+                    {
+                        competition: 6,
+                        event: 4,
+                        event_name: "Geneva Trophy",
+                        start: "2030-11-30T09:00",
+                        end: "2030-12-02T17:00",
+                        status: 1,
+                        status_display: "Selected",
+                    },
+                ],
+            },
+        ];
+
+        /** The server refuses the first request with the conflicts, then takes it. */
+        function refuseOnce(method: Mock) {
+            method.mockRejectedValueOnce(
+                Object.assign(new Error("HTTP 409"), {
+                    isAxiosError: true,
+                    response: {
+                        status: 409,
+                        data: { detail: "Some referees ...", code: "invitation_conflicts", conflicts },
+                    },
+                }),
+            );
+        }
+
+        it("lists the referees and goes back to the invitation", async () => {
+            refuseOnce(api.put as Mock);
+            const user = userEvent.setup();
+            renderView();
+            await user.click(await screen.findByRole("checkbox", { name: "Invite Jane Roe" }));
+            await user.click(screen.getByRole("button", { name: "Save" }));
+
+            const dialog = await screen.findByRole("dialog", { name: "Overlapping appointments" });
+            expect(dialog).toHaveTextContent("These 2 referees already have an appointment at the same time:");
+            const items = within(dialog).getAllByRole("listitem");
+            expect(items[0]).toHaveTextContent("Jane Roe");
+            expect(items[1]).toHaveTextContent(/Zurich Cup · .*1 Dec 2030, 13:00–18:00/);
+            expect(within(items[1]).getByText("Invited")).toBeInTheDocument();
+            expect(dialog).toHaveTextContent("Geneva Trophy");
+            await expectNoAxeViolations();
+
+            await user.click(within(dialog).getByRole("button", { name: "Back to the invitation" }));
+            await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+            expect(api.put).toHaveBeenCalledTimes(1);
+            expect(screen.getByRole("checkbox", { name: "Invite Jane Roe" })).toBeChecked();
+            expect(screen.queryByText("The invitation was saved.")).not.toBeInTheDocument();
+            expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        });
+
+        it("saves after confirming the conflicts", async () => {
+            refuseOnce(api.put as Mock);
+            const user = userEvent.setup();
+            renderView();
+            await user.click(await screen.findByRole("checkbox", { name: "Invite Jane Roe" }));
+            await user.click(screen.getByRole("button", { name: "Save" }));
+
+            const dialog = await screen.findByRole("dialog", { name: "Overlapping appointments" });
+            await user.click(within(dialog).getByRole("button", { name: "Save anyway" }));
+            await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2));
+            expect(api.put).toHaveBeenLastCalledWith(
+                "/api/competition/3/invitation/",
+                expect.objectContaining({ referees: [{ referee: 8, role: "referee" }], acknowledge_conflicts: true }),
+            );
+            await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+            expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        });
+
+        it("sends after confirming the conflicts", async () => {
+            refuseOnce(api.post as Mock);
+            (api.post as Mock).mockResolvedValue({ data: invitation });
+            const user = userEvent.setup();
+            renderView();
+            await user.click(await screen.findByRole("checkbox", { name: "Invite Jane Roe" }));
+            await user.selectOptions(screen.getByRole("combobox", { name: "Role of Jane Roe" }), "Head referee");
+            await user.click(screen.getByRole("button", { name: "Send invitation" }));
+            let dialog = await screen.findByRole("dialog", { name: "Send the invitation?" });
+            await user.click(within(dialog).getByRole("button", { name: "Send invitation" }));
+
+            dialog = await screen.findByRole("dialog", { name: "Overlapping appointments" });
+            expect(api.post).toHaveBeenCalledTimes(1);
+            await user.click(within(dialog).getByRole("button", { name: "Send anyway" }));
+            await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+            expect(api.post).toHaveBeenLastCalledWith(
+                "/api/competition/3/invitation/send/",
+                expect.objectContaining({ acknowledge_conflicts: true }),
+            );
+            await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+            expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        });
+
+        it("shows other refusals as errors", async () => {
+            (api.put as Mock).mockRejectedValueOnce(
+                Object.assign(new Error("HTTP 400"), {
+                    isAxiosError: true,
+                    response: { status: 400, data: { referees: ["Each referee can be selected only once."] } },
+                }),
+            );
+            const user = userEvent.setup();
+            renderView();
+            await user.click(await screen.findByRole("checkbox", { name: "Invite Jane Roe" }));
+            await user.click(screen.getByRole("button", { name: "Save" }));
+            expect(await screen.findByText("Each referee can be selected only once.")).toBeInTheDocument();
+            expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        });
+    });
+
     describe("language", () => {
         afterEach(async () => {
             await i18n.changeLanguage("en");

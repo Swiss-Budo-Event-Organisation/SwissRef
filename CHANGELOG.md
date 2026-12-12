@@ -7,6 +7,7 @@ All notable changes to SwissRef are listed here. Versions follow [Semantic Versi
 ### Features
 
 - **Calendar feed:** referees can subscribe to their events in their calendar app with a personal URL, turned on in their profile; invitations show as busy, selected applications as tentative and other applications as free.
+- **Overlapping invitations:** saving or sending an invitation warns when invited referees are already selected for, invited to or took part in another competition at the same time, lists them with those appointments, and goes ahead only once the invitor confirms.
 
 ## 0.3.0-alpha.1
 
