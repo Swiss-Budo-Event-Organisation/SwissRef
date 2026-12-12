@@ -560,6 +560,12 @@ class TestBookingList(AccommodationTestCase):
                 self.assertEqual(self.client.get(self.url()).status_code, 403)
                 self.assertEqual(self.client.get(self.url("csv")).status_code, 403)
 
+    def test_event_tells_who_may_manage_the_requests(self):
+        detail = reverse("event-detail", args=[self.event.pk])
+        self.assertTrue(self.client.get(detail).data["can_manage_accommodation"])
+        self.client.force_authenticate(self.ben)
+        self.assertFalse(self.client.get(detail).data["can_manage_accommodation"])
+
     def test_invitation_page_shows_requests(self):
         response = self.client.get(
             reverse("competition-invitation", args=[self.day1.pk])
