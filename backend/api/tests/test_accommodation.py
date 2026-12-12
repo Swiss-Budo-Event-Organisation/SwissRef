@@ -3,6 +3,7 @@ import io
 from datetime import datetime
 from datetime import time
 from datetime import timedelta
+from unittest import mock
 
 from django.core import mail
 from django.urls import reverse
@@ -16,6 +17,7 @@ from competition.invitations import send_invitation
 from competition.models import Accommodation
 from competition.models import AccommodationRequest
 from competition.models import Application
+from competition.tasks import send_accommodation_mails
 from helper.models import Address
 from ref_sys.tests.factories import make_competition
 from ref_sys.tests.factories import make_event
@@ -377,15 +379,16 @@ class TestBookingList(AccommodationTestCase):
         self.assertEqual(len(rows), 2)
 
     def test_email_to_users_and_addresses_is_not_saved(self):
-        response = self.client.post(
-            self.url("email"),
-            {
-                "users": [self.ben.pk],
-                "emails": ["booking@hotel.example", "BEN@example.com"],
-                "message": "Please book",
-            },
-            format="json",
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                self.url("email"),
+                {
+                    "users": [self.ben.pk],
+                    "emails": ["booking@hotel.example", "BEN@example.com"],
+                    "message": "Please book",
+                },
+                format="json",
+            )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertEqual(
@@ -398,6 +401,39 @@ class TestBookingList(AccommodationTestCase):
         self.assertIn(self.anna.referee.name, message.body)
         self.assertEqual(message.reply_to, ["admin@example.com"])
         self.assertEqual(message.attachments[0][2], "text/csv")
+
+    def test_email_goes_out_in_the_background(self):
+        with self.captureOnCommitCallbacks() as callbacks:
+            response = self.client.post(
+                self.url("email"), {"emails": ["booking@hotel.example"]}, format="json"
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(response.data["recipients"], ["booking@hotel.example"])
+        # Nothing is sent while the request runs, only by the task afterwards.
+        self.assertEqual(mail.outbox, [])
+        with mock.patch("competition.tasks.send_accommodation_mails.delay") as delay:
+            for callback in callbacks:
+                callback()
+        delay.assert_called_once_with(
+            self.event.pk, self.admin.pk, [], ["booking@hotel.example"], ""
+        )
+
+    def test_task_builds_the_mails_when_it_runs(self):
+        send_accommodation_mails(
+            self.event.pk, self.admin.pk, [self.ben.pk], ["booking@hotel.example"]
+        )
+
+        self.assertEqual(
+            [m.to for m in mail.outbox],
+            [["ben@example.com"], ["booking@hotel.example"]],
+        )
+        self.assertIn(self.anna.referee.name, mail.outbox[0].body)
+
+    def test_task_of_a_removed_event_sends_nothing(self):
+        send_accommodation_mails(0, self.admin.pk, [], ["booking@hotel.example"])
+
+        self.assertEqual(mail.outbox, [])
 
     def test_email_needs_a_recipient(self):
         response = self.client.post(self.url("email"), {}, format="json")

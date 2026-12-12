@@ -240,7 +240,9 @@ describe("BookingList", () => {
                 message: "",
             }),
         );
-        expect(await screen.findByText("The accommodation requests were sent to 1 recipient.")).toBeInTheDocument();
+        expect(
+            await screen.findByText("The accommodation requests are being sent to 1 recipient."),
+        ).toBeInTheDocument();
     });
 });
 

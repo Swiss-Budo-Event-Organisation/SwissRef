@@ -22,6 +22,34 @@ def send_invitation_mails(invitation_id: int):
         mail.get_connection().send_messages(messages)
 
 
+@shared_task
+def send_accommodation_mails(
+    event_id: int,
+    sender_id: int | None,
+    user_ids: list[int],
+    emails: list[str],
+    message: str = "",
+):
+    """
+    E-mail the booking list of an event to the users and addresses (see
+    competition.accommodation.request_mails). It takes plain values: the
+    e-mail is not saved.
+    """
+    from django.contrib.auth.models import User
+
+    from competition.accommodation import request_mails
+    from competition.models import Event
+
+    event = Event.objects.filter(pk=event_id).first()
+    if event is None:
+        return
+    sender = User.objects.select_related("account").filter(pk=sender_id).first()
+    users = User.objects.select_related("account").filter(pk__in=user_ids)
+    messages = request_mails(event, sender, users, emails, message)
+    if messages:
+        mail.get_connection().send_messages(messages)
+
+
 # Events are archived this many months after they ended.
 ARCHIVE_AFTER_MONTHS = 6
 

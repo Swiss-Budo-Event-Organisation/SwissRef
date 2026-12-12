@@ -25,6 +25,7 @@ from collections.abc import Iterable
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import mail
+from django.db import transaction
 from django.db.models import QuerySet
 from django.template.loader import render_to_string
 from django.utils import formats
@@ -263,9 +264,31 @@ def request_mails(
     return messages
 
 
+def recipient_addresses(sender, users=(), emails=()) -> list[str]:
+    """The addresses the booking list goes to, as `request_mails` sends it."""
+    return [email for _name, email, _language in _recipients(sender, users, emails)]
+
+
 def send_request_mails(event, sender, users=(), emails=(), message="") -> list[str]:
-    """E-mail the booking list; returns the addresses it went to."""
-    messages = request_mails(event, sender, users, emails, message)
-    if messages:
-        mail.get_connection().send_messages(messages)
-    return [m.to[0] for m in messages]
+    """
+    E-mail the booking list in the background (see
+    competition.tasks.send_accommodation_mails), once the request's changes
+    are saved; returns the addresses it goes to. The e-mails are built when
+    they are sent, so they list the requests as they are then.
+    """
+    from competition.tasks import send_accommodation_mails
+
+    users = list(users)
+    emails = list(emails)
+    addresses = recipient_addresses(sender, users, emails)
+    if addresses:
+        transaction.on_commit(
+            lambda: send_accommodation_mails.delay(
+                event.pk,
+                sender.pk if sender is not None else None,
+                [u.pk for u in users],
+                emails,
+                message,
+            )
+        )
+    return addresses

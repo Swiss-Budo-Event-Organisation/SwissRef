@@ -369,9 +369,9 @@
     "send": "Envoyer",
     "sending": "Envoi…",
     "noRecipient": "Ajoutez au moins un destinataire.",
-    "sent_one": "Les demandes d'hébergement ont été envoyées à {{count}} destinataire.",
-    "sent_many": "Les demandes d'hébergement ont été envoyées à {{count}} destinataires.",
-    "sent_other": "Les demandes d'hébergement ont été envoyées à {{count}} destinataires.",
+    "sent_one": "Les demandes d'hébergement sont en cours d'envoi à {{count}} destinataire.",
+    "sent_many": "Les demandes d'hébergement sont en cours d'envoi à {{count}} destinataires.",
+    "sent_other": "Les demandes d'hébergement sont en cours d'envoi à {{count}} destinataires.",
     "sendFailed": "L'e-mail n'a pas pu être envoyé. Veuillez réessayer."
   }
 }

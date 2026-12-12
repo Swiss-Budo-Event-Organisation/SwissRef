@@ -362,8 +362,8 @@
     "send": "Send",
     "sending": "Sending…",
     "noRecipient": "Add at least one recipient.",
-    "sent_one": "The accommodation requests were sent to {{count}} recipient.",
-    "sent_other": "The accommodation requests were sent to {{count}} recipients.",
+    "sent_one": "The accommodation requests are being sent to {{count}} recipient.",
+    "sent_other": "The accommodation requests are being sent to {{count}} recipients.",
     "sendFailed": "The e-mail could not be sent. Please try again."
   }
 }

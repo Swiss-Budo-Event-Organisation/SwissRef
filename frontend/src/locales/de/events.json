@@ -362,8 +362,8 @@
     "send": "Senden",
     "sending": "Wird gesendet…",
     "noRecipient": "Füge mindestens einen Empfänger hinzu.",
-    "sent_one": "Die Unterkunftswünsche wurden an {{count}} Empfänger gesendet.",
-    "sent_other": "Die Unterkunftswünsche wurden an {{count}} Empfänger gesendet.",
+    "sent_one": "Die Unterkunftswünsche werden an {{count}} Empfänger gesendet.",
+    "sent_other": "Die Unterkunftswünsche werden an {{count}} Empfänger gesendet.",
     "sendFailed": "Die E-Mail konnte nicht gesendet werden. Bitte versuche es nochmals."
   }
 }
