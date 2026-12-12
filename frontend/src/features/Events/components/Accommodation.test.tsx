@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import api, { getRequest } from "../../../lib/api";
 import { logInAs, renderWithProviders } from "../../../test/utils";
 import { expectNoAxeViolations } from "../../../test/axe";
@@ -125,6 +125,28 @@ describe("applying for an event with accommodation", () => {
         expect(api.post).not.toHaveBeenCalled();
     });
 
+    it("shows the server's error next to the date it concerns", async () => {
+        const error = Object.assign(new Error("HTTP 400"), {
+            response: {
+                status: 400,
+                data: { accommodation_request: { departure: ["The accommodation is not available on that day."] } },
+            },
+        });
+        (api.post as Mock).mockRejectedValue(error);
+        const user = userEvent.setup();
+        renderAt(<CompetitionDetail competition={competition} event={event} />);
+
+        await user.click(await screen.findByRole("button", { name: /^Apply/ }));
+        const dialog = await screen.findByRole("dialog");
+        await user.click(within(dialog).getByRole("radio", { name: /Hotel Bern/ }));
+        await user.click(within(dialog).getByRole("button", { name: "Apply" }));
+
+        const departure = await within(dialog).findByLabelText("Departure day");
+        await waitFor(() => expect(departure).toHaveAttribute("aria-invalid", "true"));
+        expect(departure).toHaveAccessibleDescription("The accommodation is not available on that day.");
+        expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+    });
+
     it("sends nothing when the dialog is closed", async () => {
         const user = userEvent.setup();
         renderAt(<CompetitionDetail competition={competition} event={event} />);
@@ -220,4 +242,29 @@ describe("BookingList", () => {
         );
         expect(await screen.findByText("The accommodation requests were sent to 1 recipient.")).toBeInTheDocument();
     });
+});
+
+describe("in another time zone", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it.each(["UTC", "America/Los_Angeles", "Pacific/Kiritimati"])(
+        "shows the days of the offer and the stay as entered (%s)",
+        async (timeZone) => {
+            // Node reads the time zone from TZ whenever it changes.
+            vi.stubEnv("TZ", timeZone);
+            const user = userEvent.setup();
+            renderAt(<CompetitionDetail competition={competition} event={event} />);
+
+            await user.click(await screen.findByRole("button", { name: /^Apply/ }));
+            const dialog = await screen.findByRole("dialog");
+            expect(
+                within(dialog).getByText(/Earliest check-in: 30 Nov 2030 · latest check-out: 2 Dec 2030/),
+            ).toBeInTheDocument();
+            await user.click(within(dialog).getByRole("radio", { name: /Hotel Bern/ }));
+            expect(within(dialog).getByLabelText("Arrival day")).toHaveValue("2030-11-30");
+            expect(within(dialog).getByLabelText("Departure day")).toHaveValue("2030-12-02");
+        },
+    );
 });

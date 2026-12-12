@@ -10,7 +10,14 @@ import {
     AccommodationRequestType,
     EventType,
 } from "../../../lib/types";
-import { fitToOffer, requestErrors, requestForm, requestInput, RequestForm } from "../utils/Accommodation";
+import {
+    fitToOffer,
+    requestErrors,
+    requestForm,
+    requestInput,
+    RequestForm,
+    RequestServerErrors,
+} from "../utils/Accommodation";
 
 type Props = {
     show: boolean;
@@ -20,8 +27,8 @@ type Props = {
     /** The label of the button that sends the request, e.g. "Apply". */
     submitLabel: string;
     busy: boolean;
-    /** Messages from the server, shown above the buttons. */
-    serverErrors?: string[];
+    /** The server's messages: those of a field next to it, the others above the buttons. */
+    serverErrors?: RequestServerErrors;
     onSubmit: (input: AccommodationRequestInput) => void;
     onHide: () => void;
 };
@@ -59,14 +66,19 @@ function AccommodationRequestModal({
     request,
     submitLabel,
     busy,
-    serverErrors = [],
+    serverErrors = { fields: {}, general: [] },
     onSubmit,
     onHide,
 }: Props) {
     const { t } = useTranslation(["events", "common"]);
     const titleId = useId();
     const [form, setForm] = useState<RequestForm>(() => requestForm(request, event));
-    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [ownErrors, setErrors] = useState<Record<string, string>>({});
+    // The form's own checks first, then what the server refused.
+    const errors: Record<string, string> = { ...ownErrors };
+    for (const [field, messages] of Object.entries(serverErrors.fields)) {
+        if (!errors[field] && messages.length > 0) errors[field] = messages.join(" ");
+    }
     const offers = event.accommodations ?? [];
     const withOffer = form.accommodation !== "" && form.accommodation !== "none";
     const chosen = offers.find((o) => String(o.id) === form.accommodation);
@@ -162,18 +174,24 @@ function AccommodationRequestModal({
                             </FormField>
                         </Row>
                     )}
-                    <FormField id={`${titleId}-remark`} label={t("request.remark")} help={t("request.remarkHelp")}>
+                    <FormField
+                        id={`${titleId}-remark`}
+                        label={t("request.remark")}
+                        help={t("request.remarkHelp")}
+                        errors={errors.remark ? [errors.remark] : undefined}
+                    >
                         <Form.Control
                             as="textarea"
                             rows={2}
+                            isInvalid={Boolean(errors.remark)}
                             value={form.remark}
                             disabled={busy}
                             onChange={(e) => setForm({ ...form, remark: e.target.value })}
                         />
                     </FormField>
-                    {serverErrors.length > 0 && (
+                    {serverErrors.general.length > 0 && (
                         <Alert variant="danger" className="mb-0">
-                            {serverErrors.map((message) => (
+                            {serverErrors.general.map((message) => (
                                 <div key={message}>{message}</div>
                             ))}
                         </Alert>

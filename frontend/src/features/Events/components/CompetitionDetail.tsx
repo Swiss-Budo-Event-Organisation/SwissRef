@@ -10,6 +10,7 @@ import SubmitButton from "../../../components/SubmitButton";
 import { useLicenseQuery } from "../../../hooks/useQueries";
 import { useApplyMutation } from "../hooks/useEventsQueries";
 import { applyErrorMessages, registrationClosedReason } from "../utils/Competition";
+import { requestServerErrors, RequestServerErrors } from "../utils/Accommodation";
 import AccommodationRequestModal from "./AccommodationRequestModal";
 import ListGroupItemIfLargerNumber from "./ListGroupItemIfLargerNumber";
 import StatusBadge from "../../../components/StatusBadge";
@@ -51,7 +52,7 @@ function CompetitionDetail({ competition, event }: Props) {
     const day = extractDay(competition.start);
     const own = competition.own_application;
     const [asking, setAsking] = useState(false);
-    const [requestErrors, setRequestErrors] = useState<string[]>([]);
+    const [requestErrors, setRequestErrors] = useState<RequestServerErrors>({ fields: {}, general: [] });
     // The first application for an event with offers asks for the accommodation.
     const needsRequest = (event?.accommodations?.length ?? 0) > 0 && !event?.own_accommodation_request;
 
@@ -61,15 +62,14 @@ function CompetitionDetail({ competition, event }: Props) {
             toast.success(t("competition.applied"));
         },
         onError: (error) => {
-            const messages = applyErrorMessages(error);
-            if (asking) setRequestErrors(messages);
-            else messages.forEach((message) => toast.error(message));
+            if (asking) setRequestErrors(requestServerErrors(error, applyErrorMessages(error)));
+            else applyErrorMessages(error).forEach((message) => toast.error(message));
         },
     });
 
     function startApplying() {
         if (needsRequest) {
-            setRequestErrors([]);
+            setRequestErrors({ fields: {}, general: [] });
             setAsking(true);
         } else {
             apply.mutate(undefined);

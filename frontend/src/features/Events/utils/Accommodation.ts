@@ -1,4 +1,5 @@
 import api, { getRequest } from "../../../lib/api";
+import { fieldErrors, httpStatus } from "../../../lib/errors";
 import { formatDate } from "../../../lib/helper";
 import { AccommodationOfferType, AccommodationRequestInput, AccommodationRequestType } from "../../../lib/types";
 import { addDays } from "./EventForm";
@@ -110,6 +111,29 @@ export function requestErrors(
         errors.departure = t("events:request.departureBeforeArrival");
     }
     return errors;
+}
+
+/** The server's errors of a request: by field of the dialog, and the others. */
+export type RequestServerErrors = { fields: Record<string, string[]>; general: string[] };
+
+const REQUEST_FIELDS = new Set(["accommodation", "arrival", "departure", "remark"]);
+
+/**
+ * The errors of a refused request, those of the dialog's fields apart so
+ * they can be shown next to them; also when they are nested in the errors
+ * of the application. Other failures show `otherwise`.
+ */
+export function requestServerErrors(error: unknown, otherwise: string[]): RequestServerErrors {
+    const result: RequestServerErrors = { fields: {}, general: [] };
+    if (httpStatus(error) !== 400) {
+        result.general = otherwise;
+        return result;
+    }
+    for (const [field, messages] of Object.entries(fieldErrors(error))) {
+        if (REQUEST_FIELDS.has(field)) result.fields[field] = messages;
+        else result.general.push(...messages);
+    }
+    return result;
 }
 
 export async function updateOwnRequest(id: number, input: AccommodationRequestInput) {

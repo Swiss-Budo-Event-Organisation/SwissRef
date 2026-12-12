@@ -2,10 +2,9 @@ import { useState } from "react";
 import { Alert, Button } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { errorMessages } from "../../../lib/errors";
 import { EventType } from "../../../lib/types";
 import { useUpdateRequestMutation } from "../hooks/useEventsQueries";
-import { stay } from "../utils/Accommodation";
+import { requestServerErrors, RequestServerErrors, stay } from "../utils/Accommodation";
 import AccommodationRequestModal from "./AccommodationRequestModal";
 
 /**
@@ -16,14 +15,14 @@ import AccommodationRequestModal from "./AccommodationRequestModal";
 function OwnAccommodation({ event }: { event: EventType }) {
     const { t } = useTranslation(["events", "common"]);
     const [editing, setEditing] = useState(false);
-    const [serverErrors, setServerErrors] = useState<string[]>([]);
+    const [serverErrors, setServerErrors] = useState<RequestServerErrors>({ fields: {}, general: [] });
     const request = event.own_accommodation_request;
     const update = useUpdateRequestMutation(event.id, {
         onSuccess: () => {
             setEditing(false);
             toast.success(t("request.saved"));
         },
-        onError: (error) => setServerErrors(errorMessages(error, t("request.saveFailed"))),
+        onError: (error) => setServerErrors(requestServerErrors(error, [t("request.saveFailed")])),
     });
 
     if (!event.accommodations?.length) return null;
@@ -50,7 +49,7 @@ function OwnAccommodation({ event }: { event: EventType }) {
                     size="sm"
                     variant="outline-primary"
                     onClick={() => {
-                        setServerErrors([]);
+                        setServerErrors({ fields: {}, general: [] });
                         setEditing(true);
                     }}
                 >
