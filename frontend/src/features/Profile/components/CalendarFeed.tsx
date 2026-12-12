@@ -98,7 +98,7 @@ function CalendarFeed() {
     }
 
     return (
-        <CollapsibleCard title={t("calendar.title")}>
+        <CollapsibleCard title={t("calendar.title")} defaultOpen>
             {body}
             {failed && (
                 <Alert variant="danger" className="mt-2 mb-0">

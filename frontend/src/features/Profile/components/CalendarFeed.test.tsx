@@ -29,7 +29,6 @@ async function open() {
             <CalendarFeed />
         </main>,
     );
-    await user.click(screen.getByRole("button", { name: "Calendar feed" }));
     return user;
 }
 
