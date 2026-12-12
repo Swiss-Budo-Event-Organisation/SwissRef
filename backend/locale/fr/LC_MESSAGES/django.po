@@ -1311,3 +1311,9 @@ msgstr "La liste est aussi jointe en fichier CSV."
 
 msgid "No invited referee asked for accommodation."
 msgstr "Aucun arbitre convoqué n'a demandé d'hébergement."
+
+msgid "You have no application for this event that needs it."
+msgstr "Vous n'avez aucune candidature pour cet événement qui en a besoin."
+
+msgid "You already asked for accommodation."
+msgstr "Vous avez déjà demandé un hébergement."

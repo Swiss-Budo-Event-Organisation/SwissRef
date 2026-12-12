@@ -155,6 +155,11 @@ export async function updateOwnRequest(id: number, input: AccommodationRequestIn
     return (await api.patch<AccommodationRequestType>(`/api/accommodation-requests/${id}/`, input)).data;
 }
 
+/** Makes the referee's request for an event they have an active application for, but no request. */
+export async function createOwnRequest(event: number, input: AccommodationRequestInput) {
+    return (await api.post<AccommodationRequestType>(`/api/events/${event}/accommodation-request/`, input)).data;
+}
+
 export async function getBookingRequests(event: number, signal: AbortSignal): Promise<BookingRequestType[]> {
     return getRequest(`/api/events/${event}/accommodation-requests/`, signal);
 }

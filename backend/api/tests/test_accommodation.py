@@ -266,6 +266,98 @@ class TestOwnRequest(AccommodationTestCase):
         self.assertFalse(AccommodationRequest.objects.exists())
 
 
+class TestRequestAfterReactivation(AccommodationTestCase):
+    """
+    A withdrawn application loses its request; selected again, its referee
+    makes a new one.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.apply(self.anna, self.day1, self.hotel_request())
+        self.application = Application.objects.get()
+        cancel_application(self.application)
+        self.url = reverse("event-own-accommodation-request", args=[self.event.pk])
+
+    def make_request(self, user, **kwargs):
+        self.client.force_authenticate(user)
+        return self.client.post(self.url, self.hotel_request(**kwargs), format="json")
+
+    def test_withdrawing_dropped_the_request(self):
+        self.assertFalse(AccommodationRequest.objects.exists())
+
+    def test_referee_requests_again_once_selected_in_the_invitation(self):
+        save_invitation(self.day1, [self.anna.referee], "Invitation")
+        self.application.refresh_from_db()
+        self.assertNotIn(
+            self.application.status,
+            (Application.Status.CANCELLED, Application.Status.DECLINED),
+        )
+
+        response = self.make_request(self.anna)
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        request = AccommodationRequest.objects.get()
+        self.assertEqual(
+            (request.referee, request.event), (self.anna.referee, self.event)
+        )
+        self.application.refresh_from_db()
+        self.assertEqual(self.application.accommodation_request, request)
+        self.client.force_authenticate(self.anna)
+        event = self.client.get(reverse("event-detail", args=[self.event.pk])).data
+        self.assertEqual(event["own_accommodation_request"]["id"], request.pk)
+
+    def test_referee_requests_again_once_an_admin_reactivates(self):
+        self.client.force_authenticate(self.admin)
+        changed = self.client.patch(
+            reverse("application-manage", args=[self.application.pk]),
+            {"status": Application.Status.APPLIED},
+            format="json",
+        )
+        self.assertEqual(changed.status_code, status.HTTP_200_OK, changed.data)
+
+        response = self.make_request(self.anna)
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+
+    def test_stay_must_fit_the_offer(self):
+        save_invitation(self.day1, [self.anna.referee], "Invitation")
+        early = self.first_day - timedelta(days=5)
+
+        response = self.make_request(self.anna, departure=str(early))
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("departure", response.data)
+
+    def test_refused_without_an_active_application(self):
+        response = self.make_request(self.anna)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(AccommodationRequest.objects.exists())
+
+    def test_refused_when_there_is_one_already(self):
+        self.apply(self.anna, self.day2, self.hotel_request())
+
+        response = self.make_request(self.anna)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(AccommodationRequest.objects.count(), 1)
+
+
+class TestReactivationLinksTheRequest(AccommodationTestCase):
+    def test_selected_again_points_to_the_current_request(self):
+        self.apply(self.anna, self.day1, self.hotel_request())
+        first = Application.objects.get()
+        cancel_application(first)
+        self.apply(self.anna, self.day2, self.hotel_request(remark="New"))
+        request = AccommodationRequest.objects.get()
+
+        save_invitation(self.day1, [self.anna.referee], "Invitation")
+
+        first.refresh_from_db()
+        self.assertEqual(first.accommodation_request, request)
+
+
 class TestOffersInEventForm(AccommodationTestCase):
     def form_data(self):
         self.client.force_authenticate(self.admin)

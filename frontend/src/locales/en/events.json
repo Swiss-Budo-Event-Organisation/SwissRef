@@ -338,6 +338,8 @@
     "departureBeforeArrival": "The departure must not be before the arrival.",
     "yours": "Your accommodation: {{name}}",
     "yoursNone": "You don't need accommodation at this event.",
+    "missing": "You haven't asked for accommodation for this event yet.",
+    "add": "Request accommodation",
     "change": "Change",
     "saved": "Your accommodation was saved.",
     "saveFailed": "Your accommodation could not be saved. Please try again."

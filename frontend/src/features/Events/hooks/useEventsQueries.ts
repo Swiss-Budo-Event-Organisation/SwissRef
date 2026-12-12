@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { queryKeys } from "../../../lib/queryKeys";
 import { SHORT_LIVED } from "../../../lib/queryClient";
 import { AccommodationRequestInput } from "../../../lib/types";
-import { getBookingRequests, updateOwnRequest } from "../utils/Accommodation";
+import { createOwnRequest, getBookingRequests, updateOwnRequest } from "../utils/Accommodation";
 import { applyForCompetition, cancelOwnApplication } from "../utils/Competition";
 import { getEvent, getEvents } from "../utils/Events";
 import { getPastEvents, NO_FILTER, PastEventsFilterType, PastEventsTab } from "../utils/PastEvents";
@@ -68,6 +68,19 @@ export function useUpdateRequestMutation(event: number, { onSuccess, onError }: 
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: ({ id, input }: { id: number; input: AccommodationRequestInput }) => updateOwnRequest(id, input),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: queryKeys.event(event) });
+            onSuccess?.();
+        },
+        onError,
+    });
+}
+
+/** Makes the referee's missing request for the event, e.g. after their application was selected again. */
+export function useCreateRequestMutation(event: number, { onSuccess, onError }: Callbacks = {}) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (input: AccommodationRequestInput) => createOwnRequest(event, input),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: queryKeys.event(event) });
             onSuccess?.();

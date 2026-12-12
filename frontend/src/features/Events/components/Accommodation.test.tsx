@@ -184,6 +184,35 @@ describe("OwnAccommodation", () => {
         expect(screen.queryByText("Accommodation available")).not.toBeInTheDocument();
     });
 
+    it("lets a referee selected again ask for accommodation", async () => {
+        (api.post as Mock).mockResolvedValue({ data: request });
+        const user = userEvent.setup();
+        const selected = makeCompetition({ own_application: { id: 9, status: 1, can_cancel: false } });
+        renderAt(<OwnAccommodation event={{ ...event, competitions: [selected] }} />);
+
+        expect(screen.getByText("You haven't asked for accommodation for this event yet.")).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Request accommodation" }));
+        const dialog = await screen.findByRole("dialog");
+        await user.click(within(dialog).getByRole("radio", { name: "I don't need accommodation" }));
+        await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+        await waitFor(() =>
+            expect(api.post).toHaveBeenCalledWith("/api/events/1/accommodation-request/", {
+                accommodation: null,
+                arrival: null,
+                departure: null,
+                remark: "",
+            }),
+        );
+    });
+
+    it("offers no request for a withdrawn application", () => {
+        const withdrawn = makeCompetition({ own_application: { id: 9, status: -2, can_cancel: false } });
+        renderAt(<OwnAccommodation event={{ ...event, competitions: [withdrawn] }} />);
+        expect(screen.getByText("Accommodation available")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Request accommodation" })).not.toBeInTheDocument();
+    });
+
     it("changes the own request", async () => {
         (api.patch as Mock).mockResolvedValue({ data: request });
         const user = userEvent.setup();

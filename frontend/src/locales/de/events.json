@@ -338,6 +338,8 @@
     "departureBeforeArrival": "Die Abreise darf nicht vor der Anreise liegen.",
     "yours": "Deine Unterkunft: {{name}}",
     "yoursNone": "Du brauchst an diesem Anlass keine Unterkunft.",
+    "missing": "Du hast für diesen Anlass noch keine Unterkunft angefragt.",
+    "add": "Unterkunft anfragen",
     "change": "Ändern",
     "saved": "Deine Unterkunft wurde gespeichert.",
     "saveFailed": "Deine Unterkunft konnte nicht gespeichert werden. Bitte versuche es nochmals."

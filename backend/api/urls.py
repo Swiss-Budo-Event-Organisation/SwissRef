@@ -41,6 +41,7 @@ from api.views import EventAccommodationRequestsView
 from api.views import EventApplicationDetailView
 from api.views import EventApplicationsView
 from api.views import EventGradesView
+from api.views import EventOwnAccommodationRequestView
 from api.views import EventStatusView
 from api.views import ExaminationDetailView
 from api.views import GradeDetailView
@@ -149,6 +150,11 @@ urlpatterns = [
         "events/<int:pk>/accommodation-requests/email/",
         EventAccommodationEmailView.as_view(),
         name="event-accommodation-email",
+    ),
+    path(
+        "events/<int:pk>/accommodation-request/",
+        EventOwnAccommodationRequestView.as_view(),
+        name="event-own-accommodation-request",
     ),
     path(
         "accommodation-requests/<int:pk>/",

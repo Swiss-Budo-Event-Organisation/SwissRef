@@ -252,6 +252,8 @@ def _update_statuses(
     Update the statuses; returns the applications that were not invited and
     changed to other_status.
     """
+    from competition.accommodation import link_request
+
     # Who may invite which application is checked before.
     invited_pks = [a.pk for a in invited]
     applications = competition.applications
@@ -260,6 +262,7 @@ def _update_statuses(
     ):
         application.status = selected_status(application)
         application.save(update_fields=["status", "modified"])
+        link_request(application)
     changed = []
     for application in applications.exclude(pk__in=invited_pks).filter(
         status__in=others

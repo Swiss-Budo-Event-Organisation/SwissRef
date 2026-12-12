@@ -181,6 +181,8 @@ def _save_and_notify(serializer, user):
             accommodation.drop_if_unused(
                 application.user, application.competition.event
             )
+        else:
+            accommodation.link_request(application)
 
 
 class DetailUserView(generics.RetrieveUpdateAPIView):
@@ -1039,6 +1041,51 @@ class OwnAccommodationRequestView(generics.RetrieveUpdateAPIView):
                 }
             )
         serializer.save()
+
+
+class EventOwnAccommodationRequestView(generics.CreateAPIView):
+    """
+    A referee with an active application for the event but no accommodation
+    request makes one, e.g. after an invitor selected their withdrawn
+    application again. Applying for the first day makes it otherwise. All
+    their active applications for the event point to it.
+    """
+
+    serializer_class = AccommodationRequestSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_event(self):
+        return get_object_or_404(
+            Event.objects.exclude(status=Event.Status.DELETED), pk=self.kwargs["pk"]
+        )
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "event": self.get_event()}
+
+    @transaction.atomic
+    def perform_create(self, serializer):
+        event = serializer.context["event"]
+        ensure_not_archived(event)
+        referee = getattr(self.request.user, "referee", None)
+        applications = (
+            accommodation.active_applications(referee, event)
+            if referee is not None
+            else Application.objects.none()
+        )
+        if not accommodation.has_offers(event) or not applications.exists():
+            raise ValidationError(
+                {
+                    "accommodation": [
+                        _("You have no application for this event that needs it.")
+                    ]
+                }
+            )
+        if accommodation.request_of(referee, event) is not None:
+            raise ValidationError(
+                {"accommodation": [_("You already asked for accommodation.")]}
+            )
+        request = serializer.save(event=event, referee=referee)
+        applications.update(accommodation_request=request, modified=timezone.now())
 
 
 class EventAccommodationRequestsView(APIView):

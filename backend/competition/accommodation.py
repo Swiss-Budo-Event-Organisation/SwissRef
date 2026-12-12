@@ -8,8 +8,10 @@ belongs to the event: the referee's applications for its other competitions
 point to the same request, so applying for another day asks nothing again.
 
 The referee may change the request until one of their applications is
-invited. It is deleted once the referee withdraws, or is taken off, every
-application for the event (see `drop_if_unused`). Applications declined by an
+invited. A referee with an active application but no request, e.g. one whose
+withdrawn application an invitor selected again, may make one at any time.
+The request is deleted once the referee withdraws, or is taken off, every application
+for the event (see `drop_if_unused`). Applications declined by an
 invitation keep it, because an update of the invitation may invite them
 again.
 
@@ -73,6 +75,13 @@ def link_request(application: Application) -> None:
         application.save(update_fields=["accommodation_request", "modified"])
 
 
+def active_applications(referee: Referee, event: Event) -> QuerySet[Application]:
+    """The referee's applications for the event that still need a request."""
+    return Application.objects.filter(user=referee, competition__event=event).exclude(
+        status__in=INACTIVE
+    )
+
+
 def is_locked(request: AccommodationRequest) -> bool:
     """Whether one of the referee's applications for the event is invited."""
     return request.applications.filter(status__in=LOCKED).exists()
@@ -86,10 +95,7 @@ def drop_if_unused(referee: Referee, event: Event) -> None:
     request = request_of(referee, event)
     if request is None:
         return
-    active = Application.objects.filter(user=referee, competition__event=event).exclude(
-        status__in=INACTIVE
-    )
-    if not active.exists():
+    if not active_applications(referee, event).exists():
         request.delete()
 
 
