@@ -202,6 +202,7 @@ For every pull request that changes the interface:
 
 The maintainers own this guideline. Change it in the same pull request as the code it describes.
 
+- **2026-12** — Profile and _Security_: every section is a `CollapsibleCard` that starts open. The account approvals, e-mail reminders and push notifications of the profile are one _Notifications_ card, with an `h3` subheading per group and one _Edit_ for all of them.
 - **2026-12** — User list on screens below `lg`: contact, birthday and address behind a _Details_ button per row, the actions (edit, deactivate, delete) in one menu; the buttons stay on large screens.
 - **2026-12** — Grades: one compact, read-only layout everywhere a grade is shown (`GradeSummary`: _Grades and exams_, the grades of an event, the grade of an application). The grade shows only when there is one, the notes side by side; the personal and the administrative note are added or edited in a modal.
 - **2026-12** — _Overview_ as the start page after login (was _Upcoming events_): what is due, the user's upcoming invitations and last participation, upcoming birthdays and the competitions still looking for referees. Click map updated; _Upcoming events_ is one click away through _All upcoming events_.

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, Card } from "react-bootstrap";
+import { Button } from "react-bootstrap";
+import CollapsibleCard from "../../../../components/CollapsibleCard";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import CopyButton from "../../../../components/CopyButton";
@@ -48,62 +49,56 @@ function RecoveryCodes({
     }
 
     return (
-        <Card className="mb-4">
-            <Card.Header as="h2" className="h5">
-                {t("security.codes.title")}
-            </Card.Header>
-            <Card.Body>
-                {!summary ? (
-                    <p className="mb-0">{t("security.codes.none")}</p>
-                ) : (
-                    <>
-                        <p>
-                            {t("security.codes.intro")}{" "}
-                            {t("security.codes.unused", {
-                                count: summary.unused_code_count,
-                                total: summary.total_code_count,
-                            })}
-                        </p>
-                        {codes && (
-                            <>
-                                <ul
-                                    className="list-unstyled font-monospace row row-cols-2 row-cols-sm-5 mb-2"
-                                    aria-label={t("security.codes.title")}
+        <CollapsibleCard title={t("security.codes.title")} defaultOpen>
+            {!summary ? (
+                <p className="mb-0">{t("security.codes.none")}</p>
+            ) : (
+                <>
+                    <p>
+                        {t("security.codes.intro")}{" "}
+                        {t("security.codes.unused", {
+                            count: summary.unused_code_count,
+                            total: summary.total_code_count,
+                        })}
+                    </p>
+                    {codes && (
+                        <>
+                            <ul
+                                className="list-unstyled font-monospace row row-cols-2 row-cols-sm-5 mb-2"
+                                aria-label={t("security.codes.title")}
+                            >
+                                {codes.map((code) => (
+                                    <li key={code} className="col text-break">
+                                        {code}
+                                    </li>
+                                ))}
+                            </ul>
+                            <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
+                                <CopyButton text={codes.join("\n")} what={t("security.codes.what")} />
+                                <a
+                                    className="btn btn-sm btn-outline-secondary"
+                                    href={codesFile(codes)}
+                                    download="recovery-codes.txt"
                                 >
-                                    {codes.map((code) => (
-                                        <li key={code} className="col text-break">
-                                            {code}
-                                        </li>
-                                    ))}
-                                </ul>
-                                <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
-                                    <CopyButton text={codes.join("\n")} what={t("security.codes.what")} />
-                                    <a
-                                        className="btn btn-sm btn-outline-secondary"
-                                        href={codesFile(codes)}
-                                        download="recovery-codes.txt"
-                                    >
-                                        <i className="bi bi-download" aria-hidden="true" />{" "}
-                                        {t("security.codes.download")}{" "}
-                                        <span className="visually-hidden">{t("security.codes.what")}</span>
-                                    </a>
-                                </div>
-                            </>
-                        )}
-                        <div className="d-flex flex-wrap gap-2">
-                            {!codes && (
-                                <Button variant="outline-primary" onClick={show}>
-                                    {t("security.codes.show")}
-                                </Button>
-                            )}
-                            <Button variant="outline-danger" onClick={regenerate}>
-                                {t("security.codes.regenerate")}
+                                    <i className="bi bi-download" aria-hidden="true" /> {t("security.codes.download")}{" "}
+                                    <span className="visually-hidden">{t("security.codes.what")}</span>
+                                </a>
+                            </div>
+                        </>
+                    )}
+                    <div className="d-flex flex-wrap gap-2">
+                        {!codes && (
+                            <Button variant="outline-primary" onClick={show}>
+                                {t("security.codes.show")}
                             </Button>
-                        </div>
-                    </>
-                )}
-            </Card.Body>
-        </Card>
+                        )}
+                        <Button variant="outline-danger" onClick={regenerate}>
+                            {t("security.codes.regenerate")}
+                        </Button>
+                    </div>
+                </>
+            )}
+        </CollapsibleCard>
     );
 }
 
