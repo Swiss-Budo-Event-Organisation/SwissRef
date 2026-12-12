@@ -18,6 +18,7 @@ from api.views import CancelOwnApplicationView
 from api.views import CompetitionApplicationsView
 from api.views import CompetitionAttendanceView
 from api.views import CompetitionGradesView
+from api.views import CompetitionInvitationConflictsView
 from api.views import CompetitionInvitationEmailView
 from api.views import CompetitionInvitationView
 from api.views import CreateAddressView
@@ -163,6 +164,11 @@ urlpatterns = [
         "competition/<int:pk>/invitation/mark-sent/",
         MarkCompetitionInvitationSentView.as_view(),
         name="competition-invitation-mark-sent",
+    ),
+    path(
+        "competition/<int:pk>/invitation/conflicts/",
+        CompetitionInvitationConflictsView.as_view(),
+        name="competition-invitation-conflicts",
     ),
     path(
         "competition/<int:pk>/invitation/email/",

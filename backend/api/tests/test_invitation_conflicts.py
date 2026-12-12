@@ -65,7 +65,9 @@ class TestInvitationConflicts(InvitationTestCase):
         response = self.send(self.anna, self.ben, head_referee=self.anna)
 
         self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
-        self.assertIsNone(self.competition.invitations.filter(sent__isnull=False).first())
+        self.assertIsNone(
+            self.competition.invitations.filter(sent__isnull=False).first()
+        )
 
         response = self.send(
             self.anna, self.ben, head_referee=self.anna, acknowledge_conflicts=True
@@ -127,9 +129,7 @@ class TestInvitationConflicts(InvitationTestCase):
         self.appointment(self.ben, Status.INVITED, before)
         self.appointment(self.anna, Status.INVITED, after)
         # Ending as this one starts, or starting as it ends, is fine.
-        self.assertEqual(
-            self.save(self.anna, self.ben).status_code, status.HTTP_200_OK
-        )
+        self.assertEqual(self.save(self.anna, self.ben).status_code, status.HTTP_200_OK)
 
         within = make_competition(
             self.other_event,
@@ -151,9 +151,7 @@ class TestInvitationConflicts(InvitationTestCase):
 
     def test_deleted_events_are_left_out(self):
         self.appointment(self.ben, Status.INVITED)
-        Event.objects.filter(pk=self.other_event.pk).update(
-            status=Event.Status.DELETED
-        )
+        Event.objects.filter(pk=self.other_event.pk).update(status=Event.Status.DELETED)
         self.assertEqual(self.save(self.ben).status_code, status.HTTP_200_OK)
 
     def test_lists_every_overlapping_appointment(self):
@@ -170,3 +168,26 @@ class TestInvitationConflicts(InvitationTestCase):
             [a["competition"] for a in conflict["appointments"]],
             [third.pk, self.other.pk],
         )
+
+    def test_lists_the_conflicts_without_saving(self):
+        self.appointment(self.ben, Status.INVITED)
+        url = reverse("competition-invitation-conflicts", args=[self.competition.pk])
+
+        response = self.client.post(
+            url, self.data([self.anna, self.ben]), format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(
+            [c["referee"] for c in response.data["conflicts"]], [self.ben.pk]
+        )
+        self.assertFalse(self.competition.invitations.exists())
+        self.assertEqual(self.status_of(self.anna), Status.APPLIED)
+
+        response = self.client.post(url, self.data([self.anna]), format="json")
+        self.assertEqual(response.data["conflicts"], [])
+
+    def test_only_the_invitor_may_list_the_conflicts(self):
+        self.client.force_authenticate(self.anna.user)
+        url = reverse("competition-invitation-conflicts", args=[self.competition.pk])
+        response = self.client.post(url, self.data([self.ben]), format="json")
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)

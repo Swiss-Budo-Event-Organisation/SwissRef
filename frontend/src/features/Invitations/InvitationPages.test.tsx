@@ -189,7 +189,9 @@ describe("the invitation page", () => {
 
             const dialog = await screen.findByRole("dialog", { name: "Send the invitation?" });
             expect(dialog).toHaveTextContent("The e-mail goes to 1 referee.");
-            expect(api.post).not.toHaveBeenCalled();
+            // Only the check for overlapping appointments so far.
+            expect(api.post).toHaveBeenCalledTimes(1);
+            expect(api.post).toHaveBeenCalledWith("/api/competition/3/invitation/conflicts/", expect.anything());
             await user.click(within(dialog).getByRole("button", { name: "Send invitation" }));
             await waitFor(() =>
                 expect(api.post).toHaveBeenCalledWith(
@@ -318,7 +320,8 @@ describe("the invitation page", () => {
 
             const confirmation = await screen.findByRole("dialog", { name: "Mark as sent without e-mail?" });
             expect(confirmation).toHaveTextContent("Nobody gets an e-mail.");
-            expect(api.post).not.toHaveBeenCalled();
+            // Only the check for overlapping appointments so far.
+            expect(api.post).toHaveBeenCalledTimes(1);
             await user.click(within(confirmation).getByRole("button", { name: "Mark as sent" }));
             await waitFor(() =>
                 expect(api.post).toHaveBeenCalledWith(
@@ -331,7 +334,8 @@ describe("the invitation page", () => {
             // The e-mail of the response is shown without another request.
             const dialog = within(await screen.findByRole("dialog", { name: "E-mail to send yourself" }));
             expect(dialog.getByRole("textbox", { name: "Text" })).toHaveValue(email.body);
-            expect(api.post).toHaveBeenCalledTimes(1);
+            // The check for overlapping appointments and marking it as sent.
+            expect(api.post).toHaveBeenCalledTimes(2);
             // The footer button; the header has one too.
             await user.click(dialog.getAllByRole("button", { name: "Close" })[1]);
             await waitFor(() =>

@@ -1,5 +1,5 @@
 import i18n from "../../../i18n";
-import { getRequest } from "../../../lib/api";
+import api, { getRequest } from "../../../lib/api";
 import { errorCode, httpStatus, responseData } from "../../../lib/errors";
 
 /** An application as shown on the invitation page. */
@@ -291,4 +291,16 @@ export function invitationConflicts(error: unknown): InvitationConflictType[] | 
     if (httpStatus(error) !== 409 || errorCode(error) !== "invitation_conflicts") return null;
     const conflicts = (responseData(error) as { conflicts?: unknown }).conflicts;
     return Array.isArray(conflicts) ? (conflicts as InvitationConflictType[]) : null;
+}
+
+/** The invited referees of the form with an overlapping appointment; nothing is saved. */
+export async function getInvitationConflicts(
+    competition: number,
+    payload: InvitationPayload,
+): Promise<InvitationConflictType[]> {
+    const { data } = await api.post<{ conflicts: InvitationConflictType[] }>(
+        `${invitationUrl(competition)}conflicts/`,
+        payload,
+    );
+    return Array.isArray(data?.conflicts) ? data.conflicts : [];
 }

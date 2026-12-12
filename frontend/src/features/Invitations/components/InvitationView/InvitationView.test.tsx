@@ -296,27 +296,91 @@ describe("InvitationView", () => {
             expect(screen.queryByRole("alert")).not.toBeInTheDocument();
         });
 
-        it("sends after confirming the conflicts", async () => {
-            refuseOnce(api.post as Mock);
-            (api.post as Mock).mockResolvedValue({ data: invitation });
-            const user = userEvent.setup();
-            renderView();
+        /** The server finds the conflicts before sending and takes what it gets. */
+        function answerPosts(found = conflicts) {
+            (api.post as Mock).mockImplementation(async (url: string) =>
+                url.endsWith("/conflicts/") ? { data: { conflicts: found } } : { data: invitation },
+            );
+        }
+
+        async function chooseHeadAndSend(user: ReturnType<typeof userEvent.setup>) {
             await user.click(await screen.findByRole("checkbox", { name: "Invite Jane Roe" }));
             await user.selectOptions(screen.getByRole("combobox", { name: "Role of Jane Roe" }), "Head referee");
             await user.click(screen.getByRole("button", { name: "Send invitation" }));
+        }
+
+        it("shows the conflicts before asking to send", async () => {
+            answerPosts();
+            const user = userEvent.setup();
+            renderView();
+            await chooseHeadAndSend(user);
+
+            let dialog = await screen.findByRole("dialog", { name: "Overlapping appointments" });
+            expect(api.post).toHaveBeenCalledWith(
+                "/api/competition/3/invitation/conflicts/",
+                expect.objectContaining({ referees: [{ referee: 8, role: "head_referee" }] }),
+            );
+            expect(screen.queryByRole("dialog", { name: "Send the invitation?" })).not.toBeInTheDocument();
+            await user.click(within(dialog).getByRole("button", { name: "Send anyway" }));
+
+            dialog = await screen.findByRole("dialog", { name: "Send the invitation?" });
+            await user.click(within(dialog).getByRole("button", { name: "Send invitation" }));
+            await waitFor(() =>
+                expect(api.post).toHaveBeenLastCalledWith(
+                    "/api/competition/3/invitation/send/",
+                    expect.objectContaining({ acknowledge_conflicts: true }),
+                ),
+            );
+            expect(api.post).toHaveBeenCalledTimes(2);
+        });
+
+        it("goes back from the conflicts without sending", async () => {
+            answerPosts();
+            const user = userEvent.setup();
+            renderView();
+            await chooseHeadAndSend(user);
+
+            const dialog = await screen.findByRole("dialog", { name: "Overlapping appointments" });
+            await user.click(within(dialog).getByRole("button", { name: "Back to the invitation" }));
+            await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+            expect(api.post).toHaveBeenCalledTimes(1);
+        });
+
+        it("asks to send right away without conflicts", async () => {
+            answerPosts([]);
+            const user = userEvent.setup();
+            renderView();
+            await chooseHeadAndSend(user);
+
+            const dialog = await screen.findByRole("dialog", { name: "Send the invitation?" });
+            await user.click(within(dialog).getByRole("button", { name: "Send invitation" }));
+            await waitFor(() =>
+                expect(api.post).toHaveBeenLastCalledWith(
+                    "/api/competition/3/invitation/send/",
+                    expect.not.objectContaining({ acknowledge_conflicts: true }),
+                ),
+            );
+        });
+
+        it("shows the conflicts the server finds on sending", async () => {
+            // E.g. another invitation was sent in the meantime.
+            answerPosts([]);
+            (api.post as Mock).mockResolvedValueOnce({ data: { conflicts: [] } });
+            refuseOnce(api.post as Mock);
+            const user = userEvent.setup();
+            renderView();
+            await chooseHeadAndSend(user);
             let dialog = await screen.findByRole("dialog", { name: "Send the invitation?" });
             await user.click(within(dialog).getByRole("button", { name: "Send invitation" }));
 
             dialog = await screen.findByRole("dialog", { name: "Overlapping appointments" });
-            expect(api.post).toHaveBeenCalledTimes(1);
             await user.click(within(dialog).getByRole("button", { name: "Send anyway" }));
-            await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
-            expect(api.post).toHaveBeenLastCalledWith(
-                "/api/competition/3/invitation/send/",
-                expect.objectContaining({ acknowledge_conflicts: true }),
+            await waitFor(() =>
+                expect(api.post).toHaveBeenLastCalledWith(
+                    "/api/competition/3/invitation/send/",
+                    expect.objectContaining({ acknowledge_conflicts: true }),
+                ),
             );
-            await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-            expect(screen.queryByRole("alert")).not.toBeInTheDocument();
         });
 
         it("shows other refusals as errors", async () => {
