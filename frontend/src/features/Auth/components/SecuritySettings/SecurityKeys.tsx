@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
-import { Alert, Badge, Button, Card, Form, InputGroup, ListGroup } from "react-bootstrap";
+import { Alert, Badge, Button, Form, InputGroup, ListGroup } from "react-bootstrap";
+import CollapsibleCard from "../../../../components/CollapsibleCard";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import SubmitButton from "../../../../components/SubmitButton";
@@ -178,49 +179,44 @@ function SecurityKeys({ keys, withReauth, confirm }: { keys: Authenticator[]; wi
     }
 
     return (
-        <Card className="mb-4">
-            <Card.Header as="h2" className="h5">
-                {t("security.keys.title")}
-            </Card.Header>
-            <Card.Body>
-                <p>{t("security.keys.intro")}</p>
-                {keys.length > 0 && (
-                    <ListGroup className="mb-3">
-                        {keys.map((key) => (
-                            <SecurityKey key={key.id} authenticator={key} withReauth={withReauth} confirm={confirm} />
-                        ))}
-                    </ListGroup>
-                )}
-                {supported ? (
-                    <Form onSubmit={add}>
-                        <Form.Label htmlFor="new-key-name">{t("security.keys.name")}</Form.Label>
-                        <InputGroup className="mb-2">
-                            <Form.Control
-                                id="new-key-name"
-                                name="name"
-                                placeholder={t("security.keys.namePlaceholder")}
-                                maxLength={100}
-                                disabled={busy}
-                            />
-                            <SubmitButton variant="outline-primary" busy={busy} busyLabel={t("security.keys.adding")}>
-                                {t("security.keys.add")}
-                            </SubmitButton>
-                        </InputGroup>
-                        <Form.Check
-                            id="passwordless"
-                            name="passwordless"
-                            defaultChecked
+        <CollapsibleCard title={t("security.keys.title")} defaultOpen>
+            <p>{t("security.keys.intro")}</p>
+            {keys.length > 0 && (
+                <ListGroup className="mb-3">
+                    {keys.map((key) => (
+                        <SecurityKey key={key.id} authenticator={key} withReauth={withReauth} confirm={confirm} />
+                    ))}
+                </ListGroup>
+            )}
+            {supported ? (
+                <Form onSubmit={add}>
+                    <Form.Label htmlFor="new-key-name">{t("security.keys.name")}</Form.Label>
+                    <InputGroup className="mb-2">
+                        <Form.Control
+                            id="new-key-name"
+                            name="name"
+                            placeholder={t("security.keys.namePlaceholder")}
+                            maxLength={100}
                             disabled={busy}
-                            label={t("security.keys.asPasskey")}
                         />
-                    </Form>
-                ) : (
-                    <Alert variant="secondary" className="mb-0">
-                        {t("security.keys.unsupported")}
-                    </Alert>
-                )}
-            </Card.Body>
-        </Card>
+                        <SubmitButton variant="outline-primary" busy={busy} busyLabel={t("security.keys.adding")}>
+                            {t("security.keys.add")}
+                        </SubmitButton>
+                    </InputGroup>
+                    <Form.Check
+                        id="passwordless"
+                        name="passwordless"
+                        defaultChecked
+                        disabled={busy}
+                        label={t("security.keys.asPasskey")}
+                    />
+                </Form>
+            ) : (
+                <Alert variant="secondary" className="mb-0">
+                    {t("security.keys.unsupported")}
+                </Alert>
+            )}
+        </CollapsibleCard>
     );
 }
 

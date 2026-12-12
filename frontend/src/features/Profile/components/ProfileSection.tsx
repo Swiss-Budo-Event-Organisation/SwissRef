@@ -26,6 +26,16 @@ export type SectionField = {
     help?: string;
     /** How the value is shown outside the edit mode. */
     display?: (value: SectionValue) => ReactNode;
+    /** The key of the group the field belongs to, when the section has groups. */
+    group?: string;
+};
+
+/** Part of a section, shown under its own subheading. */
+export type SectionGroup = {
+    key: string;
+    title: string;
+    /** A note shown below the group's fields. */
+    help?: string;
 };
 
 type ProfileSectionProps = {
@@ -39,7 +49,9 @@ type ProfileSectionProps = {
     /** Replaces the list of values outside the edit mode. */
     summary?: ReactNode;
     footer?: ReactNode;
-    /** Whether the section starts open; it starts collapsed by default. */
+    /** Splits the fields under subheadings, in this order; a group without fields is left out. */
+    groups?: SectionGroup[];
+    /** Whether the section starts open, as it does by default. */
     defaultOpen?: boolean;
     /** Whether the section is being edited; the page edits one at a time. */
     editing: boolean;
@@ -61,6 +73,26 @@ function shown(field: SectionField, value: SectionValue): ReactNode {
     return value ? String(value) : <span className="text-body-secondary">{i18n.t("notGiven")}</span>;
 }
 
+/** The fields under each group's subheading, or all fields under none when there are no groups. */
+function grouped(fields: SectionField[], groups?: SectionGroup[]): [SectionGroup | null, SectionField[]][] {
+    if (!groups) return [[null, fields]];
+    return groups
+        .map((group): [SectionGroup, SectionField[]] => [group, fields.filter((field) => field.group === group.key)])
+        .filter(([, members]) => members.length > 0);
+}
+
+/** A group's subheading; the card's title is the h2. */
+function Subheading({ group, first }: { group: SectionGroup | null; first: boolean }) {
+    if (group === null) return null;
+    return <h3 className={`h6 mb-2${first ? "" : " mt-3"}`}>{group.title}</h3>;
+}
+
+/** A group's note below its fields. */
+function GroupHelp({ group }: { group: SectionGroup | null }) {
+    if (!group?.help) return null;
+    return <p className="text-body-secondary small mb-2">{group.help}</p>;
+}
+
 /**
  * A collapsible card of profile data. The Edit button in its header opens it as a
  * form to edit that part of the profile.
@@ -73,7 +105,8 @@ function ProfileSection({
     validate,
     summary,
     footer,
-    defaultOpen = false,
+    groups,
+    defaultOpen = true,
     editing,
     onEdit,
     onChange,
@@ -174,57 +207,63 @@ function ProfileSection({
                             {message}
                         </Alert>
                     ))}
-                    <Row>
-                        {fields.map((field) =>
-                            field.type === "switch" ? (
-                                <Form.Group key={field.name} className="mb-2" controlId={id(field.name)}>
-                                    <Form.Check
-                                        type="switch"
-                                        name={field.name}
-                                        label={field.label}
-                                        defaultChecked={Boolean(values[field.name])}
-                                        disabled={saving}
-                                    />
-                                </Form.Group>
-                            ) : (
-                                <FormField
-                                    key={field.name}
-                                    id={id(field.name)}
-                                    label={field.label}
-                                    md={field.md ?? 12}
-                                    errors={errors[field.name]}
-                                    required={field.required}
-                                    help={field.help}
-                                >
-                                    {field.type === "select" ? (
-                                        <Form.Select
-                                            name={field.name}
-                                            defaultValue={String(values[field.name] ?? "")}
-                                            isInvalid={Boolean(errors[field.name])}
-                                            disabled={saving}
-                                        >
-                                            {field.options?.map(({ value, label }) => (
-                                                <option key={value} value={value}>
-                                                    {label}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
+                    {grouped(fields, groups).map(([group, members], index) => (
+                        <Fragment key={group?.key ?? ""}>
+                            <Subheading group={group} first={index === 0} />
+                            <Row>
+                                {members.map((field) =>
+                                    field.type === "switch" ? (
+                                        <Form.Group key={field.name} className="mb-2" controlId={id(field.name)}>
+                                            <Form.Check
+                                                type="switch"
+                                                name={field.name}
+                                                label={field.label}
+                                                defaultChecked={Boolean(values[field.name])}
+                                                disabled={saving}
+                                            />
+                                        </Form.Group>
                                     ) : (
-                                        <Form.Control
-                                            name={field.name}
-                                            type={field.type ?? "text"}
-                                            autoComplete={field.autoComplete}
-                                            spellCheck={field.spellCheck}
-                                            autoCapitalize={field.autoCapitalize}
-                                            defaultValue={String(values[field.name] ?? "")}
-                                            isInvalid={Boolean(errors[field.name])}
-                                            disabled={saving}
-                                        />
-                                    )}
-                                </FormField>
-                            ),
-                        )}
-                    </Row>
+                                        <FormField
+                                            key={field.name}
+                                            id={id(field.name)}
+                                            label={field.label}
+                                            md={field.md ?? 12}
+                                            errors={errors[field.name]}
+                                            required={field.required}
+                                            help={field.help}
+                                        >
+                                            {field.type === "select" ? (
+                                                <Form.Select
+                                                    name={field.name}
+                                                    defaultValue={String(values[field.name] ?? "")}
+                                                    isInvalid={Boolean(errors[field.name])}
+                                                    disabled={saving}
+                                                >
+                                                    {field.options?.map(({ value, label }) => (
+                                                        <option key={value} value={value}>
+                                                            {label}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            ) : (
+                                                <Form.Control
+                                                    name={field.name}
+                                                    type={field.type ?? "text"}
+                                                    autoComplete={field.autoComplete}
+                                                    spellCheck={field.spellCheck}
+                                                    autoCapitalize={field.autoCapitalize}
+                                                    defaultValue={String(values[field.name] ?? "")}
+                                                    isInvalid={Boolean(errors[field.name])}
+                                                    disabled={saving}
+                                                />
+                                            )}
+                                        </FormField>
+                                    ),
+                                )}
+                            </Row>
+                            <GroupHelp group={group} />
+                        </Fragment>
+                    ))}
                     <div className="d-flex gap-2">
                         <Button variant="secondary" onClick={stopEditing} disabled={saving}>
                             {t("common:actions.cancel")}
@@ -237,14 +276,22 @@ function ProfileSection({
             ) : (
                 <>
                     {summary ?? (
-                        <dl className="row mb-0">
-                            {fields.map((field) => (
-                                <Fragment key={field.name}>
-                                    <dt className="col-sm-4">{field.label}</dt>
-                                    <dd className="col-sm-8">{shown(field, values[field.name])}</dd>
+                        <>
+                            {grouped(fields, groups).map(([group, members], index) => (
+                                <Fragment key={group?.key ?? ""}>
+                                    <Subheading group={group} first={index === 0} />
+                                    <dl className="row mb-0">
+                                        {members.map((field) => (
+                                            <Fragment key={field.name}>
+                                                <dt className="col-sm-4">{field.label}</dt>
+                                                <dd className="col-sm-8">{shown(field, values[field.name])}</dd>
+                                            </Fragment>
+                                        ))}
+                                    </dl>
+                                    <GroupHelp group={group} />
                                 </Fragment>
                             ))}
-                        </dl>
+                        </>
                     )}
                     {footer}
                 </>

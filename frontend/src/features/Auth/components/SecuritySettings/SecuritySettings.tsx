@@ -1,4 +1,4 @@
-import { Alert } from "react-bootstrap";
+import { Alert, Stack } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import LoadError from "../../../../components/LoadError";
 import LoadingIndicator from "../../../../components/LoadingIndicator";
@@ -11,7 +11,7 @@ import RecoveryCodes from "./RecoveryCodes";
 import SecurityKeys from "./SecurityKeys";
 import Sessions from "./Sessions";
 
-/** The password, the second factors and the sessions of the logged-in user. */
+/** The password, the second factors and the sessions of the logged-in user, each in a card that can be collapsed. */
 function SecuritySettings() {
     const { t } = useTranslation(["auth", "common"]);
     const query = useAuthenticatorsQuery();
@@ -33,11 +33,13 @@ function SecuritySettings() {
     return (
         <>
             {factors === 1 && <Alert variant="warning">{t("security.oneFactor")}</Alert>}
-            <Password />
-            <SecurityKeys keys={keys} withReauth={withReauth} confirm={confirm} />
-            <AuthenticatorApp active={totp} withReauth={withReauth} confirm={confirm} />
-            <RecoveryCodes summary={recovery} withReauth={withReauth} confirm={confirm} />
-            <Sessions confirm={confirm} />
+            <Stack gap={2}>
+                <Password />
+                <SecurityKeys keys={keys} withReauth={withReauth} confirm={confirm} />
+                <AuthenticatorApp active={totp} withReauth={withReauth} confirm={confirm} />
+                <RecoveryCodes summary={recovery} withReauth={withReauth} confirm={confirm} />
+                <Sessions confirm={confirm} />
+            </Stack>
             {confirmDialog}
             {dialog}
         </>

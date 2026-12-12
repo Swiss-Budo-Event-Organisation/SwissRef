@@ -92,6 +92,26 @@ describe("SecuritySettings", () => {
         expect(screen.getByText(/9 of 10 are unused/)).toBeInTheDocument();
     });
 
+    it("starts with every card open, and each can be collapsed", async () => {
+        const user = userEvent.setup();
+        renderSettings(<SecuritySettings />);
+        await screen.findByText("Laptop");
+        const toggles = [
+            "Password",
+            "Passkeys and security keys",
+            "Authenticator app",
+            "Recovery codes",
+            "Logged-in devices",
+        ];
+        for (const name of toggles) {
+            expect(screen.getByRole("button", { name })).toHaveAttribute("aria-expanded", "true");
+        }
+        const password = screen.getByRole("button", { name: "Password" });
+        await user.click(password);
+        expect(password).toHaveAttribute("aria-expanded", "false");
+        expect(screen.getByRole("button", { name: "Recovery codes" })).toHaveAttribute("aria-expanded", "true");
+    });
+
     it("offers to try again when the settings could not be loaded", async () => {
         (getAuthenticators as Mock).mockRejectedValueOnce(new Error("Network error"));
         const user = userEvent.setup();

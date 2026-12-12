@@ -8,6 +8,7 @@
     "bank": "Coordonnées bancaires",
     "sharing": "Visible par les autres utilisateurs",
     "notificationsTitle": "Notifications",
+    "approvalsTitle": "Approbation des comptes",
     "blocked": "Enregistrez ou annulez d'abord « {{section}} ».",
     "saved": "« {{section}} » a été enregistré."
   },
