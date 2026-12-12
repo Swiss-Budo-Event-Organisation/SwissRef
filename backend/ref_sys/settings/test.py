@@ -39,6 +39,7 @@ MFA_WEBAUTHN_ALLOW_INSECURE_ORIGIN = True
 # ------------------------------------------------------------------------------
 REGISTRATION_THROTTLE_RATE = None
 FORM_GUARD_THROTTLE_RATE = None
+CALENDAR_FEED_THROTTLE_RATE = None
 
 # Bot protection
 # ------------------------------------------------------------------------------

@@ -118,5 +118,21 @@
     "confirmTitle": "Supprimer votre compte ?",
     "confirmBody": "Vous êtes déconnecté·e et ne pouvez plus vous connecter. Vous recevez un e-mail de confirmation.",
     "done": "Votre compte a été supprimé."
+  },
+  "calendar": {
+    "title": "Abonnement au calendrier",
+    "intro": "Abonnez-vous à vos événements dans votre application de calendrier, comme Outlook, Google Agenda ou Apple Calendrier. Les convocations apparaissent comme occupé, les candidatures sélectionnées comme provisoire et les autres candidatures comme libre. Les événements y restent 14 jours après leur déroulement.",
+    "loading": "Chargement…",
+    "loadFailed": "L'abonnement au calendrier n'a pas pu être chargé.",
+    "turnOn": "Activer l'abonnement au calendrier",
+    "turnOff": "Désactiver",
+    "switching": "Enregistrement…",
+    "url": "URL du calendrier",
+    "help": "Ajoutez cette URL comme abonnement dans votre application de calendrier. Elle est mise à jour chaque jour, et environ 30 minutes après l'envoi d'une convocation.",
+    "private": "Toute personne connaissant cette URL voit vos événements. Ne la partagez pas. Si elle est tombée entre de mauvaises mains, créez un nouveau lien.",
+    "reset": "Nouveau lien",
+    "resetTitle": "Créer un nouveau lien ?",
+    "resetBody": "Le lien actuel ne fonctionnera plus. Remplacez-le par le nouveau dans votre application de calendrier.",
+    "failed": "L'abonnement au calendrier n'a pas pu être modifié. Veuillez réessayer."
   }
 }

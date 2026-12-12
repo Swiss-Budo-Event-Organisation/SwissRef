@@ -15,6 +15,7 @@ import { canApproveAccounts } from "../../../hooks/usePermissions";
 import ProfileSection, { SectionField, SectionGroup, SectionValues } from "./ProfileSection";
 import EmailStatus from "../../Accounts/components/EmailStatus";
 import PushDevice from "./PushDevice";
+import CalendarFeed from "./CalendarFeed";
 import DeleteOwnAccount from "./DeleteOwnAccount";
 import { getNotifications, NotificationChannel, NotificationKind, saveNotifications } from "../../../lib/push";
 import { notificationChoices, updateUser } from "../../Accounts/utils/Accounts";
@@ -321,6 +322,7 @@ function ProfilePage({ pk }: { pk: number }) {
                         footer={pushKinds !== undefined && <PushDevice />}
                     />
                 )}
+                <CalendarFeed />
                 <DeleteOwnAccount name={[data.first_name, data.last_name].join(" ").trim() || data.username} />
             </Stack>
             {dialog}

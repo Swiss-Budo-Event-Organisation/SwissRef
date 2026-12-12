@@ -116,5 +116,21 @@
     "confirmTitle": "Delete your account?",
     "confirmBody": "You are logged out and can no longer log in. You get an e-mail as confirmation.",
     "done": "Your account was deleted."
+  },
+  "calendar": {
+    "title": "Calendar feed",
+    "intro": "Subscribe to your events in your calendar app, such as Outlook, Google Calendar or Apple Calendar. Invitations show as busy, selected applications as tentative and other applications as free. Events stay in it for 14 days after they took place.",
+    "loading": "Loading…",
+    "loadFailed": "The calendar feed could not be loaded.",
+    "turnOn": "Turn on calendar feed",
+    "turnOff": "Turn off",
+    "switching": "Saving…",
+    "url": "Calendar URL",
+    "help": "Add this URL as a calendar subscription in your calendar app. It is updated daily, and about 30 minutes after an invitation is sent.",
+    "private": "Anyone with this URL can see your events. Don't share it. If it got into the wrong hands, create a new link.",
+    "reset": "New link",
+    "resetTitle": "Create a new link?",
+    "resetBody": "The current link stops working. Replace it with the new one in your calendar app.",
+    "failed": "The calendar feed could not be changed. Please try again."
   }
 }

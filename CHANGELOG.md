@@ -2,6 +2,12 @@
 
 All notable changes to SwissRef are listed here. Versions follow [Semantic Versioning](https://semver.org); the backend writes pre-releases in the form of [PEP 440](https://peps.python.org/pep-0440/) (`0.2.0a1` for `0.2.0-alpha.1`).
 
+## Unreleased
+
+### Features
+
+- **Calendar feed:** referees can subscribe to their events in their calendar app with a personal URL, turned on in their profile; invitations show as busy, selected applications as tentative and other applications as free.
+
 ## 0.3.0-alpha.1
 
 The second alpha release. SwissRef is still a work in progress: features, structure and setup can change without notice.

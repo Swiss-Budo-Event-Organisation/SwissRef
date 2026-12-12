@@ -116,5 +116,21 @@
     "confirmTitle": "Dein Konto löschen?",
     "confirmBody": "Du wirst abgemeldet und kannst dich nicht mehr anmelden. Du bekommst eine E-Mail als Bestätigung.",
     "done": "Dein Konto wurde gelöscht."
+  },
+  "calendar": {
+    "title": "Kalender-Abo",
+    "intro": "Abonniere deine Anlässe in deiner Kalender-App, z. B. Outlook, Google Kalender oder Apple Kalender. Aufgebote erscheinen als beschäftigt, ausgewählte Anmeldungen als vorläufig und andere Anmeldungen als frei. Anlässe bleiben bis 14 Tage danach drin.",
+    "loading": "Wird geladen…",
+    "loadFailed": "Das Kalender-Abo konnte nicht geladen werden.",
+    "turnOn": "Kalender-Abo einschalten",
+    "turnOff": "Ausschalten",
+    "switching": "Wird gespeichert…",
+    "url": "Kalender-URL",
+    "help": "Füge diese URL in deiner Kalender-App als Kalender-Abonnement hinzu. Sie wird täglich aktualisiert und etwa 30 Minuten nach dem Versand eines Aufgebots.",
+    "private": "Wer diese URL kennt, sieht deine Anlässe. Teile sie nicht. Falls sie in falsche Hände geraten ist, erstelle einen neuen Link.",
+    "reset": "Neuer Link",
+    "resetTitle": "Neuen Link erstellen?",
+    "resetBody": "Der bisherige Link funktioniert dann nicht mehr. Ersetze ihn in deiner Kalender-App durch den neuen.",
+    "failed": "Das Kalender-Abo konnte nicht geändert werden. Bitte versuche es nochmals."
   }
 }

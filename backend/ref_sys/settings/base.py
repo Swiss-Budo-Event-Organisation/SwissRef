@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "competition",
     "helper",
     "push",
+    "calendars",
     "rest_framework",
     "corsheaders",
     "allauth",
@@ -248,6 +249,8 @@ REST_FRAMEWORK = {
 REGISTRATION_THROTTLE_RATE = "5/hour"
 # How often one address may fetch form tokens and challenges.
 FORM_GUARD_THROTTLE_RATE = "60/hour"
+# How often one address may fetch calendar feeds (see calendars.views).
+CALENDAR_FEED_THROTTLE_RATE = "120/hour"
 
 # Bot protection of registration and login (see accounts.guard)
 # ------------------------------------------------------------------------------
@@ -326,6 +329,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "competition.tasks.prune_deleted",
         # Monthly, after the accounts are anonymised.
         "schedule": crontab(hour=3, minute=40, day_of_month=1),
+    },
+    "rebuild-calendar-feeds": {
+        "task": "calendars.tasks.rebuild_changed_feeds",
+        "schedule": crontab(hour=3, minute=20),
     },
     "remind-open-attendance": {
         "task": "push.tasks.remind_open_attendance",

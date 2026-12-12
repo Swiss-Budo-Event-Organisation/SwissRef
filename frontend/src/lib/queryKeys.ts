@@ -28,6 +28,7 @@ export const queryKeys = {
     authenticators: () => ["authenticators"] as const,
     sessions: () => ["sessions"] as const,
     pushKey: () => ["push", "key"] as const,
+    calendarFeed: () => ["calendar"] as const,
     notifications: (channel: "push" | "email") => ["notifications", channel] as const,
 
     // Events: the upcoming ones, also the prefix of the past ones.

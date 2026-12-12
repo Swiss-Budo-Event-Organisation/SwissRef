@@ -58,6 +58,9 @@ from api.views import OwnGradesView
 from api.views import SearchEventsView
 from api.views import SendCompetitionInvitationView
 from api.views import SetUserActiveView
+from calendars.views import CalendarFeedFileView
+from calendars.views import CalendarFeedResetView
+from calendars.views import CalendarFeedView
 from push.views import NotificationsView
 from push.views import PushKeyView
 from push.views import PushSubscriptionView
@@ -201,6 +204,17 @@ urlpatterns = [
         "applications/<int:pk>/manage/",
         ManageApplicationView.as_view(),
         name="application-manage",
+    ),
+    path("calendar/", CalendarFeedView.as_view(), name="calendar-feed"),
+    path(
+        "calendar/reset/",
+        CalendarFeedResetView.as_view(),
+        name="calendar-feed-reset",
+    ),
+    path(
+        "calendar/<str:token>.ics",
+        CalendarFeedFileView.as_view(),
+        name="calendar-feed-file",
     ),
     path("push/", PushKeyView.as_view(), name="push-key"),
     path(
