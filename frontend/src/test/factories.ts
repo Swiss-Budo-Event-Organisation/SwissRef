@@ -1,4 +1,4 @@
-import type { CompetitionType, EventType, LocationType } from "../lib/types";
+import type { AccommodationOfferType, CompetitionType, EventType, LocationType } from "../lib/types";
 
 /*
  * Factories of the API's objects as the backend sends them. Each returns a
@@ -44,6 +44,20 @@ export function makeEvent(overrides: Partial<EventType> = {}): EventType {
         modified: "2024-01-01T00:00",
         start: "2030-12-01T09:00",
         end: "2030-12-02T18:00",
+        ...overrides,
+    };
+}
+
+export function makeOffer(overrides: Partial<AccommodationOfferType> = {}): AccommodationOfferType {
+    return {
+        id: 6,
+        name: "Hotel Bern",
+        start: "2030-11-30T14:00",
+        end: "2030-12-03T11:00",
+        type: 2,
+        type_display: "Double room",
+        info: "Breakfast included",
+        address: { id: 9, street: "Lake Street", house_number: "1", area_code: "3000", city: "Bern", country: "" },
         ...overrides,
     };
 }

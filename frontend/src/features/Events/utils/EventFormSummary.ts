@@ -36,6 +36,20 @@ const DAY_FIELDS: Record<string, [string, string]> = {
     info: ["info", "day.info"],
 };
 
+/** The field's id within an accommodation (see AccommodationFields) and the key of its label. */
+const ACCOMMODATION_FIELDS: Record<string, [string, string]> = {
+    name: ["name", "accommodation.name"],
+    type: ["type", "accommodation.type"],
+    start: ["start", "accommodation.checkIn"],
+    end: ["end", "accommodation.checkOut"],
+    info: ["info", "accommodation.info"],
+    street: ["street", "form.street"],
+    houseNumber: ["house-number", "form.number"],
+    areaCode: ["area-code", "form.areaCode"],
+    city: ["city", "form.city"],
+    country: ["country", "form.country"],
+};
+
 export type SummaryItem = { key: string; target: string | null; text: string };
 
 /** One entry per field error, pointing at the field to correct. */
@@ -70,6 +84,18 @@ export function summaryItems(errors: EventFormErrors, form: EventFormState, loca
                 label: key ? label(key) : field,
             });
             add(`day-${index}-${field}`, target, text, messages);
+        }
+    }
+    for (const [index, found] of Object.entries(errors.accommodations)) {
+        const accommodation = form.accommodations[Number(index)];
+        for (const [field, messages] of Object.entries(found)) {
+            const [suffix, key] = ACCOMMODATION_FIELDS[field] ?? [null, null];
+            const target = accommodation && suffix ? `accommodation-${accommodation.key}-${suffix}` : null;
+            const text = i18n.t("events:form.summaryAccommodation", {
+                number: Number(index) + 1,
+                label: key ? label(key) : field,
+            });
+            add(`accommodation-${index}-${field}`, target, text, messages);
         }
     }
     return items;

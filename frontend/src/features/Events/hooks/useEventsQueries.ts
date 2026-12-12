@@ -1,6 +1,8 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryKeys";
 import { SHORT_LIVED } from "../../../lib/queryClient";
+import { AccommodationRequestInput } from "../../../lib/types";
+import { getBookingRequests, updateOwnRequest } from "../utils/Accommodation";
 import { applyForCompetition, cancelOwnApplication } from "../utils/Competition";
 import { getEvent, getEvents } from "../utils/Events";
 import { getPastEvents, NO_FILTER, PastEventsFilterType, PastEventsTab } from "../utils/PastEvents";
@@ -50,7 +52,7 @@ export function useEventQuery(pk: number) {
 export function useApplyMutation(competition: number, event: number, { onSuccess, onError }: Callbacks = {}) {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: () => applyForCompetition(competition),
+        mutationFn: (request?: AccommodationRequestInput) => applyForCompetition(competition, request),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: queryKeys.applications() });
             // Also the event itself, whose competitions carry the own application.
@@ -58,6 +60,29 @@ export function useApplyMutation(competition: number, event: number, { onSuccess
             onSuccess?.();
         },
         onError,
+    });
+}
+
+/** Changes the logged-in user's accommodation request for the event. */
+export function useUpdateRequestMutation(event: number, { onSuccess, onError }: Callbacks = {}) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id, input }: { id: number; input: AccommodationRequestInput }) => updateOwnRequest(id, input),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: queryKeys.event(event) });
+            onSuccess?.();
+        },
+        onError,
+    });
+}
+
+/** The booking list of an event, for its admins and invitors. */
+export function useBookingRequestsQuery(event: number, enabled: boolean = true) {
+    return useQuery({
+        queryKey: queryKeys.eventAccommodation(event),
+        queryFn: (obj) => getBookingRequests(event, obj.signal),
+        enabled,
+        retry: false,
     });
 }
 

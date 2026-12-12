@@ -1289,15 +1289,15 @@ msgid "An accommodation does not belong to this event."
 msgstr "Eine Unterkunft gehört nicht zu diesem Anlass."
 
 msgid "An accommodation that referees asked for cannot be removed."
-msgstr "Eine Unterkunft, die Schiedsrichter gewünscht haben, kann nicht entfernt werden."
+msgstr "Eine Unterkunft, die Kampfrichter gewünscht haben, kann nicht entfernt werden."
 
 #, python-format
 msgid "%(sender)s sends you the accommodation requests of the referees invited to %(name)s."
-msgstr "%(sender)s schickt dir die Unterkunftswünsche der Schiedsrichter, die für %(name)s aufgeboten sind."
+msgstr "%(sender)s schickt dir die Unterkunftswünsche der Kampfrichter, die für %(name)s aufgeboten sind."
 
 #, python-format
 msgid "Here are the accommodation requests of the referees invited to %(name)s."
-msgstr "Hier sind die Unterkunftswünsche der Schiedsrichter, die für %(name)s aufgeboten sind."
+msgstr "Hier sind die Unterkunftswünsche der Kampfrichter, die für %(name)s aufgeboten sind."
 
 msgid "The list is also attached as a CSV file."
 msgstr "Die Liste ist auch als CSV-Datei angehängt."

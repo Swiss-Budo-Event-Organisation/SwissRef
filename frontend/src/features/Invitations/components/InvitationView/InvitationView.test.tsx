@@ -51,6 +51,14 @@ const invitation = {
             created: "2030-10-02T10:00:00+02:00",
             has_email: true,
             selectable: true,
+            accommodation_request: {
+                id: 4,
+                accommodation: 6,
+                accommodation_name: "Hotel Bern",
+                arrival: null,
+                departure: null,
+                remark: "Vegetarian",
+            },
         },
     ],
     observers: [],
@@ -98,6 +106,11 @@ function failInvitation(status: number) {
 }
 
 describe("InvitationView", () => {
+    it("shows the accommodation each referee asked for", async () => {
+        renderView();
+        expect(await screen.findByText(/Hotel Bern · Vegetarian/)).toBeInTheDocument();
+    });
+
     it("shows the not found page for a missing competition", async () => {
         failInvitation(404);
         renderView();

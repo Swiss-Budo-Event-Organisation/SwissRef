@@ -8,6 +8,8 @@ import QueryStatus from "../../../components/QueryStatus";
 import { useEventQuery } from "../hooks/useEventsQueries";
 import EventSummary from "./EventSummary";
 import EventGrades from "../../Grades/components/EventGrades";
+import BookingList from "./BookingList";
+import OwnAccommodation from "./OwnAccommodation";
 
 function Structure({ count, children }: { count: number; children: ReactNode }) {
     if (count < 2) {
@@ -46,6 +48,7 @@ function EventContent({ event }: { event: EventType }) {
                     )}
                 </div>
             </div>
+            <OwnAccommodation event={event} />
             {competitions.length === 0 ? (
                 <p className="text-body-secondary" role="status">
                     {t("detail.noDays")}
@@ -53,10 +56,11 @@ function EventContent({ event }: { event: EventType }) {
             ) : (
                 <Structure count={competitions.length}>
                     {competitions.map((elem: CompetitionType) => (
-                        <CompetitionDetail competition={elem} key={elem.id} />
+                        <CompetitionDetail competition={elem} event={event} key={elem.id} />
                     ))}
                 </Structure>
             )}
+            {event.can_manage_accommodation && <BookingList event={event.id} />}
             <EventGrades event={event.id} />
         </>
     );

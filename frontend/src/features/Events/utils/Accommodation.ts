@@ -1,0 +1,130 @@
+import api, { getRequest } from "../../../lib/api";
+import { formatDate } from "../../../lib/helper";
+import { AccommodationOfferType, AccommodationRequestInput, AccommodationRequestType } from "../../../lib/types";
+import { addDays } from "./EventForm";
+
+/** A request on the booking list of an event. */
+export type BookingRequestType = {
+    id: number;
+    referee: number;
+    name: string;
+    accommodation: number;
+    accommodation_name: string;
+    type_display: string;
+    arrival: string | null;
+    departure: string | null;
+    remark: string;
+};
+
+/** The request form: the offer as a string ("" for none), so it fits a radio group. */
+export type RequestForm = {
+    accommodation: string;
+    arrival: string;
+    departure: string;
+    remark: string;
+};
+
+/** The stay of a request, e.g. "3 May 2026 – 5 May 2026", or nothing without dates. */
+export function stay(request: { arrival: string | null; departure: string | null }): string {
+    const days = [request.arrival, request.departure].filter((d): d is string => Boolean(d)).map(formatDate);
+    return days.join(" – ");
+}
+
+/** The calendar day (YYYY-MM-DD) of a date time from the server, which sends it in local time. */
+export function localDay(value: string | null): string {
+    return value ? value.slice(0, 10) : "";
+}
+
+/**
+ * The form to start from: the saved request, or else no offer chosen, with
+ * the stay from the evening before the first day until the last day.
+ */
+export function requestForm(
+    request: AccommodationRequestType | null | undefined,
+    event: { start: string; end: string | null },
+): RequestForm {
+    if (request) {
+        return {
+            accommodation: request.accommodation === null ? "none" : String(request.accommodation),
+            arrival: request.arrival ?? "",
+            departure: request.departure ?? "",
+            remark: request.remark,
+        };
+    }
+    return {
+        accommodation: "",
+        arrival: addDays(localDay(event.start), -1),
+        departure: localDay(event.end ?? event.start),
+        remark: "",
+    };
+}
+
+/**
+ * The stay moved into the times of the chosen offer, when it lies outside
+ * them; the backend refuses such a stay.
+ */
+export function fitToOffer(form: RequestForm, offer: AccommodationOfferType | undefined): RequestForm {
+    if (!offer) return form;
+    const first = localDay(offer.start);
+    const last = localDay(offer.end);
+    let { arrival, departure } = form;
+    if (first && arrival && arrival < first) arrival = first;
+    if (last && departure && departure > last) departure = last;
+    return { ...form, arrival, departure };
+}
+
+/** The request body; without an offer there are no dates. */
+export function requestInput(form: RequestForm): AccommodationRequestInput {
+    if (form.accommodation === "none" || form.accommodation === "") {
+        return { accommodation: null, arrival: null, departure: null, remark: form.remark };
+    }
+    return {
+        accommodation: Number(form.accommodation),
+        arrival: form.arrival || null,
+        departure: form.departure || null,
+        remark: form.remark,
+    };
+}
+
+/** What is wrong with the form before asking the server, by field. */
+export function requestErrors(form: RequestForm, t: (key: string) => string): Record<string, string> {
+    const errors: Record<string, string> = {};
+    if (form.accommodation === "") errors.accommodation = t("events:request.choose");
+    if (form.accommodation !== "none" && form.arrival && form.departure && form.departure < form.arrival) {
+        errors.departure = t("events:request.departureBeforeArrival");
+    }
+    return errors;
+}
+
+export async function updateOwnRequest(id: number, input: AccommodationRequestInput) {
+    return (await api.patch<AccommodationRequestType>(`/api/accommodation-requests/${id}/`, input)).data;
+}
+
+export async function getBookingRequests(event: number, signal: AbortSignal): Promise<BookingRequestType[]> {
+    return getRequest(`/api/events/${event}/accommodation-requests/`, signal);
+}
+
+/** Downloads the booking list as a CSV file, named as the server names it. */
+export async function downloadBookingCsv(event: number) {
+    const response = await api.get<Blob>(`/api/events/${event}/accommodation-requests/csv/`, {
+        responseType: "blob",
+    });
+    const disposition = String(response.headers["content-disposition"] ?? "");
+    const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? "accommodation.csv";
+    const url = URL.createObjectURL(response.data);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+}
+
+export type ForwardPayload = { users: number[]; emails: string[]; message: string };
+
+/** E-mails the booking list; returns the addresses it went to. */
+export async function forwardBookingList(event: number, payload: ForwardPayload): Promise<string[]> {
+    return (await api.post<{ recipients: string[] }>(`/api/events/${event}/accommodation-requests/email/`, payload))
+        .data.recipients;
+}

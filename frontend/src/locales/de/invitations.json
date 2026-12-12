@@ -37,7 +37,9 @@
     "remove": "{{name}} entfernen",
     "roleOf": "Rolle von {{name}}",
     "inactive": "inaktiv",
-    "deleted": "gelöscht"
+    "deleted": "gelöscht",
+    "accommodation": "Unterkunft",
+    "noAccommodation": "Keine Unterkunft nötig"
   },
   "add": {
     "label": "Einen nicht angemeldeten Kampfrichter hinzufügen",

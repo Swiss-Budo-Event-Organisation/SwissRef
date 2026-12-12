@@ -108,7 +108,9 @@
     "category": "Wähle mindestens eine Kategorie.",
     "closeAfterOpen": "Die Anmeldung muss nach ihrer Öffnung schliessen.",
     "closeBeforeStart": "Die Anmeldung muss vor dem Start schliessen.",
-    "saveFailed": "Der Anlass konnte nicht gespeichert werden."
+    "saveFailed": "Der Anlass konnte nicht gespeichert werden.",
+    "accommodationName": "Jede Unterkunft braucht einen eigenen Namen.",
+    "checkOut": "Der späteste Check-out muss nach dem frühesten Check-in liegen."
   },
   "card": {
     "open": "Anlass öffnen"
@@ -244,7 +246,8 @@
     "categoriesChangedConfirm": "Trotzdem speichern",
     "discardBody": "Deine Änderungen an diesem Anlass wurden nicht gespeichert.",
     "status": "Status",
-    "statusHelp": "In der Übersicht werden nur aktive Anlässe angezeigt. Verborgene Anlässe und Vorschauen sind über ihren Link erreichbar."
+    "statusHelp": "In der Übersicht werden nur aktive Anlässe angezeigt. Verborgene Anlässe und Vorschauen sind über ihren Link erreichbar.",
+    "summaryAccommodation": "Unterkunft {{number}}, {{label}}"
   },
   "details": {
     "notPossible": "Nicht möglich",
@@ -294,5 +297,72 @@
     "edit": "Bearbeiten",
     "archive": "Archivieren",
     "delete": "Löschen"
+  },
+  "accommodation": {
+    "heading": "Unterkunft",
+    "intro": "Biete den Kampfrichtern eine Unterkunft an. Bei der Anmeldung wählen sie eines der Angebote oder keines.",
+    "add": "Unterkunft hinzufügen",
+    "title": "Unterkunft {{number}}",
+    "name": "Name",
+    "type": "Zimmertyp",
+    "checkIn": "Frühester Check-in",
+    "checkOut": "Spätester Check-out",
+    "info": "Informationen",
+    "infoHelp": "Wird den Kampfrichtern bei der Anmeldung angezeigt, z. B. Frühstück oder Parkplatz.",
+    "removeTitle": "{{title}} entfernen?",
+    "removeSaved": "Die Unterkunft wird beim Speichern aus dem Anlass entfernt. Das geht nur, solange sie niemand gewünscht hat.",
+    "removeName": "{{title}} entfernen"
+  },
+  "roomType": {
+    "double": "Doppelzimmer",
+    "singleSurcharge": "Einzelzimmer (Zuschlag)",
+    "single": "Einzelzimmer",
+    "triple": "Dreibettzimmer",
+    "dorm": "Massenlager",
+    "private": "Privat"
+  },
+  "request": {
+    "available": "Unterkunft verfügbar",
+    "title": "Unterkunft für {{name}}",
+    "intro": "Dieser Anlass bietet eine Unterkunft an. Wähle eines der Angebote, oder keines, wenn du keine brauchst. Du wählst nur einmal für alle Tage des Anlasses.",
+    "offer": "Unterkunft",
+    "none": "Ich brauche keine Unterkunft",
+    "checkIn": "Check-in ab {{time}}",
+    "checkOut": "Check-out bis {{time}}",
+    "arrival": "Anreisetag",
+    "departure": "Abreisetag",
+    "remark": "Bemerkung",
+    "remarkHelp": "Z. B. mit wem du das Zimmer teilen möchtest, oder Ernährungswünsche.",
+    "choose": "Wähle eine der Unterkünfte oder keine.",
+    "departureBeforeArrival": "Die Abreise darf nicht vor der Anreise liegen.",
+    "yours": "Deine Unterkunft: {{name}}",
+    "yoursNone": "Du brauchst an diesem Anlass keine Unterkunft.",
+    "change": "Ändern",
+    "saved": "Deine Unterkunft wurde gespeichert.",
+    "saveFailed": "Deine Unterkunft konnte nicht gespeichert werden. Bitte versuche es nochmals."
+  },
+  "booking": {
+    "title": "Unterkunftswünsche",
+    "intro": "Die Unterkunft, die sich die aufgebotenen Kampfrichter gewünscht haben. Wer keine braucht, ist nicht aufgeführt.",
+    "none": "Noch keine aufgebotene Person hat eine Unterkunft gewünscht.",
+    "loadFailed": "Die Unterkunftswünsche konnten nicht geladen werden.",
+    "referee": "Kampfrichter",
+    "accommodation": "Unterkunft",
+    "stay": "Aufenthalt",
+    "download": "CSV herunterladen",
+    "downloading": "Wird heruntergeladen…",
+    "downloadFailed": "Die Datei konnte nicht heruntergeladen werden. Bitte versuche es nochmals.",
+    "sendByEmail": "Per E-Mail senden",
+    "sendTitle": "Unterkunftswünsche senden",
+    "sendIntro": "Die Empfänger erhalten die Liste in der E-Mail und als CSV-Datei. Die E-Mail wird nicht gespeichert.",
+    "recipients": "Empfänger",
+    "recipientsHelp": "Benutzer von SwissRef oder eine beliebige E-Mail-Adresse, z. B. die des Hotels.",
+    "message": "Nachricht",
+    "send": "Senden",
+    "sending": "Wird gesendet…",
+    "noRecipient": "Füge mindestens einen Empfänger hinzu.",
+    "sent_one": "Die Unterkunftswünsche wurden an {{count}} Empfänger gesendet.",
+    "sent_other": "Die Unterkunftswünsche wurden an {{count}} Empfänger gesendet.",
+    "sendFailed": "Die E-Mail konnte nicht gesendet werden. Bitte versuche es nochmals."
   }
 }

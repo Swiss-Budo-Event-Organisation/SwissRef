@@ -32,6 +32,34 @@ export type NewLocationForm = {
     country: string;
 };
 
+/** An accommodation offered at the event, with its address. */
+export type AccommodationForm = {
+    /** Id of a saved accommodation, null for a new one. */
+    id: number | null;
+    key: number;
+    name: string;
+    type: string;
+    /** Earliest check-in and latest check-out, "YYYY-MM-DDTHH:MM" or empty. */
+    start: string;
+    end: string;
+    info: string;
+    street: string;
+    houseNumber: string;
+    areaCode: string;
+    city: string;
+    country: string;
+};
+
+/** The room types of an accommodation; see Accommodation.RoomType in the backend. */
+export const ROOM_TYPES = [
+    { value: 2, name: "double" },
+    { value: 1, name: "singleSurcharge" },
+    { value: 10, name: "single" },
+    { value: 3, name: "triple" },
+    { value: 11, name: "dorm" },
+    { value: 0, name: "private" },
+] as const;
+
 /** The status of an event, stored as a number; see Event.Status in the backend. */
 export const EventStatus = {
     DELETED: -2,
@@ -62,6 +90,7 @@ export type EventForm = {
     location: string;
     newLocation: NewLocationForm;
     competitions: CompetitionDayForm[];
+    accommodations: AccommodationForm[];
 };
 
 /** Field name -> messages. */
@@ -72,6 +101,7 @@ export type EventFormErrors = {
     event: FieldErrors;
     newLocation: FieldErrors;
     competitions: Record<number, FieldErrors>;
+    accommodations: Record<number, FieldErrors>;
 };
 
 export type CategoryType = { id: number; name: string; parent: number | null };
@@ -99,6 +129,23 @@ export function emptyCompetitionDay(): CompetitionDayForm {
     };
 }
 
+export function emptyAccommodation(): AccommodationForm {
+    return {
+        id: null,
+        key: nextKey++,
+        name: "",
+        type: "2",
+        start: "",
+        end: "",
+        info: "",
+        street: "",
+        houseNumber: "",
+        areaCode: "",
+        city: "",
+        country: "Switzerland",
+    };
+}
+
 export function emptyEventForm(): EventForm {
     return {
         name: "",
@@ -116,6 +163,7 @@ export function emptyEventForm(): EventForm {
             country: "Switzerland",
         },
         competitions: [emptyCompetitionDay()],
+        accommodations: [],
     };
 }
 
@@ -127,6 +175,24 @@ export type EditableEventType = {
     location: number;
     status: EventStatusValue;
     competitions: CompetitionType[];
+    accommodations?: EditableAccommodationType[];
+};
+
+/** An accommodation as loaded with the event for the edit form. */
+export type EditableAccommodationType = {
+    id: number;
+    name: string;
+    type: number;
+    start: string | null;
+    end: string | null;
+    info: string;
+    address: {
+        street: string;
+        house_number: string;
+        area_code: string;
+        city: string;
+        country: string;
+    };
 };
 
 /** Minutes of a Django duration such as "09:30:00" or "1 02:00:00". */
@@ -185,11 +251,25 @@ export function eventToForm(event: EditableEventType): EventForm {
                 info: competition.info,
             };
         }),
+        accommodations: (event.accommodations ?? []).map((accommodation) => ({
+            ...emptyAccommodation(),
+            id: accommodation.id,
+            name: accommodation.name,
+            type: String(accommodation.type),
+            start: localDateTime(accommodation.start),
+            end: localDateTime(accommodation.end),
+            info: accommodation.info,
+            street: accommodation.address.street,
+            houseNumber: accommodation.address.house_number,
+            areaCode: accommodation.address.area_code,
+            city: accommodation.address.city,
+            country: accommodation.address.country,
+        })),
     };
 }
 
 export function emptyErrors(): EventFormErrors {
-    return { general: [], event: {}, newLocation: {}, competitions: {} };
+    return { general: [], event: {}, newLocation: {}, competitions: {}, accommodations: {} };
 }
 
 /** Shift a "YYYY-MM-DD" date by a number of days. */
@@ -215,17 +295,21 @@ export function nextCompetitionDay(day: CompetitionDayForm): CompetitionDayForm 
     };
 }
 
-/** A day's values without its key, which only tells React the days apart. */
-function withoutKey(day: CompetitionDayForm): Omit<CompetitionDayForm, "key"> {
-    const values: Partial<CompetitionDayForm> = { ...day };
+/** A day's or accommodation's values without its key, which only tells React the entries apart. */
+function withoutKey<T extends { key: number }>(entry: T): Omit<T, "key"> {
+    const values: Partial<T> = { ...entry };
     delete values.key;
-    return values as Omit<CompetitionDayForm, "key">;
+    return values as Omit<T, "key">;
 }
 
 /** Whether the form differs from how it started, i.e. leaving it would lose changes. */
 export function formChanged(initial: EventForm, current: EventForm): boolean {
     const comparable = (form: EventForm) =>
-        JSON.stringify({ ...form, competitions: form.competitions.map(withoutKey) });
+        JSON.stringify({
+            ...form,
+            competitions: form.competitions.map(withoutKey),
+            accommodations: form.accommodations.map(withoutKey),
+        });
     return comparable(initial) !== comparable(current);
 }
 
@@ -311,6 +395,20 @@ export function validateEventForm(form: EventForm): EventFormErrors {
         }
         if (Object.keys(dayErrors).length > 0) errors.competitions[index] = dayErrors;
     });
+    const names = new Set<string>();
+    form.accommodations.forEach((accommodation, index) => {
+        const found: FieldErrors = {};
+        for (const field of ["name", "street", "city"] as const) {
+            if (!accommodation[field].trim()) found[field] = [required];
+        }
+        const name = accommodation.name.trim().toLowerCase();
+        if (name && names.has(name)) found.name = [i18n.t("events:validation.accommodationName")];
+        names.add(name);
+        if (accommodation.start && accommodation.end && accommodation.end < accommodation.start) {
+            found.end = [i18n.t("events:validation.checkOut")];
+        }
+        if (Object.keys(found).length > 0) errors.accommodations[index] = found;
+    });
     return errors;
 }
 
@@ -319,7 +417,8 @@ export function hasErrors(errors: EventFormErrors): boolean {
         errors.general.length > 0 ||
         Object.keys(errors.event).length > 0 ||
         Object.keys(errors.newLocation).length > 0 ||
-        Object.keys(errors.competitions).length > 0
+        Object.keys(errors.competitions).length > 0 ||
+        Object.keys(errors.accommodations).length > 0
     );
 }
 
@@ -361,6 +460,21 @@ export function buildEventPayload(form: EventForm) {
             application_close: day.application ? optionalString(day.applicationClose) : null,
             info: day.info,
         })),
+        accommodations: form.accommodations.map((accommodation) => ({
+            id: accommodation.id,
+            name: accommodation.name.trim(),
+            type: Number(accommodation.type),
+            start: optionalString(accommodation.start),
+            end: optionalString(accommodation.end),
+            info: accommodation.info,
+            address: {
+                street: accommodation.street.trim(),
+                house_number: accommodation.houseNumber.trim(),
+                area_code: accommodation.areaCode.trim(),
+                city: accommodation.city.trim(),
+                country: accommodation.country.trim(),
+            },
+        })),
     };
 }
 
@@ -377,6 +491,19 @@ const competitionFieldNames: Record<string, string> = {
     application_open: "applicationOpen",
     application_close: "applicationClose",
     info: "info",
+};
+
+const accommodationFieldNames: Record<string, string> = {
+    name: "name",
+    type: "type",
+    start: "start",
+    end: "end",
+    info: "info",
+    street: "street",
+    house_number: "houseNumber",
+    area_code: "areaCode",
+    city: "city",
+    country: "country",
 };
 
 const locationFieldNames: Record<string, string> = {
@@ -430,6 +557,25 @@ export function parseServerErrors(data: unknown): EventFormErrors {
                     errors.newLocation,
                     mapFields(address as Record<string, unknown>, locationFieldNames, errors.general),
                 );
+            }
+        } else if (field === "accommodations" && value && typeof value === "object") {
+            if (Array.isArray(value) && value.every((v) => typeof v === "string")) {
+                errors.general.push(...messages(value));
+                continue;
+            }
+            const entries = Array.isArray(value) ? value.map((v, i) => [String(i), v] as const) : Object.entries(value);
+            for (const [index, found] of entries) {
+                if (found && typeof found === "object" && !Array.isArray(found)) {
+                    const { address, ...rest } = found as Record<string, unknown>;
+                    const mapped = mapFields(rest, accommodationFieldNames, errors.general);
+                    if (address && typeof address === "object" && !Array.isArray(address)) {
+                        Object.assign(
+                            mapped,
+                            mapFields(address as Record<string, unknown>, accommodationFieldNames, errors.general),
+                        );
+                    }
+                    if (Object.keys(mapped).length > 0) errors.accommodations[Number(index)] = mapped;
+                }
             }
         } else if (field === "competitions" && value && typeof value === "object") {
             const entries = Array.isArray(value) ? value.map((v, i) => [String(i), v] as const) : Object.entries(value);

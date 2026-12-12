@@ -24,6 +24,11 @@ function EventCard({ event }: { event: EventType }) {
                         {event.name}
                     </Card.Title>
                     {event.info && <Card.Text>{event.info}</Card.Text>}
+                    {(event.accommodations?.length ?? 0) > 0 && (
+                        <Card.Text className="text-body-secondary small">
+                            <i className="bi bi-house-door" aria-hidden="true" /> {t("request.available")}
+                        </Card.Text>
+                    )}
                     {/* stretched-link makes the whole card open the event. */}
                     <Link to={`/events/${event.id}`} className="btn btn-outline-primary stretched-link mt-auto">
                         {t("card.open")}

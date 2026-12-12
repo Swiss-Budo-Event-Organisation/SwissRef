@@ -2,13 +2,15 @@ import { Card, Col, ListGroup, ListGroupItem } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { type CompetitionType } from "../../../lib/types";
+import { useState } from "react";
+import { type CompetitionType, type EventType } from "../../../lib/types";
 import { extractDay, license } from "../../../lib/helper";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import SubmitButton from "../../../components/SubmitButton";
 import { useLicenseQuery } from "../../../hooks/useQueries";
 import { useApplyMutation } from "../hooks/useEventsQueries";
 import { applyErrorMessages, registrationClosedReason } from "../utils/Competition";
+import AccommodationRequestModal from "./AccommodationRequestModal";
 import ListGroupItemIfLargerNumber from "./ListGroupItemIfLargerNumber";
 import StatusBadge from "../../../components/StatusBadge";
 import WithdrawButton from "./WithdrawButton";
@@ -37,16 +39,42 @@ function LicenseItem({ competition }: { competition: CompetitionType }) {
     );
 }
 
-function CompetitionDetail({ competition }: { competition: CompetitionType }) {
+type Props = {
+    competition: CompetitionType;
+    /** The event, for its accommodation; without it applying asks for none. */
+    event?: EventType;
+};
+
+function CompetitionDetail({ competition, event }: Props) {
     const { t } = useTranslation(["events", "common", "grades"]);
     const closedReason = registrationClosedReason(competition);
     const day = extractDay(competition.start);
     const own = competition.own_application;
+    const [asking, setAsking] = useState(false);
+    const [requestErrors, setRequestErrors] = useState<string[]>([]);
+    // The first application for an event with offers asks for the accommodation.
+    const needsRequest = (event?.accommodations?.length ?? 0) > 0 && !event?.own_accommodation_request;
 
     const apply = useApplyMutation(competition.id, competition.event, {
-        onSuccess: () => toast.success(t("competition.applied")),
-        onError: (error) => applyErrorMessages(error).forEach((message) => toast.error(message)),
+        onSuccess: () => {
+            setAsking(false);
+            toast.success(t("competition.applied"));
+        },
+        onError: (error) => {
+            const messages = applyErrorMessages(error);
+            if (asking) setRequestErrors(messages);
+            else messages.forEach((message) => toast.error(message));
+        },
     });
+
+    function startApplying() {
+        if (needsRequest) {
+            setRequestErrors([]);
+            setAsking(true);
+        } else {
+            apply.mutate(undefined);
+        }
+    }
 
     return (
         <>
@@ -87,7 +115,7 @@ function CompetitionDetail({ competition }: { competition: CompetitionType }) {
                                             <span className="visually-hidden"> {t("competition.forDay", { day })}</span>
                                         </>
                                     }
-                                    onClick={() => apply.mutate()}
+                                    onClick={startApplying}
                                 >
                                     {t("competition.apply")}
                                     <span className="visually-hidden"> {t("competition.forDay", { day })}</span>
@@ -118,6 +146,17 @@ function CompetitionDetail({ competition }: { competition: CompetitionType }) {
                         </div>
                     </Card.Body>
                 </Card>
+                {event && asking && (
+                    <AccommodationRequestModal
+                        show
+                        event={event}
+                        submitLabel={t("competition.apply")}
+                        busy={apply.isPending}
+                        serverErrors={requestErrors}
+                        onSubmit={(input) => apply.mutate(input)}
+                        onHide={() => setAsking(false)}
+                    />
+                )}
             </Col>
         </>
     );
