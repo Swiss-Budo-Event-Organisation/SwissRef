@@ -2,19 +2,38 @@ import { useState } from "react";
 import { Badge, Button, Form, InputGroup } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { RefereeOptionType } from "../../../../lib/types";
-import { addCopyEmail, InvitationForm } from "../../utils/Invitation";
+import { addEmailTo } from "../../utils/Invitation";
 import SearchSelect from "../../../../components/SearchSelect";
 
-type RecipientsProps = {
-    form: InvitationForm;
-    setForm: (form: InvitationForm) => void;
+type Recipients = { users: number[]; emails: string[] };
+
+type RecipientsProps = Recipients & {
+    onChange: (recipients: Recipients) => void;
     referees: RefereeOptionType[];
     disabled: boolean;
+    /** The id of the user picker, unique on the page. */
+    id?: string;
+    title?: string;
+    help?: string;
 };
 
-/** Users and e-mail addresses that get a copy of the e-mail. */
-function FurtherRecipients({ form, setForm, referees, disabled }: RecipientsProps) {
+/**
+ * Users and e-mail addresses an e-mail goes to: by default those who get a
+ * copy of the invitation.
+ */
+function FurtherRecipients({
+    users: chosenUsers,
+    emails,
+    onChange,
+    referees,
+    disabled,
+    id = "copy-user",
+    title,
+    help,
+}: RecipientsProps) {
     const { t } = useTranslation(["invitations", "common", "grades"]);
+    const form = { copyUsers: chosenUsers, copyEmails: emails };
+    const setForm = ({ copyUsers, copyEmails }: typeof form) => onChange({ users: copyUsers, emails: copyEmails });
     const [user, setUser] = useState<number | null>(null);
     const [email, setEmail] = useState("");
     const [emailError, setEmailError] = useState<string | null>(null);
@@ -28,12 +47,12 @@ function FurtherRecipients({ form, setForm, referees, disabled }: RecipientsProp
     }
 
     function addEmail() {
-        const result = addCopyEmail(form, email);
+        const result = addEmailTo(form.copyEmails, email);
         if (typeof result === "string") {
             setEmailError(result);
             return;
         }
-        setForm(result);
+        setForm({ ...form, copyEmails: result });
         setEmail("");
         setEmailError(null);
     }
@@ -55,9 +74,9 @@ function FurtherRecipients({ form, setForm, referees, disabled }: RecipientsProp
 
     return (
         <fieldset className="mb-3">
-            <legend className="form-label fs-6 mb-1">{t("recipients.title")}</legend>
+            <legend className="form-label fs-6 mb-1">{title ?? t("recipients.title")}</legend>
             {recipients.length > 0 && (
-                <ul className="list-unstyled d-flex flex-wrap gap-2 mb-2" aria-label={t("recipients.title")}>
+                <ul className="list-unstyled d-flex flex-wrap gap-2 mb-2" aria-label={title ?? t("recipients.title")}>
                     {recipients.map((r) => (
                         <li key={r.key}>
                             <Badge
@@ -82,7 +101,7 @@ function FurtherRecipients({ form, setForm, referees, disabled }: RecipientsProp
             )}
             <div className="d-flex gap-2 mb-2">
                 <SearchSelect
-                    id="copy-user"
+                    id={id}
                     size="sm"
                     aria-label={t("recipients.addUserLabel")}
                     placeholder={t("recipients.chooseUser")}
@@ -126,7 +145,7 @@ function FurtherRecipients({ form, setForm, referees, disabled }: RecipientsProp
                 </Button>
                 <Form.Control.Feedback type="invalid">{emailError}</Form.Control.Feedback>
             </InputGroup>
-            <Form.Text>{t("recipients.help")}</Form.Text>
+            <Form.Text>{help ?? t("recipients.help")}</Form.Text>
         </fieldset>
     );
 }

@@ -14,6 +14,15 @@ export type InvitationApplicationType = {
     selectable: boolean;
     /** Deactivated and deleted referees are not offered for new invitations, but stay where they are invited. */
     account: "active" | "inactive" | "deleted";
+    /** The referee's accommodation request for the event, if they made one. */
+    accommodation_request?: {
+        id: number;
+        accommodation: number | null;
+        accommodation_name: string | null;
+        arrival: string | null;
+        departure: string | null;
+        remark: string;
+    } | null;
 };
 
 /** InvitedReferee.Role in the backend. */
@@ -63,6 +72,8 @@ export type InvitationOverviewType = {
         invitor: number;
         /** Number of referees needed. */
         referees: number | null;
+        /** Whether the event offers accommodation. */
+        has_accommodation?: boolean;
     };
     /** The roles an invited referee can have, with their labels. */
     roles: RoleOption[];
@@ -107,11 +118,19 @@ export function isEmail(value: string): boolean {
  * instead when the address is not valid or already added.
  */
 export function addCopyEmail(form: InvitationForm, value: string): InvitationForm | string {
+    const result = addEmailTo(form.copyEmails, value);
+    return typeof result === "string" ? result : { ...form, copyEmails: result };
+}
+
+/**
+ * The addresses with the given one added, or an error message when it is
+ * not valid or already in the list.
+ */
+export function addEmailTo(emails: string[], value: string): string[] | string {
     const email = value.trim();
     if (!isEmail(email)) return i18n.t("invitations:copy.invalid");
-    if (form.copyEmails.some((e) => e.toLowerCase() === email.toLowerCase()))
-        return i18n.t("invitations:copy.duplicate");
-    return { ...form, copyEmails: [...form.copyEmails, email] };
+    if (emails.some((e) => e.toLowerCase() === email.toLowerCase())) return i18n.t("invitations:copy.duplicate");
+    return [...emails, email];
 }
 
 export type InvitationPayload = {

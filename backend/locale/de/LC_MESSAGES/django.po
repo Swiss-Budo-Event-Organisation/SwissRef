@@ -1247,3 +1247,66 @@ msgstr "Neu erstellen um"
 
 msgid "Calendar feed"
 msgstr "Kalender-Feed"
+
+msgid "Choose one of the accommodations or none."
+msgstr "Wähle eine der Unterkünfte oder keine."
+
+msgid "You were already invited. Ask the invitor to change your accommodation."
+msgstr "Du wurdest bereits aufgeboten. Bitte die einladende Person, deine Unterkunft zu ändern."
+
+msgid "You may not see the accommodation requests of this event."
+msgstr "Du darfst die Unterkunftswünsche dieses Anlasses nicht sehen."
+
+msgid "This accommodation is not offered at the event."
+msgstr "Diese Unterkunft wird am Anlass nicht angeboten."
+
+msgid "The departure must not be before the arrival."
+msgstr "Die Abreise darf nicht vor der Anreise liegen."
+
+msgid "The accommodation is not available on that day."
+msgstr "Die Unterkunft ist an diesem Tag nicht verfügbar."
+
+msgid "Remark"
+msgstr "Bemerkung"
+
+#, python-format
+msgid "Accommodation requests: %(event)s"
+msgstr "Unterkunftswünsche: %(event)s"
+
+msgid "Accommodation request"
+msgstr "Unterkunftswunsch"
+
+msgid "Accommodation requests"
+msgstr "Unterkunftswünsche"
+
+msgid "The latest check-out must be after the earliest check-in."
+msgstr "Der späteste Check-out muss nach dem frühesten Check-in liegen."
+
+msgid "Choose at least one recipient."
+msgstr "Wähle mindestens eine Empfängerin oder einen Empfänger."
+
+msgid "An accommodation does not belong to this event."
+msgstr "Eine Unterkunft gehört nicht zu diesem Anlass."
+
+msgid "An accommodation that referees asked for cannot be removed."
+msgstr "Eine Unterkunft, die Kampfrichter gewünscht haben, kann nicht entfernt werden."
+
+#, python-format
+msgid "%(sender)s sends you the accommodation requests of the referees invited to %(name)s."
+msgstr "%(sender)s schickt dir die Unterkunftswünsche der Kampfrichter, die für %(name)s aufgeboten sind."
+
+#, python-format
+msgid "Here are the accommodation requests of the referees invited to %(name)s."
+msgstr "Hier sind die Unterkunftswünsche der Kampfrichter, die für %(name)s aufgeboten sind."
+
+msgid "The list is also attached as a CSV file."
+msgstr "Die Liste ist auch als CSV-Datei angehängt."
+
+msgid "No invited referee asked for accommodation."
+msgstr "Keine aufgebotene Person hat eine Unterkunft gewünscht."
+
+msgid "You have no application for this event that needs it."
+msgstr "Du hast für diesen Anlass keine Anmeldung, die eine Unterkunft braucht."
+
+msgid "You already asked for accommodation."
+msgstr "Du hast bereits eine Unterkunft angefragt."

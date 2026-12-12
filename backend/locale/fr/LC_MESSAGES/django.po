@@ -1254,3 +1254,66 @@ msgstr "Nouvelle génération à"
 
 msgid "Calendar feed"
 msgstr "Flux de calendrier"
+
+msgid "Choose one of the accommodations or none."
+msgstr "Choisissez un des hébergements ou aucun."
+
+msgid "You were already invited. Ask the invitor to change your accommodation."
+msgstr "Vous avez déjà été convoqué·e. Demandez à la personne qui convoque de modifier votre hébergement."
+
+msgid "You may not see the accommodation requests of this event."
+msgstr "Vous ne pouvez pas voir les demandes d'hébergement de cet événement."
+
+msgid "This accommodation is not offered at the event."
+msgstr "Cet hébergement n'est pas proposé pour cet événement."
+
+msgid "The departure must not be before the arrival."
+msgstr "Le départ ne peut pas précéder l'arrivée."
+
+msgid "The accommodation is not available on that day."
+msgstr "L'hébergement n'est pas disponible ce jour-là."
+
+msgid "Remark"
+msgstr "Remarque"
+
+#, python-format
+msgid "Accommodation requests: %(event)s"
+msgstr "Demandes d'hébergement : %(event)s"
+
+msgid "Accommodation request"
+msgstr "Demande d'hébergement"
+
+msgid "Accommodation requests"
+msgstr "Demandes d'hébergement"
+
+msgid "The latest check-out must be after the earliest check-in."
+msgstr "Le départ au plus tard doit suivre l'arrivée au plus tôt."
+
+msgid "Choose at least one recipient."
+msgstr "Choisissez au moins un·e destinataire."
+
+msgid "An accommodation does not belong to this event."
+msgstr "Un hébergement n'appartient pas à cet événement."
+
+msgid "An accommodation that referees asked for cannot be removed."
+msgstr "Un hébergement demandé par des arbitres ne peut pas être supprimé."
+
+#, python-format
+msgid "%(sender)s sends you the accommodation requests of the referees invited to %(name)s."
+msgstr "%(sender)s vous envoie les demandes d'hébergement des arbitres convoqués à %(name)s."
+
+#, python-format
+msgid "Here are the accommodation requests of the referees invited to %(name)s."
+msgstr "Voici les demandes d'hébergement des arbitres convoqués à %(name)s."
+
+msgid "The list is also attached as a CSV file."
+msgstr "La liste est aussi jointe en fichier CSV."
+
+msgid "No invited referee asked for accommodation."
+msgstr "Aucun arbitre convoqué n'a demandé d'hébergement."
+
+msgid "You have no application for this event that needs it."
+msgstr "Vous n'avez aucune candidature pour cet événement qui en a besoin."
+
+msgid "You already asked for accommodation."
+msgstr "Vous avez déjà demandé un hébergement."

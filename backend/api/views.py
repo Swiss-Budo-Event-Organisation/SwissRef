@@ -2,6 +2,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import Prefetch
 from django.db.models import Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.translation import gettext
@@ -33,6 +34,7 @@ from accounts.serializers import ProfileSerializer
 from accounts.serializers import SetActiveSerializer
 from accounts.serializers import UserSerializer
 from accounts.users import display_name
+from competition import accommodation
 from competition import attendance
 from competition import dashboard
 from competition import grades
@@ -49,6 +51,7 @@ from competition.invitations import received_invitation
 from competition.invitations import save_invitation
 from competition.invitations import send_invitation
 from competition.invitations import with_has_invitation
+from competition.models import AccommodationRequest
 from competition.models import Application
 from competition.models import Competition
 from competition.models import CompetitionCategory
@@ -65,8 +68,10 @@ from competition.permissions import can_manage_competition
 from competition.permissions import full_profile_users
 from competition.permissions import managed_applications
 from competition.permissions import observed_competitions
+from competition.serializers import AccommodationRequestSerializer
 from competition.serializers import ApplicationSerializer
 from competition.serializers import AttendanceFormSerializer
+from competition.serializers import BookingRequestSerializer
 from competition.serializers import CompetitionCategorySerializer
 from competition.serializers import CompetitionOverviewSerializer
 from competition.serializers import CompetitionSerializer
@@ -76,6 +81,7 @@ from competition.serializers import EventFormSerializer
 from competition.serializers import EventSearchSerializer
 from competition.serializers import EventSerializer
 from competition.serializers import EventStatusSerializer
+from competition.serializers import ForwardRequestsSerializer
 from competition.serializers import GradeSerializer
 from competition.serializers import GradesFormSerializer
 from competition.serializers import InvitationFormSerializer
@@ -171,6 +177,12 @@ def _save_and_notify(serializer, user):
     application = serializer.save()
     if application.status != before:
         notify.status_changed(application, by=user)
+        if application.status in accommodation.INACTIVE:
+            accommodation.drop_if_unused(
+                application.user, application.competition.event
+            )
+        else:
+            accommodation.link_request(application)
 
 
 class DetailUserView(generics.RetrieveUpdateAPIView):
@@ -530,6 +542,13 @@ class EventApplicationsView(generics.ListCreateAPIView):
             context["event"] = self.event
         return context
 
+    def perform_create(self, serializer):
+        # The referee's request for the event, if they made one already.
+        request = accommodation.request_of(
+            serializer.validated_data["user"], self.event
+        )
+        serializer.save(accommodation_request=request)
+
     def get_queryset(self):
         return (
             Application.objects.filter(competition__event=self.event)
@@ -562,7 +581,9 @@ class EventApplicationDetailView(EventApplicationsView, generics.UpdateAPIView):
                     "Set the status to cancelled or declined instead."
                 )
             )
-        self.get_object().delete()
+        application = self.get_object()
+        application.delete()
+        accommodation.drop_if_unused(application.user, self.event)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -743,6 +764,7 @@ class CreateListApplicationView(generics.ListCreateAPIView):
     def filter_queryset(self, queryset):
         return search_applications(queryset, self.request.query_params)
 
+    @transaction.atomic
     def perform_create(self, serializer):
         event = serializer.validated_data["competition"].event
         if event.status == Event.Status.DELETED:
@@ -753,7 +775,26 @@ class CreateListApplicationView(generics.ListCreateAPIView):
             serializer.validated_data.get("user"),
             serializer.validated_data["competition"],
         )
-        serializer.save(user=self.request.user.referee)
+        referee = self.request.user.referee
+        data = serializer.validated_data.pop("accommodation_request", None)
+        request = accommodation.request_of(referee, event)
+        if (
+            request is None
+            and accommodation.has_offers(event)
+            and not accommodation.invited(referee, event)
+        ):
+            if data is None:
+                raise ValidationError(
+                    {
+                        "accommodation_request": [
+                            _("Choose one of the accommodations or none.")
+                        ]
+                    }
+                )
+            request = AccommodationRequest.objects.create(
+                event=event, referee=referee, **data
+            )
+        serializer.save(user=referee, accommodation_request=request)
 
 
 class DetailOwnApplicationView(generics.RetrieveUpdateAPIView):
@@ -971,6 +1012,137 @@ class CompetitionInvitationEmailView(CompetitionInvitationView):
         return Response(
             email_text(competition, **serializer.validated_data, sender=request.user)
         )
+
+
+ALREADY_INVITED = _(
+    "You were already invited. Ask the invitor to change your accommodation."
+)
+
+
+class OwnAccommodationRequestView(generics.RetrieveUpdateAPIView):
+    """
+    A referee's own accommodation request. They may change it until one of
+    their applications for the event is invited (see
+    competition.accommodation).
+    """
+
+    serializer_class = AccommodationRequestSerializer
+    permission_classes = [IsAuthenticated]
+    http_method_names = ["get", "patch", "options"]
+
+    def get_queryset(self):
+        return AccommodationRequest.objects.filter(
+            referee__user=self.request.user
+        ).select_related("event", "accommodation")
+
+    def perform_update(self, serializer):
+        request = serializer.instance
+        ensure_not_archived(request.event)
+        if accommodation.is_locked(request):
+            raise ValidationError({"accommodation": [ALREADY_INVITED]})
+        serializer.save()
+
+
+class EventOwnAccommodationRequestView(generics.CreateAPIView):
+    """
+    A referee with an active application for the event but no accommodation
+    request makes one, e.g. after an invitor selected their withdrawn
+    application again, until one of their applications is invited. Otherwise
+    applying for the first day makes it. All their active applications for
+    the event point to it.
+    """
+
+    serializer_class = AccommodationRequestSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_event(self):
+        return get_object_or_404(
+            Event.objects.exclude(status=Event.Status.DELETED), pk=self.kwargs["pk"]
+        )
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "event": self.get_event()}
+
+    @transaction.atomic
+    def perform_create(self, serializer):
+        event = serializer.context["event"]
+        ensure_not_archived(event)
+        referee = getattr(self.request.user, "referee", None)
+        applications = (
+            accommodation.active_applications(referee, event)
+            if referee is not None
+            else Application.objects.none()
+        )
+        if not accommodation.has_offers(event) or not applications.exists():
+            raise ValidationError(
+                {
+                    "accommodation": [
+                        _("You have no application for this event that needs it.")
+                    ]
+                }
+            )
+        if accommodation.request_of(referee, event) is not None:
+            raise ValidationError(
+                {"accommodation": [_("You already asked for accommodation.")]}
+            )
+        if accommodation.invited(referee, event):
+            raise ValidationError({"accommodation": [ALREADY_INVITED]})
+        request = serializer.save(event=event, referee=referee)
+        applications.update(accommodation_request=request, modified=timezone.now())
+
+
+class EventAccommodationRequestsView(APIView):
+    """
+    The booking list of an event: the accommodation requests of the invited
+    referees who asked for one of the offers. Those who may edit the event
+    and its invitors may read it, download it as CSV (`csv/`) or e-mail it
+    (`email/`) to users and further addresses. The e-mail is not saved.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get_event(self):
+        event = get_object_or_404(
+            Event.objects.exclude(status=Event.Status.DELETED), pk=self.kwargs["pk"]
+        )
+        if not accommodation.can_manage_requests(self.request.user, event):
+            raise PermissionDenied(
+                detail=_("You may not see the accommodation requests of this event.")
+            )
+        return event
+
+    def get(self, request, *args, **kwargs):
+        event = self.get_event()
+        return Response(
+            BookingRequestSerializer(
+                accommodation.booking_requests(event), many=True
+            ).data
+        )
+
+
+class EventAccommodationCsvView(EventAccommodationRequestsView):
+    def get(self, request, *args, **kwargs):
+        event = self.get_event()
+        response = HttpResponse(
+            accommodation.requests_csv(event), content_type="text/csv; charset=utf-8"
+        )
+        filename = accommodation.csv_filename(event)
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response
+
+
+class EventAccommodationEmailView(EventAccommodationRequestsView):
+    http_method_names = ["post", "options"]
+
+    def post(self, request, *args, **kwargs):
+        event = self.get_event()
+        serializer = ForwardRequestsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        sent_to = accommodation.send_request_mails(
+            event, request.user, data["users"], data["emails"], data["message"]
+        )
+        return Response({"recipients": sent_to})
 
 
 class CreateAddressView(generics.CreateAPIView):

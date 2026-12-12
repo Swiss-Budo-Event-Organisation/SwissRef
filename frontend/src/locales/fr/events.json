@@ -111,7 +111,9 @@
     "category": "Choisissez au moins une catégorie.",
     "closeAfterOpen": "Les inscriptions doivent se clore après leur ouverture.",
     "closeBeforeStart": "Les inscriptions doivent se clore avant le début.",
-    "saveFailed": "L'événement n'a pas pu être enregistré."
+    "saveFailed": "L'événement n'a pas pu être enregistré.",
+    "accommodationName": "Chaque hébergement doit avoir son propre nom.",
+    "checkOut": "Le départ au plus tard doit suivre l'arrivée au plus tôt."
   },
   "card": {
     "open": "Ouvrir l'événement"
@@ -248,7 +250,8 @@
     "categoriesChangedConfirm": "Enregistrer quand même",
     "discardBody": "Vos modifications de cet événement n'ont pas été enregistrées.",
     "status": "Statut",
-    "statusHelp": "Seuls les événements actifs figurent dans l'aperçu. Les événements masqués et en aperçu sont accessibles par leur lien."
+    "statusHelp": "Seuls les événements actifs figurent dans l'aperçu. Les événements masqués et en aperçu sont accessibles par leur lien.",
+    "summaryAccommodation": "Hébergement {{number}}, {{label}}"
   },
   "details": {
     "notPossible": "Pas possible",
@@ -301,5 +304,76 @@
     "edit": "Modifier",
     "archive": "Archiver",
     "delete": "Supprimer"
+  },
+  "accommodation": {
+    "heading": "Hébergement",
+    "intro": "Proposez un hébergement aux arbitres. Lors de l'inscription, ils choisissent une des offres ou aucune.",
+    "add": "Ajouter un hébergement",
+    "title": "Hébergement {{number}}",
+    "name": "Nom",
+    "type": "Type de chambre",
+    "checkIn": "Arrivée au plus tôt",
+    "checkOut": "Départ au plus tard",
+    "info": "Informations",
+    "infoHelp": "Affiché aux arbitres lors de l'inscription, p. ex. petit-déjeuner ou parking.",
+    "removeTitle": "Retirer {{title}} ?",
+    "removeSaved": "L'hébergement sera retiré de l'événement lors de l'enregistrement. Ce n'est possible que tant qu'aucun arbitre ne l'a demandé.",
+    "removeName": "Retirer {{title}}"
+  },
+  "roomType": {
+    "double": "Chambre double",
+    "singleSurcharge": "Chambre individuelle (supplément)",
+    "single": "Chambre individuelle",
+    "triple": "Chambre triple",
+    "dorm": "Dortoir",
+    "private": "Privé"
+  },
+  "request": {
+    "available": "Hébergement disponible",
+    "title": "Hébergement pour {{name}}",
+    "intro": "Cet événement propose un hébergement. Choisissez une des offres, ou aucune si vous n'en avez pas besoin. Vous ne choisissez qu'une fois pour tous les jours de l'événement.",
+    "offer": "Hébergement",
+    "none": "Je n'ai pas besoin d'hébergement",
+    "checkIn": "Arrivée au plus tôt : {{time}}",
+    "checkOut": "départ au plus tard : {{time}}",
+    "arrival": "Jour d'arrivée",
+    "departure": "Jour de départ",
+    "remark": "Remarque",
+    "remarkHelp": "P. ex. avec qui vous souhaitez partager la chambre, ou un régime alimentaire.",
+    "choose": "Choisissez un des hébergements ou aucun.",
+    "notAvailable": "L'hébergement n'est pas disponible ce jour-là.",
+    "departureBeforeArrival": "Le départ ne peut pas précéder l'arrivée.",
+    "yours": "Votre hébergement : {{name}}",
+    "yoursNone": "Vous n'avez pas besoin d'hébergement pour cet événement.",
+    "missing": "Vous n'avez pas encore demandé d'hébergement pour cet événement.",
+    "add": "Demander un hébergement",
+    "change": "Modifier",
+    "saved": "Votre hébergement a été enregistré.",
+    "saveFailed": "Votre hébergement n'a pas pu être enregistré. Veuillez réessayer."
+  },
+  "booking": {
+    "title": "Demandes d'hébergement",
+    "intro": "L'hébergement demandé par les arbitres convoqués. Ceux qui n'en ont pas besoin ne sont pas listés.",
+    "none": "Aucun arbitre convoqué n'a encore demandé d'hébergement.",
+    "loadFailed": "Les demandes d'hébergement n'ont pas pu être chargées.",
+    "referee": "Arbitre",
+    "accommodation": "Hébergement",
+    "stay": "Séjour",
+    "download": "Télécharger le CSV",
+    "downloading": "Téléchargement…",
+    "downloadFailed": "Le fichier n'a pas pu être téléchargé. Veuillez réessayer.",
+    "sendByEmail": "Envoyer par e-mail",
+    "sendTitle": "Envoyer les demandes d'hébergement",
+    "sendIntro": "Les destinataires reçoivent la liste dans l'e-mail et en fichier CSV. L'e-mail n'est pas enregistré.",
+    "recipients": "Destinataires",
+    "recipientsHelp": "Des utilisateurs de SwissRef ou n'importe quelle adresse e-mail, p. ex. celle de l'hôtel.",
+    "message": "Message",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "noRecipient": "Ajoutez au moins un destinataire.",
+    "sent_one": "Les demandes d'hébergement sont en cours d'envoi à {{count}} destinataire.",
+    "sent_many": "Les demandes d'hébergement sont en cours d'envoi à {{count}} destinataires.",
+    "sent_other": "Les demandes d'hébergement sont en cours d'envoi à {{count}} destinataires.",
+    "sendFailed": "L'e-mail n'a pas pu être envoyé. Veuillez réessayer."
   }
 }

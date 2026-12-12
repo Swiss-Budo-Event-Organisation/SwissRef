@@ -12,6 +12,7 @@ from django.utils import timezone
 from competition.invitations import save_invitation
 from competition.invitations import send_invitation
 from competition.models import Accommodation
+from competition.models import AccommodationRequest
 from competition.models import Application
 from competition.models import Competition
 from competition.models import Event
@@ -50,8 +51,11 @@ class TestPruneDeleted(TestCase):
             name="Hotel",
             address=Address.objects.create(street=f"{name} Street", city="Bern"),
         )
+        request = AccommodationRequest.objects.create(
+            event=event, referee=self.anna, accommodation=accommodation
+        )
         Application.objects.create(
-            user=self.anna, competition=competition, accommodation=accommodation
+            user=self.anna, competition=competition, accommodation_request=request
         )
         invitation = save_invitation(competition, [self.anna], "Invitation")
         send_invitation(invitation, self.invitor.user, email=False)

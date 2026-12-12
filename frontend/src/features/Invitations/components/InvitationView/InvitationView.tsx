@@ -10,6 +10,7 @@ import EmailModal, { EmailState } from "../EmailModal";
 import { InvitationOverviewType, InvitationPayload } from "../../utils/Invitation";
 import { errorMessages } from "../../../../lib/errors";
 import InvitationContent from "./InvitationContent";
+import BookingList from "../../../Events/components/BookingList";
 
 /** Prepare, save and send the invitation of a competition, for its invitor. */
 function InvitationView({ pk }: { pk: number }) {
@@ -96,6 +97,7 @@ function InvitationPage({ data, referees, email, onCopyEmail, onShowEmail }: Pag
                 onCopyEmail={onCopyEmail}
                 onShowEmail={onShowEmail}
             />
+            {competition.has_accommodation && <BookingList event={competition.event} />}
             <EmailModal state={email} onHide={() => onShowEmail(null)} />
         </div>
     );

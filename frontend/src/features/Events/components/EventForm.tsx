@@ -13,9 +13,11 @@ import { useLicenseQuery, useRefereesQuery } from "../../../hooks/useQueries";
 import { errorDetail, httpStatus, responseData } from "../../../lib/errors";
 import { useCategoriesQuery, useLocationsQuery, useSaveEventMutation } from "../hooks/useEventFormQueries";
 import {
+    AccommodationForm,
     buildEventPayload,
     CompetitionDayForm,
     EditableEventType,
+    emptyAccommodation,
     emptyCompetitionDay,
     emptyErrors,
     emptyEventForm,
@@ -32,6 +34,7 @@ import {
     STATUS_NAMES,
     validateEventForm,
 } from "../utils/EventForm";
+import AccommodationFields from "./AccommodationFields";
 import CompetitionDayFields from "./CompetitionDayFields";
 import LocationFields from "./LocationFields";
 import FormField from "../../../components/FormField";
@@ -151,6 +154,22 @@ function EventForm({ event }: Props) {
     function removeDay(index: number) {
         setForm((prev) => ({ ...prev, competitions: prev.competitions.filter((_, i) => i !== index) }));
         setErrors((prev) => ({ ...prev, competitions: {} }));
+    }
+
+    function updateAccommodation(index: number, patch: Partial<AccommodationForm>) {
+        setForm((prev) => ({
+            ...prev,
+            accommodations: prev.accommodations.map((a, i) => (i === index ? { ...a, ...patch } : a)),
+        }));
+    }
+
+    function addAccommodation() {
+        setForm((prev) => ({ ...prev, accommodations: [...prev.accommodations, emptyAccommodation()] }));
+    }
+
+    function removeAccommodation(index: number) {
+        setForm((prev) => ({ ...prev, accommodations: prev.accommodations.filter((_, i) => i !== index) }));
+        setErrors((prev) => ({ ...prev, accommodations: {} }));
     }
 
     async function handleSubmit(e: FormEvent) {
@@ -275,6 +294,23 @@ function EventForm({ event }: Props) {
             ))}
             <Button variant="outline-primary" className="mb-4" onClick={addDay} disabled={disabled}>
                 <i className="bi bi-plus-lg" aria-hidden="true" /> {t("form.addDay")}
+            </Button>
+
+            <h2 className="h4 mb-2">{t("accommodation.heading")}</h2>
+            <p className="text-body-secondary">{t("accommodation.intro")}</p>
+            {form.accommodations.map((accommodation, index) => (
+                <AccommodationFields
+                    key={accommodation.key}
+                    accommodation={accommodation}
+                    index={index}
+                    errors={errors.accommodations[index] ?? {}}
+                    disabled={disabled}
+                    onChange={(patch) => updateAccommodation(index, patch)}
+                    onRemove={() => removeAccommodation(index)}
+                />
+            ))}
+            <Button variant="outline-primary" className="mb-4" onClick={addAccommodation} disabled={disabled}>
+                <i className="bi bi-plus-lg" aria-hidden="true" /> {t("accommodation.add")}
             </Button>
 
             <div className="d-flex flex-wrap justify-content-end gap-2 border-top pt-3">

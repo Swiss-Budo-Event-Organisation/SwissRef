@@ -11,6 +11,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from accounts.serializers import UserSerializer
+from competition.models import AccommodationRequest
 from competition.models import Application
 from competition.models import CompetitionCategory
 from competition.models import Event
@@ -906,8 +907,13 @@ class TestApplicationSearch(AuthenticatedTestCase):
             datetime(2018, 6, 1, 9, tzinfo=UTC),
             location=lausanne,
             status=Application.Status.DECLINED,
-            accommodation_remark="Arriving by train",
         )
+        self.lake.accommodation_request = AccommodationRequest.objects.create(
+            event=self.lake.competition.event,
+            referee=self.user.referee,
+            remark="Arriving by train",
+        )
+        self.lake.save()
         self.recent = self.apply(
             "Swiss Open",
             datetime(2024, 3, 1, 9, tzinfo=UTC),

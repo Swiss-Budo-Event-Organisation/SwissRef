@@ -1,0 +1,9 @@
+{% load i18n %}{% autoescape off %}{% if recipient %}{% blocktranslate %}Dear {{ recipient }}{% endblocktranslate %}{% else %}{% translate "Hello" %}{% endif %}
+
+{% if sender %}{% blocktranslate with name=event.name %}{{ sender }} sends you the accommodation requests of the referees invited to {{ name }}.{% endblocktranslate %}{% else %}{% blocktranslate with name=event.name %}Here are the accommodation requests of the referees invited to {{ name }}.{% endblocktranslate %}{% endif %} {% translate "The list is also attached as a CSV file." %}
+{% if message %}
+{{ message }}
+{% endif %}
+{% for row in rows %}- {{ row.0 }}: {{ row.1 }} ({{ row.2 }}), {{ row.3 }}–{{ row.4 }}{% if row.5 %}, {{ row.5 }}{% endif %}
+{% empty %}{% translate "No invited referee asked for accommodation." %}
+{% endfor %}{% endautoescape %}

@@ -5,6 +5,7 @@ import {
     categoryOptions,
     dayHasContent,
     duration,
+    emptyAccommodation,
     emptyCompetitionDay,
     emptyEventForm,
     eventToForm,
@@ -168,7 +169,52 @@ describe("buildEventPayload", () => {
                     info: "",
                 },
             ],
+            accommodations: [],
         });
+    });
+
+    it("sends the accommodations with their address", () => {
+        const form = filledForm();
+        form.accommodations = [
+            {
+                ...emptyAccommodation(),
+                id: 5,
+                name: " Hotel ",
+                type: "10",
+                start: "2030-11-30T15:00",
+                street: "Lake Street",
+                city: "Bern",
+            },
+        ];
+        expect(buildEventPayload(form).accommodations).toEqual([
+            {
+                id: 5,
+                name: "Hotel",
+                type: 10,
+                start: "2030-11-30T15:00",
+                end: null,
+                info: "",
+                address: {
+                    street: "Lake Street",
+                    house_number: "",
+                    area_code: "",
+                    city: "Bern",
+                    country: "Switzerland",
+                },
+            },
+        ]);
+    });
+
+    it("checks the accommodations before saving", () => {
+        const form = filledForm();
+        const hotel = { ...emptyAccommodation(), name: "Hotel", street: "Main", city: "Bern" };
+        form.accommodations = [
+            { ...hotel, start: "2030-12-02T10:00", end: "2030-12-01T10:00" },
+            { ...emptyAccommodation(), name: "hotel" },
+        ];
+        const errors = validateEventForm(form);
+        expect(errors.accommodations[0]).toEqual({ end: [expect.any(String)] });
+        expect(Object.keys(errors.accommodations[1]).sort()).toEqual(["city", "name", "street"]);
     });
 
     it("sends a new location and drops registration dates when closed", () => {
@@ -306,6 +352,14 @@ describe("parseServerErrors", () => {
         const errors = parseServerErrors({ competitions: [{}, { invitor: ["Invalid."] }] });
         expect(errors.competitions).toEqual({ 1: { invitor: ["Invalid."] } });
         expect(parseServerErrors({ competitions: ["Empty."] }).general).toEqual(["Empty."]);
+    });
+
+    it("maps the errors of the accommodations and their addresses", () => {
+        const errors = parseServerErrors({
+            accommodations: [{}, { end: ["Before."], address: { house_number: ["Long."] } }],
+        });
+        expect(errors.accommodations).toEqual({ 1: { end: ["Before."], houseNumber: ["Long."] } });
+        expect(parseServerErrors({ accommodations: ["Requested."] }).general).toEqual(["Requested."]);
     });
 
     it("falls back to a general message", () => {
