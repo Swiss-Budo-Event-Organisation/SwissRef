@@ -1,5 +1,6 @@
 import i18n from "../../../i18n";
-import { getRequest } from "../../../lib/api";
+import api, { getRequest } from "../../../lib/api";
+import { errorCode, httpStatus, responseData } from "../../../lib/errors";
 
 /** An application as shown on the invitation page. */
 export type InvitationApplicationType = {
@@ -139,6 +140,8 @@ export type InvitationPayload = {
     message: string;
     copy_users: number[];
     copy_emails: string[];
+    /** Save or send even though invited referees have an overlapping appointment. */
+    acknowledge_conflicts?: boolean;
 };
 
 /** The request body; each referee is invited once. */
@@ -163,6 +166,8 @@ export function invitationPayload(form: InvitationForm): InvitationPayload {
 export function payloadSnapshot(payload: InvitationPayload): string {
     return JSON.stringify({
         ...payload,
+        // Acknowledging the conflicts changes nothing in the invitation; undefined is left out.
+        acknowledge_conflicts: undefined,
         referees: [...payload.referees].sort((a, b) => a.referee - b.referee),
         copy_users: [...payload.copy_users].sort((a, b) => a - b),
         copy_emails: [...payload.copy_emails].sort(),
@@ -276,4 +281,45 @@ export function invitationUrl(competition: number) {
 
 export async function getInvitation(competition: number, signal: AbortSignal): Promise<InvitationOverviewType> {
     return getRequest(invitationUrl(competition), signal);
+}
+
+/** Another competition a referee is selected for, invited to or took part in. */
+export type AppointmentType = {
+    competition: number;
+    event: number;
+    event_name: string;
+    start: string;
+    end: string;
+    status: number;
+    status_display: string;
+};
+
+/** An invited referee with appointments that overlap the competition. */
+export type InvitationConflictType = {
+    referee: number;
+    name: string;
+    appointments: AppointmentType[];
+};
+
+/**
+ * The overlapping appointments the server refused the invitation for, or
+ * null if it was refused for another reason. Sending the request again with
+ * acknowledge_conflicts goes ahead.
+ */
+export function invitationConflicts(error: unknown): InvitationConflictType[] | null {
+    if (httpStatus(error) !== 409 || errorCode(error) !== "invitation_conflicts") return null;
+    const conflicts = (responseData(error) as { conflicts?: unknown }).conflicts;
+    return Array.isArray(conflicts) ? (conflicts as InvitationConflictType[]) : null;
+}
+
+/** The invited referees of the form with an overlapping appointment; nothing is saved. */
+export async function getInvitationConflicts(
+    competition: number,
+    payload: InvitationPayload,
+): Promise<InvitationConflictType[]> {
+    const { data } = await api.post<{ conflicts: InvitationConflictType[] }>(
+        `${invitationUrl(competition)}conflicts/`,
+        payload,
+    );
+    return Array.isArray(data?.conflicts) ? data.conflicts : [];
 }

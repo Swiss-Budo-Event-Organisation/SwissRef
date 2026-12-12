@@ -109,5 +109,15 @@
     "forbidden": "Nur die einladende Person dieses Wettkampfs darf Kampfrichter aufbieten.",
     "loadFailed": "Das Aufgebot konnte nicht geladen werden.",
     "refereesFailed": "Die Kampfrichter konnten nicht geladen werden."
+  },
+  "conflicts": {
+    "title": "Überschneidende Einsätze",
+    "intro_one": "Dieser Kampfrichter hat zur gleichen Zeit bereits einen Einsatz:",
+    "intro_other": "Diese {{count}} Kampfrichter haben zur gleichen Zeit bereits einen Einsatz:",
+    "question": "Geh zurück, um das Aufgebot zu ändern, oder fahre trotzdem fort.",
+    "back": "Zurück zum Aufgebot",
+    "save": "Trotzdem speichern",
+    "send": "Trotzdem verschicken",
+    "mark": "Trotzdem als verschickt markieren"
   }
 }

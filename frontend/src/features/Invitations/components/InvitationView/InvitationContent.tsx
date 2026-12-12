@@ -18,15 +18,22 @@ import {
     invitationForm,
     InvitationOverviewType,
     InvitationPayload,
+    getInvitationConflicts,
+    InvitationConflictType,
+    invitationConflicts,
     invitationPayload,
     isInvited,
     payloadSnapshot,
     toggleReferee,
 } from "../../utils/Invitation";
 import { errorMessages } from "../../../../lib/errors";
+import ConflictList from "./ConflictList";
 import FurtherRecipients from "./FurtherRecipients";
 import InvitationPreview from "./InvitationPreview";
 import RefereeTable, { Row as TableRow } from "./RefereeTable";
+
+/** What goes ahead once the conflicts are acknowledged. */
+type ConflictAction = "save" | "send" | "mark";
 
 type ContentProps = {
     data: InvitationOverviewType;
@@ -62,6 +69,51 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
     const listed = new Set(rows.map((r) => r.referee));
     const options = referees.filter((r) => !listed.has(r.id));
 
+    const [checking, setChecking] = useState(false);
+
+    /** Whether to go ahead although invited referees have an overlapping appointment. */
+    function confirmConflicts(conflicts: InvitationConflictType[], action: ConflictAction): Promise<boolean> {
+        return confirm({
+            title: t("conflicts.title"),
+            body: <ConflictList conflicts={conflicts} />,
+            confirmLabel: t(`conflicts.${action}`),
+            cancelLabel: t("conflicts.back"),
+            variant: "primary",
+        });
+    }
+
+    /**
+     * Whether to go ahead although invited referees have an overlapping
+     * appointment, as the server answered. Null if it refused for another
+     * reason.
+     */
+    async function acknowledgeConflicts(error: unknown, action: ConflictAction): Promise<boolean | null> {
+        const conflicts = invitationConflicts(error);
+        if (!conflicts) return null;
+        setErrors([]);
+        return confirmConflicts(conflicts, action);
+    }
+
+    /**
+     * Before asking to send, show the conflicts: the payload to go ahead
+     * with, acknowledging them, or null to go back. If the check fails, the
+     * server checks again on sending.
+     */
+    async function conflictsFirst(payload: InvitationPayload, action: ConflictAction) {
+        setChecking(true);
+        let conflicts: InvitationConflictType[] = [];
+        try {
+            conflicts = await getInvitationConflicts(competition.id, payload);
+        } catch {
+            // The server checks again on sending.
+        } finally {
+            setChecking(false);
+        }
+        if (conflicts.length === 0) return payload;
+        setErrors([]);
+        return (await confirmConflicts(conflicts, action)) ? { ...payload, acknowledge_conflicts: true } : null;
+    }
+
     const mutation = useSaveInvitationMutation(competition.id, competition.event, {
         onSuccess: (result, { send, payload }) => {
             setErrors([]);
@@ -72,7 +124,11 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
                 toast.warning(t("view.missingEmail", { names: result.missing_email.join(", ") }));
             }
         },
-        onError: (error) => setErrors(errorMessages(error, t("view.saveFailed"))),
+        onError: async (error, { send, payload }) => {
+            const acknowledged = await acknowledgeConflicts(error, send ? "send" : "save");
+            if (acknowledged === null) setErrors(errorMessages(error, t("view.saveFailed")));
+            else if (acknowledged) mutation.mutate({ send, payload: { ...payload, acknowledge_conflicts: true } });
+        },
     });
     const markSent = useMarkSentMutation(competition.id, competition.event, {
         onSuccess: (result) => {
@@ -80,7 +136,11 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
             toast.success(t("view.markedSent"));
             if (result.email) onShowEmail({ email: result.email });
         },
-        onError: (error) => setErrors(errorMessages(error, t("view.markFailed"))),
+        onError: async (error, payload) => {
+            const acknowledged = await acknowledgeConflicts(error, "mark");
+            if (acknowledged === null) setErrors(errorMessages(error, t("view.markFailed")));
+            else if (acknowledged) markSentWithSaved({ ...payload, acknowledge_conflicts: true });
+        },
     });
 
     function save(e: FormEvent) {
@@ -89,6 +149,8 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
     }
 
     async function send() {
+        const payload = await conflictsFirst(invitationPayload(form), "send");
+        if (!payload) return;
         const count = invitationPayload(form).referees.length;
         const copies = form.copyUsers.length + form.copyEmails.length;
         const to = copies
@@ -100,10 +162,12 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
             confirmLabel: data.last_sent ? t("view.sendUpdate") : t("view.send"),
             variant: "primary",
         });
-        if (confirmed) mutation.mutate({ send: true, payload: invitationPayload(form) });
+        if (confirmed) mutation.mutate({ send: true, payload });
     }
 
     async function markAsSent() {
+        const payload = await conflictsFirst(invitationPayload(form), "mark");
+        if (!payload) return;
         const confirmed = await confirm({
             title: t("view.markTitle"),
             body: t("view.markBody"),
@@ -111,13 +175,16 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
             variant: "primary",
         });
         if (!confirmed) return;
-        const payload = invitationPayload(form);
+        markSentWithSaved(payload);
+    }
+
+    function markSentWithSaved(payload: InvitationPayload) {
         markSent.mutate(payload, { onSuccess: () => markSaved(payload) });
     }
 
     const selected = invitationPayload(form).referees.length;
     const needed = competition.referees;
-    const disabled = mutation.isPending || markSent.isPending;
+    const disabled = mutation.isPending || markSent.isPending || checking;
     const missing = [
         selected === 0 && t("view.missing.referee"),
         headReferee(form) === null && t("view.missing.head"),

@@ -40,6 +40,7 @@ from competition import dashboard
 from competition import grades
 from competition.application_search import search_applications
 from competition.applications import check_application
+from competition.conflicts import overlapping_appointments
 from competition.event_search import search_events
 from competition.invitations import cancel_application
 from competition.invitations import current_invitation
@@ -915,6 +916,10 @@ class CompetitionInvitationView(APIView):
     with all applications. PUT saves the draft: selected applications become
     selected, the others not selected. Referees who didn't apply get an
     application.
+
+    Saving and sending are refused with 409 and the list of conflicts while
+    invited referees have an overlapping appointment, until the request
+    sets acknowledge_conflicts (see competition.conflicts).
     """
 
     permission_classes = [IsAuthenticated]
@@ -941,6 +946,7 @@ class CompetitionInvitationView(APIView):
                 "competition": competition,
                 "send": self.send,
                 "user": request.user,
+                "check_conflicts": True,
             },
         )
         serializer.is_valid(raise_exception=True)
@@ -1012,6 +1018,26 @@ class CompetitionInvitationEmailView(CompetitionInvitationView):
         return Response(
             email_text(competition, **serializer.validated_data, sender=request.user)
         )
+
+
+class CompetitionInvitationConflictsView(CompetitionInvitationView):
+    """
+    The invited referees of the posted invitation form who have an
+    overlapping appointment, so the page can show them before it asks to
+    send. The form is checked as when saving it, but nothing is saved.
+    """
+
+    http_method_names = ["post", "options"]
+
+    def post(self, request, *args, **kwargs):
+        competition = self.get_competition()
+        serializer = InvitationFormSerializer(
+            data=request.data,
+            context={"competition": competition, "user": request.user},
+        )
+        serializer.is_valid(raise_exception=True)
+        referees = [referee for referee, _role in serializer.validated_data["referees"]]
+        return Response({"conflicts": overlapping_appointments(competition, referees)})
 
 
 ALREADY_INVITED = _(

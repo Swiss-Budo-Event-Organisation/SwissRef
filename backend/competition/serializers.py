@@ -13,6 +13,8 @@ from competition import attendance
 from competition import grades
 from competition.backends import has_event_perm
 from competition.backends import with_category_roles
+from competition.conflicts import InvitationConflicts
+from competition.conflicts import overlapping_appointments
 from competition.invitations import current_invitation
 from competition.invitations import locked_referees
 from competition.invitations import observer_referees
@@ -703,6 +705,11 @@ class InvitationFormSerializer(serializers.Serializer):
     may or may not have applied, each with their role, the e-mail text and
     the further recipients of a copy, users or e-mail addresses. Exactly one
     referee has to be the head referee before the invitation is sent.
+
+    With `check_conflicts` in the context, an invitation of referees who
+    have an overlapping appointment is refused with InvitationConflicts
+    unless `acknowledge_conflicts` is set. The flag is not part of the
+    validated data.
     """
 
     referees = InvitedRefereeFormSerializer(many=True)
@@ -717,6 +724,7 @@ class InvitationFormSerializer(serializers.Serializer):
         default=list,
         max_length=MAX_COPY_EMAILS,
     )
+    acknowledge_conflicts = serializers.BooleanField(required=False, default=False)
 
     def validate_referees(self, entries):
         referees = [entry["referee"] for entry in entries]
@@ -785,6 +793,11 @@ class InvitationFormSerializer(serializers.Serializer):
                 raise serializers.ValidationError(
                     {"head_referee": [_("Select the head referee.")]}
                 )
+        acknowledged = attrs.pop("acknowledge_conflicts", False)
+        if self.context.get("check_conflicts") and not acknowledged:
+            conflicts = overlapping_appointments(competition, [r for r, _ in referees])
+            if conflicts:
+                raise InvitationConflicts(conflicts)
         return attrs
 
 

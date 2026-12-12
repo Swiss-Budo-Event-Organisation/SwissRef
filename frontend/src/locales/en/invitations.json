@@ -109,5 +109,15 @@
     "forbidden": "Only the invitor of this competition may invite referees.",
     "loadFailed": "The invitation could not be loaded.",
     "refereesFailed": "The referees could not be loaded."
+  },
+  "conflicts": {
+    "title": "Overlapping appointments",
+    "intro_one": "This referee already has an appointment at the same time:",
+    "intro_other": "These {{count}} referees already have an appointment at the same time:",
+    "question": "Go back to change the invitation, or go ahead anyway.",
+    "back": "Back to the invitation",
+    "save": "Save anyway",
+    "send": "Send anyway",
+    "mark": "Mark as sent anyway"
   }
 }

@@ -8,6 +8,7 @@ All notable changes to SwissRef are listed here. Versions follow [Semantic Versi
 
 - **Calendar feed:** referees can subscribe to their events in their calendar app with a personal URL, turned on in their profile; invitations show as busy, selected applications as tentative and other applications as free.
 - **Accommodation:** events can offer accommodation; referees choose an offer, or none, with their first application for the event, and the invitation page shows their choice. Admins and invitors get the requests of the invited referees as a CSV file or by e-mail.
+- **Overlapping invitations:** saving or sending an invitation warns when invited referees are already selected for, invited to or took part in another competition at the same time, lists them with those appointments, and goes ahead only once the invitor confirms.
 
 ### Fixes
 
