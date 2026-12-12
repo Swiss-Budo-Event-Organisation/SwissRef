@@ -8,6 +8,10 @@ All notable changes to SwissRef are listed here. Versions follow [Semantic Versi
 
 - **Calendar feed:** referees can subscribe to their events in their calendar app with a personal URL, turned on in their profile; invitations show as busy, selected applications as tentative and other applications as free.
 
+### Fixes
+
+- Password reset e-mails are sent in the background, so a slow mail server no longer holds up the request.
+
 ## 0.3.0-alpha.1
 
 The second alpha release. SwissRef is still a work in progress: features, structure and setup can change without notice.
