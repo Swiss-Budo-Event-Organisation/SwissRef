@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Badge, Card, ListGroup } from "react-bootstrap";
+import { Badge, ListGroup } from "react-bootstrap";
+import CollapsibleCard from "../../../../components/CollapsibleCard";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import LoadError from "../../../../components/LoadError";
@@ -128,35 +129,30 @@ function Sessions({ confirm }: { confirm: Confirm }) {
     const others = sessions.filter((session) => !session.is_current).length;
 
     return (
-        <Card className="mb-4">
-            <Card.Header as="h2" className="h5">
-                {t("security.sessions.title")}
-            </Card.Header>
-            <Card.Body>
-                <p>{t("security.sessions.intro")}</p>
-                {query.isError && !query.isFetching ? (
-                    <LoadError message={t("security.sessions.loadFailed")} onRetry={() => query.refetch()} />
-                ) : query.data === undefined ? (
-                    <LoadingIndicator />
-                ) : (
-                    <ListGroup as="ul" className="mb-3" aria-label={t("security.sessions.title")}>
-                        {sessions.map((session) => (
-                            <Session key={session.id} session={session} confirm={confirm} />
-                        ))}
-                    </ListGroup>
-                )}
-                <SubmitButton
-                    type="button"
-                    variant="outline-danger"
-                    busy={busy}
-                    busyLabel={t("security.sessions.loggingOut")}
-                    onClick={endOthers}
-                    disabled={query.data !== undefined && others === 0}
-                >
-                    {t("security.sessions.logOut")}
-                </SubmitButton>
-            </Card.Body>
-        </Card>
+        <CollapsibleCard title={t("security.sessions.title")} defaultOpen>
+            <p>{t("security.sessions.intro")}</p>
+            {query.isError && !query.isFetching ? (
+                <LoadError message={t("security.sessions.loadFailed")} onRetry={() => query.refetch()} />
+            ) : query.data === undefined ? (
+                <LoadingIndicator />
+            ) : (
+                <ListGroup as="ul" className="mb-3" aria-label={t("security.sessions.title")}>
+                    {sessions.map((session) => (
+                        <Session key={session.id} session={session} confirm={confirm} />
+                    ))}
+                </ListGroup>
+            )}
+            <SubmitButton
+                type="button"
+                variant="outline-danger"
+                busy={busy}
+                busyLabel={t("security.sessions.loggingOut")}
+                onClick={endOthers}
+                disabled={query.data !== undefined && others === 0}
+            >
+                {t("security.sessions.logOut")}
+            </SubmitButton>
+        </CollapsibleCard>
     );
 }
 

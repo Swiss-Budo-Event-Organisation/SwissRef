@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
-import { Alert, Card, Form } from "react-bootstrap";
+import { Alert, Form } from "react-bootstrap";
+import CollapsibleCard from "../../../../components/CollapsibleCard";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import SubmitButton from "../../../../components/SubmitButton";
@@ -54,66 +55,61 @@ function Password() {
     }
 
     return (
-        <Card className="mb-4">
-            <Card.Header as="h2" className="h5">
-                {t("password")}
-            </Card.Header>
-            <Card.Body>
-                <Form onSubmit={submit} noValidate>
-                    {errors.other && <Alert variant="danger">{errors.other}</Alert>}
-                    <FormField
-                        id="current-password"
-                        label={t("security.password.current")}
+        <CollapsibleCard title={t("password")} defaultOpen>
+            <Form onSubmit={submit} noValidate>
+                {errors.other && <Alert variant="danger">{errors.other}</Alert>}
+                <FormField
+                    id="current-password"
+                    label={t("security.password.current")}
+                    required
+                    errors={errors.current ? [errors.current] : undefined}
+                >
+                    <Form.Control
+                        name="current_password"
+                        type="password"
+                        autoComplete="current-password"
                         required
-                        errors={errors.current ? [errors.current] : undefined}
-                    >
-                        <Form.Control
-                            name="current_password"
-                            type="password"
-                            autoComplete="current-password"
-                            required
-                            disabled={busy}
-                            isInvalid={Boolean(errors.current)}
-                        />
-                    </FormField>
-                    <FormField
-                        id="new-password"
-                        label={t("security.password.new")}
+                        disabled={busy}
+                        isInvalid={Boolean(errors.current)}
+                    />
+                </FormField>
+                <FormField
+                    id="new-password"
+                    label={t("security.password.new")}
+                    required
+                    help={passwordHelp()}
+                    errors={errors.new ? [errors.new] : undefined}
+                >
+                    <Form.Control
+                        name="new_password"
+                        type="password"
+                        autoComplete="new-password"
                         required
-                        help={passwordHelp()}
-                        errors={errors.new ? [errors.new] : undefined}
-                    >
-                        <Form.Control
-                            name="new_password"
-                            type="password"
-                            autoComplete="new-password"
-                            required
-                            disabled={busy}
-                            isInvalid={Boolean(errors.new)}
-                        />
-                    </FormField>
-                    <FormField
-                        id="repeat-password"
-                        label={t("security.password.repeat")}
+                        disabled={busy}
+                        isInvalid={Boolean(errors.new)}
+                    />
+                </FormField>
+                <FormField
+                    id="repeat-password"
+                    label={t("security.password.repeat")}
+                    required
+                    errors={errors.repeat ? [errors.repeat] : undefined}
+                >
+                    <Form.Control
+                        name="repeat_password"
+                        type="password"
+                        autoComplete="new-password"
                         required
-                        errors={errors.repeat ? [errors.repeat] : undefined}
-                    >
-                        <Form.Control
-                            name="repeat_password"
-                            type="password"
-                            autoComplete="new-password"
-                            required
-                            disabled={busy}
-                            isInvalid={Boolean(errors.repeat)}
-                        />
-                    </FormField>
-                    <p className="small text-body-secondary">{t("security.password.logsOut")}</p>
-                    <SubmitButton busy={busy} busyLabel={t("security.password.changing")}>
-                        {t("security.password.change")}
-                    </SubmitButton>
-                </Form>
-            </Card.Body>
-        </Card>
+                        disabled={busy}
+                        isInvalid={Boolean(errors.repeat)}
+                    />
+                </FormField>
+                <p className="small text-body-secondary">{t("security.password.logsOut")}</p>
+                <SubmitButton busy={busy} busyLabel={t("security.password.changing")}>
+                    {t("security.password.change")}
+                </SubmitButton>
+            </Form>
+        </CollapsibleCard>
     );
 }
 
