@@ -72,7 +72,7 @@ The production setup runs the published images from GitHub's registry and serves
 - `ghcr.io/swiss-budo-event-organisation/swissref-backend`: Django, the Celery worker and beat
 - `ghcr.io/swiss-budo-event-organisation/swissref-frontend`: Caddy with the built frontend
 
-Each [release](https://github.com/Swiss-Budo-Event-Organisation/referee_system/releases) publishes both with its version as the tag, such as `0.3.0-alpha.1`. The release also lists the software in each image as an SBOM in CycloneDX JSON, such as `swissref-backend-0.3.0-alpha.1.cdx.json`.
+Each [release](https://github.com/Swiss-Budo-Event-Organisation/referee_system/releases) publishes both with its version as the tag, such as `0.4.0-alpha.1`. The release also lists the software in each image as an SBOM in CycloneDX JSON, such as `swissref-backend-0.4.0-alpha.1.cdx.json`.
 
 1. Put these files from the release you deploy into one folder on the server:
    - [`docker-compose.production.yml`](docker-compose.production.yml)
