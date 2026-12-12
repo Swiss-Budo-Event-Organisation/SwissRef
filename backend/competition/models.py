@@ -282,10 +282,14 @@ class Accommodation(models.Model):
         Event, on_delete=models.CASCADE, related_name="accommodations"
     )
     name = models.CharField(max_length=240, verbose_name=_("Name of accommodation"))
-    # The days the accommodation is available: the first arrival and the
-    # last departure a request may ask for.
-    start = models.DateField(blank=True, null=True, verbose_name=_("Earliest check-in"))
-    end = models.DateField(blank=True, null=True, verbose_name=_("Latest check-out"))
+    # When the accommodation is available. Requests ask for days: their
+    # arrival and departure must fall on the days of these times.
+    start = models.DateTimeField(
+        blank=True, null=True, verbose_name=_("Earliest check-in")
+    )
+    end = models.DateTimeField(
+        blank=True, null=True, verbose_name=_("Latest check-out")
+    )
     type = models.IntegerField(
         verbose_name=_("Room type"),
         choices=RoomType,

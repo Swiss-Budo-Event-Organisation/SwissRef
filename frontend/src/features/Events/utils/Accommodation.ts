@@ -36,10 +36,25 @@ export function localDay(value: string | null): string {
     return value ? value.slice(0, 10) : "";
 }
 
+/**
+ * A time from the server as the event's local wall-clock time, e.g.
+ * "30 Nov 2030, 15:00". The server sends it in the local time of the
+ * events; it is read as written, not moved into the browser's time zone.
+ */
+export function formatWallTime(value: string): string {
+    return `${formatDate(localDay(value))}, ${value.slice(11, 16)}`;
+}
+
+/** The first and last day a stay may ask for: the days of check-in and check-out. */
+export function offerDays(offer: AccommodationOfferType | undefined): { first?: string; last?: string } {
+    return { first: localDay(offer?.start ?? null) || undefined, last: localDay(offer?.end ?? null) || undefined };
+}
+
 /** Whether the day lies outside the days the offer is available. */
 function outside(day: string, offer: AccommodationOfferType | undefined): boolean {
     if (!day || !offer) return false;
-    return Boolean((offer.start && day < offer.start) || (offer.end && day > offer.end));
+    const { first, last } = offerDays(offer);
+    return Boolean((first && day < first) || (last && day > last));
 }
 
 /**

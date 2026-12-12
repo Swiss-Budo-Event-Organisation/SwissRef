@@ -1,9 +1,12 @@
 import csv
 import io
+from datetime import datetime
+from datetime import time
 from datetime import timedelta
 
 from django.core import mail
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -18,6 +21,11 @@ from ref_sys.tests.factories import make_competition
 from ref_sys.tests.factories import make_event
 from ref_sys.tests.factories import make_user
 from ref_sys.tests.factories import member_of
+
+
+def at(day, hour):
+    """The local time on the day."""
+    return timezone.make_aware(datetime.combine(day, time(hour)))
 
 
 class AccommodationTestCase(APITestCase):
@@ -39,7 +47,7 @@ class AccommodationTestCase(APITestCase):
             start=self.day1.start + timedelta(days=1),
         )
         self.hotel = self.offer("Hotel")
-        self.first_day = self.day1.start.date()
+        self.first_day = timezone.localdate(self.day1.start)
 
     def offer(self, name, event=None, **kwargs):
         return Accommodation.objects.create(
@@ -137,8 +145,9 @@ class TestApplyWithRequest(AccommodationTestCase):
         self.assertIn("departure", response.data["accommodation_request"])
 
     def test_stay_must_fit_the_offer(self):
-        self.hotel.start = self.first_day - timedelta(days=1)
-        self.hotel.end = self.first_day + timedelta(days=2)
+        # Check-in from 15:00 the day before, check-out until 11:00.
+        self.hotel.start = at(self.first_day - timedelta(days=1), 15)
+        self.hotel.end = at(self.first_day + timedelta(days=2), 11)
         self.hotel.save()
         day = timedelta(days=1)
         cases = {
@@ -158,14 +167,14 @@ class TestApplyWithRequest(AccommodationTestCase):
 
         # The first and the last day are fine.
         stay = {
-            "arrival": str(self.hotel.start),
-            "departure": str(self.hotel.end),
+            "arrival": str(self.first_day - timedelta(days=1)),
+            "departure": str(self.first_day + timedelta(days=2)),
         }
         response = self.apply(self.anna, self.day1, self.hotel_request(**stay))
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
 
     def test_changed_request_must_fit_the_offer(self):
-        self.hotel.end = self.first_day
+        self.hotel.end = at(self.first_day, 11)
         self.hotel.save()
         self.apply(self.anna, self.day1, self.hotel_request(departure=None))
         request = AccommodationRequest.objects.get()
@@ -284,8 +293,8 @@ class TestOffersInEventForm(AccommodationTestCase):
             {
                 "name": "Hostel",
                 "type": Accommodation.RoomType.DORM,
-                "start": "2030-05-01",
-                "end": "2030-05-03",
+                "start": "2030-05-01T15:00",
+                "end": "2030-05-03T10:00",
                 "info": "",
                 "address": {"street": "Station Road", "city": "Bern"},
             }
@@ -297,7 +306,9 @@ class TestOffersInEventForm(AccommodationTestCase):
         names = sorted(self.event.accommodations.values_list("name", flat=True))
         self.assertEqual(names, ["Grand Hotel", "Hostel"])
         hostel = self.event.accommodations.get(name="Hostel")
-        self.assertEqual(str(hostel.start), "2030-05-01")
+        self.assertEqual(
+            timezone.localtime(hostel.start).isoformat(), "2030-05-01T15:00:00+02:00"
+        )
         self.hotel.refresh_from_db()
         self.assertEqual(self.hotel.address.street, "Lake Street")
         self.assertFalse(Address.objects.filter(pk=old_address).exists())

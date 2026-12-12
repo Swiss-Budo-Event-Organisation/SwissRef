@@ -28,6 +28,7 @@ from django.core import mail
 from django.db.models import QuerySet
 from django.template.loader import render_to_string
 from django.utils import formats
+from django.utils import timezone
 from django.utils import translation
 from django.utils.translation import gettext as _
 
@@ -105,7 +106,7 @@ def request_errors(event: Event, accommodation, arrival, departure) -> dict:
         errors["departure"] = [_("The departure must not be before the arrival.")]
     if accommodation is None:
         return errors
-    first, last = accommodation.start, accommodation.end
+    first, last = _day(accommodation.start), _day(accommodation.end)
     if arrival is not None and (
         (first is not None and arrival < first) or (last is not None and arrival > last)
     ):
@@ -116,6 +117,11 @@ def request_errors(event: Event, accommodation, arrival, departure) -> dict:
     ):
         errors["departure"] = [_("The accommodation is not available on that day.")]
     return errors
+
+
+def _day(moment):
+    """The local day of a time, or None."""
+    return timezone.localdate(moment) if moment is not None else None
 
 
 def can_manage_requests(user, event: Event) -> bool:

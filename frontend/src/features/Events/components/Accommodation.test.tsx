@@ -111,7 +111,7 @@ describe("applying for an event with accommodation", () => {
         await user.click(await screen.findByRole("button", { name: /^Apply/ }));
         const dialog = await screen.findByRole("dialog");
         expect(
-            within(dialog).getByText(/Earliest check-in: 30 Nov 2030 · latest check-out: 2 Dec 2030/),
+            within(dialog).getByText(/Earliest check-in: 30 Nov 2030, 14:00 · latest check-out: 2 Dec 2030, 11:00/),
         ).toBeInTheDocument();
         await user.click(within(dialog).getByRole("radio", { name: /Hotel Bern/ }));
         const departure = within(dialog).getByLabelText("Departure day");
@@ -260,7 +260,7 @@ describe("in another time zone", () => {
             await user.click(await screen.findByRole("button", { name: /^Apply/ }));
             const dialog = await screen.findByRole("dialog");
             expect(
-                within(dialog).getByText(/Earliest check-in: 30 Nov 2030 · latest check-out: 2 Dec 2030/),
+                within(dialog).getByText(/Earliest check-in: 30 Nov 2030, 14:00 · latest check-out: 2 Dec 2030, 11:00/),
             ).toBeInTheDocument();
             await user.click(within(dialog).getByRole("radio", { name: /Hotel Bern/ }));
             expect(within(dialog).getByLabelText("Arrival day")).toHaveValue("2030-11-30");

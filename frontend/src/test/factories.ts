@@ -52,8 +52,8 @@ export function makeOffer(overrides: Partial<AccommodationOfferType> = {}): Acco
     return {
         id: 6,
         name: "Hotel Bern",
-        start: "2030-11-30",
-        end: "2030-12-02",
+        start: "2030-11-30T14:00:00+01:00",
+        end: "2030-12-02T11:00:00+01:00",
         type: 2,
         type_display: "Double room",
         info: "Breakfast included",

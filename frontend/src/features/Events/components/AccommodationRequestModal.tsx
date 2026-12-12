@@ -3,7 +3,6 @@ import { Alert, Button, Form, Modal, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import FormField from "../../../components/FormField";
 import SubmitButton from "../../../components/SubmitButton";
-import { formatDate } from "../../../lib/helper";
 import {
     AccommodationOfferType,
     AccommodationRequestInput,
@@ -12,6 +11,8 @@ import {
 } from "../../../lib/types";
 import {
     fitToOffer,
+    formatWallTime,
+    offerDays,
     requestErrors,
     requestForm,
     requestInput,
@@ -45,9 +46,9 @@ function OfferLabel({ offer }: { offer: AccommodationOfferType }) {
                 {[address, city].filter(Boolean).join(", ")}
                 {(offer.start || offer.end) && (
                     <div>
-                        {offer.start && t("request.checkIn", { day: formatDate(offer.start) })}
+                        {offer.start && t("request.checkIn", { time: formatWallTime(offer.start) })}
                         {offer.start && offer.end && " · "}
-                        {offer.end && t("request.checkOut", { day: formatDate(offer.end) })}
+                        {offer.end && t("request.checkOut", { time: formatWallTime(offer.end) })}
                     </div>
                 )}
                 {offer.info && <div>{offer.info}</div>}
@@ -83,7 +84,8 @@ function AccommodationRequestModal({
     const withOffer = form.accommodation !== "" && form.accommodation !== "none";
     const chosen = offers.find((o) => String(o.id) === form.accommodation);
     // The date pickers offer only the days the accommodation is available.
-    const limits = { min: chosen?.start ?? undefined, max: chosen?.end ?? undefined };
+    const { first, last } = offerDays(chosen);
+    const limits = { min: first, max: last };
 
     function choose(value: string) {
         const offer = offers.find((o) => String(o.id) === value);
