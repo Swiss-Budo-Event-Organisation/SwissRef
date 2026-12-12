@@ -37,7 +37,9 @@
     "remove": "Retirer {{name}}",
     "roleOf": "Rôle de {{name}}",
     "inactive": "inactif",
-    "deleted": "supprimé"
+    "deleted": "supprimé",
+    "accommodation": "Hébergement",
+    "noAccommodation": "Pas besoin d'hébergement"
   },
   "add": {
     "label": "Ajouter un arbitre sans candidature",

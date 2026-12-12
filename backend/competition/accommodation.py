@@ -1,0 +1,311 @@
+"""
+Accommodation at events.
+
+Those who edit an event offer accommodation in the event form. A referee who
+applies for a competition of an event with offers chooses one of them, or
+none, together with the first application for the event. That request
+belongs to the event: the referee's applications for its other competitions
+point to the same request, so applying for another day asks nothing again.
+
+The referee may change the request until one of their applications is
+invited. A referee with an active application but no request, e.g. one whose
+withdrawn application an invitor selected again, may make one until they are
+invited; after that only the invitor arranges their accommodation.
+The request is deleted once the referee withdraws, or is taken off, every application
+for the event (see `drop_if_unused`). Applications declined by an
+invitation keep it, because an update of the invitation may invite them
+again.
+
+The admins and invitors of an event get the requests of the invited referees
+that ask for one of the offers, as a CSV file or by e-mail to users and
+further addresses (see `request_mails`). The e-mail is not saved.
+"""
+
+import csv
+import io
+from collections.abc import Iterable
+
+from django.conf import settings
+from django.contrib.auth.models import User
+from django.core import mail
+from django.db import transaction
+from django.db.models import QuerySet
+from django.template.loader import render_to_string
+from django.utils import formats
+from django.utils import timezone
+from django.utils import translation
+from django.utils.translation import gettext as _
+
+from accounts.models import user_language
+from accounts.users import display_name
+from competition.models import AccommodationRequest
+from competition.models import Application
+from competition.models import Event
+from competition.permissions import can_invite
+from referee.models import Referee
+
+Status = Application.Status
+
+# Applications with these statuses no longer need the request.
+INACTIVE = (Status.CANCELLED, Status.DECLINED)
+
+# Once an application is invited, the referee may no longer change the
+# request: it may already be booked.
+LOCKED = (Status.INVITED, Status.PARTICIPATED, Status.NOSHOW)
+
+# The applications whose referees are listed for booking.
+BOOKED = (Status.INVITED, Status.PARTICIPATED)
+
+
+def has_offers(event: Event) -> bool:
+    return event.accommodations.exists()
+
+
+def request_of(referee: Referee, event: Event) -> AccommodationRequest | None:
+    return AccommodationRequest.objects.filter(referee=referee, event=event).first()
+
+
+def link_request(application: Application) -> None:
+    """
+    Point the application to the referee's request for the event, if there
+    is one.
+    """
+    request = request_of(application.user, application.competition.event)
+    if request is not None and application.accommodation_request_id != request.pk:
+        application.accommodation_request = request
+        application.save(update_fields=["accommodation_request", "modified"])
+
+
+def active_applications(referee: Referee, event: Event) -> QuerySet[Application]:
+    """The referee's applications for the event that still need a request."""
+    return Application.objects.filter(user=referee, competition__event=event).exclude(
+        status__in=INACTIVE
+    )
+
+
+def invited(referee: Referee, event: Event) -> bool:
+    """
+    Whether one of the referee's applications for the event is invited: from
+    then on they may no longer ask for accommodation.
+    """
+    return Application.objects.filter(
+        user=referee, competition__event=event, status__in=LOCKED
+    ).exists()
+
+
+def is_locked(request: AccommodationRequest) -> bool:
+    """Whether one of the referee's applications for the event is invited."""
+    return request.applications.filter(status__in=LOCKED).exists()
+
+
+def drop_if_unused(referee: Referee, event: Event) -> None:
+    """
+    Delete the referee's request for the event once none of their
+    applications for it is active any more.
+    """
+    request = request_of(referee, event)
+    if request is None:
+        return
+    if not active_applications(referee, event).exists():
+        request.delete()
+
+
+def request_errors(event: Event, accommodation, arrival, departure) -> dict:
+    """
+    What is wrong with a request: the accommodation must be one of the
+    event's offers, and the stay must not end before it starts nor leave the
+    times of the offer.
+    """
+    errors = {}
+    if accommodation is not None and accommodation.event_id != event.pk:
+        errors["accommodation"] = [_("This accommodation is not offered at the event.")]
+        return errors
+    if arrival is not None and departure is not None and departure < arrival:
+        errors["departure"] = [_("The departure must not be before the arrival.")]
+    if accommodation is None:
+        return errors
+    first, last = _day(accommodation.start), _day(accommodation.end)
+    if arrival is not None and (
+        (first is not None and arrival < first) or (last is not None and arrival > last)
+    ):
+        errors["arrival"] = [_("The accommodation is not available on that day.")]
+    if departure is not None and (
+        (last is not None and departure > last)
+        or (first is not None and departure < first)
+    ):
+        errors["departure"] = [_("The accommodation is not available on that day.")]
+    return errors
+
+
+def _day(moment):
+    """The local day of a time, or None."""
+    return timezone.localdate(moment) if moment is not None else None
+
+
+def can_manage_requests(user, event: Event) -> bool:
+    """
+    May the user see and forward the requests? Those who may edit the event
+    and the invitors of its competitions may.
+    """
+    if not user.is_authenticated or not user.is_active:
+        return False
+    if user.has_perm("competition.change_event", event):
+        return True
+    return any(can_invite(user, c) for c in event.competitions.all())
+
+
+def booking_requests(event: Event) -> QuerySet[AccommodationRequest]:
+    """
+    The requests for one of the offers by referees invited to a competition
+    of the event, by accommodation and name.
+    """
+    invited = Application.objects.filter(
+        competition__event=event, status__in=BOOKED
+    ).values("user")
+    return (
+        AccommodationRequest.objects.filter(
+            event=event, accommodation__isnull=False, referee__in=invited
+        )
+        .select_related("accommodation", "referee__user")
+        .order_by(
+            "accommodation__name",
+            "referee__user__last_name",
+            "referee__user__first_name",
+        )
+    )
+
+
+def _date(value) -> str:
+    return formats.date_format(value, "d.m.Y") if value else ""
+
+
+def _rows(requests: Iterable[AccommodationRequest]) -> list[list[str]]:
+    return [
+        [
+            r.referee.name,
+            r.accommodation.name,
+            str(r.accommodation.get_type_display()),
+            _date(r.arrival),
+            _date(r.departure),
+            r.remark,
+        ]
+        for r in requests
+    ]
+
+
+def _header() -> list[str]:
+    return [
+        _("Name"),
+        _("Accommodation"),
+        _("Room type"),
+        _("Arrival day"),
+        _("Departure day"),
+        _("Remark"),
+    ]
+
+
+def requests_csv(event: Event, requests=None) -> str:
+    """The booking list as CSV, in the active language."""
+    if requests is None:
+        requests = booking_requests(event)
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(_header())
+    writer.writerows(_rows(requests))
+    return output.getvalue()
+
+
+def csv_filename(event: Event) -> str:
+    return f"accommodation-{event.slug}-{event.start:%Y}.csv"
+
+
+def _recipients(
+    sender: User | None, users: Iterable[User], emails: Iterable[str]
+) -> list[tuple[str | None, str, str]]:
+    """
+    The name, address and language of each recipient, users in their own
+    language and further addresses in the sender's. Those without an
+    address are left out, and nobody gets it twice, ignoring case.
+    """
+    sender_language = user_language(sender)
+    candidates = [(display_name(u), u.email, user_language(u)) for u in users]
+    candidates += [(None, e.strip(), sender_language) for e in emails]
+    recipients = []
+    seen = set()
+    for name, email, language in candidates:
+        if email and email.lower() not in seen:
+            seen.add(email.lower())
+            recipients.append((name, email, language))
+    return recipients
+
+
+def request_mails(
+    event: Event,
+    sender: User | None,
+    users: Iterable[User] = (),
+    emails: Iterable[str] = (),
+    message: str = "",
+) -> list[mail.EmailMessage]:
+    """
+    The booking list to each recipient: a table in the e-mail and the CSV
+    file attached, in the recipient's language.
+    """
+    requests = list(booking_requests(event))
+    reply_to = [sender.email] if sender is not None and sender.email else []
+    messages = []
+    for name, email, language in _recipients(sender, users, emails):
+        with translation.override(language):
+            context = {
+                "recipient": name,
+                "sender": display_name(sender) if sender else None,
+                "message": message,
+                "event": event,
+                "header": _header(),
+                "rows": _rows(requests),
+                "frontend_url": settings.FRONTEND_URL,
+            }
+            subject = _("Accommodation requests: %(event)s") % {"event": event.name}
+            text = render_to_string("competition/accommodation_email.txt", context)
+            html = render_to_string("competition/accommodation_email.html", context)
+            attachment = requests_csv(event, requests)
+        message_ = mail.EmailMultiAlternatives(
+            subject=subject,
+            body=text,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[email],
+            reply_to=reply_to,
+        )
+        message_.attach_alternative(html, "text/html")
+        message_.attach(csv_filename(event), attachment, "text/csv")
+        messages.append(message_)
+    return messages
+
+
+def recipient_addresses(sender, users=(), emails=()) -> list[str]:
+    """The addresses the booking list goes to, as `request_mails` sends it."""
+    return [email for _name, email, _language in _recipients(sender, users, emails)]
+
+
+def send_request_mails(event, sender, users=(), emails=(), message="") -> list[str]:
+    """
+    E-mail the booking list in the background (see
+    competition.tasks.send_accommodation_mails), once the request's changes
+    are saved; returns the addresses it goes to. The e-mails are built when
+    they are sent, so they list the requests as they are then.
+    """
+    from competition.tasks import send_accommodation_mails
+
+    users = list(users)
+    emails = list(emails)
+    addresses = recipient_addresses(sender, users, emails)
+    if addresses:
+        transaction.on_commit(
+            lambda: send_accommodation_mails.delay(
+                event.pk,
+                sender.pk if sender is not None else None,
+                [u.pk for u in users],
+                emails,
+                message,
+            )
+        )
+    return addresses

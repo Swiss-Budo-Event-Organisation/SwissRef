@@ -1,0 +1,92 @@
+from datetime import date
+from datetime import timedelta
+
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from django.test import TransactionTestCase
+from django.utils import timezone
+
+BEFORE = [("competition", "0007_observer_grade_permissions")]
+AFTER = [("competition", "0008_accommodation_request")]
+
+
+class TestMoveRequests(TransactionTestCase):
+    """
+    The accommodation data of the applications moves into one request per
+    referee and event, which all their applications for it point to.
+    """
+
+    # Keeps the data the migrations create (groups, licenses) for later tests.
+    serialized_rollback = True
+
+    def migrate(self, target):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(target)
+        return executor.loader.project_state(target).apps
+
+    def tearDown(self):
+        self.migrate(executor_leaf())
+
+    def test_moves_data_of_first_application(self):
+        apps = self.migrate(BEFORE)
+        User = apps.get_model("auth", "User")
+        Referee = apps.get_model("referee", "Referee")
+        Address = apps.get_model("helper", "Address")
+        Location = apps.get_model("helper", "Location")
+        Event = apps.get_model("competition", "Event")
+        Competition = apps.get_model("competition", "Competition")
+        Accommodation = apps.get_model("competition", "Accommodation")
+        Application = apps.get_model("competition", "Application")
+        RefereeLicense = apps.get_model("referee", "RefereeLicense")
+
+        user = User.objects.create(username="anna")
+        referee = Referee.objects.get_or_create(user=user)[0]
+        other = Referee.objects.get_or_create(user=User.objects.create(username="b"))[0]
+        address = Address.objects.create(street="Main", city="Bern")
+        location = Location.objects.create(name="Dojo", address=address)
+        start = timezone.now() + timedelta(days=10)
+        event = Event.objects.create(
+            name="Open", location=location, start=start, slug="open"
+        )
+        hotel = Accommodation.objects.create(event=event, name="Hotel", address=address)
+        days = [
+            Competition.objects.create(
+                event=event,
+                invitor=referee,
+                desired_level=RefereeLicense.objects.first(),
+                start=start + timedelta(days=n),
+                duration=timedelta(hours=8),
+            )
+            for n in range(2)
+        ]
+        first = Application.objects.create(
+            user=referee,
+            competition=days[0],
+            accommodation=hotel,
+            accommodation_arrival=date(2030, 1, 1),
+            accommodation_remark="Vegetarian",
+        )
+        second = Application.objects.create(user=referee, competition=days[1])
+        plain = Application.objects.create(user=other, competition=days[0])
+
+        apps = self.migrate(AFTER)
+        Application = apps.get_model("competition", "Application")
+        AccommodationRequest = apps.get_model("competition", "AccommodationRequest")
+
+        request = AccommodationRequest.objects.get()
+        self.assertEqual(
+            (request.referee_id, request.accommodation_id, request.remark),
+            (referee.pk, hotel.pk, "Vegetarian"),
+        )
+        self.assertEqual(request.arrival, date(2030, 1, 1))
+        for pk in (first.pk, second.pk):
+            self.assertEqual(
+                Application.objects.get(pk=pk).accommodation_request_id, request.pk
+            )
+        self.assertIsNone(Application.objects.get(pk=plain.pk).accommodation_request_id)
+
+
+def executor_leaf():
+    executor = MigrationExecutor(connection)
+    return executor.loader.graph.leaf_nodes()

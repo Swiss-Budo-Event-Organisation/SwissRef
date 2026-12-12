@@ -108,7 +108,9 @@
     "category": "Choose at least one category.",
     "closeAfterOpen": "Registration must close after it opens.",
     "closeBeforeStart": "Registration must close before the start.",
-    "saveFailed": "The event could not be saved."
+    "saveFailed": "The event could not be saved.",
+    "accommodationName": "Each accommodation needs a name of its own.",
+    "checkOut": "The latest check-out must be after the earliest check-in."
   },
   "card": {
     "open": "Open event"
@@ -244,7 +246,8 @@
     "categoriesChangedConfirm": "Save anyway",
     "discardBody": "Your changes to this event have not been saved.",
     "status": "Status",
-    "statusHelp": "Only active events are listed in the overview. Hidden and preview events can be reached by their link."
+    "statusHelp": "Only active events are listed in the overview. Hidden and preview events can be reached by their link.",
+    "summaryAccommodation": "Accommodation {{number}}, {{label}}"
   },
   "details": {
     "notPossible": "Not possible",
@@ -294,5 +297,75 @@
     "edit": "Edit",
     "archive": "Archive",
     "delete": "Delete"
+  },
+  "accommodation": {
+    "heading": "Accommodation",
+    "intro": "Offer accommodation to the referees. When they apply, they choose one of the offers or none.",
+    "add": "Add accommodation",
+    "title": "Accommodation {{number}}",
+    "name": "Name",
+    "type": "Room type",
+    "checkIn": "Earliest check-in",
+    "checkOut": "Latest check-out",
+    "info": "Information",
+    "infoHelp": "Shown to the referees when they apply, e.g. breakfast or parking.",
+    "removeTitle": "Remove {{title}}?",
+    "removeSaved": "The accommodation is removed from the event when you save. That is only possible while no referee asked for it.",
+    "removeName": "Remove {{title}}"
+  },
+  "roomType": {
+    "double": "Double room",
+    "singleSurcharge": "Single room (surcharge)",
+    "single": "Single room",
+    "triple": "Triple room",
+    "dorm": "Dorm",
+    "private": "Private"
+  },
+  "request": {
+    "available": "Accommodation available",
+    "title": "Accommodation at {{name}}",
+    "intro": "This event offers accommodation. Choose one of the offers, or none if you don't need it. You only choose once for all days of the event.",
+    "offer": "Accommodation",
+    "none": "I don't need accommodation",
+    "checkIn": "Earliest check-in: {{time}}",
+    "checkOut": "latest check-out: {{time}}",
+    "arrival": "Arrival day",
+    "departure": "Departure day",
+    "remark": "Remark",
+    "remarkHelp": "E.g. who you would like to share the room with, or dietary needs.",
+    "choose": "Choose one of the accommodations or none.",
+    "notAvailable": "The accommodation is not available on that day.",
+    "departureBeforeArrival": "The departure must not be before the arrival.",
+    "yours": "Your accommodation: {{name}}",
+    "yoursNone": "You don't need accommodation at this event.",
+    "missing": "You haven't asked for accommodation for this event yet.",
+    "add": "Request accommodation",
+    "change": "Change",
+    "saved": "Your accommodation was saved.",
+    "saveFailed": "Your accommodation could not be saved. Please try again."
+  },
+  "booking": {
+    "title": "Accommodation requests",
+    "intro": "The accommodation the invited referees asked for. Referees who don't need any are not listed.",
+    "none": "No invited referee asked for accommodation yet.",
+    "loadFailed": "The accommodation requests could not be loaded.",
+    "referee": "Referee",
+    "accommodation": "Accommodation",
+    "stay": "Stay",
+    "download": "Download CSV",
+    "downloading": "Downloading…",
+    "downloadFailed": "The file could not be downloaded. Please try again.",
+    "sendByEmail": "Send by e-mail",
+    "sendTitle": "Send the accommodation requests",
+    "sendIntro": "The recipients get the list in the e-mail and as a CSV file. The e-mail is not saved.",
+    "recipients": "Recipients",
+    "recipientsHelp": "Users of SwissRef or any e-mail address, e.g. the hotel's.",
+    "message": "Message",
+    "send": "Send",
+    "sending": "Sending…",
+    "noRecipient": "Add at least one recipient.",
+    "sent_one": "The accommodation requests are being sent to {{count}} recipient.",
+    "sent_other": "The accommodation requests are being sent to {{count}} recipients.",
+    "sendFailed": "The e-mail could not be sent. Please try again."
   }
 }

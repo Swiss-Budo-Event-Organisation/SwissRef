@@ -27,8 +27,8 @@ TEXT_FIELDS = [
     "competition__event__slug",
     "competition__info",
     "competition__category__name",
-    "accommodation__name",
-    "accommodation_remark",
+    "accommodation_request__accommodation__name",
+    "accommodation_request__remark",
     *LOCATION_FIELDS,
 ]
 

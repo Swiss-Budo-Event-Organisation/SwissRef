@@ -163,16 +163,9 @@ class TestApplicationApi(PermissionTestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
         url = reverse("application-detail", args=[response.data["id"]])
-        response = self.client.patch(
-            url,
-            {
-                "accommodation_remark": "Vegetarian",
-                "status": Application.Status.SELECTED,
-            },
-        )
+        response = self.client.patch(url, {"status": Application.Status.SELECTED})
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         application = Application.objects.get(pk=response.data["id"])
-        self.assertEqual(application.accommodation_remark, "Vegetarian")
         # Status is set by competition admins only.
         self.assertEqual(application.status, Application.Status.APPLIED)
 
@@ -191,7 +184,7 @@ class TestApplicationApi(PermissionTestCase):
         )
         self.client.force_authenticate(self.other)
         url = reverse("application-detail", args=[application.pk])
-        response = self.client.patch(url, {"accommodation_remark": "x"})
+        response = self.client.patch(url, {"status": Application.Status.SELECTED})
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_admin_manages_applications_of_own_category(self):

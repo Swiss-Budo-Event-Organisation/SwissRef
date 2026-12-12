@@ -234,7 +234,12 @@ def _applications(competition, referees) -> list[Application]:
         application = existing.get(referee.pk)
         if application is None:
             application = Application.objects.create(
-                user=referee, competition=competition, status=Status.SELECTED
+                user=referee,
+                competition=competition,
+                status=Status.SELECTED,
+                accommodation_request=competition.event.accommodation_requests.filter(
+                    referee=referee
+                ).first(),
             )
         applications.append(application)
     return applications
@@ -247,6 +252,8 @@ def _update_statuses(
     Update the statuses; returns the applications that were not invited and
     changed to other_status.
     """
+    from competition.accommodation import link_request
+
     # Who may invite which application is checked before.
     invited_pks = [a.pk for a in invited]
     applications = competition.applications
@@ -255,6 +262,7 @@ def _update_statuses(
     ):
         application.status = selected_status(application)
         application.save(update_fields=["status", "modified"])
+        link_request(application)
     changed = []
     for application in applications.exclude(pk__in=invited_pks).filter(
         status__in=others
@@ -386,6 +394,10 @@ def cancel_application(application: Application) -> None:
     InvitedReferee.objects.filter(
         application=application, invitation__sent__isnull=True
     ).delete()
+    # Imported here: competition.accommodation imports this module.
+    from competition.accommodation import drop_if_unused
+
+    drop_if_unused(application.user, application.competition.event)
 
 
 def _name_key(referee: Referee):
@@ -684,7 +696,7 @@ def invitation_overview(competition, user=None):
     current = draft(competition)
     sent = latest_sent(competition)
     applications = competition.applications.select_related(
-        "user__user__account"
+        "user__user__account", "accommodation_request__accommodation"
     ).order_by("-status", "created")
     if current is not None:
         invitation = _invitation_data(current)
@@ -724,6 +736,7 @@ def invitation_overview(competition, user=None):
             "info": competition.info,
             "invitor": competition.invitor_id,
             "referees": competition.referees,
+            "has_accommodation": event.accommodations.exists(),
         },
         "roles": [
             {"value": role.value, "label": str(role.label)} for role in ROLE_ORDER

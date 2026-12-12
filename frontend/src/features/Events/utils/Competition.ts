@@ -2,7 +2,7 @@ import { errorDetail, errorMessages, httpStatus } from "../../../lib/errors";
 import i18n from "../../../i18n";
 import api from "../../../lib/api";
 import { getUser } from "../../../lib/auth";
-import { CompetitionType } from "../../../lib/types";
+import { AccommodationRequestInput, CompetitionType } from "../../../lib/types";
 import { formatDate, extractTime } from "../../../lib/helper";
 
 /**
@@ -20,9 +20,17 @@ export function registrationClosedReason(competition: CompetitionType, now: Date
     return null;
 }
 
-/** Applies the logged-in user for the competition. */
-export async function applyForCompetition(id: number) {
-    return api.post("/api/applications/", { competition: id, user: getUser() });
+/**
+ * Applies the logged-in user for the competition, with their accommodation
+ * request when it is the first application for an event that offers
+ * accommodation.
+ */
+export async function applyForCompetition(id: number, accommodationRequest?: AccommodationRequestInput) {
+    const body = { competition: id, user: getUser() };
+    return api.post(
+        "/api/applications/",
+        accommodationRequest ? { ...body, accommodation_request: accommodationRequest } : body,
+    );
 }
 
 /** Withdraws one of the logged-in user's applications. */

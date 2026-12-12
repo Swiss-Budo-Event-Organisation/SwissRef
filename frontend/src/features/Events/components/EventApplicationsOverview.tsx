@@ -12,6 +12,7 @@ import { useEventQuery } from "../hooks/useEventsQueries";
 import { EventApplicationType } from "../utils/EventForm";
 import EventSummary from "./EventSummary";
 import CompetitionDay, { ApplicationStatus } from "./CompetitionDay";
+import BookingList from "./BookingList";
 
 /** Status counts over all days, in the order of the list. */
 function StatusSummary({ applications }: { applications: EventApplicationType[] }) {
@@ -149,6 +150,7 @@ function OverviewPage({ event }: { event: EventType }) {
                 </div>
             </div>
             <EventDetailsContent event={event} />
+            {event.can_manage_accommodation && <BookingList event={event.id} />}
         </div>
     );
 }

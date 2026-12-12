@@ -12,6 +12,43 @@ export type EventType = {
     end: string | null;
     can_edit?: boolean;
     can_view_details?: boolean;
+    /** The accommodation offered at the event. */
+    accommodations?: AccommodationOfferType[];
+    /** The user's own accommodation request for the event, if they made one. */
+    own_accommodation_request?: AccommodationRequestType | null;
+    /** Whether the user may see and forward the accommodation requests (admins, invitors). */
+    can_manage_accommodation?: boolean;
+};
+/** An accommodation offered at an event. */
+export type AccommodationOfferType = {
+    id: number;
+    name: string;
+    /** The earliest check-in and latest check-out, in the local time of the event, if limited. */
+    start: string | null;
+    end: string | null;
+    type: number;
+    type_display: string;
+    info: string;
+    address: AddressType & { id: number };
+};
+/** A referee's accommodation request for an event: an offer, or none (accommodation null). */
+export type AccommodationRequestType = {
+    id: number;
+    event: number;
+    accommodation: number | null;
+    accommodation_name: string | null;
+    arrival: string | null;
+    departure: string | null;
+    remark: string;
+    /** Whether the referee may still change it: until they are invited. */
+    can_edit: boolean;
+};
+/** What the referee enters for a request. */
+export type AccommodationRequestInput = {
+    accommodation: number | null;
+    arrival: string | null;
+    departure: string | null;
+    remark: string;
 };
 export type LocationType = {
     id: number;
@@ -71,10 +108,7 @@ export type ApplicationType = {
     user: number;
     created: string;
     modified: string;
-    accommodation?: number;
-    accommodation_arrival?: string;
-    accommodation_departure?: string;
-    accommodation_remark?: string;
+    accommodation_request?: number | AccommodationRequestType | null;
     competition: number;
     status: number;
     /** Whether the invitation sent last invites this application. */

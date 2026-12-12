@@ -6,6 +6,7 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
 from competition.models import Accommodation
+from competition.models import AccommodationRequest
 from competition.models import Application
 from competition.models import Competition
 from competition.models import CompetitionCategory
@@ -192,6 +193,7 @@ class EventAdmin(admin.ModelAdmin):
 
 admin.site.register(CompetitionCategory)
 admin.site.register(Accommodation)
+admin.site.register(AccommodationRequest)
 
 
 @admin.register(Grade)

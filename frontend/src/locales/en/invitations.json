@@ -37,7 +37,9 @@
     "remove": "Remove {{name}}",
     "roleOf": "Role of {{name}}",
     "inactive": "inactive",
-    "deleted": "deleted"
+    "deleted": "deleted",
+    "accommodation": "Accommodation",
+    "noAccommodation": "No accommodation needed"
   },
   "add": {
     "label": "Add a referee who did not apply",

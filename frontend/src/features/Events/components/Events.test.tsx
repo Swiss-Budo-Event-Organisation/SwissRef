@@ -10,6 +10,7 @@ import { makeCompetition, makeEvent, makeLocation } from "../../../test/factorie
 import CompetitionDetail from "./CompetitionDetail";
 import EventApplications from "./EventApplications";
 import EventDetail from "./EventDetail";
+import EventApplicationsOverview from "./EventApplicationsOverview";
 import EventForm from "./EventForm";
 
 vi.mock("../../../lib/api", () => {
@@ -215,6 +216,29 @@ describe("EventDetail", () => {
         await waitFor(() =>
             expect(screen.queryByText("The grades of the event could not be loaded.")).not.toBeInTheDocument(),
         );
+    });
+});
+
+describe("EventApplicationsOverview", () => {
+    it("shows the accommodation requests to those who manage them", async () => {
+        responses["/api/events/1/"] = { ...event, can_view_details: true, can_manage_accommodation: true };
+        responses["/api/events/1/accommodation-requests/"] = [];
+        renderAt(<EventApplicationsOverview pk={1} />, "/events/1/details");
+        expect(await screen.findByRole("button", { name: "Accommodation requests" })).toBeInTheDocument();
+    });
+
+    it("hides the accommodation requests from everyone else", async () => {
+        responses["/api/events/1/"] = { ...event, can_view_details: true };
+        renderAt(<EventApplicationsOverview pk={1} />, "/events/1/details");
+        await screen.findByText("Jane Roe");
+        expect(screen.queryByRole("button", { name: "Accommodation requests" })).not.toBeInTheDocument();
+    });
+
+    it("leaves the accommodation requests off the event page", async () => {
+        responses["/api/events/1/"] = { ...event, can_manage_accommodation: true };
+        renderAt(<EventDetail pk={1} />, "/events/1");
+        await screen.findByRole("heading", { level: 1 });
+        expect(screen.queryByRole("button", { name: "Accommodation requests" })).not.toBeInTheDocument();
     });
 });
 

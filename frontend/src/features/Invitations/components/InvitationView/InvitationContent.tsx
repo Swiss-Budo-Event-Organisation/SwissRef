@@ -291,7 +291,15 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
                                 </Form.Text>
                                 <Form.Text>{t("view.contentHelp")}</Form.Text>
                             </Form.Group>
-                            <FurtherRecipients form={form} setForm={setForm} referees={referees} disabled={disabled} />
+                            <FurtherRecipients
+                                users={form.copyUsers}
+                                emails={form.copyEmails}
+                                onChange={({ users, emails }) =>
+                                    setForm({ ...form, copyUsers: users, copyEmails: emails })
+                                }
+                                referees={referees}
+                                disabled={disabled}
+                            />
                             <InvitationPreview form={form} names={names} />
                         </Card.Body>
                         <Card.Footer className="d-flex flex-wrap justify-content-end align-items-center gap-2">

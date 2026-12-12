@@ -2,13 +2,16 @@ import { Card, Col, ListGroup, ListGroupItem } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { type CompetitionType } from "../../../lib/types";
+import { useState } from "react";
+import { type CompetitionType, type EventType } from "../../../lib/types";
 import { extractDay, license } from "../../../lib/helper";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import SubmitButton from "../../../components/SubmitButton";
 import { useLicenseQuery } from "../../../hooks/useQueries";
 import { useApplyMutation } from "../hooks/useEventsQueries";
 import { applyErrorMessages, registrationClosedReason } from "../utils/Competition";
+import { invitedTo, requestServerErrors, RequestServerErrors } from "../utils/Accommodation";
+import AccommodationRequestModal from "./AccommodationRequestModal";
 import ListGroupItemIfLargerNumber from "./ListGroupItemIfLargerNumber";
 import StatusBadge from "../../../components/StatusBadge";
 import WithdrawButton from "./WithdrawButton";
@@ -37,16 +40,43 @@ function LicenseItem({ competition }: { competition: CompetitionType }) {
     );
 }
 
-function CompetitionDetail({ competition }: { competition: CompetitionType }) {
+type Props = {
+    competition: CompetitionType;
+    /** The event, for its accommodation; without it applying asks for none. */
+    event?: EventType;
+};
+
+function CompetitionDetail({ competition, event }: Props) {
     const { t } = useTranslation(["events", "common", "grades"]);
     const closedReason = registrationClosedReason(competition);
     const day = extractDay(competition.start);
     const own = competition.own_application;
+    const [asking, setAsking] = useState(false);
+    const [requestErrors, setRequestErrors] = useState<RequestServerErrors>({ fields: {}, general: [] });
+    // The first application for an event with offers asks for the accommodation.
+    // Once invited, the referee no longer asks for any.
+    const needsRequest =
+        !!event && (event.accommodations?.length ?? 0) > 0 && !event.own_accommodation_request && !invitedTo(event);
 
     const apply = useApplyMutation(competition.id, competition.event, {
-        onSuccess: () => toast.success(t("competition.applied")),
-        onError: (error) => applyErrorMessages(error).forEach((message) => toast.error(message)),
+        onSuccess: () => {
+            setAsking(false);
+            toast.success(t("competition.applied"));
+        },
+        onError: (error) => {
+            if (asking) setRequestErrors(requestServerErrors(error, applyErrorMessages(error)));
+            else applyErrorMessages(error).forEach((message) => toast.error(message));
+        },
     });
+
+    function startApplying() {
+        if (needsRequest) {
+            setRequestErrors({ fields: {}, general: [] });
+            setAsking(true);
+        } else {
+            apply.mutate(undefined);
+        }
+    }
 
     return (
         <>
@@ -87,7 +117,7 @@ function CompetitionDetail({ competition }: { competition: CompetitionType }) {
                                             <span className="visually-hidden"> {t("competition.forDay", { day })}</span>
                                         </>
                                     }
-                                    onClick={() => apply.mutate()}
+                                    onClick={startApplying}
                                 >
                                     {t("competition.apply")}
                                     <span className="visually-hidden"> {t("competition.forDay", { day })}</span>
@@ -118,6 +148,17 @@ function CompetitionDetail({ competition }: { competition: CompetitionType }) {
                         </div>
                     </Card.Body>
                 </Card>
+                {event && asking && (
+                    <AccommodationRequestModal
+                        show
+                        event={event}
+                        submitLabel={t("competition.apply")}
+                        busy={apply.isPending}
+                        serverErrors={requestErrors}
+                        onSubmit={(input) => apply.mutate(input)}
+                        onHide={() => setAsking(false)}
+                    />
+                )}
             </Col>
         </>
     );

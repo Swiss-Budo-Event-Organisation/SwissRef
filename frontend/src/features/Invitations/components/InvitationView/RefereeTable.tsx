@@ -1,6 +1,7 @@
 import { Badge, Button, Form, Row, Table } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { extractDay } from "../../../../lib/helper";
+import { stay } from "../../../Events/utils/Accommodation";
 import StatusBadge from "../../../../components/StatusBadge";
 import {
     InvitationApplicationType,
@@ -90,6 +91,21 @@ function RefereeTable({ rows, roles, observers, form, setForm, disabled, onRemov
                                         <i className="bi bi-exclamation-triangle" aria-hidden="true" />{" "}
                                         {t("table.noEmail")}
                                     </Badge>
+                                )}
+                                {application?.accommodation_request && (
+                                    <div className="small text-body-secondary">
+                                        <i className="bi bi-house-door" aria-hidden="true" />{" "}
+                                        <span className="visually-hidden">{t("table.accommodation")}: </span>
+                                        {application.accommodation_request.accommodation_name
+                                            ? [
+                                                  application.accommodation_request.accommodation_name,
+                                                  stay(application.accommodation_request),
+                                                  application.accommodation_request.remark,
+                                              ]
+                                                  .filter(Boolean)
+                                                  .join(" · ")
+                                            : t("table.noAccommodation")}
+                                    </div>
                                 )}
                             </td>
                             <td>
