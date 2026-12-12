@@ -1,5 +1,6 @@
 """Users who forgot their password reset it with a link sent by e-mail."""
 
+from unittest import mock
 from urllib.parse import unquote
 
 from django.core import mail
@@ -19,7 +20,9 @@ class TestPasswordReset(APITestCase):
         )
 
     def request_link(self, email="jane@example.com"):
-        return self.client.post(REQUEST, {"email": email}, format="json")
+        # The e-mail is queued once the request's transaction commits.
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post(REQUEST, {"email": email}, format="json")
 
     def link_key(self):
         link = next(
@@ -37,6 +40,25 @@ class TestPasswordReset(APITestCase):
         self.assertIn("Dear Jane Roe", message.body)
         self.assertIn("Your username is jane.", message.body)
         self.assertIn("http://frontend.test/reset-password?key=", message.body)
+
+    def test_sent_in_the_background_after_the_request(self):
+        with mock.patch("accounts.tasks.send_plain_mail.delay") as delay:
+            with self.captureOnCommitCallbacks() as callbacks:
+                response = self.client.post(
+                    REQUEST, {"email": "jane@example.com"}, format="json"
+                )
+            self.assertEqual(response.status_code, 200)
+            # Nothing went out during the request.
+            self.assertEqual(mail.outbox, [])
+            delay.assert_not_called()
+            for callback in callbacks:
+                callback()
+        delay.assert_called_once()
+        subject, body, to = delay.call_args.args
+        self.assertEqual(subject, "Reset your password for SwissRef")
+        self.assertIn("reset-password?key=", body)
+        self.assertEqual(to, ["jane@example.com"])
+        self.assertIn("Dear Jane Roe", delay.call_args.kwargs["html"])
 
     def test_html_version_with_the_logo_header(self):
         self.request_link()
@@ -77,3 +99,18 @@ class TestPasswordReset(APITestCase):
         self.assertEqual(response.status_code, 400)
         self.user.refresh_from_db()
         self.assertFalse(self.user.check_password(NEW_PASSWORD))
+
+
+class TestQueueMail(APITestCase):
+    def test_html_only_e_mail_gets_a_plain_text_version(self):
+        from django.core.mail import EmailMessage
+
+        from accounts.adapter import queue_mail
+
+        message = EmailMessage("Hello", "<p>Dear <b>Jane</b></p>", to=["j@example.com"])
+        message.content_subtype = "html"
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(queue_mail(message), 1)
+        sent = mail.outbox[-1]
+        self.assertEqual(sent.body, "Dear Jane")
+        self.assertEqual(sent.alternatives[0][0], "<p>Dear <b>Jane</b></p>")
