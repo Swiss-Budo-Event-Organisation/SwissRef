@@ -1229,3 +1229,21 @@ msgid "%(count)d entry was not restored, because it would conflict with an exist
 msgid_plural "%(count)d entries were not restored, because they would conflict with existing ones."
 msgstr[0] "%(count)d Eintrag wurde nicht wiederhergestellt, weil er mit einem bestehenden in Konflikt stünde."
 msgstr[1] "%(count)d Einträge wurden nicht wiederhergestellt, weil sie mit bestehenden in Konflikt stünden."
+
+msgid "Calendar feeds"
+msgstr "Kalender-Feeds"
+
+msgid "Token"
+msgstr "Token"
+
+msgid "Enabled"
+msgstr "Aktiviert"
+
+msgid "Built"
+msgstr "Zuletzt erstellt"
+
+msgid "Rebuild due"
+msgstr "Neu erstellen um"
+
+msgid "Calendar feed"
+msgstr "Kalender-Feed"

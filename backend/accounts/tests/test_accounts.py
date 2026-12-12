@@ -687,6 +687,7 @@ class TestScheduledTasks(TestCase):
                 "push.tasks.remind_open_attendance",
                 "push.tasks.remind_due_invitations",
                 "push.tasks.notify_weekly_invitations",
+                "calendars.tasks.rebuild_changed_feeds",
             },
         )
         # Load the tasks modules of every app, as a worker does on start.

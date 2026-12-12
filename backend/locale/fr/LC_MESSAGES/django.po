@@ -1236,3 +1236,21 @@ msgid "%(count)d entry was not restored, because it would conflict with an exist
 msgid_plural "%(count)d entries were not restored, because they would conflict with existing ones."
 msgstr[0] "%(count)d entrée n'a pas été restaurée, car elle entrerait en conflit avec une entrée existante."
 msgstr[1] "%(count)d entrées n'ont pas été restaurées, car elles entreraient en conflit avec des entrées existantes."
+
+msgid "Calendar feeds"
+msgstr "Flux de calendrier"
+
+msgid "Token"
+msgstr "Jeton"
+
+msgid "Enabled"
+msgstr "Activé"
+
+msgid "Built"
+msgstr "Dernière génération"
+
+msgid "Rebuild due"
+msgstr "Nouvelle génération à"
+
+msgid "Calendar feed"
+msgstr "Flux de calendrier"

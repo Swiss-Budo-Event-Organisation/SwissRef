@@ -365,6 +365,13 @@ def send_invitation(invitation: Invitation, sender=None, email=True) -> Invitati
     )
     for application in declined:
         notify.status_changed(application, by=sender)
+    # The calendar feeds of the referees whose status changed.
+    from calendars.feed import schedule_rebuild
+
+    referee_ids = {a.user_id for a in [*invited, *declined]}
+    schedule_rebuild(
+        Referee.objects.filter(pk__in=referee_ids).values_list("user_id", flat=True)
+    )
     return invitation
 
 
