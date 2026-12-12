@@ -10,7 +10,7 @@ import SubmitButton from "../../../components/SubmitButton";
 import { useLicenseQuery } from "../../../hooks/useQueries";
 import { useApplyMutation } from "../hooks/useEventsQueries";
 import { applyErrorMessages, registrationClosedReason } from "../utils/Competition";
-import { requestServerErrors, RequestServerErrors } from "../utils/Accommodation";
+import { invitedTo, requestServerErrors, RequestServerErrors } from "../utils/Accommodation";
 import AccommodationRequestModal from "./AccommodationRequestModal";
 import ListGroupItemIfLargerNumber from "./ListGroupItemIfLargerNumber";
 import StatusBadge from "../../../components/StatusBadge";
@@ -54,7 +54,9 @@ function CompetitionDetail({ competition, event }: Props) {
     const [asking, setAsking] = useState(false);
     const [requestErrors, setRequestErrors] = useState<RequestServerErrors>({ fields: {}, general: [] });
     // The first application for an event with offers asks for the accommodation.
-    const needsRequest = (event?.accommodations?.length ?? 0) > 0 && !event?.own_accommodation_request;
+    // Once invited, the referee no longer asks for any.
+    const needsRequest =
+        !!event && (event.accommodations?.length ?? 0) > 0 && !event.own_accommodation_request && !invitedTo(event);
 
     const apply = useApplyMutation(competition.id, competition.event, {
         onSuccess: () => {

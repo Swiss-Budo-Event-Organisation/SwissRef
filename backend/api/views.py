@@ -778,7 +778,11 @@ class CreateListApplicationView(generics.ListCreateAPIView):
         referee = self.request.user.referee
         data = serializer.validated_data.pop("accommodation_request", None)
         request = accommodation.request_of(referee, event)
-        if request is None and accommodation.has_offers(event):
+        if (
+            request is None
+            and accommodation.has_offers(event)
+            and not accommodation.invited(referee, event)
+        ):
             if data is None:
                 raise ValidationError(
                     {
@@ -1010,6 +1014,11 @@ class CompetitionInvitationEmailView(CompetitionInvitationView):
         )
 
 
+ALREADY_INVITED = _(
+    "You were already invited. Ask the invitor to change your accommodation."
+)
+
+
 class OwnAccommodationRequestView(generics.RetrieveUpdateAPIView):
     """
     A referee's own accommodation request. They may change it until one of
@@ -1030,16 +1039,7 @@ class OwnAccommodationRequestView(generics.RetrieveUpdateAPIView):
         request = serializer.instance
         ensure_not_archived(request.event)
         if accommodation.is_locked(request):
-            raise ValidationError(
-                {
-                    "accommodation": [
-                        _(
-                            "You were already invited. Ask the invitor to change "
-                            "your accommodation."
-                        )
-                    ]
-                }
-            )
+            raise ValidationError({"accommodation": [ALREADY_INVITED]})
         serializer.save()
 
 
@@ -1047,8 +1047,9 @@ class EventOwnAccommodationRequestView(generics.CreateAPIView):
     """
     A referee with an active application for the event but no accommodation
     request makes one, e.g. after an invitor selected their withdrawn
-    application again. Applying for the first day makes it otherwise. All
-    their active applications for the event point to it.
+    application again, until one of their applications is invited. Otherwise
+    applying for the first day makes it. All their active applications for
+    the event point to it.
     """
 
     serializer_class = AccommodationRequestSerializer
@@ -1084,6 +1085,8 @@ class EventOwnAccommodationRequestView(generics.CreateAPIView):
             raise ValidationError(
                 {"accommodation": [_("You already asked for accommodation.")]}
             )
+        if accommodation.invited(referee, event):
+            raise ValidationError({"accommodation": [ALREADY_INVITED]})
         request = serializer.save(event=event, referee=referee)
         applications.update(accommodation_request=request, modified=timezone.now())
 

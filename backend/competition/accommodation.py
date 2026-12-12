@@ -9,7 +9,8 @@ point to the same request, so applying for another day asks nothing again.
 
 The referee may change the request until one of their applications is
 invited. A referee with an active application but no request, e.g. one whose
-withdrawn application an invitor selected again, may make one at any time.
+withdrawn application an invitor selected again, may make one until they are
+invited; after that only the invitor arranges their accommodation.
 The request is deleted once the referee withdraws, or is taken off, every application
 for the event (see `drop_if_unused`). Applications declined by an
 invitation keep it, because an update of the invitation may invite them
@@ -80,6 +81,16 @@ def active_applications(referee: Referee, event: Event) -> QuerySet[Application]
     return Application.objects.filter(user=referee, competition__event=event).exclude(
         status__in=INACTIVE
     )
+
+
+def invited(referee: Referee, event: Event) -> bool:
+    """
+    Whether one of the referee's applications for the event is invited: from
+    then on they may no longer ask for accommodation.
+    """
+    return Application.objects.filter(
+        user=referee, competition__event=event, status__in=LOCKED
+    ).exists()
 
 
 def is_locked(request: AccommodationRequest) -> bool:

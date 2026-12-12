@@ -329,6 +329,25 @@ class TestRequestAfterReactivation(AccommodationTestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("departure", response.data)
 
+    def test_refused_once_the_invitation_is_sent(self):
+        invitation = save_invitation(self.day1, [self.anna.referee], "Invitation")
+        send_invitation(invitation, self.admin, email=False)
+
+        response = self.make_request(self.anna)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("already invited", str(response.data["accommodation"][0]))
+        self.assertFalse(AccommodationRequest.objects.exists())
+
+    def test_applying_for_another_day_once_invited_asks_for_none(self):
+        invitation = save_invitation(self.day1, [self.anna.referee], "Invitation")
+        send_invitation(invitation, self.admin, email=False)
+
+        response = self.apply(self.anna, self.day2, self.hotel_request())
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertFalse(AccommodationRequest.objects.exists())
+
     def test_refused_without_an_active_application(self):
         response = self.make_request(self.anna)
 

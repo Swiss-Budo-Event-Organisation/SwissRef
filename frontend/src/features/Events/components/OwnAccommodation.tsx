@@ -5,7 +5,7 @@ import { toast } from "react-toastify";
 import { EventType } from "../../../lib/types";
 import { useCreateRequestMutation, useUpdateRequestMutation } from "../hooks/useEventsQueries";
 import { CANCELLED, DECLINED } from "../utils/Application";
-import { requestServerErrors, RequestServerErrors, stay } from "../utils/Accommodation";
+import { invitedTo, requestServerErrors, RequestServerErrors, stay } from "../utils/Accommodation";
 import AccommodationRequestModal from "./AccommodationRequestModal";
 
 // Applications with these statuses no longer need a request (see the backend).
@@ -16,7 +16,7 @@ const INACTIVE = [CANCELLED, DECLINED];
  * to apply for, or the accommodation they asked for, with a button to
  * change it until they are invited. A referee with an active application
  * but no request, e.g. one whose withdrawn application was selected again,
- * can make one.
+ * can make one until they are invited.
  */
 function OwnAccommodation({ event }: { event: EventType }) {
     const { t } = useTranslation(["events", "common"]);
@@ -47,6 +47,8 @@ function OwnAccommodation({ event }: { event: EventType }) {
     }
 
     if (!event.accommodations?.length) return null;
+    // Once invited, only the invitor arranges accommodation.
+    if (!request && invitedTo(event)) return null;
     if (!request && hasActiveApplication) {
         return (
             <Alert variant="warning" className="d-flex flex-wrap align-items-center gap-2">

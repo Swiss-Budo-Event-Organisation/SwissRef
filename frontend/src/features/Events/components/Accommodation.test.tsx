@@ -171,6 +171,19 @@ describe("applying for an event with accommodation", () => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         expect(api.post).toHaveBeenCalledWith("/api/applications/", { competition: competition.id, user: 7 });
     });
+
+    it("applies for another day right away once invited, without asking for accommodation", async () => {
+        (api.post as Mock).mockResolvedValue({ data: {} });
+        const user = userEvent.setup();
+        const invitedDay = makeCompetition({ id: 99, own_application: { id: 9, status: 2, can_cancel: false } });
+        const invitedEvent = { ...event, competitions: [invitedDay, competition] };
+        renderAt(<CompetitionDetail competition={competition} event={invitedEvent} />);
+
+        await user.click(await screen.findByRole("button", { name: /^Apply/ }));
+
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(api.post).toHaveBeenCalledWith("/api/applications/", { competition: competition.id, user: 7 });
+    });
 });
 
 describe("OwnAccommodation", () => {
@@ -204,6 +217,13 @@ describe("OwnAccommodation", () => {
                 remark: "",
             }),
         );
+    });
+
+    it("offers no request once invited", () => {
+        const invited = makeCompetition({ own_application: { id: 9, status: 2, can_cancel: false } });
+        renderAt(<OwnAccommodation event={{ ...event, competitions: [invited] }} />);
+        expect(screen.queryByRole("button", { name: "Request accommodation" })).not.toBeInTheDocument();
+        expect(screen.queryByText("Accommodation available")).not.toBeInTheDocument();
     });
 
     it("offers no request for a withdrawn application", () => {

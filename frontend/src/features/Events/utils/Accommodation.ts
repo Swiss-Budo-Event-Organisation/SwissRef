@@ -1,7 +1,13 @@
 import api, { getRequest } from "../../../lib/api";
 import { fieldErrors, httpStatus } from "../../../lib/errors";
 import { formatDate } from "../../../lib/helper";
-import { AccommodationOfferType, AccommodationRequestInput, AccommodationRequestType } from "../../../lib/types";
+import {
+    AccommodationOfferType,
+    AccommodationRequestInput,
+    AccommodationRequestType,
+    EventType,
+} from "../../../lib/types";
+import { INVITED, NO_SHOW, PARTICIPATED } from "./Application";
 import { addDays } from "./EventForm";
 
 /** A request on the booking list of an event. */
@@ -156,6 +162,16 @@ export async function updateOwnRequest(id: number, input: AccommodationRequestIn
 }
 
 /** Makes the referee's request for an event they have an active application for, but no request. */
+// Once one of these applications is invited the referee may no longer ask for accommodation.
+const LOCKED = [INVITED, PARTICIPATED, NO_SHOW];
+
+/** Whether one of the user's applications for the event is invited (see the backend). */
+export function invitedTo(event: EventType): boolean {
+    return (event.competitions ?? []).some(
+        (competition) => competition.own_application && LOCKED.includes(competition.own_application.status),
+    );
+}
+
 export async function createOwnRequest(event: number, input: AccommodationRequestInput) {
     return (await api.post<AccommodationRequestType>(`/api/events/${event}/accommodation-request/`, input)).data;
 }
