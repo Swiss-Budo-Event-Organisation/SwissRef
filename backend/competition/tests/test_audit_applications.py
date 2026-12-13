@@ -72,3 +72,21 @@ class ApplicationLogTests(TestCase):
         self.assertNotIn("Anna", dump)
         # The application itself stays.
         self.assertTrue(Application.objects.filter(pk=application.pk).exists())
+
+
+class AccommodationOfferLogTests(TestCase):
+    def test_offer_shows_on_the_event(self):
+        event = make_event("Open")
+        hotel = Accommodation.objects.create(
+            event=event, name="Hotel", address=make_location().address
+        )
+        hotel.name = "Hotel Bern"
+        hotel.save()
+        rows = entries(target_type__model="accommodation")
+        self.assertEqual([e.action for e in rows], ["created", "updated"])
+        self.assertEqual(rows[0].related_type.model, "event")
+        self.assertEqual(rows[0].related_id, str(event.pk))
+        self.assertEqual(
+            [(c["field"], c["old"], c["new"]) for c in rows[1].changes],
+            [("name", "Hotel", "Hotel Bern")],
+        )
