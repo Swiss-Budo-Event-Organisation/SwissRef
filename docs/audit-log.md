@@ -7,8 +7,10 @@ The `audit` app (backend) records changes to chosen models: what changed, who ma
 ```python
 import audit
 
+
 @audit.audited(exclude=["notes"], related="competition")
 class Invitation(models.Model): ...
+
 
 audit.register(User, exclude=["email"])  # a model of another app
 ```
