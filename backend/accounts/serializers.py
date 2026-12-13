@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 
+from accounts import deletion
 from accounts import email_change
 from accounts.models import Account
 from accounts.models import request_language
@@ -136,10 +137,12 @@ class RegistrationSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
-        unconfirmed_registrations().filter(
-            Q(username__iexact=validated_data["username"])
-            | Q(email__iexact=validated_data["email"])
-        ).delete()
+        deletion.delete_registrations(
+            unconfirmed_registrations().filter(
+                Q(username__iexact=validated_data["username"])
+                | Q(email__iexact=validated_data["email"])
+            )
+        )
         user = User.objects.create_user(is_active=False, **validated_data)
         # E-mails follow the language the person registered in.
         user.account.language = request_language()

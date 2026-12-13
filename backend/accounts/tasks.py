@@ -37,12 +37,17 @@ def delete_expired_email_changes() -> int:
     Forget the new addresses not confirmed before their link expired; the
     users keep their current address.
     """
+    import audit
     from accounts.models import Account
     from accounts.tokens import CONFIRMATION_MAX_AGE
 
-    return Account.objects.filter(
-        pending_email_sent__lt=timezone.now() - CONFIRMATION_MAX_AGE
-    ).update(pending_email="", pending_email_sent=None)
+    return audit.bulk_update(
+        Account.objects.filter(
+            pending_email_sent__lt=timezone.now() - CONFIRMATION_MAX_AGE
+        ),
+        pending_email="",
+        pending_email_sent=None,
+    )
 
 
 @shared_task
@@ -51,6 +56,7 @@ def delete_expired_registrations() -> int:
     Delete registrations not approved within PENDING_DAYS days, and those
     whose address was not confirmed within UNCONFIRMED_HOURS hours.
     """
+    from accounts import deletion
     from accounts.models import registrations
     from accounts.models import unconfirmed_registrations
 
@@ -62,9 +68,7 @@ def delete_expired_registrations() -> int:
         date_joined__lt=now - timedelta(hours=UNCONFIRMED_HOURS)
     )
     expired = {*not_approved, *not_confirmed}
-    for user in expired:
-        user.delete()
-    return len(expired)
+    return deletion.delete_registrations(expired)
 
 
 @shared_task

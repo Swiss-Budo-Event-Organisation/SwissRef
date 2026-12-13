@@ -146,8 +146,11 @@ class AtomicityTests(TransactionTestCase):
     serialized_rollback = True
 
     def test_rollback_leaves_no_entry(self):
+        saved = dict(registry._registry)
+        self.addCleanup(registry._registry.update, saved)
+        self.addCleanup(registry._registry.clear)
+        registry.clear()
         registry.register(Location)
-        self.addCleanup(registry.clear)
         try:
             with transaction.atomic():
                 Location.objects.create(name="Dojo")
@@ -179,6 +182,13 @@ class ImmutabilityTests(AuditTestCase):
 
 
 class PurgeTests(AuditTestCase):
+    def test_purge_on_delete(self):
+        registry.register(Location, purge_on_delete=True)
+        location = Location.objects.create(name="Dojo")
+        self.assertEqual(self.entries().count(), 1)
+        location.delete()
+        self.assertFalse(self.entries().exists())
+
     def test_purge_removes_entries_and_keeps_one_marker(self):
         address = Address.objects.create(street="Main", city="Bern")
         Location.objects.create(name="Dojo", address=address)
