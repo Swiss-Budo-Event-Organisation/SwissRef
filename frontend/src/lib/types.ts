@@ -18,6 +18,8 @@ export type EventType = {
     own_accommodation_request?: AccommodationRequestType | null;
     /** Whether the user may see and forward the accommodation requests (admins, invitors). */
     can_manage_accommodation?: boolean;
+    /** Whether the user may download the expense form (admins, invitors, head referees). */
+    can_download_expenses?: boolean;
 };
 /** An accommodation offered at an event. */
 export type AccommodationOfferType = {

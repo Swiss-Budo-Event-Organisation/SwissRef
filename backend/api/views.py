@@ -37,6 +37,7 @@ from accounts.users import display_name
 from competition import accommodation
 from competition import attendance
 from competition import dashboard
+from competition import expenses
 from competition import grades
 from competition.application_search import search_applications
 from competition.applications import check_application
@@ -1169,6 +1170,56 @@ class EventAccommodationEmailView(EventAccommodationRequestsView):
             event, request.user, data["users"], data["emails"], data["message"]
         )
         return Response({"recipients": sent_to})
+
+
+class EventExpensesPdfView(APIView):
+    """
+    The expense form of an event as PDF (see competition.expenses). The
+    invitors of its competitions, its head referees and the admins of the
+    event may download it. The bank details (`iban=1`) are left out unless
+    asked for.
+    """
+
+    permission_classes = [IsAuthenticated]
+    content_type = "application/pdf"
+    extension = "pdf"
+
+    def get_event(self):
+        event = get_object_or_404(
+            Event.objects.exclude(status=Event.Status.DELETED).select_related(
+                "location__address"
+            ),
+            pk=self.kwargs["pk"],
+        )
+        if not expenses.can_download(self.request.user, event):
+            raise PermissionDenied(
+                detail=_("You may not download the expense form of this event.")
+            )
+        return event
+
+    def render(self, form):
+        return expenses.render_pdf(form)
+
+    def get(self, request, *args, **kwargs):
+        event = self.get_event()
+        include_iban = request.query_params.get("iban") in ("1", "true")
+        response = HttpResponse(
+            self.render(expenses.build_form(event, include_iban)),
+            content_type=self.content_type,
+        )
+        filename = expenses.filename(event, self.extension)
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response
+
+
+class EventExpensesXlsxView(EventExpensesPdfView):
+    """The expense form as XLSX file for editing."""
+
+    content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    extension = "xlsx"
+
+    def render(self, form):
+        return expenses.render_xlsx(form)
 
 
 class CreateAddressView(generics.CreateAPIView):
