@@ -77,6 +77,7 @@ def archive_past_events() -> int:
     from django.db.models.functions import Coalesce
     from django.utils import timezone
 
+    import audit
     from competition.models import Event
     from competition.past_events import past_events
 
@@ -87,9 +88,11 @@ def archive_past_events() -> int:
         .alias(ended=Coalesce("end", "start"))
         .filter(ended__lte=cutoff, attendance_complete=True)
     )
-    return Event.objects.filter(
-        pk__in=list(events.values_list("pk", flat=True))
-    ).update(status=Event.Status.ARCHIVED, modified=timezone.now())
+    return audit.bulk_update(
+        Event.objects.filter(pk__in=list(events.values_list("pk", flat=True))),
+        status=Event.Status.ARCHIVED,
+        modified=timezone.now(),
+    )
 
 
 # Deleted events, grades and exams are deleted for good this long after they

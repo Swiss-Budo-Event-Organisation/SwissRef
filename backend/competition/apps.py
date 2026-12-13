@@ -7,5 +7,8 @@ class CompetitionConfig(AppConfig):
 
     def ready(self):
         import competition.signals  # noqa: F401
+        from competition import auditing
+
+        auditing.register()
 
         return super().ready()

@@ -5,6 +5,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
+import audit
 from competition.models import Accommodation
 from competition.models import AccommodationRequest
 from competition.models import Application
@@ -158,15 +159,21 @@ class EventAdmin(admin.ModelAdmin):
 
     @admin.action(description=_("Archive the selected events"))
     def archive(self, request, queryset):
-        queryset.update(
-            status=Event.Status.ARCHIVED, deleted_at=None, modified=timezone.now()
+        audit.bulk_update(
+            queryset,
+            status=Event.Status.ARCHIVED,
+            deleted_at=None,
+            modified=timezone.now(),
         )
 
     @admin.action(description=_("Mark the selected events as deleted"))
     def mark_deleted(self, request, queryset):
         now = timezone.now()
-        queryset.exclude(status=Event.Status.DELETED).update(
-            status=Event.Status.DELETED, deleted_at=now, modified=now
+        audit.bulk_update(
+            queryset.exclude(status=Event.Status.DELETED),
+            status=Event.Status.DELETED,
+            deleted_at=now,
+            modified=now,
         )
 
     def has_restore_permission(self, request) -> bool:
@@ -176,8 +183,11 @@ class EventAdmin(admin.ModelAdmin):
         description=_("Restore the selected deleted events"), permissions=["restore"]
     )
     def restore(self, request, queryset):
-        count = queryset.filter(status=Event.Status.DELETED).update(
-            status=Event.Status.ACTIVE, deleted_at=None, modified=timezone.now()
+        count = audit.bulk_update(
+            queryset.filter(status=Event.Status.DELETED),
+            status=Event.Status.ACTIVE,
+            deleted_at=None,
+            modified=timezone.now(),
         )
         self.message_user(
             request,
