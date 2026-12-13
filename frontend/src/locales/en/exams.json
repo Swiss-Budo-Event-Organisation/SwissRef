@@ -50,7 +50,12 @@
     "noEvent": "None (held elsewhere)",
     "eventHelp": "The exam takes the address of the event's location. Only events that have started are listed.",
     "eventSearch": "Find the event",
-    "eventSearchPlaceholder": "Search by name or location"
+    "eventSearchPlaceholder": "Search by name or location",
+    "editTitle": "Change the examination",
+    "editIntro": "Change the examination. The candidate stays; to correct it, delete the exam and record it again.",
+    "cannotEdit": "You may not change this examination.",
+    "save": "Save changes",
+    "changed": "The examination was changed."
   },
   "place": "Where it took place"
 }

@@ -98,7 +98,8 @@
     "history": "Noten und Prüfungen",
     "exams": "Prüfungen",
     "exam": "Prüfung",
-    "newExam": "Neue Prüfung"
+    "newExam": "Neue Prüfung",
+    "editExam": "Prüfung ändern"
   },
   "notFound": {
     "title": "Seite nicht gefunden",

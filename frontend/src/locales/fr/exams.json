@@ -50,7 +50,12 @@
     "noEvent": "Aucun (organisé ailleurs)",
     "eventHelp": "L'examen reprend l'adresse du lieu de l'événement. Seuls les événements commencés sont listés.",
     "eventSearch": "Trouver l'événement",
-    "eventSearchPlaceholder": "Rechercher par nom ou lieu"
+    "eventSearchPlaceholder": "Rechercher par nom ou lieu",
+    "editTitle": "Modifier l'examen",
+    "editIntro": "Modifiez l'examen. Le candidat reste; pour le corriger, supprimez l'examen et enregistrez-le à nouveau.",
+    "cannotEdit": "Vous n'avez pas le droit de modifier cet examen.",
+    "save": "Enregistrer les modifications",
+    "changed": "L'examen a été modifié."
   },
   "place": "Où il a eu lieu"
 }

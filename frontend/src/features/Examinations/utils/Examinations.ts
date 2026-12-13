@@ -23,6 +23,8 @@ export type ExaminationRow = {
     /** The linked grade's notes, only for those who may read them. */
     feedback_note?: string;
     admin_note?: string;
+    /** Detail view only: whether the user may change the exam. */
+    can_edit?: boolean;
 };
 
 export type ExaminationPage = {
@@ -108,4 +110,9 @@ export type NewExamination = {
 
 export async function createExamination(data: NewExamination): Promise<ExaminationRow> {
     return (await api.post("/api/examinations/", data)).data;
+}
+
+/** Changes the examination `pk` through the endpoint that records them; the candidate stays. */
+export async function updateExamination(pk: number, data: Partial<Omit<NewExamination, "candidate">>) {
+    return (await api.patch("/api/examinations/", { id: pk, ...data })).data as ExaminationRow;
 }

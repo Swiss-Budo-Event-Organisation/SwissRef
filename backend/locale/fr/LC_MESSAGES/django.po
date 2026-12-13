@@ -1404,3 +1404,12 @@ msgstr "Liez une note existante ou saisissez-en une nouvelle, pas les deux."
 
 msgid "The competition belongs to another event."
 msgstr "La compétition appartient à un autre événement."
+
+msgid "The candidate of an examination cannot change."
+msgstr "Le candidat d'un examen ne peut pas être modifié."
+
+msgid "The grade of an event is changed with the grades."
+msgstr "La note d'un événement se modifie avec les notes."
+
+msgid "Send the id of the examination."
+msgstr "Envoyez l'identifiant de l'examen."

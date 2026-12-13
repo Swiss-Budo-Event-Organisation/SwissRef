@@ -98,7 +98,8 @@
     "history": "Grades and exams",
     "exams": "Exams",
     "exam": "Exam",
-    "newExam": "New exam"
+    "newExam": "New exam",
+    "editExam": "Change exam"
   },
   "notFound": {
     "title": "Page not found",

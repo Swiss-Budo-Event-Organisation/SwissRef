@@ -12,7 +12,12 @@ import { useLicenseQuery, useRefereesQuery } from "../../../hooks/useQueries";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
 import { usePastEventsQuery } from "../../Events/hooks/useEventsQueries";
 import { formatDate } from "../../../lib/helper";
-import { useCreateExaminationMutation, useExaminationOptionsQuery } from "../hooks/useExaminationQueries";
+import {
+    useCreateExaminationMutation,
+    useExaminationOptionsQuery,
+    useExaminationQuery,
+    useUpdateExaminationMutation,
+} from "../hooks/useExaminationQueries";
 
 /** The day of the browser as YYYY-MM-DD, the latest day an exam may have. */
 function today(): string {
@@ -30,23 +35,28 @@ function dayOf(moment: string): string {
 }
 
 /**
- * Records an examination: the candidate, the license, the date, who
+ * Records an examination, or changes the one with `pk` (the candidate stays): the candidate, the license, the date, who
  * examined and the result, and a grade with its notes if there is one. The
  * licenses offered are those of the user's examiner groups; the server
  * checks them again.
  */
-function ExaminationForm() {
+function ExaminationForm({ pk }: { pk?: number }) {
     const { t } = useTranslation(["exams", "common"]);
     const options = useExaminationOptionsQuery();
     const licenses = useLicenseQuery();
     const referees = useRefereesQuery(options.data?.can_add === true);
+    const editing = pk !== undefined;
+    const existing = useExaminationQuery(pk ?? 0, editing);
+    const exam = existing.data;
     const create = useCreateExaminationMutation();
+    const update = useUpdateExaminationMutation(pk ?? 0);
     const navigate = useNavigate();
     const [errors, setErrors] = useState<FieldErrors>({});
     const formRef = useRef<HTMLFormElement>(null);
     useFocusOnError(formRef, errors, Object.keys(errors).length > 0);
     // The event the exam was taken at: searched among the events that have started.
-    const [date, setDate] = useState(today());
+    const [pickedDate, setDate] = useState<string | null>(null);
+    const date = pickedDate ?? exam?.date ?? today();
     const [eventSearch, setEventSearch] = useState("");
     const debouncedSearch = useDebounce(eventSearch, "", 400);
     const events = usePastEventsQuery("all", debouncedSearch, undefined, options.data?.can_add === true);
@@ -56,7 +66,9 @@ function ExaminationForm() {
         return (licenses.data ?? []).filter((license) => ids.includes(license.id));
     }, [options.data, licenses.data]);
 
-    if (options.isPending) return <LoadingIndicator />;
+    if (options.isPending || (editing && existing.isPending)) return <LoadingIndicator />;
+    if (editing && existing.isError) return <Alert variant="warning">{t("notFound")}</Alert>;
+    if (editing && !exam?.can_edit) return <Alert variant="warning">{t("form.cannotEdit")}</Alert>;
     if (!options.data?.can_add) return <Alert variant="warning">{t("form.forbidden")}</Alert>;
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -66,6 +78,34 @@ function ExaminationForm() {
         const grade = text("new_grade");
         setErrors({});
         try {
+            if (exam) {
+                // Only what changed is sent: the grade of an event is not changed here.
+                const changes = {
+                    new_grade: grade || null,
+                    new_feedback_note: text("new_feedback_note"),
+                    new_admin_note: text("new_admin_note"),
+                };
+                const was = {
+                    new_grade: exam.grade_value ?? null,
+                    new_feedback_note: exam.feedback_note ?? "",
+                    new_admin_note: exam.admin_note ?? "",
+                };
+                const gradeChanges = Object.fromEntries(
+                    Object.entries(changes).filter(([key, value]) => value !== was[key as keyof typeof was]),
+                );
+                const newEvent = text("event") ? Number(text("event")) : null;
+                const saved = await update.mutateAsync({
+                    license: Number(text("license")),
+                    chief_examiner: text("chief_examiner") ? Number(text("chief_examiner")) : null,
+                    date: text("date"),
+                    ...(newEvent !== exam.event ? { event: newEvent } : {}),
+                    passed: text("passed") === "passed",
+                    ...gradeChanges,
+                });
+                toast.success(t("form.changed"));
+                navigate(`/exams/${saved.id}`);
+                return;
+            }
             const created = await create.mutateAsync({
                 candidate: Number(text("candidate")),
                 license: Number(text("license")),
@@ -84,15 +124,20 @@ function ExaminationForm() {
         }
     }
 
-    const busy = create.isPending;
+    const busy = create.isPending || update.isPending;
     const refereeOptions = (referees.data ?? []).map((referee) => (
         <option key={referee.id} value={referee.id}>
             {referee.name}
         </option>
     ));
     return (
-        <Form ref={formRef} onSubmit={handleSubmit} aria-label={t("form.title")} noValidate>
-            <p className="text-body-secondary">{t("form.intro")}</p>
+        <Form
+            ref={formRef}
+            onSubmit={handleSubmit}
+            aria-label={editing ? t("form.editTitle") : t("form.title")}
+            noValidate
+        >
+            <p className="text-body-secondary">{editing ? t("form.editIntro") : t("form.intro")}</p>
             {errors.general?.map((message) => (
                 <Alert key={message} variant="danger" tabIndex={-1} data-error-summary>
                     {message}
@@ -102,11 +147,12 @@ function ExaminationForm() {
             <Row xs={1} md={2}>
                 <FormField id="exam-candidate" label={t("columns.candidate")} errors={errors.candidate} required>
                     <Form.Select
+                        key={referees.data ? "loaded" : "loading"}
                         name="candidate"
                         required
-                        defaultValue=""
+                        defaultValue={exam?.candidate ?? ""}
                         isInvalid={Boolean(errors.candidate)}
-                        disabled={busy}
+                        disabled={busy || editing}
                     >
                         <option value="">{t("common:select.choose")}</option>
                         {refereeOptions}
@@ -114,9 +160,10 @@ function ExaminationForm() {
                 </FormField>
                 <FormField id="exam-license" label={t("columns.license")} errors={errors.license} required>
                     <Form.Select
+                        key={examinable.length ? "loaded" : "loading"}
                         name="license"
                         required
-                        defaultValue=""
+                        defaultValue={exam?.license ?? ""}
                         isInvalid={Boolean(errors.license)}
                         disabled={busy}
                     >
@@ -142,8 +189,9 @@ function ExaminationForm() {
                 </FormField>
                 <FormField id="exam-event" label={t("columns.event")} errors={errors.event} help={t("form.eventHelp")}>
                     <Form.Select
+                        key={eventList.length ? "loaded" : "loading"}
                         name="event"
-                        defaultValue=""
+                        defaultValue={exam?.event ?? ""}
                         isInvalid={Boolean(errors.event)}
                         disabled={busy}
                         onChange={(e) => {
@@ -153,6 +201,9 @@ function ExaminationForm() {
                         }}
                     >
                         <option value="">{t("form.noEvent")}</option>
+                        {exam?.event != null && !eventList.some((event) => event.id === exam.event) && (
+                            <option value={exam.event}>{exam.event_name}</option>
+                        )}
                         {eventList.map((event) => (
                             <option key={event.id} value={event.id}>
                                 {event.name} ({formatDate(event.start)})
@@ -172,8 +223,9 @@ function ExaminationForm() {
                 </Form.Group>
                 <FormField id="exam-examiner" label={t("columns.examiner")} errors={errors.chief_examiner}>
                     <Form.Select
+                        key={referees.data ? "loaded" : "loading"}
                         name="chief_examiner"
-                        defaultValue=""
+                        defaultValue={exam?.chief_examiner ?? ""}
                         isInvalid={Boolean(errors.chief_examiner)}
                         disabled={busy}
                     >
@@ -182,7 +234,12 @@ function ExaminationForm() {
                     </Form.Select>
                 </FormField>
                 <FormField id="exam-passed" label={t("columns.result")} errors={errors.passed} required>
-                    <Form.Select name="passed" defaultValue="passed" isInvalid={Boolean(errors.passed)} disabled={busy}>
+                    <Form.Select
+                        name="passed"
+                        defaultValue={exam && !exam.passed ? "failed" : "passed"}
+                        isInvalid={Boolean(errors.passed)}
+                        disabled={busy}
+                    >
                         <option value="passed">{t("passed")}</option>
                         <option value="failed">{t("failed")}</option>
                     </Form.Select>
@@ -196,6 +253,7 @@ function ExaminationForm() {
                     <Form.Control
                         type="number"
                         name="new_grade"
+                        defaultValue={exam?.grade_value ?? ""}
                         min={1}
                         max={10}
                         step={0.01}
@@ -210,7 +268,13 @@ function ExaminationForm() {
                     errors={errors.new_feedback_note}
                     help={t("form.feedbackHelp")}
                 >
-                    <Form.Control as="textarea" rows={3} name="new_feedback_note" disabled={busy} />
+                    <Form.Control
+                        as="textarea"
+                        rows={3}
+                        name="new_feedback_note"
+                        defaultValue={exam?.feedback_note ?? ""}
+                        disabled={busy}
+                    />
                 </FormField>
                 <FormField
                     id="exam-admin-note"
@@ -218,7 +282,13 @@ function ExaminationForm() {
                     errors={errors.new_admin_note}
                     help={t("form.adminNoteHelp")}
                 >
-                    <Form.Control as="textarea" rows={3} name="new_admin_note" disabled={busy} />
+                    <Form.Control
+                        as="textarea"
+                        rows={3}
+                        name="new_admin_note"
+                        defaultValue={exam?.admin_note ?? ""}
+                        disabled={busy}
+                    />
                 </FormField>
             </Row>
             {errors.grade && (
@@ -227,11 +297,11 @@ function ExaminationForm() {
                 </Alert>
             )}
             <div className="d-flex flex-wrap gap-2">
-                <Link to="/exams" className="btn btn-secondary">
+                <Link to={editing ? `/exams/${pk}` : "/exams"} className="btn btn-secondary">
                     {t("common:actions.cancel")}
                 </Link>
                 <SubmitButton busy={busy} busyLabel={t("common:saving")}>
-                    {t("form.submit")}
+                    {editing ? t("form.save") : t("form.submit")}
                 </SubmitButton>
             </div>
         </Form>

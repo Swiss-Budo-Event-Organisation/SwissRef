@@ -103,11 +103,13 @@ from referee.models import Referee
 from referee.models import RefereeLicense
 from referee.models import linked_licenses
 from referee.permissions import can_delete_examination
+from referee.permissions import can_edit_examination
 from referee.permissions import can_examine
 from referee.permissions import can_view_examinations
 from referee.permissions import examinable_licenses
 from referee.permissions import viewable_examinations
 from referee.search import search_examinations
+from referee.serializers import ExaminationDetailSerializer
 from referee.serializers import ExaminationListSerializer
 from referee.serializers import ExaminationSerializer
 from referee.serializers import OwnExaminationSerializer
@@ -1359,15 +1361,40 @@ class ListCreateExaminationView(generics.ListCreateAPIView):
     queryset = Examination.objects.all()
     pagination_class = ExaminationPagination
 
+    http_method_names = ["get", "post", "patch", "head", "options"]
+
     def get_permissions(self):
         if self.request.method in SAFE_METHODS:
             return [IsAuthenticated(), CanViewExaminations()]
+        if self.request.method == "PATCH":
+            return [IsAuthenticated(), CanEditExamination()]
         return [DjangoModelPermissions()]
 
     def get_serializer_class(self):
         if self.request.method in SAFE_METHODS:
             return ExaminationListSerializer
         return ExaminationSerializer
+
+    def patch(self, request, *args, **kwargs):
+        """
+        Changes the examination with the `id` sent, with the same fields as
+        recording one (the candidate stays), as those who may record
+        examinations may (see referee.permissions.can_edit_examination).
+        """
+        pk = request.data.get("id")
+        if not str(pk).isdigit():
+            raise ValidationError({"id": [_("Send the id of the examination.")]})
+        exam = get_object_or_404(viewable_examinations(request.user), pk=int(pk))
+        self.check_object_permissions(request, exam)
+        serializer = self.get_serializer(exam, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        license = serializer.validated_data.get("license")
+        if license is not None and not can_examine(request.user, license):
+            raise PermissionDenied(
+                detail=_("You may not record examinations for this license.")
+            )
+        serializer.save()
+        return Response(serializer.data)
 
     def get_queryset(self):
         if self.request.method not in SAFE_METHODS:
@@ -1418,6 +1445,16 @@ class CanDeleteExamination(BasePermission):
         return can_delete_examination(request.user)
 
 
+class CanEditExamination(BasePermission):
+    message = _("You may not change this examination.")
+
+    def has_permission(self, request, view):
+        return request.user.has_perm("referee.add_examination")
+
+    def has_object_permission(self, request, view, obj):
+        return can_edit_examination(request.user, obj)
+
+
 class ExaminationDetailView(generics.RetrieveDestroyAPIView):
     """
     Read an examination the user may see (see ListCreateExaminationView), or
@@ -1426,12 +1463,13 @@ class ExaminationDetailView(generics.RetrieveDestroyAPIView):
     """
 
     queryset = Examination.objects.all()
-    serializer_class = ExaminationListSerializer
 
     def get_permissions(self):
         if self.request.method in SAFE_METHODS:
             return [IsAuthenticated(), CanViewExaminations()]
         return [IsAuthenticated(), CanDeleteExamination()]
+
+    serializer_class = ExaminationDetailSerializer
 
     def get_queryset(self):
         if self.request.method in SAFE_METHODS:

@@ -98,7 +98,8 @@
     "history": "Notes et examens",
     "exams": "Examens",
     "exam": "Examen",
-    "newExam": "Nouvel examen"
+    "newExam": "Nouvel examen",
+    "editExam": "Modifier l'examen"
   },
   "notFound": {
     "title": "Page introuvable",

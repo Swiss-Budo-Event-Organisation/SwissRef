@@ -8,6 +8,7 @@ import {
     getExaminationOptions,
     getExaminationPage,
     NewExamination,
+    updateExamination,
 } from "../utils/Examinations";
 
 /** What the user may do with examinations; the same for a while. */
@@ -47,6 +48,18 @@ export function useCreateExaminationMutation() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: (data: NewExamination) => createExamination(data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: queryKeys.examinations() });
+            queryClient.invalidateQueries({ queryKey: queryKeys.profiles() });
+        },
+    });
+}
+
+/** Changes an examination; its page and the lists are loaded again. */
+export function useUpdateExaminationMutation(pk: number) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (data: Partial<Omit<NewExamination, "candidate">>) => updateExamination(pk, data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: queryKeys.examinations() });
             queryClient.invalidateQueries({ queryKey: queryKeys.profiles() });

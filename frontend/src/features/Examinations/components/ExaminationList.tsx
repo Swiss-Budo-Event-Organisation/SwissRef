@@ -76,9 +76,11 @@ function ExaminationList() {
                     </thead>
                     <tbody>
                         {exams.map((exam) => (
-                            <tr key={exam.id}>
+                            <tr key={exam.id} className="position-relative">
                                 <td className="text-nowrap">
-                                    <Link to={`/exams/${exam.id}`}>{formatDate(exam.date)}</Link>
+                                    <Link to={`/exams/${exam.id}`} className="stretched-link">
+                                        {formatDate(exam.date)}
+                                    </Link>
                                 </td>
                                 <td>{exam.candidate_name}</td>
                                 <td>{exam.license_name}</td>
@@ -89,7 +91,13 @@ function ExaminationList() {
                                 <td>{exam.chief_examiner_name ?? "–"}</td>
                                 <td>
                                     {exam.event != null ? (
-                                        <Link to={`/events/${exam.event}`}>{exam.event_name}</Link>
+                                        <Link
+                                            to={`/events/${exam.event}`}
+                                            className="position-relative"
+                                            style={{ zIndex: 2 }}
+                                        >
+                                            {exam.event_name}
+                                        </Link>
                                     ) : (
                                         "–"
                                     )}

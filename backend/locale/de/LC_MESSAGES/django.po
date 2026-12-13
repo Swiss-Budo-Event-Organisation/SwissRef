@@ -1397,3 +1397,12 @@ msgstr "Verknüpfe eine bestehende Note oder gib eine neue ein, nicht beides."
 
 msgid "The competition belongs to another event."
 msgstr "Der Wettkampf gehört zu einem anderen Anlass."
+
+msgid "The candidate of an examination cannot change."
+msgstr "Der Kandidat einer Prüfung kann nicht geändert werden."
+
+msgid "The grade of an event is changed with the grades."
+msgstr "Die Note eines Anlasses wird bei den Noten geändert."
+
+msgid "Send the id of the examination."
+msgstr "Sende die ID der Prüfung."

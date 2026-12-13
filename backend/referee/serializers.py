@@ -8,6 +8,7 @@ from helper.serializers import public_address
 from referee.models import Examination
 from referee.models import Referee
 from referee.models import RefereeLicense
+from referee.permissions import can_edit_examination
 
 
 class ExamGradeMixin:
@@ -92,11 +93,22 @@ class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
+        if (
+            self.instance is not None
+            and attrs.get("candidate", self.instance.candidate)
+            != self.instance.candidate
+        ):
+            raise serializers.ValidationError(
+                {"candidate": [_("The candidate of an examination cannot change.")]}
+            )
+        sent_event = "event" in attrs
         event = attrs.pop("event", None)
+        if sent_event and event is None and self.instance is not None:
+            attrs.setdefault("competition", None)
         if event is not None:
             if attrs.get("competition") is None:
                 competitions = list(event.competitions.order_by("start"))
-                day = attrs.get("date")
+                day = attrs.get("date", getattr(self.instance, "date", None))
                 same_day = [
                     c for c in competitions if timezone.localdate(c.start) == day
                 ]
@@ -136,6 +148,55 @@ class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
                     entered_by=request.user if request else None,
                 )
             return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        """
+        Changes the examination. A new grade or notes change the grade it
+        holds if that was recorded with the examination (it has no event),
+        or create one if it has none; the grade of an event is changed
+        with the grades.
+        """
+        from competition.models import Grade
+
+        sent = {
+            name: validated_data.pop(name)
+            for name in ("new_grade", "new_feedback_note", "new_admin_note")
+            if name in validated_data
+        }
+        with transaction.atomic():
+            grade = instance.grade
+            if grade is not None and grade.deleted:
+                grade = None
+            if sent and "grade" not in validated_data:
+                request = self.context.get("request")
+                if grade is None:
+                    if any(value not in (None, "") for value in sent.values()):
+                        validated_data["grade"] = Grade.objects.create(
+                            referee=instance.candidate,
+                            event=None,
+                            grade=sent.get("new_grade"),
+                            feedback_note=sent.get("new_feedback_note", ""),
+                            admin_note=sent.get("new_admin_note", ""),
+                            entered_by=request.user if request else None,
+                        )
+                elif grade.event_id is not None:
+                    raise serializers.ValidationError(
+                        {
+                            "new_grade": [
+                                _("The grade of an event is changed with the grades.")
+                            ]
+                        }
+                    )
+                else:
+                    if "new_grade" in sent and sent["new_grade"] != grade.grade:
+                        grade.grade = sent["new_grade"]
+                        grade.entered_by = request.user if request else None
+                    if "new_feedback_note" in sent:
+                        grade.feedback_note = sent["new_feedback_note"]
+                    if "new_admin_note" in sent:
+                        grade.admin_note = sent["new_admin_note"]
+                    grade.save()
+            return super().update(instance, validated_data)
 
     class Meta:
         model = Examination
@@ -196,6 +257,20 @@ class ExaminationListSerializer(ExamGradeMixin, serializers.ModelSerializer):
             "passed",
             "created",
         ]
+        read_only_fields = fields
+
+
+class ExaminationDetailSerializer(ExaminationListSerializer):
+    """The examination of the detail view, telling whether the user may change it."""
+
+    can_edit = serializers.SerializerMethodField()
+
+    def get_can_edit(self, exam) -> bool:
+        request = self.context.get("request")
+        return can_edit_examination(request.user if request else None, exam)
+
+    class Meta(ExaminationListSerializer.Meta):
+        fields = [*ExaminationListSerializer.Meta.fields, "can_edit"]
         read_only_fields = fields
 
 

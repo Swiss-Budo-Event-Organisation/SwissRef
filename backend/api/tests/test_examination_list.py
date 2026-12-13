@@ -284,3 +284,116 @@ class TestOptions(ExaminationListTestCase):
         data = self.options(make_user("other"))
         self.assertFalse(data["can_view"])
         self.assertFalse(data["can_add"])
+
+
+class TestEdit(ExaminationListTestCase):
+    def setUp(self):
+        super().setUp()
+        examiner = make_user("examiner")
+        examiner.groups.add(self.regional.examiners)
+        self.examiner = grant(examiner, "add_examination")
+
+    def patch(self, user, exam=None, **data):
+        self.client.force_authenticate(user)
+        return self.client.patch(
+            reverse("examination-create"),
+            {"id": (exam or self.anna_exam).pk, **data},
+            format="json",
+        )
+
+    def test_examiner_changes_the_exam(self):
+        response = self.patch(
+            self.examiner,
+            passed=False,
+            date="2026-03-02",
+            chief_examiner=None,
+            new_grade="5",
+            new_feedback_note="Again",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.anna_exam.refresh_from_db()
+        self.assertFalse(self.anna_exam.passed)
+        self.assertEqual(self.anna_exam.date, date(2026, 3, 2))
+        self.assertIsNone(self.anna_exam.chief_examiner)
+        self.assertEqual(str(self.anna_exam.grade.grade), "5.00")
+        self.assertEqual(self.anna_exam.grade.feedback_note, "Again")
+
+    def test_a_second_change_updates_the_same_grade(self):
+        self.patch(self.examiner, new_grade="5")
+        response = self.patch(self.examiner, new_grade="6.5")
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(Grade.objects.count(), 1)
+        self.anna_exam.refresh_from_db()
+        self.assertEqual(str(self.anna_exam.grade.grade), "6.50")
+
+    def test_the_grade_of_an_event_is_not_changed_here(self):
+        event = make_event(start=timezone.now() - timedelta(days=3))
+        self.anna_exam.grade = Grade.objects.create(
+            referee=self.anna.referee, event=event, grade=7
+        )
+        self.anna_exam.save()
+        response = self.patch(self.examiner, new_grade="3")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(str(Grade.objects.get().grade), "7.00")
+
+    def test_event_sets_competition_and_address(self):
+        event = make_event(start=timezone.now() - timedelta(days=3))
+        competition = make_competition(event, make_user("inv").referee)
+        self.patch(self.examiner, event=event.pk)
+        self.anna_exam.refresh_from_db()
+        self.assertEqual(self.anna_exam.competition, competition)
+        self.assertEqual(self.anna_exam.address, event.location.address)
+        self.patch(self.examiner, event=None)
+        self.anna_exam.refresh_from_db()
+        self.assertIsNone(self.anna_exam.competition)
+
+    def test_the_candidate_stays(self):
+        response = self.patch(self.examiner, candidate=self.bert.referee.pk)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_not_to_a_license_of_another_group(self):
+        response = self.patch(self.examiner, license=self.national.pk)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_not_for_the_exam_of_another_license(self):
+        response = self.patch(self.examiner, exam=self.bert_exam, passed=True)
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_admins_and_others_may_not(self):
+        for user in (member_of("admin1", "Region 1 Admin"), make_user("other")):
+            with self.subTest(user=user.username):
+                response = self.patch(user, passed=False)
+                self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_locked_after_the_edit_window_except_for_staff(self):
+        Examination.objects.filter(pk=self.anna_exam.pk).update(
+            created=timezone.now() - timedelta(weeks=5)
+        )
+        self.assertEqual(
+            self.patch(self.examiner, passed=False).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.assertEqual(
+            self.patch(make_superuser(), passed=False).status_code,
+            status.HTTP_200_OK,
+        )
+
+    def test_the_id_is_needed(self):
+        self.client.force_authenticate(self.examiner)
+        response = self.client.patch(reverse("examination-create"), {"passed": False})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_the_detail_view_does_not_change_exams(self):
+        self.client.force_authenticate(self.examiner)
+        url = reverse("examination-detail", args=[self.anna_exam.pk])
+        response = self.client.patch(url, {"passed": False})
+        self.assertIn(response.status_code, (403, 405))
+        self.anna_exam.refresh_from_db()
+        self.assertTrue(self.anna_exam.passed)
+
+    def test_detail_tells_whether_the_user_may_edit(self):
+        self.client.force_authenticate(self.examiner)
+        url = reverse("examination-detail", args=[self.anna_exam.pk])
+        self.assertTrue(self.client.get(url).data["can_edit"])
+        self.client.force_authenticate(member_of("admin1", "Region 1 Admin"))
+        self.assertFalse(self.client.get(url).data["can_edit"])

@@ -65,7 +65,11 @@ function answer(options: ExaminationOptions, extra: Record<string, unknown> = {}
                 results: [{ id: 3, name: "Open 2026", start: "2026-05-01T08:00:00Z" }],
             };
         if (url === "/api/licenses/") return [{ id: 1, name: "Regional" }];
-        if (url === "/api/referees/") return [{ id: 11, name: "Anna Muster" }];
+        if (url === "/api/referees/")
+            return [
+                { id: 11, name: "Anna Muster" },
+                { id: 5, name: "Eva Examiner" },
+            ];
         if (url.startsWith("/api/profile/")) return { is_staff: extra.staff === true, permissions: [] };
         throw new Error(`Unexpected request ${url}`);
     });
@@ -74,6 +78,7 @@ function answer(options: ExaminationOptions, extra: Record<string, unknown> = {}
 beforeEach(() => {
     (getRequest as Mock).mockReset();
     (api.post as Mock).mockReset();
+    (api.patch as Mock).mockReset();
 });
 
 describe("ExaminationList", () => {
@@ -93,6 +98,10 @@ describe("ExaminationList", () => {
         expect(screen.getByText("Anna Muster")).toBeInTheDocument();
         // Admins who may not record exams get no button.
         expect(screen.queryByRole("link", { name: "New exam" })).not.toBeInTheDocument();
+        // The whole row opens the exam: its link covers the row, the event keeps its own link.
+        expect(within(failed).getAllByRole("link")[0]).toHaveClass("stretched-link");
+        expect(within(failed).getAllByRole("link")[0]).toHaveAttribute("href", "/exams/2");
+        expect(failed).toHaveClass("position-relative");
         await expectNoAxeViolations(container);
     });
 
@@ -177,6 +186,49 @@ describe("ExaminationForm", () => {
     });
 });
 
+describe("ExaminationForm for a change", () => {
+    it("starts from the exam, keeps the candidate and sends only what changed", async () => {
+        const user = userEvent.setup();
+        answer(OPTIONS({ can_add: true, examinable_licenses: [1] }));
+        const base = (getRequest as Mock).getMockImplementation()!;
+        (getRequest as Mock).mockImplementation(async (url: string) =>
+            url === "/api/examinations/4/"
+                ? exam(4, { candidate: 11, can_edit: true, grade_value: "6.00" })
+                : base(url),
+        );
+        (api.patch as Mock).mockResolvedValue({ data: exam(4) });
+        renderWithProviders(<ExaminationForm pk={4} />, {
+            route: "*",
+            routes: [{ path: "/exams/4", element: <p>Detail page</p> }],
+        });
+        await screen.findByRole("option", { name: "Regional" });
+        expect(screen.getByLabelText(/Candidate/)).toBeDisabled();
+        expect(screen.getByLabelText(/Grade/)).toHaveValue(6);
+        await user.selectOptions(screen.getByLabelText(/Result/), "failed");
+        await user.click(screen.getByRole("button", { name: "Save changes" }));
+        await waitFor(() =>
+            expect(api.patch as Mock).toHaveBeenCalledWith("/api/examinations/", {
+                id: 4,
+                license: 1,
+                chief_examiner: 5,
+                date: "2026-05-01",
+                passed: false,
+            }),
+        );
+        expect(await screen.findByText("Detail page")).toBeInTheDocument();
+    });
+
+    it("tells those who may not change the exam", async () => {
+        answer(OPTIONS({ can_add: true, examinable_licenses: [1] }));
+        const base = (getRequest as Mock).getMockImplementation()!;
+        (getRequest as Mock).mockImplementation(async (url: string) =>
+            url === "/api/examinations/4/" ? exam(4, { can_edit: false }) : base(url),
+        );
+        renderWithProviders(<ExaminationForm pk={4} />, { route: "*" });
+        expect(await screen.findByText("You may not change this examination.")).toBeInTheDocument();
+    });
+});
+
 describe("ExaminationDetail", () => {
     it("shows the exam and the change log to staff members", async () => {
         answer(OPTIONS(), { staff: true });
@@ -197,6 +249,7 @@ describe("ExaminationDetail", () => {
             { route: "*", user: 1 },
         );
         expect(await screen.findByText("Anna Muster")).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
         expect(screen.getByRole("heading", { name: "Regional" })).toBeInTheDocument();
         expect(screen.getByRole("heading", { name: "Where it took place" })).toBeInTheDocument();
         expect(screen.getByText("7.50")).toBeInTheDocument();

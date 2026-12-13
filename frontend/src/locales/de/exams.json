@@ -50,7 +50,12 @@
     "noEvent": "Keiner (andernorts durchgeführt)",
     "eventHelp": "Die Prüfung übernimmt die Adresse des Austragungsorts. Es werden nur bereits begonnene Anlässe aufgeführt.",
     "eventSearch": "Anlass suchen",
-    "eventSearchPlaceholder": "Nach Name oder Ort suchen"
+    "eventSearchPlaceholder": "Nach Name oder Ort suchen",
+    "editTitle": "Prüfung ändern",
+    "editIntro": "Ändere die Prüfung. Der Kandidat bleibt; um ihn zu korrigieren, lösche die Prüfung und erfasse sie neu.",
+    "cannotEdit": "Du darfst diese Prüfung nicht ändern.",
+    "save": "Änderungen speichern",
+    "changed": "Die Prüfung wurde geändert."
   },
   "place": "Wo sie stattfand"
 }
