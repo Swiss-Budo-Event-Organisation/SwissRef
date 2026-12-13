@@ -56,6 +56,7 @@ def delete_expired_registrations() -> int:
     Delete registrations not approved within PENDING_DAYS days, and those
     whose address was not confirmed within UNCONFIRMED_HOURS hours.
     """
+    from accounts import deletion
     from accounts.models import registrations
     from accounts.models import unconfirmed_registrations
 
@@ -67,9 +68,7 @@ def delete_expired_registrations() -> int:
         date_joined__lt=now - timedelta(hours=UNCONFIRMED_HOURS)
     )
     expired = {*not_approved, *not_confirmed}
-    for user in expired:
-        user.delete()
-    return len(expired)
+    return deletion.delete_registrations(expired)
 
 
 @shared_task

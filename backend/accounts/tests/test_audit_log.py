@@ -7,6 +7,7 @@ from django.utils import timezone
 import audit
 from accounts import deletion
 from accounts.tasks import delete_expired_email_changes
+from accounts.tasks import delete_expired_registrations
 from audit.models import LogEntry
 from ref_sys.tests.factories import make_user
 
@@ -138,3 +139,29 @@ class AnonymisingTests(TestCase):
         boss = entries(target_id=str(staff.pk), target_type__model="user").last()
         self.assertEqual(boss.actor_repr, "Deleted user")
         self.assertIsNone(boss.actor)
+
+
+class RegistrationTests(TestCase):
+    def test_expired_registrations_leave_nothing_in_the_log(self):
+        from datetime import timedelta
+
+        from django.contrib.auth.models import User
+
+        user = make_user("spam", email="spam@example.com", is_active=False)
+        User.objects.filter(pk=user.pk).update(
+            date_joined=timezone.now() - timedelta(days=400)
+        )
+        self.assertTrue(entries(target_id=str(user.pk)).exists())
+        self.assertEqual(delete_expired_registrations(), 1)
+        self.assertFalse(User.objects.filter(pk=user.pk).exists())
+        self.assertFalse(LogEntry.objects.exists())
+
+    def test_registering_again_replaces_the_unconfirmed_registration(self):
+        from django.contrib.auth.models import User
+
+        old = make_user("again", email="again@example.com", is_active=False)
+        self.assertEqual(
+            deletion.delete_registrations(User.objects.filter(pk=old.pk)), 1
+        )
+        self.assertFalse(LogEntry.objects.filter(actor_repr__contains="again").exists())
+        self.assertFalse(LogEntry.objects.exists())
