@@ -277,6 +277,10 @@ CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True
 # allauth's app client sends the session token during login.
 CORS_ALLOW_HEADERS = (*default_headers, "x-session-token")
+# The app reads the file name of downloads from this header; without it the
+# browser hides it from cross-origin requests and the app falls back to a
+# generic name such as expenses.pdf.
+CORS_EXPOSE_HEADERS = ["Content-Disposition"]
 
 # E-mail
 # ------------------------------------------------------------------------------

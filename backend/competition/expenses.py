@@ -129,9 +129,12 @@ def build_form(event: Event, include_iban: bool = False) -> Form:
 
 
 def filename(event: Event, extension: str) -> str:
-    """The file name with the event's name and start date, e.g. for many downloads."""
+    """
+    The file name, starting with the event's start date so that downloads sort
+    by date, then the event's name: 2027-03-14_expenses-swiss-open-2027.pdf.
+    """
     name = slugify(event.name) or event.slug
-    return f"expenses-{name}-{timezone.localtime(event.start):%Y-%m-%d}.{extension}"
+    return f"{timezone.localtime(event.start):%Y-%m-%d}_expenses-{name}.{extension}"
 
 
 def _date(moment, pattern: str = "d.m.Y") -> str:

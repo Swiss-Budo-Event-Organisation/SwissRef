@@ -6,6 +6,8 @@ referee is invited to, the bank details and who may download it.
 import io
 from datetime import timedelta
 
+from django.conf import settings
+from django.test import SimpleTestCase
 from django.urls import reverse
 from openpyxl import load_workbook
 from rest_framework import status
@@ -209,7 +211,7 @@ class TestFilename(ExpensesTestCase):
         self.event.start = self.event.start.replace(year=2027, month=3, day=14)
         self.assertEqual(
             expenses.filename(self.event, "pdf"),
-            "expenses-swiss-open-2027-2027-03-14.pdf",
+            "2027-03-14_expenses-swiss-open-2027.pdf",
         )
 
     def test_download_uses_it(self):
@@ -219,6 +221,12 @@ class TestFilename(ExpensesTestCase):
         self.assertIn(
             expenses.filename(self.event, "xlsx"), response["Content-Disposition"]
         )
+
+
+class TestCorsExposesFilename(SimpleTestCase):
+    def test_browser_may_read_the_file_name(self):
+        # Cross-origin, the app only sees the name in this header if exposed.
+        self.assertIn("Content-Disposition", settings.CORS_EXPOSE_HEADERS)
 
 
 class TestDownload(ExpensesTestCase):
