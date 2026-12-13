@@ -7,5 +7,8 @@ class RefereeConfig(AppConfig):
 
     def ready(self):
         import referee.signals  # noqa: F401
+        from referee import auditing
+
+        auditing.register()
 
         return super().ready()

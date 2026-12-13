@@ -348,3 +348,16 @@ class TriggerTests(AuditTestCase):
             ),
             1,
         )
+
+
+class ValueTests(TestCase):
+    def test_decimals_compare_by_value(self):
+        from decimal import Decimal
+
+        from audit.values import serialise
+        from competition.models import Grade
+
+        field = Grade._meta.get_field("grade")
+        self.assertEqual(serialise(field, Decimal("9")), "9.00")
+        self.assertEqual(serialise(field, Decimal("9.00")), "9.00")
+        self.assertEqual(serialise(field, Decimal("8.5")), "8.50")
