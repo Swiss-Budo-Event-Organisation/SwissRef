@@ -317,6 +317,7 @@ function ProfilePage({ pk }: { pk: number }) {
                         {...editable("notifications")}
                         fields={notificationFields}
                         groups={notificationGroups}
+                        switchList
                         values={notificationValues}
                         onSave={saveNotificationSettings}
                         footer={pushKinds !== undefined && <PushDevice />}
