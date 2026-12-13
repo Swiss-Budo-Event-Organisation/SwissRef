@@ -2,6 +2,12 @@
 
 All notable changes to SwissRef are listed here. Versions follow [Semantic Versioning](https://semver.org); the backend writes pre-releases in the form of [PEP 440](https://peps.python.org/pep-0440/) (`0.2.0a1` for `0.2.0-alpha.1`).
 
+## Unreleased
+
+### Features
+
+- **Expense form:** the invitors, head referees and admins of an event download a form for the referees' costs as a PDF to print or an XLSX file to edit. It lists the referees by role with their address, columns for travel, accommodation and meals and for the referee expenses of each competition day (greyed out for days they are not invited to), a total and a signature, and optionally their bank details. Until the attendance is recorded it lists everyone invited; afterwards those who attended. It is on the details page of the event.
+
 ## 0.4.0-alpha.1
 
 The third alpha release. SwissRef is still a work in progress: features, structure and setup can change without notice.

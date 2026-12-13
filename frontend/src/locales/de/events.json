@@ -367,5 +367,14 @@
     "sent_one": "Die Unterkunftswünsche werden an {{count}} Empfänger gesendet.",
     "sent_other": "Die Unterkunftswünsche werden an {{count}} Empfänger gesendet.",
     "sendFailed": "Die E-Mail konnte nicht gesendet werden. Bitte versuche es nochmals."
+  },
+  "expenses": {
+    "title": "Spesenformular",
+    "intro": "Ein Blatt für die Reise-, Unterkunfts- und Verpflegungskosten sowie die Kampfrichterspesen jedes Tages, zum Ausdrucken oder Bearbeiten. Bis die Anwesenheit erfasst ist, enthält es alle Eingeladenen, danach die Anwesenden.",
+    "iban": "Bankverbindungen der Kampfrichter einschliessen",
+    "pdf": "PDF herunterladen",
+    "xlsx": "XLSX herunterladen",
+    "downloading": "Wird heruntergeladen…",
+    "downloadFailed": "Die Datei konnte nicht heruntergeladen werden. Bitte versuche es nochmals."
   }
 }

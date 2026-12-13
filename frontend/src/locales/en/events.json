@@ -367,5 +367,14 @@
     "sent_one": "The accommodation requests are being sent to {{count}} recipient.",
     "sent_other": "The accommodation requests are being sent to {{count}} recipients.",
     "sendFailed": "The e-mail could not be sent. Please try again."
+  },
+  "expenses": {
+    "title": "Expense form",
+    "intro": "A sheet for the referees' travel, accommodation and meal costs and the referee expenses of each day, to print or to edit. Until the attendance is recorded it lists everyone invited; afterwards those who attended.",
+    "iban": "Include the bank details of the referees",
+    "pdf": "Download PDF",
+    "xlsx": "Download XLSX",
+    "downloading": "Downloading…",
+    "downloadFailed": "The file could not be downloaded. Please try again."
   }
 }

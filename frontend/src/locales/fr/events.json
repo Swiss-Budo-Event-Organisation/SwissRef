@@ -375,5 +375,14 @@
     "sent_many": "Les demandes d'hébergement sont en cours d'envoi à {{count}} destinataires.",
     "sent_other": "Les demandes d'hébergement sont en cours d'envoi à {{count}} destinataires.",
     "sendFailed": "L'e-mail n'a pas pu être envoyé. Veuillez réessayer."
+  },
+  "expenses": {
+    "title": "Formulaire de frais",
+    "intro": "Une feuille pour les frais de déplacement, d'hébergement et de repas ainsi que les frais d'arbitrage de chaque jour, à imprimer ou à modifier. Tant que la présence n'est pas enregistrée, elle liste tous les invités ; ensuite les présents.",
+    "iban": "Inclure les coordonnées bancaires des arbitres",
+    "pdf": "Télécharger le PDF",
+    "xlsx": "Télécharger le XLSX",
+    "downloading": "Téléchargement…",
+    "downloadFailed": "Le fichier n'a pas pu être téléchargé. Veuillez réessayer."
   }
 }

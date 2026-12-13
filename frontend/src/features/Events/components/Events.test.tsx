@@ -242,6 +242,77 @@ describe("EventApplicationsOverview", () => {
     });
 });
 
+describe("ExpenseForm", () => {
+    function mockDownload() {
+        (api.get as Mock).mockResolvedValue({ data: new Blob(["x"]), headers: {} });
+        URL.createObjectURL = vi.fn(() => "blob:expenses");
+        URL.revokeObjectURL = vi.fn();
+    }
+
+    it("is offered to those who may download it", async () => {
+        responses["/api/events/1/"] = { ...event, can_download_expenses: true };
+        renderAt(<EventDetail pk={1} />, "/events/1");
+        expect(await screen.findByRole("heading", { name: "Expense form" })).toBeInTheDocument();
+    });
+
+    it("is on the details page for those who see it", async () => {
+        responses["/api/events/1/"] = { ...event, can_view_details: true, can_download_expenses: true };
+        renderAt(<EventApplicationsOverview pk={1} />, "/events/1/details");
+        expect(await screen.findByRole("heading", { name: "Expense form" })).toBeInTheDocument();
+    });
+
+    it("leaves the event page to those without the details page", async () => {
+        responses["/api/events/1/"] = { ...event, can_view_details: true, can_download_expenses: true };
+        renderAt(<EventDetail pk={1} />, "/events/1");
+        await screen.findByRole("heading", { level: 1 });
+        expect(screen.queryByRole("heading", { name: "Expense form" })).not.toBeInTheDocument();
+    });
+
+    it("is hidden from everyone else", async () => {
+        renderAt(<EventDetail pk={1} />, "/events/1");
+        await screen.findByRole("heading", { level: 1 });
+        expect(screen.queryByRole("heading", { name: "Expense form" })).not.toBeInTheDocument();
+    });
+
+    it("downloads the PDF without the bank details by default", async () => {
+        mockDownload();
+        responses["/api/events/1/"] = { ...event, can_download_expenses: true };
+        const user = userEvent.setup();
+        renderAt(<EventDetail pk={1} />, "/events/1");
+        await user.click(await screen.findByRole("button", { name: "Download PDF" }));
+        await waitFor(() =>
+            expect(api.get).toHaveBeenCalledWith("/api/events/1/expenses/pdf/", {
+                responseType: "blob",
+                params: undefined,
+            }),
+        );
+    });
+
+    it("downloads the XLSX file with the bank details when asked", async () => {
+        mockDownload();
+        responses["/api/events/1/"] = { ...event, can_download_expenses: true };
+        const user = userEvent.setup();
+        renderAt(<EventDetail pk={1} />, "/events/1");
+        await user.click(await screen.findByRole("checkbox", { name: "Include the bank details of the referees" }));
+        await user.click(screen.getByRole("button", { name: "Download XLSX" }));
+        await waitFor(() =>
+            expect(api.get).toHaveBeenCalledWith("/api/events/1/expenses/xlsx/", {
+                responseType: "blob",
+                params: { iban: "1" },
+            }),
+        );
+    });
+
+    it("says when the file could not be downloaded", async () => {
+        (api.get as Mock).mockRejectedValue(new Error("boom"));
+        responses["/api/events/1/"] = { ...event, can_download_expenses: true };
+        const user = userEvent.setup();
+        renderAt(<EventDetail pk={1} />, "/events/1");
+        await user.click(await screen.findByRole("button", { name: "Download PDF" }));
+        expect(await screen.findByText("The file could not be downloaded. Please try again.")).toBeInTheDocument();
+    });
+});
+
 describe("CompetitionDetail for observers", () => {
     it("links straight to the grades", async () => {
         const day = makeCompetition({ can_confirm_attendance: false, can_enter_grades: true });

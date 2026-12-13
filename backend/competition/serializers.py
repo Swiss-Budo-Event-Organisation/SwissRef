@@ -10,6 +10,7 @@ from rest_framework.validators import UniqueTogetherValidator
 from accounts.users import display_name
 from competition import accommodation as accommodation_requests
 from competition import attendance
+from competition import expenses
 from competition import grades
 from competition.backends import has_event_perm
 from competition.backends import with_category_roles
@@ -519,6 +520,7 @@ class EventSerializer(serializers.ModelSerializer):
     can_edit = serializers.SerializerMethodField()
     can_view_details = serializers.SerializerMethodField()
     can_manage_accommodation = serializers.SerializerMethodField()
+    can_download_expenses = serializers.SerializerMethodField()
 
     class Meta:
         model = Event
@@ -540,6 +542,7 @@ class EventSerializer(serializers.ModelSerializer):
             "can_edit",
             "can_view_details",
             "can_manage_accommodation",
+            "can_download_expenses",
         ]
         read_only_fields = ["created", "modified", "creator", "status"]
         # DRF's UniqueForYearValidator makes slug and start required even on
@@ -589,6 +592,16 @@ class EventSerializer(serializers.ModelSerializer):
         if self._user_may("competition.change_event", event):
             return True
         return accommodation_requests.can_manage_requests(request.user, event)
+
+    def get_can_download_expenses(self, event) -> bool:
+        """
+        Whether the requesting user may download the expense form: the
+        admins of the event, its invitors and head referees.
+        """
+        request = self.context.get("request")
+        if request is None:
+            return False
+        return expenses.can_download(request.user, event)
 
     def validate(self, attrs):
         attrs = super().validate(attrs)

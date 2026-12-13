@@ -1324,3 +1324,35 @@ msgstr "Vous n'avez aucune candidature pour cet événement qui en a besoin."
 
 msgid "You already asked for accommodation."
 msgstr "Vous avez déjà demandé un hébergement."
+
+msgid "Travel"
+msgstr "Déplacement"
+
+
+msgid "Total"
+msgstr "Total"
+
+msgid "Signature"
+msgstr "Signature"
+
+msgid "Expenses"
+msgstr "Frais"
+
+msgid "Expense form"
+msgstr "Formulaire de frais"
+
+#, python-format
+msgid "Expense form: %(event)s"
+msgstr "Formulaire de frais : %(event)s"
+
+msgid "Bank details (IBAN)"
+msgstr "Coordonnées bancaires (IBAN)"
+
+msgid "You may not download the expense form of this event."
+msgstr "Vous n'avez pas le droit de télécharger le formulaire de frais de cet événement."
+
+msgid "Accommodation / meals"
+msgstr "Hébergement / repas"
+
+msgid "Referee expenses"
+msgstr "Frais d'arbitrage"

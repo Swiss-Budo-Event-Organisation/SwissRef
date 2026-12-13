@@ -1317,3 +1317,35 @@ msgstr "Du hast für diesen Anlass keine Anmeldung, die eine Unterkunft braucht.
 
 msgid "You already asked for accommodation."
 msgstr "Du hast bereits eine Unterkunft angefragt."
+
+msgid "Travel"
+msgstr "Reise"
+
+
+msgid "Total"
+msgstr "Total"
+
+msgid "Signature"
+msgstr "Unterschrift"
+
+msgid "Expenses"
+msgstr "Spesen"
+
+msgid "Expense form"
+msgstr "Spesenformular"
+
+#, python-format
+msgid "Expense form: %(event)s"
+msgstr "Spesenformular: %(event)s"
+
+msgid "Bank details (IBAN)"
+msgstr "Bankverbindung (IBAN)"
+
+msgid "You may not download the expense form of this event."
+msgstr "Du darfst das Spesenformular dieses Anlasses nicht herunterladen."
+
+msgid "Accommodation / meals"
+msgstr "Unterkunft / Verpflegung"
+
+msgid "Referee expenses"
+msgstr "Kampfrichterspesen"

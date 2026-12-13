@@ -180,21 +180,33 @@ export async function getBookingRequests(event: number, signal: AbortSignal): Pr
     return getRequest(`/api/events/${event}/accommodation-requests/`, signal);
 }
 
-/** Downloads the booking list as a CSV file, named as the server names it. */
-export async function downloadBookingCsv(event: number) {
-    const response = await api.get<Blob>(`/api/events/${event}/accommodation-requests/csv/`, {
-        responseType: "blob",
-    });
+/** Saves a file response as a download, named as the server names it. */
+async function downloadFile(url: string, fallback: string, params?: Record<string, string>) {
+    const response = await api.get<Blob>(url, { responseType: "blob", params });
     const disposition = String(response.headers["content-disposition"] ?? "");
-    const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? "accommodation.csv";
-    const url = URL.createObjectURL(response.data);
+    const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallback;
+    const objectUrl = URL.createObjectURL(response.data);
     const link = document.createElement("a");
-    link.href = url;
+    link.href = objectUrl;
     link.download = filename;
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    URL.revokeObjectURL(objectUrl);
+}
+
+/** Downloads the booking list as a CSV file, named as the server names it. */
+export async function downloadBookingCsv(event: number) {
+    await downloadFile(`/api/events/${event}/accommodation-requests/csv/`, "accommodation.csv");
+}
+
+/** Downloads the expense form of an event as PDF or XLSX; the bank details only if asked for. */
+export async function downloadExpenseForm(event: number, format: "pdf" | "xlsx", includeIban: boolean) {
+    await downloadFile(
+        `/api/events/${event}/expenses/${format}/`,
+        `expenses.${format}`,
+        includeIban ? { iban: "1" } : undefined,
+    );
 }
 
 export type ForwardPayload = { users: number[]; emails: string[]; message: string };

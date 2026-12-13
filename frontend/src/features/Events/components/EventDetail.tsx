@@ -9,6 +9,7 @@ import { useEventQuery } from "../hooks/useEventsQueries";
 import EventSummary from "./EventSummary";
 import EventGrades from "../../Grades/components/EventGrades";
 import OwnAccommodation from "./OwnAccommodation";
+import ExpenseForm from "./ExpenseForm";
 
 function Structure({ count, children }: { count: number; children: ReactNode }) {
     if (count < 2) {
@@ -60,6 +61,8 @@ function EventContent({ event }: { event: EventType }) {
                 </Structure>
             )}
             <EventGrades event={event.id} />
+            {/* Those who see the details page find it there. */}
+            {event.can_download_expenses && !event.can_view_details && <ExpenseForm event={event.id} />}
         </>
     );
 }
