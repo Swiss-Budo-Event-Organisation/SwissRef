@@ -22,7 +22,6 @@ x-backend: &backend
 services:
   app-backend:
     <<: *backend
-    container_name: ref-sys-container
     command: sh /app/entrypoint.sh
     ports:
       - "8000:8000"
@@ -50,7 +49,6 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     image: referee-frontend:V0.1-dev
-    container_name: referee-frontend-container
     command: npm run dev
     ports:
       - "8080:8080"
@@ -68,7 +66,6 @@ services:
 
   postgres:
     image: postgres:19
-    container_name: postgres-container
     ports:
       # Only reachable from this machine: the logins are fixed defaults.
       - "127.0.0.1:5432:5432"
@@ -87,7 +84,6 @@ services:
 
   valkey:
     image: valkey/valkey:9.2.1-alpine
-    container_name: cache-container
     restart: unless-stopped
     ports:
       - "127.0.0.1:6379:6379"
@@ -102,7 +98,6 @@ services:
 
   celery:
     <<: *backend
-    container_name: celery-container
     command: uv run --no-sync celery -A ref_sys worker -E -l info
     depends_on:
       app-backend:
@@ -112,7 +107,6 @@ services:
 
   beat:
     <<: *backend
-    container_name: beat-container
     command: uv run --no-sync celery -A ref_sys beat -l INFO --scheduler django_celery_beat.schedulers:DatabaseScheduler
     depends_on:
       app-backend:
@@ -122,7 +116,6 @@ services:
 
   flower:
     <<: *backend
-    container_name: flower-container
     command: uv run --no-sync celery -A ref_sys flower --basic_auth=admin:admin
     ports:
       - "127.0.0.1:5555:5555"
