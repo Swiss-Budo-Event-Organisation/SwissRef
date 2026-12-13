@@ -99,15 +99,6 @@ services:
       migrate:
         condition: service_completed_successfully
 
-  # Not routed through Caddy. Only started with --profile flower, and only
-  # reachable from the server itself (e.g. through an SSH tunnel).
-  flower:
-    <<: *django
-    command: celery -A ref_sys flower
-    profiles: [flower]
-    ports:
-      - "127.0.0.1:5555:5555"
-
   postgres:
     image: postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
     restart: unless-stopped

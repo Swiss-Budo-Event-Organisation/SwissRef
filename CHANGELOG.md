@@ -4,6 +4,10 @@ All notable changes to SwissRef are listed here. Versions follow [Semantic Versi
 
 ## Unreleased
 
+### Operations
+
+- **Production stack:** flower is removed from the production stack, together with `FLOWER_BASIC_AUTH`; the background worker is monitored in the app. The production containers rotate their logs, have healthchecks for the Celery worker and beat, run with a read-only root file system (Django) and no-new-privileges, and the Postgres and Valkey images are pinned by digest. The development stack publishes its web ports on 127.0.0.1 only and no longer sets fixed container names.
+
 ### Features
 
 - **Audit log (backend foundation):** an `audit` app records changes to chosen models with the user, the time, the source and the changed values, in the same transaction as the change. Entries are immutable (on PostgreSQL the database enforces it) and can be read by staff members at `/api/log/` with filters. No model is logged yet; the entity groups follow in separate changes (#143 to #147), the interface last. See `docs/audit-log.md`.
