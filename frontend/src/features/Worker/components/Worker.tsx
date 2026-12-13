@@ -72,14 +72,12 @@ function ScheduleRow({ schedule }: { schedule: Schedule }) {
     );
 }
 
+/** The periodic tasks of the worker: when they run, switching them on or off, and running one now. */
 function Schedules() {
     const { t } = useTranslation("worker");
     const query = useSchedulesQuery(true);
     return (
-        <section aria-labelledby="schedules-title" className="mb-5">
-            <h2 id="schedules-title" className="h4">
-                {t("schedules.title")}
-            </h2>
+        <section>
             {query.isLoading && <LoadingIndicator />}
             {query.isError && <LoadError message={t("schedules.loadFailed")} onRetry={() => query.refetch()} />}
             {query.data?.length === 0 && <p>{t("schedules.none")}</p>}
@@ -131,16 +129,14 @@ function RunRow({ run }: { run: TaskRun }) {
     );
 }
 
+/** The runs of the tasks, newest first. */
 function Runs() {
     const { t } = useTranslation("worker");
     const [status, setStatus] = useState("");
     const query = useRunsQuery(status, true);
     const runs = query.data?.pages.flatMap((page) => page.results) ?? [];
     return (
-        <section aria-labelledby="runs-title">
-            <h2 id="runs-title" className="h4">
-                {t("runs.title")}
-            </h2>
+        <section>
             <Form.Group className="mb-3" controlId="run-status" style={{ maxWidth: "16rem" }}>
                 <Form.Label>{t("runs.status")}</Form.Label>
                 <Form.Select value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -186,27 +182,43 @@ function Runs() {
     );
 }
 
-/** The background worker: the periodic tasks and the runs of the tasks, for staff members. */
-function Worker() {
+function StaffOnly({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
     const { t } = useTranslation("worker");
     const isStaff = useIsStaff();
     if (isStaff === undefined) return <LoadingIndicator />;
     if (!isStaff) {
         return (
             <>
-                <h1>{t("title")}</h1>
+                <h1>{title}</h1>
                 <Alert variant="warning">{t("forbidden")}</Alert>
             </>
         );
     }
     return (
         <>
-            <h1>{t("title")}</h1>
-            <p className="text-body-secondary">{t("intro")}</p>
-            <Schedules />
-            <Runs />
+            <h1>{title}</h1>
+            <p className="text-body-secondary">{intro}</p>
+            {children}
         </>
     );
 }
 
-export default Worker;
+/** The periodic tasks, for staff members. */
+export function WorkerSchedules() {
+    const { t } = useTranslation("worker");
+    return (
+        <StaffOnly title={t("schedules.title")} intro={t("schedules.intro")}>
+            <Schedules />
+        </StaffOnly>
+    );
+}
+
+/** The history of the task runs, for staff members. */
+export function WorkerHistory() {
+    const { t } = useTranslation("worker");
+    return (
+        <StaffOnly title={t("runs.title")} intro={t("runs.intro")}>
+            <Runs />
+        </StaffOnly>
+    );
+}

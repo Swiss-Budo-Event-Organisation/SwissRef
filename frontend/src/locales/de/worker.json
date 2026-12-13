@@ -1,6 +1,4 @@
 {
-  "title": "Hintergrund-Worker",
-  "intro": "Der Worker führt Aufgaben wie E-Mails und die tägliche Bereinigung aus. Wiederkehrende Aufgaben laufen nach dem Zeitplan unten; darunter stehen die Läufe aller Aufgaben.",
   "forbidden": "Nur Mitglieder der Kommission sehen den Worker.",
   "status": {
     "PENDING": "Wartet",
@@ -26,7 +24,8 @@
     "queued": "{{name}} wurde eingereiht.",
     "failed": "{{name}} konnte nicht geändert werden.",
     "loadFailed": "Die wiederkehrenden Aufgaben konnten nicht geladen werden.",
-    "none": "Keine wiederkehrenden Aufgaben."
+    "none": "Keine wiederkehrenden Aufgaben.",
+    "intro": "Wiederkehrende Aufgaben des Hintergrund-Workers, etwa E-Mails und die tägliche Bereinigung. Sie laufen nach dem angezeigten Zeitplan; du kannst sie ausschalten oder jetzt ausführen."
   },
   "runs": {
     "title": "Läufe",
@@ -41,6 +40,7 @@
     "loadFailed": "Die Läufe konnten nicht geladen werden.",
     "none": "Keine Läufe.",
     "showMore": "Ältere Läufe anzeigen",
-    "loadingMore": "Ältere Läufe werden geladen…"
+    "loadingMore": "Ältere Läufe werden geladen…",
+    "intro": "Jeder Lauf einer Aufgabe des Hintergrund-Workers, die neuesten zuerst, mit Ergebnis oder Fehler."
   }
 }

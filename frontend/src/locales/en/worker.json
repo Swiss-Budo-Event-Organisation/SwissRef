@@ -1,6 +1,4 @@
 {
-  "title": "Background worker",
-  "intro": "The worker runs tasks such as e-mails and the daily clean-up. Periodic tasks run on the schedule below; the runs of all tasks are listed underneath.",
   "forbidden": "Only staff members can see the worker.",
   "status": {
     "PENDING": "Waiting",
@@ -26,7 +24,8 @@
     "queued": "{{name}} was queued.",
     "failed": "{{name}} could not be changed.",
     "loadFailed": "The periodic tasks could not be loaded.",
-    "none": "No periodic tasks."
+    "none": "No periodic tasks.",
+    "intro": "Periodic tasks of the background worker, such as e-mails and the daily clean-up. They run on the schedule shown; you can switch them off or run one now."
   },
   "runs": {
     "title": "Task runs",
@@ -41,6 +40,7 @@
     "loadFailed": "The task runs could not be loaded.",
     "none": "No task runs.",
     "showMore": "Show older runs",
-    "loadingMore": "Loading older runs…"
+    "loadingMore": "Loading older runs…",
+    "intro": "Every run of a task by the background worker, newest first, with its result or error."
   }
 }

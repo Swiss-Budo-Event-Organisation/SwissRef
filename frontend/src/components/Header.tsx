@@ -186,7 +186,10 @@ function UsersMenu() {
 function StaffMenu() {
     const { t } = useTranslation();
     const isStaff = useIsStaff() === true;
-    const pages = [{ to: "/worker", icon: "bi-gear-wide-connected", title: t("nav.worker"), show: isStaff }];
+    const pages = [
+        { to: "/worker/schedules", icon: "bi-calendar-week", title: t("nav.scheduledJobs"), show: isStaff },
+        { to: "/worker/history", icon: "bi-clock-history", title: t("nav.jobHistory"), show: isStaff },
+    ];
     return <PageMenu id="staff-menu" title={t("nav.staff")} pages={pages} />;
 }
 

@@ -1,6 +1,4 @@
 {
-  "title": "Worker en arrière-plan",
-  "intro": "Le worker exécute des tâches comme l'envoi d'e-mails et le nettoyage quotidien. Les tâches périodiques suivent le calendrier ci-dessous ; les exécutions de toutes les tâches sont listées en dessous.",
   "forbidden": "Seuls les membres de la commission voient le worker.",
   "status": {
     "PENDING": "En attente",
@@ -26,7 +24,8 @@
     "queued": "{{name}} a été mise en file d'attente.",
     "failed": "{{name}} n'a pas pu être modifiée.",
     "loadFailed": "Les tâches périodiques n'ont pas pu être chargées.",
-    "none": "Aucune tâche périodique."
+    "none": "Aucune tâche périodique.",
+    "intro": "Tâches périodiques du worker en arrière-plan, comme les e-mails et le nettoyage quotidien. Elles suivent le calendrier affiché ; vous pouvez les désactiver ou en exécuter une maintenant."
   },
   "runs": {
     "title": "Exécutions",
@@ -41,6 +40,7 @@
     "loadFailed": "Les exécutions n'ont pas pu être chargées.",
     "none": "Aucune exécution.",
     "showMore": "Afficher les exécutions plus anciennes",
-    "loadingMore": "Chargement des exécutions plus anciennes…"
+    "loadingMore": "Chargement des exécutions plus anciennes…",
+    "intro": "Chaque exécution d'une tâche par le worker en arrière-plan, la plus récente d'abord, avec son résultat ou son erreur."
   }
 }

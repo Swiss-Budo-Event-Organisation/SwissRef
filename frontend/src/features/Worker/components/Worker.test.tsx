@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import api, { getRequest } from "../../../lib/api";
 import { expectNoAxeViolations } from "../../../test/axe";
 import { renderWithProviders } from "../../../test/utils";
-import Worker from "./Worker";
+import { WorkerHistory, WorkerSchedules } from "./Worker";
 
 vi.mock("../../../lib/api", () => {
     const api = { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() };
@@ -34,33 +34,37 @@ const run = {
     traceback: "Traceback: boom",
 };
 
-function open(isStaff = true) {
+function open(page: "schedules" | "history" = "schedules", isStaff = true) {
     (getRequest as Mock).mockResolvedValue({ is_staff: isStaff, permissions: [] });
     (api.get as Mock).mockImplementation((url: string) =>
         Promise.resolve({ data: url.includes("runs") ? { results: [run], next_before: null } : [schedule] }),
     );
-    return renderWithProviders(
-        <main>
-            <Worker />
-        </main>,
-        { user: 1 },
-    );
+    return renderWithProviders(<main>{page === "schedules" ? <WorkerSchedules /> : <WorkerHistory />}</main>, {
+        user: 1,
+    });
 }
 
 describe("Worker", () => {
     beforeEach(() => vi.clearAllMocks());
 
-    it("lists periodic tasks and runs", async () => {
-        const { container } = open();
+    it("lists the periodic tasks, not the runs", async () => {
+        const { container } = open("schedules");
         expect(await screen.findByText("nightly-clean")).toBeInTheDocument();
-        expect(await screen.findByText("push.tasks.notify")).toBeInTheDocument();
-        expect(screen.getByText("Failed", { selector: ".badge" })).toBeInTheDocument();
-        expect(screen.getByText("Traceback: boom")).toBeInTheDocument();
+        expect(screen.queryByText("push.tasks.notify")).not.toBeInTheDocument();
         await expectNoAxeViolations(container);
     });
 
-    it("is not shown to others", async () => {
-        open(false);
+    it("lists the runs with their error, not the periodic tasks", async () => {
+        const { container } = open("history");
+        expect(await screen.findByText("push.tasks.notify")).toBeInTheDocument();
+        expect(screen.getByText("Failed", { selector: ".badge" })).toBeInTheDocument();
+        expect(screen.getByText("Traceback: boom")).toBeInTheDocument();
+        expect(screen.queryByText("nightly-clean")).not.toBeInTheDocument();
+        await expectNoAxeViolations(container);
+    });
+
+    it.each(["schedules", "history"] as const)("is not shown to others (%s)", async (page) => {
+        open(page, false);
         expect(await screen.findByText("Only staff members can see the worker.")).toBeInTheDocument();
         expect(api.get).not.toHaveBeenCalled();
     });
