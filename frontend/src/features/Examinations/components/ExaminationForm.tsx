@@ -21,6 +21,14 @@ function today(): string {
     return `${now.getFullYear()}-${month}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
+/** The local day of a date and time as YYYY-MM-DD, at most today. */
+function dayOf(moment: string): string {
+    const day = new Date(moment);
+    const month = String(day.getMonth() + 1).padStart(2, "0");
+    const text = `${day.getFullYear()}-${month}-${String(day.getDate()).padStart(2, "0")}`;
+    return text > today() ? today() : text;
+}
+
 /**
  * Records an examination: the candidate, the license, the date, who
  * examined and the result, and a grade with its notes if there is one. The
@@ -38,6 +46,7 @@ function ExaminationForm() {
     const formRef = useRef<HTMLFormElement>(null);
     useFocusOnError(formRef, errors, Object.keys(errors).length > 0);
     // The event the exam was taken at: searched among the events that have started.
+    const [date, setDate] = useState(today());
     const [eventSearch, setEventSearch] = useState("");
     const debouncedSearch = useDebounce(eventSearch, "", 400);
     const events = usePastEventsQuery("all", debouncedSearch, undefined, options.data?.can_add === true);
@@ -125,13 +134,24 @@ function ExaminationForm() {
                         name="date"
                         required
                         max={today()}
-                        defaultValue={today()}
+                        value={date}
+                        onChange={(e) => setDate(e.target.value)}
                         isInvalid={Boolean(errors.date)}
                         disabled={busy}
                     />
                 </FormField>
                 <FormField id="exam-event" label={t("columns.event")} errors={errors.event} help={t("form.eventHelp")}>
-                    <Form.Select name="event" defaultValue="" isInvalid={Boolean(errors.event)} disabled={busy}>
+                    <Form.Select
+                        name="event"
+                        defaultValue=""
+                        isInvalid={Boolean(errors.event)}
+                        disabled={busy}
+                        onChange={(e) => {
+                            // Choosing an event takes over its day, but never one in the future.
+                            const chosen = eventList.find((event) => String(event.id) === e.target.value);
+                            if (chosen) setDate(dayOf(chosen.start));
+                        }}
+                    >
                         <option value="">{t("form.noEvent")}</option>
                         {eventList.map((event) => (
                             <option key={event.id} value={event.id}>

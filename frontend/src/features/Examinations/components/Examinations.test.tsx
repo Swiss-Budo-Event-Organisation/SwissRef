@@ -134,9 +134,9 @@ describe("ExaminationForm", () => {
         await screen.findAllByRole("option", { name: "Anna Muster" });
         await user.selectOptions(screen.getByLabelText(/Candidate/), "11");
         await user.selectOptions(screen.getByLabelText(/License/), "1");
-        await user.clear(screen.getByLabelText(/Date/));
-        await user.type(screen.getByLabelText(/Date/), "2026-05-01");
-        await user.selectOptions(await screen.findByLabelText("Event"), "3");
+        await screen.findByRole("option", { name: /Open 2026/ });
+        await user.selectOptions(screen.getByLabelText("Event"), "3");
+        expect(screen.getByLabelText(/Date/)).toHaveValue("2026-05-01");
         await user.selectOptions(screen.getByLabelText(/Result/), "failed");
         await user.type(screen.getByLabelText(/Grade/), "5.5");
         await user.type(screen.getByLabelText("Note to the candidate"), "Practise");
