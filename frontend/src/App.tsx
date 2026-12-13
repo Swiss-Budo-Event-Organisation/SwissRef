@@ -26,6 +26,10 @@ const NotFound = lazy(() => import("./components/NotFound"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const PendingAccounts = lazy(() => import("./pages/PendingAccounts"));
 const WorkerSchedules = lazy(() => import("./pages/WorkerSchedules"));
+const Examinations = lazy(() => import("./pages/Examinations"));
+const ExaminationCreate = lazy(() => import("./pages/ExaminationCreate"));
+const ExaminationEdit = lazy(() => import("./pages/ExaminationEdit"));
+const ExaminationDetailPage = lazy(() => import("./pages/ExaminationDetail"));
 const WorkerHistory = lazy(() => import("./pages/WorkerHistory"));
 const ProtectedRoute = lazy(() => import("./components/ProtectedRoute"));
 const Register = lazy(() => import("./pages/Register"));
@@ -121,6 +125,10 @@ const routes = createRoutesFromElements(
         {protectedRoute("security", Security)}
         {protectedRoute("onboarding", Onboarding)}
         {protectedRoute("users/pending", PendingAccounts)}
+        {protectedRoute("exams", Examinations)}
+        {protectedRoute("exams/new", ExaminationCreate)}
+        {protectedRoute("exams/:pk/edit", ExaminationEdit)}
+        {protectedRoute("exams/:pk", ExaminationDetailPage)}
         {protectedRoute("worker/schedules", WorkerSchedules)}
         {protectedRoute("worker/history", WorkerHistory)}
         <Route path="confirm-email" element={<ConfirmEmail />} />

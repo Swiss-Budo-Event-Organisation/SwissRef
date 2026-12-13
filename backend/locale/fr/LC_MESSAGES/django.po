@@ -1386,3 +1386,27 @@ msgstr "Oui"
 
 msgid "No"
 msgstr "Non"
+
+msgid "You may not view examinations."
+msgstr "Vous n'avez pas le droit de consulter les examens."
+
+msgid "Use a date as YYYY-MM-DD."
+msgstr "Utilisez une date au format AAAA-MM-JJ."
+
+msgid "Use ids."
+msgstr "Utilisez des identifiants."
+
+msgid "Use passed or failed."
+msgstr "Utilisez « passed » ou « failed »."
+
+msgid "Link an existing grade or enter a new one, not both."
+msgstr "Liez une note existante ou saisissez-en une nouvelle, pas les deux."
+
+msgid "The competition belongs to another event."
+msgstr "La compétition appartient à un autre événement."
+
+msgid "The candidate of an examination cannot change."
+msgstr "Le candidat d'un examen ne peut pas être modifié."
+
+msgid "Send the id of the examination."
+msgstr "Envoyez l'identifiant de l'examen."

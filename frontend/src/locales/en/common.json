@@ -64,7 +64,9 @@
     "pastEvents": "Past",
     "searchEvents": "Search",
     "newEvent": "New",
-    "history": "Grades and exams"
+    "history": "Grades and exams",
+    "admin": "Admin",
+    "exams": "Exams"
   },
   "titles": {
     "dashboard": "Overview",
@@ -93,7 +95,11 @@
     "login": "Log in",
     "logout": "Log out",
     "register": "Register",
-    "history": "Grades and exams"
+    "history": "Grades and exams",
+    "exams": "Exams",
+    "exam": "Exam",
+    "newExam": "New exam",
+    "editExam": "Change exam"
   },
   "notFound": {
     "title": "Page not found",

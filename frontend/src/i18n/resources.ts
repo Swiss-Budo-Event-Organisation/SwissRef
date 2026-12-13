@@ -6,6 +6,7 @@ import en_accounts from "../locales/en/accounts.json";
 import en_auditLog from "../locales/en/auditLog.json";
 import en_auth from "../locales/en/auth.json";
 import en_events from "../locales/en/events.json";
+import en_exams from "../locales/en/exams.json";
 import en_grades from "../locales/en/grades.json";
 import en_invitations from "../locales/en/invitations.json";
 import en_user from "../locales/en/user.json";
@@ -17,6 +18,7 @@ import de_accounts from "../locales/de/accounts.json";
 import de_auditLog from "../locales/de/auditLog.json";
 import de_auth from "../locales/de/auth.json";
 import de_events from "../locales/de/events.json";
+import de_exams from "../locales/de/exams.json";
 import de_grades from "../locales/de/grades.json";
 import de_invitations from "../locales/de/invitations.json";
 import de_user from "../locales/de/user.json";
@@ -28,6 +30,7 @@ import fr_accounts from "../locales/fr/accounts.json";
 import fr_auditLog from "../locales/fr/auditLog.json";
 import fr_auth from "../locales/fr/auth.json";
 import fr_events from "../locales/fr/events.json";
+import fr_exams from "../locales/fr/exams.json";
 import fr_grades from "../locales/fr/grades.json";
 import fr_invitations from "../locales/fr/invitations.json";
 import fr_user from "../locales/fr/user.json";
@@ -42,6 +45,7 @@ export const resources = {
         auditLog: en_auditLog,
         auth: en_auth,
         events: en_events,
+        exams: en_exams,
         grades: en_grades,
         invitations: en_invitations,
         user: en_user,
@@ -55,6 +59,7 @@ export const resources = {
         auditLog: de_auditLog,
         auth: de_auth,
         events: de_events,
+        exams: de_exams,
         grades: de_grades,
         invitations: de_invitations,
         user: de_user,
@@ -68,6 +73,7 @@ export const resources = {
         auditLog: fr_auditLog,
         auth: fr_auth,
         events: fr_events,
+        exams: fr_exams,
         grades: fr_grades,
         invitations: fr_invitations,
         user: fr_user,

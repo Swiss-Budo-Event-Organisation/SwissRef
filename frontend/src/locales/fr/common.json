@@ -64,7 +64,9 @@
     "pastEvents": "Passés",
     "searchEvents": "Recherche",
     "newEvent": "Nouveau",
-    "history": "Notes et examens"
+    "history": "Notes et examens",
+    "admin": "Admin",
+    "exams": "Examens"
   },
   "titles": {
     "dashboard": "Aperçu",
@@ -93,7 +95,11 @@
     "login": "Connexion",
     "logout": "Déconnexion",
     "register": "Inscription",
-    "history": "Notes et examens"
+    "history": "Notes et examens",
+    "exams": "Examens",
+    "exam": "Examen",
+    "newExam": "Nouvel examen",
+    "editExam": "Modifier l'examen"
   },
   "notFound": {
     "title": "Page introuvable",
