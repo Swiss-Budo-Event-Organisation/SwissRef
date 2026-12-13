@@ -13,7 +13,7 @@ describe("Footer", () => {
         expect(screen.getByRole("link", { name: "SBEO" })).toHaveAttribute("href", "https://sbeo.ch");
         expect(screen.getByRole("link", { name: "authors" })).toHaveAttribute(
             "href",
-            "https://github.com/Swiss-Budo-Event-Organisation/referee_system/graphs/contributors",
+            "https://github.com/Swiss-Budo-Event-Organisation/SwissRef/graphs/contributors",
         );
     });
 });
