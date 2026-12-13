@@ -1,6 +1,6 @@
 """
-What the audit log records of events, competitions, grades, invitations and
-accommodation requests (#144, #146, #147).
+What the audit log records of events, competitions, grades, invitations,
+accommodation offers and requests, and applications (#144, #146, #147).
 
 An event is archived, deleted and restored by its status, so the log shows
 those as such. Competitions also show on the page of their event; grades
@@ -14,7 +14,9 @@ from audit import actions
 
 
 def register() -> None:
+    from competition.models import Accommodation
     from competition.models import AccommodationRequest
+    from competition.models import Application
     from competition.models import Competition
     from competition.models import Event
     from competition.models import Grade
@@ -36,4 +38,6 @@ def register() -> None:
     )
     audit.register(Invitation, related="competition")
     audit.register(InvitedReferee, related=lambda row: row.invitation.competition)
+    audit.register(Accommodation, related="event")
     audit.register(AccommodationRequest, related="event")
+    audit.register(Application, related="competition")

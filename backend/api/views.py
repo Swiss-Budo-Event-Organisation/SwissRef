@@ -21,6 +21,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+import audit
 from accounts import deletion
 from accounts.permissions import CHANGE_USERS
 from accounts.permissions import DELETE_USERS
@@ -1115,7 +1116,9 @@ class EventOwnAccommodationRequestView(generics.CreateAPIView):
         if accommodation.invited(referee, event):
             raise ValidationError({"accommodation": [ALREADY_INVITED]})
         request = serializer.save(event=event, referee=referee)
-        applications.update(accommodation_request=request, modified=timezone.now())
+        audit.bulk_update(
+            applications, accommodation_request=request, modified=timezone.now()
+        )
 
 
 class EventAccommodationRequestsView(APIView):
