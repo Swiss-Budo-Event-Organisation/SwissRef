@@ -1,7 +1,9 @@
 from django.db import transaction
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
+from competition.models import Event
 from helper.serializers import public_address
 from referee.models import Examination
 from referee.models import Referee
@@ -75,11 +77,37 @@ class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
         required=False, allow_blank=True, write_only=True
     )
 
+    # The event the exam was taken at: its competition on the exam day (or
+    # else its first) is linked, and its location's address is the exam's
+    # unless one is given.
+    event = serializers.PrimaryKeyRelatedField(
+        queryset=Event.objects.exclude(status=Event.Status.DELETED),
+        required=False,
+        allow_null=True,
+        write_only=True,
+    )
+
     def validate_address(self, address):
         return public_address(address)
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
+        event = attrs.pop("event", None)
+        if event is not None:
+            if attrs.get("competition") is None:
+                competitions = list(event.competitions.order_by("start"))
+                day = attrs.get("date")
+                same_day = [
+                    c for c in competitions if timezone.localdate(c.start) == day
+                ]
+                chosen = (same_day or competitions or [None])[0]
+                attrs["competition"] = chosen
+            elif attrs["competition"].event_id != event.pk:
+                raise serializers.ValidationError(
+                    {"event": [_("The competition belongs to another event.")]}
+                )
+            if attrs.get("address") is None:
+                attrs["address"] = event.location.address
         wants_new = any(
             attrs.get(name) not in (None, "")
             for name in ("new_grade", "new_feedback_note", "new_admin_note")
@@ -118,6 +146,7 @@ class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
             "chief_examiner",
             "date",
             "competition",
+            "event",
             "address",
             "grade",
             "passed",

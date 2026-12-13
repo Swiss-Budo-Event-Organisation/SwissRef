@@ -46,6 +46,10 @@
     "feedbackHelp": "Der Kandidat kann diese Notiz lesen.",
     "adminNoteHelp": "Nur Admins und Kommissionsmitglieder können diese Notiz lesen.",
     "submit": "Prüfung erfassen",
-    "done": "Die Prüfung wurde erfasst."
+    "done": "Die Prüfung wurde erfasst.",
+    "noEvent": "Keiner (andernorts durchgeführt)",
+    "eventHelp": "Die Prüfung übernimmt die Adresse des Austragungsorts. Es werden nur bereits begonnene Anlässe aufgeführt.",
+    "eventSearch": "Anlass suchen",
+    "eventSearchPlaceholder": "Nach Name oder Ort suchen"
   }
 }

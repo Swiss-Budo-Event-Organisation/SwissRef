@@ -1,14 +1,17 @@
 import { FormEvent, useMemo, useRef, useState } from "react";
-import { Alert, Form, Row } from "react-bootstrap";
+import { Alert, Col, Form, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import FormField from "../../../components/FormField";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import SubmitButton from "../../../components/SubmitButton";
+import { useDebounce } from "../../../hooks/useDebounce";
 import { useFocusOnError } from "../../../hooks/useFocusOnError";
 import { useLicenseQuery, useRefereesQuery } from "../../../hooks/useQueries";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
+import { usePastEventsQuery } from "../../Events/hooks/useEventsQueries";
+import { formatDate } from "../../../lib/helper";
 import { useCreateExaminationMutation, useExaminationOptionsQuery } from "../hooks/useExaminationQueries";
 
 /** The day of the browser as YYYY-MM-DD, the latest day an exam may have. */
@@ -34,6 +37,11 @@ function ExaminationForm() {
     const [errors, setErrors] = useState<FieldErrors>({});
     const formRef = useRef<HTMLFormElement>(null);
     useFocusOnError(formRef, errors, Object.keys(errors).length > 0);
+    // The event the exam was taken at: searched among the events that have started.
+    const [eventSearch, setEventSearch] = useState("");
+    const debouncedSearch = useDebounce(eventSearch, "", 400);
+    const events = usePastEventsQuery("all", debouncedSearch, undefined, options.data?.can_add === true);
+    const eventList = useMemo(() => events.data?.pages.flatMap((page) => page.results) ?? [], [events.data]);
     const examinable = useMemo(() => {
         const ids = options.data?.examinable_licenses ?? [];
         return (licenses.data ?? []).filter((license) => ids.includes(license.id));
@@ -54,6 +62,7 @@ function ExaminationForm() {
                 license: Number(text("license")),
                 chief_examiner: text("chief_examiner") ? Number(text("chief_examiner")) : null,
                 date: text("date"),
+                event: text("event") ? Number(text("event")) : null,
                 passed: text("passed") === "passed",
                 new_grade: grade || null,
                 new_feedback_note: text("new_feedback_note"),
@@ -121,6 +130,26 @@ function ExaminationForm() {
                         disabled={busy}
                     />
                 </FormField>
+                <FormField id="exam-event" label={t("columns.event")} errors={errors.event} help={t("form.eventHelp")}>
+                    <Form.Select name="event" defaultValue="" isInvalid={Boolean(errors.event)} disabled={busy}>
+                        <option value="">{t("form.noEvent")}</option>
+                        {eventList.map((event) => (
+                            <option key={event.id} value={event.id}>
+                                {event.name} ({formatDate(event.start)})
+                            </option>
+                        ))}
+                    </Form.Select>
+                </FormField>
+                <Form.Group as={Col} className="mb-3" controlId="exam-event-search">
+                    <Form.Label>{t("form.eventSearch")}</Form.Label>
+                    <Form.Control
+                        type="search"
+                        value={eventSearch}
+                        placeholder={t("form.eventSearchPlaceholder")}
+                        onChange={(e) => setEventSearch(e.target.value.trimStart())}
+                        disabled={busy}
+                    />
+                </Form.Group>
                 <FormField id="exam-examiner" label={t("columns.examiner")} errors={errors.chief_examiner}>
                     <Form.Select
                         name="chief_examiner"

@@ -46,6 +46,10 @@
     "feedbackHelp": "Le candidat peut lire cette note.",
     "adminNoteHelp": "Seuls les admins et les membres de la commission peuvent lire cette note.",
     "submit": "Enregistrer l'examen",
-    "done": "L'examen a été enregistré."
+    "done": "L'examen a été enregistré.",
+    "noEvent": "Aucun (organisé ailleurs)",
+    "eventHelp": "L'examen reprend l'adresse du lieu de l'événement. Seuls les événements commencés sont listés.",
+    "eventSearch": "Trouver l'événement",
+    "eventSearchPlaceholder": "Rechercher par nom ou lieu"
   }
 }

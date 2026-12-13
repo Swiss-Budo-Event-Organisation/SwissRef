@@ -98,6 +98,8 @@ export type NewExamination = {
     license: number;
     chief_examiner: number | null;
     date: string;
+    /** The event the exam was taken at; the server takes its address and competition. */
+    event: number | null;
     passed: boolean;
     new_grade: string | null;
     new_feedback_note: string;

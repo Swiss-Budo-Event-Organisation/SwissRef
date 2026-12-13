@@ -1401,3 +1401,6 @@ msgstr "Utilisez « passed » ou « failed »."
 
 msgid "Link an existing grade or enter a new one, not both."
 msgstr "Liez une note existante ou saisissez-en une nouvelle, pas les deux."
+
+msgid "The competition belongs to another event."
+msgstr "La compétition appartient à un autre événement."

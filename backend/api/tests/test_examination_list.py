@@ -13,6 +13,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from competition.models import Grade
+from helper.models import Address
 from ref_sys.tests.factories import grant
 from ref_sys.tests.factories import make_competition
 from ref_sys.tests.factories import make_event
@@ -228,6 +229,28 @@ class TestCreateWithGrade(ExaminationListTestCase):
         response = self.post(license=self.national.pk, new_grade="7")
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertFalse(Grade.objects.exists())
+
+    def test_event_links_its_competition_and_address(self):
+        event = make_event(start=timezone.now() - timedelta(days=3))
+        competition = make_competition(event, make_user("inv").referee)
+        response = self.post(event=event.pk, date=str(timezone.localdate(event.start)))
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        exam = Examination.objects.get(pk=response.data["id"])
+        self.assertEqual(exam.competition, competition)
+        self.assertEqual(exam.address, event.location.address)
+
+    def test_given_address_wins_over_the_event_address(self):
+        event = make_event(start=timezone.now() - timedelta(days=3))
+        other = Address.objects.create(street="Elsewhere", city="Thun")
+        response = self.post(event=event.pk, address=other.pk)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(Examination.objects.get(pk=response.data["id"]).address, other)
+
+    def test_competition_of_another_event_is_refused(self):
+        event = make_event(name="One", start=timezone.now() - timedelta(days=3))
+        competition = make_competition(make_event(name="Two"), make_user("inv").referee)
+        response = self.post(event=event.pk, competition=competition.pk)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_examiner_may_link_the_event(self):
         competition = make_competition(make_event(), make_user("inv").referee)

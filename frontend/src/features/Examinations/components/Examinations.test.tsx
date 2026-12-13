@@ -57,6 +57,13 @@ function answer(options: ExaminationOptions, extra: Record<string, unknown> = {}
     (getRequest as Mock).mockImplementation(async (url: string) => {
         if (url === "/api/examinations/options/") return options;
         if (url.startsWith("/api/examinations/")) return extra.page ?? PAGE;
+        if (url.startsWith("/api/events/past/"))
+            return {
+                count: 1,
+                next: null,
+                previous: null,
+                results: [{ id: 3, name: "Open 2026", start: "2026-05-01T08:00:00Z" }],
+            };
         if (url === "/api/licenses/") return [{ id: 1, name: "Regional" }];
         if (url === "/api/referees/") return [{ id: 11, name: "Anna Muster" }];
         if (url.startsWith("/api/profile/")) return { is_staff: extra.staff === true, permissions: [] };
@@ -129,6 +136,7 @@ describe("ExaminationForm", () => {
         await user.selectOptions(screen.getByLabelText(/License/), "1");
         await user.clear(screen.getByLabelText(/Date/));
         await user.type(screen.getByLabelText(/Date/), "2026-05-01");
+        await user.selectOptions(await screen.findByLabelText("Event"), "3");
         await user.selectOptions(screen.getByLabelText(/Result/), "failed");
         await user.type(screen.getByLabelText(/Grade/), "5.5");
         await user.type(screen.getByLabelText("Note to the candidate"), "Practise");
@@ -139,6 +147,7 @@ describe("ExaminationForm", () => {
                 license: 1,
                 chief_examiner: null,
                 date: "2026-05-01",
+                event: 3,
                 passed: false,
                 new_grade: "5.5",
                 new_feedback_note: "Practise",
