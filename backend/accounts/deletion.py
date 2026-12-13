@@ -120,17 +120,20 @@ def anonymise(user: User) -> None:
 def _referee_objects(referee) -> list:
     """
     What to purge from the log with the referee: the profile, and what names
-    them in the log of other objects. Their invitations stay, but not the log
-    of how they were invited, and accommodation requests name them too.
+    them in the log of other objects. Their invitations and applications stay,
+    but not the log of how they were invited and what they applied for, and
+    accommodation requests name them too.
     """
     if referee is None:
         return []
     from competition.models import AccommodationRequest
+    from competition.models import Application
     from competition.models import InvitedReferee
 
     return [
         referee,
         *AccommodationRequest.objects.filter(referee=referee),
+        *Application.objects.filter(user=referee),
         *InvitedReferee.objects.filter(application__user=referee),
     ]
 
