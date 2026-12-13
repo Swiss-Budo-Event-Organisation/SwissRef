@@ -104,6 +104,10 @@ from referee.models import RefereeLicense
 from referee.models import linked_licenses
 from referee.permissions import can_delete_examination
 from referee.permissions import can_examine
+from referee.permissions import can_view_examinations
+from referee.permissions import viewable_examinations
+from referee.search import search_examinations
+from referee.serializers import ExaminationListSerializer
 from referee.serializers import ExaminationSerializer
 from referee.serializers import OwnExaminationSerializer
 from referee.serializers import RefereeLicenseSerializer
@@ -1330,15 +1334,52 @@ class DetailLicenseView(generics.RetrieveUpdateAPIView):
     permission_classes = [DjangoModelPermissions]
 
 
-class CreateExaminationView(generics.CreateAPIView):
+class CanViewExaminations(BasePermission):
+    message = _("You may not view examinations.")
+
+    def has_permission(self, request, view):
+        return can_view_examinations(request.user)
+
+
+class ExaminationPagination(PageNumberPagination):
+    page_size = 20
+
+
+class ListCreateExaminationView(generics.ListCreateAPIView):
     """
+    The examinations the user may read, the latest first and in pages
+    (see referee.permissions.viewable_examinations and
+    referee.search.search_examinations for the criteria), read only.
+
     Examiners may record examinations for the licenses of their examiner
     group.
     """
 
     queryset = Examination.objects.all()
-    serializer_class = ExaminationSerializer
-    permission_classes = [DjangoModelPermissions]
+    pagination_class = ExaminationPagination
+
+    def get_permissions(self):
+        if self.request.method in SAFE_METHODS:
+            return [IsAuthenticated(), CanViewExaminations()]
+        return [DjangoModelPermissions()]
+
+    def get_serializer_class(self):
+        if self.request.method in SAFE_METHODS:
+            return ExaminationListSerializer
+        return ExaminationSerializer
+
+    def get_queryset(self):
+        if self.request.method not in SAFE_METHODS:
+            return super().get_queryset()
+        exams = viewable_examinations(self.request.user)
+        exams = search_examinations(exams, self.request.query_params)
+        return exams.select_related(
+            "candidate__user",
+            "license",
+            "chief_examiner__user",
+            "competition__event",
+            "grade",
+        ).order_by("-date", "-id")
 
     def perform_create(self, serializer):
         if not can_examine(self.request.user, serializer.validated_data["license"]):
@@ -1355,14 +1396,25 @@ class CanDeleteExamination(BasePermission):
         return can_delete_examination(request.user)
 
 
-class ExaminationDetailView(generics.DestroyAPIView):
+class ExaminationDetailView(generics.RetrieveDestroyAPIView):
     """
-    Delete an examination, with the delete permission. It is only marked
-    deleted; superusers can restore it in the Django admin.
+    Read an examination the user may see (see ListCreateExaminationView), or
+    delete one with the delete permission. Deleting only marks it deleted;
+    superusers can restore it in the Django admin.
     """
 
     queryset = Examination.objects.all()
-    permission_classes = [IsAuthenticated, CanDeleteExamination]
+    serializer_class = ExaminationListSerializer
+
+    def get_permissions(self):
+        if self.request.method in SAFE_METHODS:
+            return [IsAuthenticated(), CanViewExaminations()]
+        return [IsAuthenticated(), CanDeleteExamination()]
+
+    def get_queryset(self):
+        if self.request.method in SAFE_METHODS:
+            return viewable_examinations(self.request.user)
+        return super().get_queryset()
 
     def perform_destroy(self, instance):
         instance.soft_delete()

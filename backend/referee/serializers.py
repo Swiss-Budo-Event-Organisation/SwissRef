@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
@@ -52,8 +53,61 @@ class ExamGradeMixin:
 
 
 class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
+    """
+    Records an examination. Instead of linking an existing `grade`, the
+    form may hand over a `new_grade` (1 to 10) and notes for a grade held
+    outside an event, which is created together with the examination.
+    """
+
+    new_grade = serializers.DecimalField(
+        max_digits=4,
+        decimal_places=2,
+        min_value=1,
+        max_value=10,
+        required=False,
+        allow_null=True,
+        write_only=True,
+    )
+    new_feedback_note = serializers.CharField(
+        required=False, allow_blank=True, write_only=True
+    )
+    new_admin_note = serializers.CharField(
+        required=False, allow_blank=True, write_only=True
+    )
+
     def validate_address(self, address):
         return public_address(address)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        wants_new = any(
+            attrs.get(name) not in (None, "")
+            for name in ("new_grade", "new_feedback_note", "new_admin_note")
+        )
+        if wants_new and attrs.get("grade") is not None:
+            raise serializers.ValidationError(
+                {"grade": [_("Link an existing grade or enter a new one, not both.")]}
+            )
+        return attrs
+
+    def create(self, validated_data):
+        from competition.models import Grade
+
+        number = validated_data.pop("new_grade", None)
+        feedback = validated_data.pop("new_feedback_note", "")
+        admin = validated_data.pop("new_admin_note", "")
+        with transaction.atomic():
+            if number is not None or feedback or admin:
+                request = self.context.get("request")
+                validated_data["grade"] = Grade.objects.create(
+                    referee=validated_data["candidate"],
+                    event=None,
+                    grade=number,
+                    feedback_note=feedback,
+                    admin_note=admin,
+                    entered_by=request.user if request else None,
+                )
+            return super().create(validated_data)
 
     class Meta:
         model = Examination
@@ -63,10 +117,57 @@ class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
             "license",
             "chief_examiner",
             "date",
+            "competition",
             "address",
             "grade",
             "passed",
+            "new_grade",
+            "new_feedback_note",
+            "new_admin_note",
         ]
+
+
+class ExaminationListSerializer(ExamGradeMixin, serializers.ModelSerializer):
+    """
+    An examination for the list and the detail view: who took it, who
+    examined, where and the result, to read only.
+    """
+
+    candidate_name = serializers.CharField(source="candidate.name", read_only=True)
+    license_name = serializers.CharField(source="license.name", read_only=True)
+    chief_examiner_name = serializers.SerializerMethodField()
+    event = serializers.SerializerMethodField()
+    event_name = serializers.SerializerMethodField()
+
+    def get_chief_examiner_name(self, exam) -> str | None:
+        return exam.chief_examiner.name if exam.chief_examiner else None
+
+    def get_event(self, exam) -> int | None:
+        return exam.competition.event_id if exam.competition else None
+
+    def get_event_name(self, exam) -> str | None:
+        return str(exam.competition.event) if exam.competition else None
+
+    class Meta:
+        model = Examination
+        fields = [
+            "id",
+            "candidate",
+            "candidate_name",
+            "license",
+            "license_name",
+            "chief_examiner",
+            "chief_examiner_name",
+            "date",
+            "competition",
+            "event",
+            "event_name",
+            "address",
+            "grade",
+            "passed",
+            "created",
+        ]
+        read_only_fields = fields
 
 
 class OwnExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
