@@ -326,15 +326,19 @@ class TestEdit(ExaminationListTestCase):
         self.anna_exam.refresh_from_db()
         self.assertEqual(str(self.anna_exam.grade.grade), "6.50")
 
-    def test_the_grade_of_an_event_is_not_changed_here(self):
+    def test_the_grade_of_an_event_is_changed_too(self):
         event = make_event(start=timezone.now() - timedelta(days=3))
         self.anna_exam.grade = Grade.objects.create(
             referee=self.anna.referee, event=event, grade=7
         )
         self.anna_exam.save()
-        response = self.patch(self.examiner, new_grade="3")
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(str(Grade.objects.get().grade), "7.00")
+        response = self.patch(self.examiner, new_grade="3", new_admin_note="Checked")
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        grade = Grade.objects.get()
+        self.assertEqual(str(grade.grade), "3.00")
+        self.assertEqual(grade.admin_note, "Checked")
+        self.assertEqual(grade.event, event)
+        self.assertEqual(grade.entered_by, self.examiner)
 
     def test_event_sets_competition_and_address(self):
         event = make_event(start=timezone.now() - timedelta(days=3))
@@ -365,18 +369,14 @@ class TestEdit(ExaminationListTestCase):
                 response = self.patch(user, passed=False)
                 self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
-    def test_locked_after_the_edit_window_except_for_staff(self):
+    def test_not_locked_after_the_edit_window(self):
         Examination.objects.filter(pk=self.anna_exam.pk).update(
             created=timezone.now() - timedelta(weeks=5)
         )
-        self.assertEqual(
-            self.patch(self.examiner, passed=False).status_code,
-            status.HTTP_403_FORBIDDEN,
-        )
-        self.assertEqual(
-            self.patch(make_superuser(), passed=False).status_code,
-            status.HTTP_200_OK,
-        )
+        for user in (self.examiner, make_superuser()):
+            with self.subTest(user=user.username):
+                response = self.patch(user, passed=False)
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_the_id_is_needed(self):
         self.client.force_authenticate(self.examiner)

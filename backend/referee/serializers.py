@@ -152,9 +152,8 @@ class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
     def update(self, instance, validated_data):
         """
         Changes the examination. A new grade or notes change the grade it
-        holds if that was recorded with the examination (it has no event),
-        or create one if it has none; the grade of an event is changed
-        with the grades.
+        holds, also that of an event (the change log shows who did it), or
+        create one if it has none.
         """
         from competition.models import Grade
 
@@ -179,14 +178,6 @@ class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
                             admin_note=sent.get("new_admin_note", ""),
                             entered_by=request.user if request else None,
                         )
-                elif grade.event_id is not None:
-                    raise serializers.ValidationError(
-                        {
-                            "new_grade": [
-                                _("The grade of an event is changed with the grades.")
-                            ]
-                        }
-                    )
                 else:
                     if "new_grade" in sent and sent["new_grade"] != grade.grade:
                         grade.grade = sent["new_grade"]

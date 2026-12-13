@@ -107,16 +107,10 @@ def can_view_examinations(user) -> bool:
 def can_edit_examination(user, exam) -> bool:
     """
     May the user change the examination? The same people who may record it
-    (the add permission and the examiner group of its license), and staff
-    members and superusers; after the edit window (see competition.grades)
-    only staff members. Seeing it is not enough.
+    (the add permission and the examiner group of its license), and
+    superusers, at any time: the change log shows who changed what. Seeing
+    it is not enough.
     """
-    from competition.grades import is_locked
-
     if user is None or not user.is_authenticated or not user.is_active:
         return False
-    return (
-        user.has_perm("referee.add_examination")
-        and can_examine(user, exam.license)
-        and not is_locked(user, exam)
-    )
+    return user.has_perm("referee.add_examination") and can_examine(user, exam.license)

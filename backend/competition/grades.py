@@ -33,7 +33,9 @@ Who may do what with a grade:
   change it.
 - Grades and exams can be changed for EDIT_WINDOW after they were
   recorded. After that, only staff members may change them; the personal
-  note can always be changed.
+  note can always be changed. The exception: those who record exams may
+  change an exam and its grade through the exam's page at any time (see
+  referee.permissions.can_edit_examination); the change log shows who did.
 - Only users with Django's delete permission (competition.delete_grade)
   may delete a grade. Deleting only marks it deleted (see
   helper.models.SoftDeleteModel); superusers restore it in the Django
