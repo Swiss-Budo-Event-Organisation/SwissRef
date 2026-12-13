@@ -41,6 +41,12 @@
     "none": "No task runs.",
     "showMore": "Show older runs",
     "loadingMore": "Loading older runs…",
-    "intro": "Every run of a task by the background worker, newest first, with its result or error."
+    "intro": "Every run of a task by the background worker, newest first, with its result or error.",
+    "search": "Task name",
+    "searchPlaceholder": "Part of the name",
+    "since": "From",
+    "until": "To",
+    "reset": "Reset",
+    "noneFiltered": "No runs match the filter."
   }
 }

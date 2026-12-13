@@ -1,3 +1,5 @@
+from datetime import UTC
+from datetime import datetime
 from unittest import mock
 
 from django.test import TestCase
@@ -77,7 +79,30 @@ class RunsTests(WorkerTestCase):
         older = self.client.get(url, {"limit": 2, "before": data["next_before"]}).json()
         self.assertEqual([r["task_id"] for r in older["results"]], ["id-0"])
 
+    def test_search_by_part_of_the_name(self):
+        data = self.client.get(reverse("worker-runs"), {"search": "A."}).json()
+        self.assertEqual([r["task_id"] for r in data["results"]], ["id-2", "id-1"])
+        data = self.client.get(reverse("worker-runs"), {"search": "nothing"}).json()
+        self.assertEqual(data["results"], [])
+
+    def test_filter_by_date(self):
+        old = TaskResult.objects.get(task_id="id-0")
+        TaskResult.objects.filter(pk=old.pk).update(
+            date_created=datetime(2026, 1, 5, 12, tzinfo=UTC)
+        )
+        url = reverse("worker-runs")
+        data = self.client.get(url, {"until": "2026-01-05T23:59:59Z"}).json()
+        self.assertEqual([r["task_id"] for r in data["results"]], ["id-0"])
+        data = self.client.get(url, {"since": "2026-01-06"}).json()
+        self.assertEqual([r["task_id"] for r in data["results"]], ["id-2", "id-1"])
+        data = self.client.get(
+            url, {"since": "2026-01-05", "until": "2026-01-05T23:59:59"}
+        ).json()
+        self.assertEqual([r["task_id"] for r in data["results"]], ["id-0"])
+
     def test_bad_parameters(self):
+        url = reverse("worker-runs")
+        self.assertEqual(self.client.get(url, {"since": "yesterday"}).status_code, 400)
         url = reverse("worker-runs")
         self.assertEqual(self.client.get(url, {"limit": "0"}).status_code, 400)
         self.assertEqual(self.client.get(url, {"before": "x"}).status_code, 400)

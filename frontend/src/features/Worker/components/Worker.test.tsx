@@ -63,6 +63,29 @@ describe("Worker", () => {
         await expectNoAxeViolations(container);
     });
 
+    it("filters the runs by name and date", async () => {
+        open("history");
+        await screen.findByText("push.tasks.notify");
+        await userEvent.type(screen.getByLabelText("Task name"), "notify");
+        fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-12-01" } });
+        fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-12-13" } });
+        await waitFor(() =>
+            expect(api.get).toHaveBeenLastCalledWith(
+                "/api/worker/runs/",
+                expect.objectContaining({
+                    params: { limit: "20", search: "notify", since: "2026-12-01", until: "2026-12-13T23:59:59" },
+                }),
+            ),
+        );
+        await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+        await waitFor(() =>
+            expect(api.get).toHaveBeenLastCalledWith(
+                "/api/worker/runs/",
+                expect.objectContaining({ params: { limit: "20" } }),
+            ),
+        );
+    });
+
     it.each(["schedules", "history"] as const)("is not shown to others (%s)", async (page) => {
         open(page, false);
         expect(await screen.findByText("Only staff members can see the worker.")).toBeInTheDocument();

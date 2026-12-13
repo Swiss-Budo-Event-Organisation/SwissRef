@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Alert, Badge, Button, Form, Table } from "react-bootstrap";
+import { type ChangeEvent, useEffect, useState } from "react";
+import { Alert, Badge, Button, Col, Form, Table } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import LoadError from "../../../components/LoadError";
@@ -7,7 +7,7 @@ import LoadingIndicator from "../../../components/LoadingIndicator";
 import { useIsStaff } from "../../../hooks/usePermissions";
 import { formatDateTime } from "../../../lib/helper";
 import { useRunNowMutation, useRunsQuery, useSchedulesQuery, useSetEnabledMutation } from "../hooks/useWorkerQueries";
-import { type RunStatus, type Schedule, STATUSES, type TaskRun } from "../utils/Worker";
+import { NO_RUN_FILTER, type RunFilter, type RunStatus, type Schedule, STATUSES, type TaskRun } from "../utils/Worker";
 
 const STATUS_VARIANTS: Record<RunStatus, string> = {
     PENDING: "secondary",
@@ -132,25 +132,76 @@ function RunRow({ run }: { run: TaskRun }) {
 /** The runs of the tasks, newest first. */
 function Runs() {
     const { t } = useTranslation("worker");
-    const [status, setStatus] = useState("");
-    const query = useRunsQuery(status, true);
+    const [filter, setFilter] = useState<RunFilter>(NO_RUN_FILTER);
+    // The search is sent once typing pauses, not with every key.
+    const [search, setSearch] = useState("");
+    useEffect(() => {
+        const timer = setTimeout(() => setFilter((f) => (f.search === search ? f : { ...f, search })), 300);
+        return () => clearTimeout(timer);
+    }, [search]);
+    const query = useRunsQuery(filter, true);
     const runs = query.data?.pages.flatMap((page) => page.results) ?? [];
+    const set = (name: "status" | "since" | "until") => (e: ChangeEvent<{ value: string }>) =>
+        setFilter((f) => ({ ...f, [name]: e.target.value }));
+    const filtered = JSON.stringify(filter) !== JSON.stringify(NO_RUN_FILTER) || search !== "";
     return (
         <section>
-            <Form.Group className="mb-3" controlId="run-status" style={{ maxWidth: "16rem" }}>
-                <Form.Label>{t("runs.status")}</Form.Label>
-                <Form.Select value={status} onChange={(e) => setStatus(e.target.value)}>
-                    <option value="">{t("runs.anyStatus")}</option>
-                    {STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                            {t(`status.${s}`)}
-                        </option>
-                    ))}
-                </Form.Select>
-            </Form.Group>
+            <Form className="row g-2 align-items-end mb-3" role="search" onSubmit={(e) => e.preventDefault()}>
+                <Col xs={12} md>
+                    <Form.Label htmlFor="run-search" className="small mb-0">
+                        {t("runs.search")}
+                    </Form.Label>
+                    <Form.Control
+                        id="run-search"
+                        size="sm"
+                        type="search"
+                        value={search}
+                        placeholder={t("runs.searchPlaceholder")}
+                        onChange={(e) => setSearch(e.target.value)}
+                    />
+                </Col>
+                <Col xs={12} md>
+                    <Form.Label htmlFor="run-status" className="small mb-0">
+                        {t("runs.status")}
+                    </Form.Label>
+                    <Form.Select id="run-status" size="sm" value={filter.status} onChange={set("status")}>
+                        <option value="">{t("runs.anyStatus")}</option>
+                        {STATUSES.map((s) => (
+                            <option key={s} value={s}>
+                                {t(`status.${s}`)}
+                            </option>
+                        ))}
+                    </Form.Select>
+                </Col>
+                <Col xs={6} md>
+                    <Form.Label htmlFor="run-since" className="small mb-0">
+                        {t("runs.since")}
+                    </Form.Label>
+                    <Form.Control id="run-since" size="sm" type="date" value={filter.since} onChange={set("since")} />
+                </Col>
+                <Col xs={6} md>
+                    <Form.Label htmlFor="run-until" className="small mb-0">
+                        {t("runs.until")}
+                    </Form.Label>
+                    <Form.Control id="run-until" size="sm" type="date" value={filter.until} onChange={set("until")} />
+                </Col>
+                <Col xs="auto">
+                    <Button
+                        variant="outline-secondary"
+                        size="sm"
+                        disabled={!filtered}
+                        onClick={() => {
+                            setSearch("");
+                            setFilter(NO_RUN_FILTER);
+                        }}
+                    >
+                        {t("runs.reset")}
+                    </Button>
+                </Col>
+            </Form>
             {query.isLoading && <LoadingIndicator />}
             {query.isError && <LoadError message={t("runs.loadFailed")} onRetry={() => query.refetch()} />}
-            {query.data && runs.length === 0 && <p>{t("runs.none")}</p>}
+            {query.data && runs.length === 0 && <p>{filtered ? t("runs.noneFiltered") : t("runs.none")}</p>}
             {runs.length > 0 && (
                 <Table responsive hover className="align-middle">
                     <caption className="visually-hidden">{t("runs.title")}</caption>

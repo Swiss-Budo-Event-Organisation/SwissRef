@@ -4,9 +4,12 @@ runs of the tasks and the periodic tasks of the scheduler (celery beat).
 """
 
 import json
+from datetime import datetime
 
 from celery import current_app
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django_celery_beat.models import PeriodicTask
 from django_celery_results.models import TaskResult
 from rest_framework import serializers
@@ -83,7 +86,9 @@ class RunsView(APIView):
     The task runs, newest first.
 
     Filters (optional): status (one or more, repeat or comma separated),
-    task (the task's name). Paging: limit (default 20, at most 100) and
+    task (the task's exact name), search (part of the task's name, any
+    case), since and until (ISO dates or times, for when the run was
+    queued). Paging: limit (default 20, at most 100) and
     before=<id of the last run seen>; `next_before` is set while there are
     older runs.
     """
@@ -98,6 +103,14 @@ class RunsView(APIView):
             runs = runs.filter(status__in=statuses)
         if task := params.get("task"):
             runs = runs.filter(task_name=task)
+        if search := params.get("search", "").strip():
+            runs = runs.filter(task_name__icontains=search)
+        for name, lookup in (
+            ("since", "date_created__gte"),
+            ("until", "date_created__lte"),
+        ):
+            if value := params.get(name):
+                runs = runs.filter(**{lookup: _moment(name, value)})
         if before := params.get("before"):
             if not before.isdigit():
                 raise ValidationError({"before": "Use a run id."})
@@ -162,3 +175,15 @@ class RunScheduleView(APIView):
 
 def _loads(text):
     return json.loads(text)
+
+
+def _moment(name, value):
+    parsed = parse_datetime(value)
+    if parsed is None:
+        try:
+            parsed = datetime.fromisoformat(value)
+        except ValueError:
+            raise ValidationError({name: "Use an ISO date or time."}) from None
+    if timezone.is_naive(parsed):
+        parsed = timezone.make_aware(parsed)
+    return parsed

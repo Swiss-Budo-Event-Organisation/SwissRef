@@ -33,10 +33,30 @@ export type RunStatus = (typeof STATUSES)[number];
 /** The runs of a page; the server's default. */
 export const PAGE_SIZE = 20;
 
-/** The runs, newest first, optionally of one status. */
-export async function getRuns(status: string, before: number | undefined, signal: AbortSignal): Promise<TaskRunPage> {
+/** What narrows the runs; an empty text means any. */
+export type RunFilter = {
+    status: string;
+    /** Part of the task's name. */
+    search: string;
+    /** First and last day (YYYY-MM-DD) the run was queued. */
+    since: string;
+    until: string;
+};
+
+export const NO_RUN_FILTER: RunFilter = { status: "", search: "", since: "", until: "" };
+
+/** The runs, newest first, optionally narrowed by `filter`. */
+export async function getRuns(
+    filter: RunFilter,
+    before: number | undefined,
+    signal: AbortSignal,
+): Promise<TaskRunPage> {
     const params: Record<string, string> = { limit: String(PAGE_SIZE) };
-    if (status) params.status = status;
+    if (filter.status) params.status = filter.status;
+    if (filter.search.trim()) params.search = filter.search.trim();
+    if (filter.since) params.since = filter.since;
+    // The whole last day counts.
+    if (filter.until) params.until = `${filter.until}T23:59:59`;
     if (before !== undefined) params.before = String(before);
     return (await api.get<TaskRunPage>("/api/worker/runs/", { params, signal })).data;
 }

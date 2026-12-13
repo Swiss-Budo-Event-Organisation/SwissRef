@@ -41,6 +41,12 @@
     "none": "Aucune exécution.",
     "showMore": "Afficher les exécutions plus anciennes",
     "loadingMore": "Chargement des exécutions plus anciennes…",
-    "intro": "Chaque exécution d'une tâche par le worker en arrière-plan, la plus récente d'abord, avec son résultat ou son erreur."
+    "intro": "Chaque exécution d'une tâche par le worker en arrière-plan, la plus récente d'abord, avec son résultat ou son erreur.",
+    "search": "Nom de la tâche",
+    "searchPlaceholder": "Partie du nom",
+    "since": "Du",
+    "until": "Au",
+    "reset": "Réinitialiser",
+    "noneFiltered": "Aucune exécution ne correspond au filtre."
   }
 }

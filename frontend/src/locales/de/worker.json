@@ -41,6 +41,12 @@
     "none": "Keine Läufe.",
     "showMore": "Ältere Läufe anzeigen",
     "loadingMore": "Ältere Läufe werden geladen…",
-    "intro": "Jeder Lauf einer Aufgabe des Hintergrund-Workers, die neuesten zuerst, mit Ergebnis oder Fehler."
+    "intro": "Jeder Lauf einer Aufgabe des Hintergrund-Workers, die neuesten zuerst, mit Ergebnis oder Fehler.",
+    "search": "Aufgabenname",
+    "searchPlaceholder": "Teil des Namens",
+    "since": "Von",
+    "until": "Bis",
+    "reset": "Zurücksetzen",
+    "noneFiltered": "Keine Läufe entsprechen dem Filter."
   }
 }

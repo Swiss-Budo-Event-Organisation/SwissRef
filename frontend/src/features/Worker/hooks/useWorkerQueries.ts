@@ -1,13 +1,13 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { REFETCH_ON_MOUNT } from "../../../lib/queryClient";
 import { queryKeys } from "../../../lib/queryKeys";
-import { getRuns, getSchedules, runSchedule, setScheduleEnabled } from "../utils/Worker";
+import { getRuns, type RunFilter, getSchedules, runSchedule, setScheduleEnabled } from "../utils/Worker";
 
 /** The task runs, a page at a time; reloaded every 15 seconds while shown. */
-export function useRunsQuery(status: string, enabled: boolean) {
+export function useRunsQuery(filter: RunFilter, enabled: boolean) {
     return useInfiniteQuery({
-        queryKey: queryKeys.workerRuns(status),
-        queryFn: (obj) => getRuns(status, obj.pageParam, obj.signal),
+        queryKey: queryKeys.workerRuns(filter),
+        queryFn: (obj) => getRuns(filter, obj.pageParam, obj.signal),
         enabled,
         retry: false,
         initialPageParam: undefined as number | undefined,
