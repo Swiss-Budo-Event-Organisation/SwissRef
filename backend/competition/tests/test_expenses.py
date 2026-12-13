@@ -6,6 +6,8 @@ referee is invited to, the bank details and who may download it.
 import io
 from datetime import timedelta
 
+from django.conf import settings
+from django.test import SimpleTestCase
 from django.urls import reverse
 from openpyxl import load_workbook
 from rest_framework import status
@@ -131,7 +133,19 @@ class TestForm(ExpensesTestCase):
     def test_person_without_address_has_empty_cell(self):
         self.invite(self.day1, self.ben)
         person = expenses.build_form(self.event).people[0]
-        self.assertEqual(expenses.person_cells(person, True)[2:], ["", ""])
+        self.assertEqual(expenses.person_cells(person, True)[1:], ["", ""])
+
+
+class TestNoRoleColumn(ExpensesTestCase):
+    def test_role_is_only_in_the_section_headings(self):
+        self.invite(self.day1, (self.anna, Role.HEAD_REFEREE))
+        form = expenses.build_form(self.event)
+        person = form.people[0]
+        self.assertNotIn(
+            str(Role.HEAD_REFEREE.label), expenses.person_cells(person, False)
+        )
+        self.assertNotIn("Role", expenses.fixed_headers(False))
+        self.assertEqual(form.sections[0].label, str(Role.HEAD_REFEREE.label))
 
 
 class TestFiles(ExpensesTestCase):
@@ -167,11 +181,11 @@ class TestFiles(ExpensesTestCase):
     def test_xlsx_greys_out_days_not_invited_to_and_sums(self):
         sheet = self.sheet(False)
         ben_row = next(r for r in sheet.iter_rows() if r[0].value == "Ben Bein")
-        # Columns: 3 fixed, travel, accommodation / meals, one per day, total.
-        self.assertEqual(ben_row[6].fill.fgColor.rgb, "00D9D9D9")
-        self.assertNotEqual(ben_row[5].fill.fgColor.rgb, "00D9D9D9")
-        self.assertNotEqual(ben_row[3].fill.fgColor.rgb, "00D9D9D9")
-        self.assertEqual(ben_row[7].value, f"=SUM(D{ben_row[0].row}:G{ben_row[0].row})")
+        # Columns: 2 fixed, travel, accommodation / meals, one per day, total.
+        self.assertEqual(ben_row[5].fill.fgColor.rgb, "00D9D9D9")
+        self.assertNotEqual(ben_row[4].fill.fgColor.rgb, "00D9D9D9")
+        self.assertNotEqual(ben_row[2].fill.fgColor.rgb, "00D9D9D9")
+        self.assertEqual(ben_row[6].value, f"=SUM(C{ben_row[0].row}:F{ben_row[0].row})")
 
     def test_xlsx_has_one_column_per_cost_and_day(self):
         sheet = self.sheet(False)
@@ -181,7 +195,6 @@ class TestFiles(ExpensesTestCase):
             labels,
             [
                 "Name",
-                "Role",
                 "Address",
                 "Travel",
                 "Accommodation / meals",
@@ -198,7 +211,7 @@ class TestFilename(ExpensesTestCase):
         self.event.start = self.event.start.replace(year=2027, month=3, day=14)
         self.assertEqual(
             expenses.filename(self.event, "pdf"),
-            "expenses-swiss-open-2027-2027-03-14.pdf",
+            "2027-03-14_expenses-swiss-open-2027.pdf",
         )
 
     def test_download_uses_it(self):
@@ -208,6 +221,12 @@ class TestFilename(ExpensesTestCase):
         self.assertIn(
             expenses.filename(self.event, "xlsx"), response["Content-Disposition"]
         )
+
+
+class TestCorsExposesFilename(SimpleTestCase):
+    def test_browser_may_read_the_file_name(self):
+        # Cross-origin, the app only sees the name in this header if exposed.
+        self.assertIn("Content-Disposition", settings.CORS_EXPOSE_HEADERS)
 
 
 class TestDownload(ExpensesTestCase):

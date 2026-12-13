@@ -129,9 +129,12 @@ def build_form(event: Event, include_iban: bool = False) -> Form:
 
 
 def filename(event: Event, extension: str) -> str:
-    """The file name with the event's name and start date, e.g. for many downloads."""
+    """
+    The file name, starting with the event's start date so that downloads sort
+    by date, then the event's name: 2027-03-14_expenses-swiss-open-2027.pdf.
+    """
     name = slugify(event.name) or event.slug
-    return f"expenses-{name}-{timezone.localtime(event.start):%Y-%m-%d}.{extension}"
+    return f"{timezone.localtime(event.start):%Y-%m-%d}_expenses-{name}.{extension}"
 
 
 def _date(moment, pattern: str = "d.m.Y") -> str:
@@ -169,20 +172,16 @@ def costs() -> list[str]:
 
 
 def person_cells(person: Person, include_iban: bool) -> list[str]:
-    """Name, role, address and, if asked for, the bank details."""
+    """Name, address and, if asked for, the bank details (the role is the section)."""
     referee = person.referee
-    cells = [
-        referee.name,
-        str(Role(person.role).label),
-        _address(referee.address),
-    ]
+    cells = [referee.name, _address(referee.address)]
     if include_iban:
         cells.append(referee.iban)
     return cells
 
 
 def fixed_headers(include_iban: bool) -> list[str]:
-    headers = [_("Name"), _("Role"), _("Address")]
+    headers = [_("Name"), _("Address")]
     if include_iban:
         headers.append(_("Bank details (IBAN)"))
     return headers
@@ -204,7 +203,10 @@ def render_pdf(form: Form) -> bytes:
     from reportlab.platypus import TableStyle
 
     styles = getSampleStyleSheet()
-    cell = ParagraphStyle("cell", parent=styles["Normal"], fontSize=7, leading=8.5)
+    # Lines break at spaces only, never inside a word.
+    cell = ParagraphStyle(
+        "cell", parent=styles["Normal"], fontSize=7, leading=8.5, splitLongWords=0
+    )
     head = ParagraphStyle(
         "head", parent=cell, fontName="Helvetica-Bold", alignment=TA_CENTER
     )
@@ -225,9 +227,9 @@ def render_pdf(form: Form) -> bytes:
     days = form.competitions
     n_days = max(len(days), 1)
     iban = form.include_iban
-    n_fixed = 3 + (1 if iban else 0)
+    n_fixed = 2 + (1 if iban else 0)
     # Fixed widths; what is left goes to the cost columns.
-    widths = [30 * mm, 20 * mm, 45 * mm] + ([42 * mm] if iban else [])
+    widths = [40 * mm, 60 * mm] + ([42 * mm] if iban else [])
     total_width = 16 * mm
     signature_width = 28 * mm
     rest = doc.width - sum(widths) - total_width - signature_width
@@ -369,7 +371,7 @@ def render_xlsx(form: Form) -> bytes:
     for col in range(1, total_col + 2):
         letter = get_column_letter(col)
         if col <= n_fixed:
-            sheet.column_dimensions[letter].width = (22, 16, 40, 28)[col - 1]
+            sheet.column_dimensions[letter].width = (22, 40, 28)[col - 1]
         elif col == total_col + 1:
             sheet.column_dimensions[letter].width = 24
         else:
