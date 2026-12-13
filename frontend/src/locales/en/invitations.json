@@ -39,7 +39,10 @@
     "inactive": "inactive",
     "deleted": "deleted",
     "accommodation": "Accommodation",
-    "noAccommodation": "No accommodation needed"
+    "noAccommodation": "No accommodation needed",
+    "license": "License",
+    "filter": "Filter by name or license",
+    "noMatch": "No referee matches the filter."
   },
   "add": {
     "label": "Add a referee who did not apply",
@@ -108,7 +111,9 @@
     "emailFailed": "The e-mail could not be made.",
     "forbidden": "Only the invitor of this competition may invite referees.",
     "loadFailed": "The invitation could not be loaded.",
-    "refereesFailed": "The referees could not be loaded."
+    "refereesFailed": "The referees could not be loaded.",
+    "desiredLicense": "Requested license: {{license}}",
+    "minimumLicense": "minimum: {{license}}"
   },
   "conflicts": {
     "title": "Overlapping appointments",

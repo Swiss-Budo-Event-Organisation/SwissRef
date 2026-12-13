@@ -62,12 +62,18 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
     const [added, setAdded] = useState<number[]>(() =>
         form.referees.map((r) => r.referee).filter((r) => !applied.has(r)),
     );
+    const licenses = data.licenses ?? {};
     const rows: TableRow[] = [
-        ...data.applications.map((a) => ({ referee: a.user, name: a.name, application: a })),
-        ...added.filter((r) => !applied.has(r)).map((r) => ({ referee: r, name: names.get(r) ?? t("unknownReferee") })),
+        ...data.applications.map((a) => ({ referee: a.user, name: a.name, license: licenses[a.user], application: a })),
+        ...added
+            .filter((r) => !applied.has(r))
+            .map((r) => ({ referee: r, name: names.get(r) ?? t("unknownReferee"), license: licenses[r] })),
     ];
     const listed = new Set(rows.map((r) => r.referee));
-    const options = referees.filter((r) => !listed.has(r.id));
+    // The license is part of the label, so that the search finds referees by it too.
+    const options = referees
+        .filter((r) => !listed.has(r.id))
+        .map((r) => (licenses[r.id] ? { ...r, name: `${r.name} (${licenses[r.id].name})` } : r));
 
     const [checking, setChecking] = useState(false);
 
@@ -213,7 +219,7 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
                 </Alert>
             )}
             <Row className="g-4">
-                <Col lg={7}>
+                <Col xs={12}>
                     <Card className="shadow-sm">
                         <Card.Header className="d-flex justify-content-between align-items-center">
                             <h2 className="h6 mb-0 fw-bold">{t("groups.referee")}</h2>
@@ -260,47 +266,54 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
                         </Card.Body>
                     </Card>
                 </Col>
-                <Col lg={5}>
+                <Col xs={12}>
                     <Card className="shadow-sm">
                         <Card.Header>
                             <h2 className="h6 mb-0 fw-bold">{t("view.email")}</h2>
                         </Card.Header>
                         <Card.Body>
-                            <FormField id="invitation-subject" label={t("email.subject")} required>
-                                <Form.Control
-                                    value={form.subject}
-                                    maxLength={240}
-                                    required
-                                    disabled={disabled}
-                                    onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                                />
-                            </FormField>
-                            <Form.Group className="mb-3" controlId="invitation-message">
-                                <Form.Label>{t("view.message")}</Form.Label>
-                                <Form.Control
-                                    as="textarea"
-                                    rows={7}
-                                    value={form.message}
-                                    disabled={disabled}
-                                    placeholder={t("view.messagePlaceholder")}
-                                    aria-describedby="invitation-greeting-note"
-                                    onChange={(e) => setForm({ ...form, message: e.target.value })}
-                                />
-                                <Form.Text id="invitation-greeting-note" className="d-block">
-                                    <i className="bi bi-info-circle" aria-hidden="true" /> {t("view.greetingHelp")}
-                                </Form.Text>
-                                <Form.Text>{t("view.contentHelp")}</Form.Text>
-                            </Form.Group>
-                            <FurtherRecipients
-                                users={form.copyUsers}
-                                emails={form.copyEmails}
-                                onChange={({ users, emails }) =>
-                                    setForm({ ...form, copyUsers: users, copyEmails: emails })
-                                }
-                                referees={referees}
-                                disabled={disabled}
-                            />
-                            <InvitationPreview form={form} names={names} />
+                            <Row className="g-4">
+                                <Col lg={6}>
+                                    <FormField id="invitation-subject" label={t("email.subject")} required>
+                                        <Form.Control
+                                            value={form.subject}
+                                            maxLength={240}
+                                            required
+                                            disabled={disabled}
+                                            onChange={(e) => setForm({ ...form, subject: e.target.value })}
+                                        />
+                                    </FormField>
+                                    <Form.Group className="mb-3" controlId="invitation-message">
+                                        <Form.Label>{t("view.message")}</Form.Label>
+                                        <Form.Control
+                                            as="textarea"
+                                            rows={7}
+                                            value={form.message}
+                                            disabled={disabled}
+                                            placeholder={t("view.messagePlaceholder")}
+                                            aria-describedby="invitation-greeting-note"
+                                            onChange={(e) => setForm({ ...form, message: e.target.value })}
+                                        />
+                                        <Form.Text id="invitation-greeting-note" className="d-block">
+                                            <i className="bi bi-info-circle" aria-hidden="true" />{" "}
+                                            {t("view.greetingHelp")}
+                                        </Form.Text>
+                                        <Form.Text>{t("view.contentHelp")}</Form.Text>
+                                    </Form.Group>
+                                </Col>
+                                <Col lg={6}>
+                                    <FurtherRecipients
+                                        users={form.copyUsers}
+                                        emails={form.copyEmails}
+                                        onChange={({ users, emails }) =>
+                                            setForm({ ...form, copyUsers: users, copyEmails: emails })
+                                        }
+                                        referees={referees}
+                                        disabled={disabled}
+                                    />
+                                    <InvitationPreview form={form} names={names} />
+                                </Col>
+                            </Row>
                         </Card.Body>
                         <Card.Footer className="d-flex flex-wrap justify-content-end align-items-center gap-2">
                             {!canSend && (

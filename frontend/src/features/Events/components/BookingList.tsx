@@ -101,7 +101,7 @@ function ForwardModal({ event, onHide }: { event: number; onHide: () => void }) 
  */
 function BookingList({ event }: { event: number }) {
     const { t } = useTranslation(["events", "common"]);
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(true);
     const [forwarding, setForwarding] = useState(false);
     const [downloading, setDownloading] = useState(false);
     const query = useBookingRequestsQuery(event, open);
