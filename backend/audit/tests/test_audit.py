@@ -361,3 +361,13 @@ class ValueTests(TestCase):
         self.assertEqual(serialise(field, Decimal("9")), "9.00")
         self.assertEqual(serialise(field, Decimal("9.00")), "9.00")
         self.assertEqual(serialise(field, Decimal("8.5")), "8.50")
+
+
+class SerializerTests(AuditTestCase):
+    def test_target_has_a_label(self):
+        Location.objects.create(name="Dojo")
+        client = APIClient()
+        client.force_authenticate(self.user)
+        entry = client.get("/api/log/").json()["results"][0]
+        self.assertEqual(entry["target"]["label"], "Location")
+        self.assertEqual(entry["target"]["type"], "helper.location")
