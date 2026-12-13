@@ -15,6 +15,13 @@ x-django: &django
     dockerfile: ../compose/production/django/Dockerfile
   image: ghcr.io/swiss-budo-event-organisation/swissref-backend:${SWISSREF_VERSION?set SWISSREF_VERSION in .env.prod}
   restart: unless-stopped
+  # Django needs nothing beyond its own files and a writable /tmp.
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
   logging: &default-logging
     # Without a limit, the json-file driver keeps every line for ever.
     driver: json-file
@@ -104,6 +111,8 @@ services:
   postgres:
     image: postgres:19
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     logging: *default-logging
     environment:
       POSTGRES_DB: ${POSTGRES_DB?run docker compose with --env-file .env.prod}
@@ -120,6 +129,8 @@ services:
   valkey:
     image: valkey/valkey:9.2.1-alpine
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     logging: *default-logging
     healthcheck:
       # valkey-cli exits with 0 even for an error reply such as LOADING.
@@ -142,6 +153,8 @@ services:
         VITE_API_URL: ${API_DOMAIN:+https://${API_DOMAIN}}
     image: ghcr.io/swiss-budo-event-organisation/swissref-frontend:${SWISSREF_VERSION?set SWISSREF_VERSION in .env.prod}
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     logging: *default-logging
     environment:
       # The only variables the Caddyfile reads. Without API_DOMAIN, the
