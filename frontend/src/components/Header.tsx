@@ -161,7 +161,6 @@ function UsersMenu() {
     const { t } = useTranslation();
     const canViewPending = useCanViewPendingAccounts() === true;
     const canAdd = useHasPermission(ADD_USERS) === true;
-    const isStaff = useIsStaff() === true;
     const count = usePendingAccountsQuery(canViewPending).data?.length ?? 0;
     const pages = [
         { to: "/users", icon: "bi-people", title: t("nav.allUsers"), show: true },
@@ -173,7 +172,6 @@ function UsersMenu() {
             show: canViewPending,
             badge: <CountBadge count={count} label={t("nav.waiting")} />,
         },
-        { to: "/worker", icon: "bi-gear-wide-connected", title: t("nav.worker"), show: isStaff },
     ];
     const title = (
         <>
@@ -182,6 +180,14 @@ function UsersMenu() {
         </>
     );
     return <PageMenu id="users-menu" title={title} pages={pages} />;
+}
+
+/** The menu of the staff pages, for staff members only; left out otherwise. */
+function StaffMenu() {
+    const { t } = useTranslation();
+    const isStaff = useIsStaff() === true;
+    const pages = [{ to: "/worker", icon: "bi-gear-wide-connected", title: t("nav.worker"), show: isStaff }];
+    return <PageMenu id="staff-menu" title={t("nav.staff")} pages={pages} />;
 }
 
 export function Header() {
@@ -203,6 +209,7 @@ export function Header() {
                             <>
                                 <EventsMenu />
                                 <UsersMenu />
+                                <StaffMenu />
                             </>
                         )}
                     </Nav>
