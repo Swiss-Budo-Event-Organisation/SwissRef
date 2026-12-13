@@ -24,6 +24,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 
+import audit
 from accounts.models import ANONYMISE_AFTER_DAYS
 from accounts.models import Account
 from accounts.users import anonymised_username
@@ -101,8 +102,6 @@ def anonymise(user: User) -> None:
     its license, date, place, competition and chief examiner. Their applications and
     invitations stay.
     """
-    from competition.models import Grade
-    from helper.models import Address
     from referee.models import Referee
 
     account = user.account
@@ -110,6 +109,18 @@ def anonymise(user: User) -> None:
         raise ValueError("Only deleted accounts are anonymised.")
 
     referee = Referee.objects.filter(user=user).first()
+    # The changes below would put the details being removed into the log.
+    with audit.suppressed():
+        _remove_details(user, account, referee)
+    # The log of the account goes with its details; one entry stays.
+    audit.purge(user, account, *([referee] if referee is not None else []))
+    audit.record_anonymised(user, "Anonymised after deletion")
+
+
+def _remove_details(user, account, referee) -> None:
+    from competition.models import Grade
+    from helper.models import Address
+
     if referee is not None:
         address = referee.address_id
         referee.address = None

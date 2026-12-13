@@ -37,12 +37,17 @@ def delete_expired_email_changes() -> int:
     Forget the new addresses not confirmed before their link expired; the
     users keep their current address.
     """
+    import audit
     from accounts.models import Account
     from accounts.tokens import CONFIRMATION_MAX_AGE
 
-    return Account.objects.filter(
-        pending_email_sent__lt=timezone.now() - CONFIRMATION_MAX_AGE
-    ).update(pending_email="", pending_email_sent=None)
+    return audit.bulk_update(
+        Account.objects.filter(
+            pending_email_sent__lt=timezone.now() - CONFIRMATION_MAX_AGE
+        ),
+        pending_email="",
+        pending_email_sent=None,
+    )
 
 
 @shared_task

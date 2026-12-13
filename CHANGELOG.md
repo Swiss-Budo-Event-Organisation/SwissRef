@@ -7,6 +7,7 @@ All notable changes to SwissRef are listed here. Versions follow [Semantic Versi
 ### Features
 
 - **Audit log (backend foundation):** an `audit` app records changes to chosen models with the user, the time, the source and the changed values, in the same transaction as the change. Entries are immutable (on PostgreSQL the database enforces it) and can be read by staff members at `/api/log/` with filters. No model is logged yet; the entity groups follow in separate changes (#143 to #147), the interface last. See `docs/audit-log.md`.
+- **Audit log for users:** changes to users (including their groups), referee profiles and accounts are recorded. Deleting and restoring an account show as such. Anonymising an account removes its log entries and leaves one entry saying when it happened (#143).
 - **Expense form:** the invitors, head referees and admins of an event download a form for the referees' costs as a PDF to print or an XLSX file to edit. It lists the referees by role with their address, columns for travel, accommodation and meals and for the referee expenses of each competition day (greyed out for days they are not invited to), a total and a signature, and optionally their bank details. Until the attendance is recorded it lists everyone invited; afterwards those who attended. It is on the details page of the event.
 
 ## 0.4.0-alpha.1

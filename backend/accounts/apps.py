@@ -9,5 +9,8 @@ class AccountsConfig(AppConfig):
         import accounts.checks
         import accounts.password_change
         import accounts.signals  # noqa: F401
+        from accounts import auditing
+
+        auditing.register()
 
         return super().ready()

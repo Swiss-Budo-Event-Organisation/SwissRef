@@ -146,8 +146,11 @@ class AtomicityTests(TransactionTestCase):
     serialized_rollback = True
 
     def test_rollback_leaves_no_entry(self):
+        saved = dict(registry._registry)
+        self.addCleanup(registry._registry.update, saved)
+        self.addCleanup(registry._registry.clear)
+        registry.clear()
         registry.register(Location)
-        self.addCleanup(registry.clear)
         try:
             with transaction.atomic():
                 Location.objects.create(name="Dojo")
