@@ -1,0 +1,54 @@
+{
+  "title": "Journal des modifications",
+  "empty": "Aucune modification enregistrée.",
+  "emptyFiltered": "Aucune modification ne correspond au filtre.",
+  "loadFailed": "Le journal des modifications n'a pas pu être chargé.",
+  "loadingMore": "Chargement des modifications plus anciennes…",
+  "showMore": "Afficher les modifications plus anciennes",
+  "by": "par {{name}}",
+  "noValue": "vide",
+  "change": "{{label}} : {{old}} → {{new}}",
+  "set": "{{label}} : {{new}}",
+  "cleared": "{{label}} : {{old}}",
+  "added": "{{label}} : ajouté {{items}}",
+  "removed": "{{label}} : retiré {{items}}",
+  "filter": {
+    "legend": "Filtrer le journal des modifications",
+    "action": "Action",
+    "source": "Source",
+    "type": "Objet",
+    "since": "Du",
+    "until": "Au",
+    "any": "Tous",
+    "reset": "Réinitialiser le filtre"
+  },
+  "actions": {
+    "created": "Créé",
+    "updated": "Modifié",
+    "archived": "Archivé",
+    "restored": "Restauré",
+    "deleted": "Supprimé",
+    "anonymised": "Anonymisé"
+  },
+  "sources": {
+    "api": "Application",
+    "admin": "Admin",
+    "task": "Tâche en arrière-plan",
+    "system": "Système"
+  },
+  "types": {
+    "user": "Utilisateur",
+    "referee": "Profil d'arbitre",
+    "account": "Compte",
+    "grade": "Évaluation",
+    "examination": "Examen",
+    "address": "Adresse",
+    "event": "Événement",
+    "competition": "Compétition",
+    "accommodation": "Hébergement",
+    "accommodationRequest": "Demande d'hébergement",
+    "invitation": "Convocation",
+    "invitedReferee": "Arbitre convoqué",
+    "application": "Inscription"
+  }
+}

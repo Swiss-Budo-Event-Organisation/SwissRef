@@ -1,0 +1,54 @@
+{
+  "title": "Change log",
+  "empty": "No changes recorded.",
+  "emptyFiltered": "No changes match the filter.",
+  "loadFailed": "The change log could not be loaded.",
+  "loadingMore": "Loading older changes…",
+  "showMore": "Show older changes",
+  "by": "by {{name}}",
+  "noValue": "empty",
+  "change": "{{label}}: {{old}} → {{new}}",
+  "set": "{{label}}: {{new}}",
+  "cleared": "{{label}}: {{old}}",
+  "added": "{{label}}: added {{items}}",
+  "removed": "{{label}}: removed {{items}}",
+  "filter": {
+    "legend": "Filter the change log",
+    "action": "Action",
+    "source": "Source",
+    "type": "Object",
+    "since": "From",
+    "until": "Until",
+    "any": "Any",
+    "reset": "Reset filter"
+  },
+  "actions": {
+    "created": "Created",
+    "updated": "Updated",
+    "archived": "Archived",
+    "restored": "Restored",
+    "deleted": "Deleted",
+    "anonymised": "Anonymised"
+  },
+  "sources": {
+    "api": "App",
+    "admin": "Admin",
+    "task": "Background task",
+    "system": "System"
+  },
+  "types": {
+    "user": "User",
+    "referee": "Referee profile",
+    "account": "Account",
+    "grade": "Grade",
+    "examination": "Examination",
+    "address": "Address",
+    "event": "Event",
+    "competition": "Competition",
+    "accommodation": "Accommodation",
+    "accommodationRequest": "Accommodation request",
+    "invitation": "Invitation",
+    "invitedReferee": "Invited referee",
+    "application": "Application"
+  }
+}

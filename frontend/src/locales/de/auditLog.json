@@ -1,0 +1,54 @@
+{
+  "title": "Änderungsprotokoll",
+  "empty": "Keine Änderungen aufgezeichnet.",
+  "emptyFiltered": "Keine Änderungen entsprechen dem Filter.",
+  "loadFailed": "Das Änderungsprotokoll konnte nicht geladen werden.",
+  "loadingMore": "Ältere Änderungen werden geladen…",
+  "showMore": "Ältere Änderungen anzeigen",
+  "by": "von {{name}}",
+  "noValue": "leer",
+  "change": "{{label}}: {{old}} → {{new}}",
+  "set": "{{label}}: {{new}}",
+  "cleared": "{{label}}: {{old}}",
+  "added": "{{label}}: hinzugefügt {{items}}",
+  "removed": "{{label}}: entfernt {{items}}",
+  "filter": {
+    "legend": "Änderungsprotokoll filtern",
+    "action": "Aktion",
+    "source": "Quelle",
+    "type": "Objekt",
+    "since": "Von",
+    "until": "Bis",
+    "any": "Alle",
+    "reset": "Filter zurücksetzen"
+  },
+  "actions": {
+    "created": "Erstellt",
+    "updated": "Geändert",
+    "archived": "Archiviert",
+    "restored": "Wiederhergestellt",
+    "deleted": "Gelöscht",
+    "anonymised": "Anonymisiert"
+  },
+  "sources": {
+    "api": "App",
+    "admin": "Admin",
+    "task": "Hintergrundaufgabe",
+    "system": "System"
+  },
+  "types": {
+    "user": "Benutzer",
+    "referee": "Kampfrichterprofil",
+    "account": "Konto",
+    "grade": "Bewertung",
+    "examination": "Prüfung",
+    "address": "Adresse",
+    "event": "Anlass",
+    "competition": "Wettkampf",
+    "accommodation": "Unterkunft",
+    "accommodationRequest": "Unterkunftsanfrage",
+    "invitation": "Aufgebot",
+    "invitedReferee": "Aufgebotener Kampfrichter",
+    "application": "Anmeldung"
+  }
+}

@@ -3,6 +3,7 @@
  * prefix of the longer ones and invalidates them too, e.g. event(1) also
  * invalidates eventApplications(1).
  */
+import type { AuditFilter } from "../features/AuditLog/utils/AuditLog";
 import type { HistoricSearchType } from "../features/Profile/utils/User";
 import type { EventSearchType } from "../features/Events/utils/EventSearch";
 import type { PastEventsFilterType, PastEventsTab } from "../features/Events/utils/PastEvents";
@@ -48,6 +49,9 @@ export const queryKeys = {
     // Competitions.
     invitation: (competition: number) => ["competition", competition, "invitation"] as const,
     attendance: (competition: number) => ["competition", competition, "attendance"] as const,
+
+    // The change log of an object, e.g. target "competition.event:3".
+    auditLog: (target: string, filter: AuditFilter) => ["audit-log", target, filter] as const,
 
     // The overview after login.
     dashboard: () => ["dashboard"] as const,

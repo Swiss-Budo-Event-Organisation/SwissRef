@@ -1,3 +1,5 @@
+import AuditLog from "../../../AuditLog/components/AuditLog";
+import { COMPETITION_LOG_TYPES } from "../../../AuditLog/utils/AuditLog";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -114,6 +116,11 @@ function InvitationPage({ data, referees, email, onCopyEmail, onShowEmail }: Pag
                 onShowEmail={onShowEmail}
             />
             {competition.has_accommodation && <BookingList event={competition.event} />}
+            <AuditLog
+                className="mt-4"
+                target={`competition.competition:${competition.id}`}
+                types={COMPETITION_LOG_TYPES}
+            />
             <EmailModal state={email} onHide={() => onShowEmail(null)} />
         </div>
     );

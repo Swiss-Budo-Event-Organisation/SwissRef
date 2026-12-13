@@ -10,6 +10,8 @@ import EventSummary from "./EventSummary";
 import EventGrades from "../../Grades/components/EventGrades";
 import OwnAccommodation from "./OwnAccommodation";
 import ExpenseForm from "./ExpenseForm";
+import AuditLog from "../../AuditLog/components/AuditLog";
+import { EVENT_LOG_TYPES } from "../../AuditLog/utils/AuditLog";
 
 function Structure({ count, children }: { count: number; children: ReactNode }) {
     if (count < 2) {
@@ -61,6 +63,7 @@ function EventContent({ event }: { event: EventType }) {
                 </Structure>
             )}
             <EventGrades event={event.id} />
+            <AuditLog className="mt-4" target={`competition.event:${event.id}`} types={EVENT_LOG_TYPES} />
             {/* Those who see the details page find it there. */}
             {event.can_download_expenses && !event.can_view_details && <ExpenseForm event={event.id} />}
         </>
