@@ -24,7 +24,8 @@ services:
     <<: *backend
     command: sh /app/entrypoint.sh
     ports:
-      - "8000:8000"
+      # Only reachable from this machine, like Postgres and Valkey.
+      - "127.0.0.1:8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -51,7 +52,7 @@ services:
     image: referee-frontend:V0.1-dev
     command: npm run dev
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     restart: unless-stopped
     environment:
       # Used by the browser, so it must be the host-reachable address.
