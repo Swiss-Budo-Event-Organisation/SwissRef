@@ -9,7 +9,7 @@ Thanks for helping with SwissRef.
 
 - **Bugs and ideas:** open an issue in [Swiss-Budo-Event-Organisation/SwissRef](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues). For a bug, include the steps to reproduce it, what you expected and what happened.
 - **Larger changes:** discuss them in an issue first.
-- **Security problems:** don't open a public issue. Contact the maintainers directly.
+- **Security problems:** don't open a public issue. Report them privately as described in [SECURITY.md](SECURITY.md).
 
 ## Setting up
 
