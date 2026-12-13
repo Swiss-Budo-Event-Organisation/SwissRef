@@ -1,11 +1,11 @@
 ---
 name: upstream-pr
-description: The pull request workflow of the referee_system repository, which works from a fork. Open pull requests against the upstream repository (Swiss-Budo-Event-Organisation/referee_system), never the fork; hand CI to the app's Auto-fix so failures get fixed; and after the merge, sync the fork, update the local main and delete the feature branch with scripts/finish_pr.py. Use this whenever a pull request is opened, pushed, watched or cleaned up in this repository — "open a PR", "create a PR", "ship this", "is CI green", "the PR was merged", "clean up the branch", "sync my fork" — even when the user doesn't say "upstream".
+description: The pull request workflow of the SwissRef repository, which works from a fork. Open pull requests against the upstream repository (Swiss-Budo-Event-Organisation/SwissRef), never the fork; hand CI to the app's Auto-fix so failures get fixed; and after the merge, sync the fork, update the local main and delete the feature branch with scripts/finish_pr.py. Use this whenever a pull request is opened, pushed, watched or cleaned up in this repository — "open a PR", "create a PR", "ship this", "is CI green", "the PR was merged", "clean up the branch", "sync my fork" — even when the user doesn't say "upstream".
 ---
 
 # Pull requests against upstream
 
-This checkout is a fork. `origin` is the contributor's fork, and `upstream` is `Swiss-Budo-Event-Organisation/referee_system`, where review and CI happen and where `main` is merged. A pull request against the fork reaches nobody, so every pull request goes to upstream, from a branch pushed to the fork.
+This checkout is a fork. `origin` is the contributor's fork, and `upstream` is `Swiss-Budo-Event-Organisation/SwissRef`, where review and CI happen and where `main` is merged. A pull request against the fork reaches nobody, so every pull request goes to upstream, from a branch pushed to the fork.
 
 The workflow has three phases. Do whichever one matches where the work stands.
 
@@ -16,11 +16,11 @@ The workflow has three phases. Do whichever one matches where the work stands.
 3. Push the branch to the fork: `git push -u origin <branch>`.
 4. Open the pull request against upstream, from the fork's branch:
    ```sh
-   gh pr create --repo Swiss-Budo-Event-Organisation/referee_system --base main \
+   gh pr create --repo Swiss-Budo-Event-Organisation/SwissRef --base main \
      --head <fork-owner>:<branch> --title "…" --body-file <file>
    ```
    Take `<fork-owner>` from `git remote get-url origin`. Without `--repo`, `gh` may pick the fork. If a pull request against the fork already exists by mistake, close it with a comment pointing to the upstream one.
-5. Write the body like the earlier upstream PRs (`gh pr list --repo Swiss-Budo-Event-Organisation/referee_system --state merged -L 3 --json body`): what changed and why, grouped in sections, then anything a reviewer should know, then the checks that were run. Write the title as CONTRIBUTING's Workflow section says for squash merges.
+5. Write the body like the earlier upstream PRs (`gh pr list --repo Swiss-Budo-Event-Organisation/SwissRef --state merged -L 3 --json body`): what changed and why, grouped in sections, then anything a reviewer should know, then the checks that were run. Write the title as CONTRIBUTING's Workflow section says for squash merges.
 
 ## 2. Get CI through
 
@@ -32,7 +32,7 @@ Don't watch CI with a loop, `sleep`, `gh pr checks --watch` or a polling agent. 
 - **In a terminal session:** tell the user to type `/steward`. It watches the pull request and handles CI failures, conflicts and comments until the PR is merged or closed.
 
 When a check fails:
-1. Read the failing job's log (`gh run view <run-id> --repo Swiss-Budo-Event-Organisation/referee_system --log-failed`).
+1. Read the failing job's log (`gh run view <run-id> --repo Swiss-Budo-Event-Organisation/SwissRef --log-failed`).
 2. Reproduce the failure locally with the check's command from CONTRIBUTING's Checks table. If Node isn't installed, run the frontend checks in the dev image from `frontend/`. The image exists only after `docker compose build app-frontend` (or a `docker compose up --build`):
    ```sh
    MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/app" -v /app/node_modules referee-frontend:V0.1-dev sh -c "npm ci --silent && npm run lint && npm run format:check && npm test && npm run build"

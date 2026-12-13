@@ -71,7 +71,7 @@ Clone exactly the release tag into `/opt/swissref` and create the settings file 
 
 ```sh
 sudo git clone --branch v0.3.0-alpha.1 --depth 1 \
-  https://github.com/Swiss-Budo-Event-Organisation/referee_system.git /opt/swissref
+  https://github.com/Swiss-Budo-Event-Organisation/SwissRef.git /opt/swissref
 sudo chown -R $USER: /opt/swissref
 cd /opt/swissref
 cp .env.prod.example .env.prod

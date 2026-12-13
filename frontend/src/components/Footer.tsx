@@ -16,7 +16,7 @@ export function Footer() {
                         authors: (
                             // eslint-disable-next-line jsx-a11y-x/anchor-has-content
                             <a
-                                href="https://github.com/Swiss-Budo-Event-Organisation/referee_system/graphs/contributors"
+                                href="https://github.com/Swiss-Budo-Event-Organisation/SwissRef/graphs/contributors"
                                 target="_blank"
                                 className={LINK_CLASS}
                             />
