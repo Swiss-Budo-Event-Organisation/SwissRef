@@ -113,8 +113,26 @@ def anonymise(user: User) -> None:
     with audit.suppressed():
         _remove_details(user, account, referee)
     # The log of the account goes with its details; one entry stays.
-    audit.purge(user, account, *([referee] if referee is not None else []))
+    audit.purge(user, account, *_referee_objects(referee))
     audit.record_anonymised(user, "Anonymised after deletion")
+
+
+def _referee_objects(referee) -> list:
+    """
+    What to purge from the log with the referee: the profile, and what names
+    them in the log of other objects. Their invitations stay, but not the log
+    of how they were invited, and accommodation requests name them too.
+    """
+    if referee is None:
+        return []
+    from competition.models import AccommodationRequest
+    from competition.models import InvitedReferee
+
+    return [
+        referee,
+        *AccommodationRequest.objects.filter(referee=referee),
+        *InvitedReferee.objects.filter(application__user=referee),
+    ]
 
 
 def _remove_details(user, account, referee) -> None:
