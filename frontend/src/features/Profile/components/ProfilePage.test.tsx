@@ -486,6 +486,18 @@ describe("ProfilePage notifications", () => {
         expect(screen.queryByRole("button", { name: "E-mail reminders" })).not.toBeInTheDocument();
     });
 
+    it("lists the notifications as ticked or unticked items when not editing", async () => {
+        responses["/api/notifications/push/"] = kinds(["invitations"]);
+        renderPage();
+        const notifications = await section("Notifications");
+        await notifications.findByRole("heading", { name: "Push notifications" });
+        const items = notifications.getAllByRole("listitem");
+        expect(items.length).toBeGreaterThan(0);
+        expect(items.some((item) => item.textContent?.endsWith(": Yes"))).toBe(true);
+        expect(items.some((item) => item.textContent?.endsWith(": No"))).toBe(true);
+        expect(notifications.queryByText("Yes")).not.toBeInTheDocument();
+    });
+
     it("saves which push notifications the user gets", async () => {
         responses["/api/notifications/push/"] = kinds(["invitations"]);
         const user = userEvent.setup();
