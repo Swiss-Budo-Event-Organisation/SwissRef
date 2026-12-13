@@ -51,6 +51,8 @@ type ProfileSectionProps = {
     footer?: ReactNode;
     /** Splits the fields under subheadings, in this order; a group without fields is left out. */
     groups?: SectionGroup[];
+    /** Shows the switches outside the edit mode as a list of ticked and unticked items instead of Yes/No rows. */
+    switchList?: boolean;
     /** Whether the section starts open, as it does by default. */
     defaultOpen?: boolean;
     /** Whether the section is being edited; the page edits one at a time. */
@@ -81,6 +83,29 @@ function grouped(fields: SectionField[], groups?: SectionGroup[]): [SectionGroup
         .filter(([, members]) => members.length > 0);
 }
 
+/** The switches of a group as a list: a tick for each one that is on, a muted dash for each that is off. */
+function SwitchList({ fields, values }: { fields: SectionField[]; values: SectionValues }) {
+    return (
+        <ul className="list-unstyled mb-2">
+            {fields
+                .filter((field) => field.type === "switch")
+                .map((field) => {
+                    const on = Boolean(values[field.name]);
+                    return (
+                        <li key={field.name} className={on ? undefined : "text-body-secondary"}>
+                            <i
+                                className={`bi ${on ? "bi-check-circle-fill text-success" : "bi-dash-circle"} me-2`}
+                                aria-hidden="true"
+                            />
+                            {field.label}
+                            <span className="visually-hidden">: {i18n.t(on ? "yes" : "no")}</span>
+                        </li>
+                    );
+                })}
+        </ul>
+    );
+}
+
 /** A group's subheading; the card's title is the h2. */
 function Subheading({ group, first }: { group: SectionGroup | null; first: boolean }) {
     if (group === null) return null;
@@ -106,6 +131,7 @@ function ProfileSection({
     summary,
     footer,
     groups,
+    switchList = false,
     defaultOpen = true,
     editing,
     onEdit,
@@ -280,13 +306,18 @@ function ProfileSection({
                             {grouped(fields, groups).map(([group, members], index) => (
                                 <Fragment key={group?.key ?? ""}>
                                     <Subheading group={group} first={index === 0} />
+                                    {switchList && members.some((field) => field.type === "switch") && (
+                                        <SwitchList fields={members} values={values} />
+                                    )}
                                     <dl className="row mb-0">
-                                        {members.map((field) => (
-                                            <Fragment key={field.name}>
-                                                <dt className="col-sm-4">{field.label}</dt>
-                                                <dd className="col-sm-8">{shown(field, values[field.name])}</dd>
-                                            </Fragment>
-                                        ))}
+                                        {members
+                                            .filter((field) => !switchList || field.type !== "switch")
+                                            .map((field) => (
+                                                <Fragment key={field.name}>
+                                                    <dt className="col-sm-4">{field.label}</dt>
+                                                    <dd className="col-sm-8">{shown(field, values[field.name])}</dd>
+                                                </Fragment>
+                                            ))}
                                     </dl>
                                     <GroupHelp group={group} />
                                 </Fragment>
