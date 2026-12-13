@@ -165,3 +165,29 @@ class RegistrationTests(TestCase):
         )
         self.assertFalse(LogEntry.objects.filter(actor_repr__contains="again").exists())
         self.assertFalse(LogEntry.objects.exists())
+
+
+class HardDeleteTests(TestCase):
+    def test_deleting_a_user_for_good_purges_their_log(self):
+        staff = make_user("staff", is_staff=True)
+        user = make_user("gone", email="gone@example.com")
+        with audit.scope(actor=staff):
+            user.last_name = "Gone"
+            user.save()
+        with audit.scope(actor=user):
+            staff.first_name = "Boss"
+            staff.save()
+        user.delete()
+        dump = " ".join(
+            str(e.changes) + e.target_repr + e.actor_repr
+            for e in LogEntry.objects.all()
+        )
+        self.assertNotIn("gone", dump.lower())
+        self.assertFalse(
+            entries(target_type__model__in=["referee", "account"])
+            .filter(target_repr__contains="gone")
+            .exists()
+        )
+        # Entries they made stay, without their name.
+        boss = entries(target_id=str(staff.pk), target_type__model="user").last()
+        self.assertEqual(boss.actor_repr, "Deleted user")

@@ -4,7 +4,7 @@ What the audit log records of users, referee profiles and accounts (#143).
 Never logged: passwords, the last login, and the timestamps and settings
 that change without anyone deciding it (links sent, language, theme, e-mail
 digests). Personal data is logged. The log of an account is removed when it
-is anonymised (see accounts.deletion).
+is anonymised (see accounts.deletion) or when it is deleted for good.
 """
 
 from django.contrib.auth.models import User
@@ -32,8 +32,9 @@ def register() -> None:
         User,
         exclude=["date_joined"],
         m2m=["groups", "user_permissions"],
+        purge_on_delete=True,
     )
-    audit.register(Referee, related="user")
+    audit.register(Referee, related="user", purge_on_delete=True)
     audit.register(
         Account,
         related="user",
@@ -45,4 +46,5 @@ def register() -> None:
             "approval_notifications",
         ],
         action=account_action,
+        purge_on_delete=True,
     )

@@ -182,6 +182,13 @@ class ImmutabilityTests(AuditTestCase):
 
 
 class PurgeTests(AuditTestCase):
+    def test_purge_on_delete(self):
+        registry.register(Location, purge_on_delete=True)
+        location = Location.objects.create(name="Dojo")
+        self.assertEqual(self.entries().count(), 1)
+        location.delete()
+        self.assertFalse(self.entries().exists())
+
     def test_purge_removes_entries_and_keeps_one_marker(self):
         address = Address.objects.create(street="Main", city="Bern")
         Location.objects.create(name="Dojo", address=address)

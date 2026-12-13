@@ -26,6 +26,8 @@ class Config:
     related: object = None
     m2m: tuple = ()
     action: object = None  # function (old, new, created) -> action or None
+    # Deleting an object removes its log instead of adding an entry.
+    purge_on_delete: bool = False
     labels: dict = field(default_factory=dict)
 
     def field_names(self) -> list[str]:
@@ -57,6 +59,7 @@ def register(
     related=None,
     m2m=(),
     action=None,
+    purge_on_delete=False,
 ):
     config = Config(
         model=model,
@@ -65,6 +68,7 @@ def register(
         related=related,
         m2m=tuple(m2m),
         action=action,
+        purge_on_delete=purge_on_delete,
     )
     _registry[model._meta.concrete_model] = config
     return model

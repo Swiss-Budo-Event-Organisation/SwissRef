@@ -5,6 +5,7 @@ import logging
 from django.db.models.signals import m2m_changed
 from django.db.models.signals import post_delete
 from django.db.models.signals import post_save
+from django.db.models.signals import pre_delete
 from django.db.models.signals import pre_save
 
 from audit import context
@@ -18,6 +19,7 @@ logger = logging.getLogger(__name__)
 def connect() -> None:
     pre_save.connect(on_pre_save, dispatch_uid="audit_pre_save")
     post_save.connect(on_post_save, dispatch_uid="audit_post_save")
+    pre_delete.connect(on_pre_delete, dispatch_uid="audit_pre_delete")
     post_delete.connect(on_post_delete, dispatch_uid="audit_post_delete")
     m2m_changed.connect(on_m2m_changed, dispatch_uid="audit_m2m_changed")
 
@@ -153,9 +155,24 @@ def on_post_save(sender, instance, created, raw=False, update_fields=None, **kwa
     write(instance, action, changes, config)
 
 
+def on_pre_delete(sender, instance, **kwargs):
+    """
+    Objects whose log goes with them: purged before the delete, while the
+    entries they made still name them (the foreign key is cleared by it).
+    """
+    config = registry.get(sender)
+    if config is None or not config.purge_on_delete:
+        return
+    from audit.anonymise import purge
+
+    purge(instance)
+
+
 def on_post_delete(sender, instance, **kwargs):
     config = registry.get(sender)
     if config is None or context.current().suppressed:
+        return
+    if config.purge_on_delete:
         return
     old = snapshot(config, instance)
     changes = diff(config, instance, old, {k: None for k in old})

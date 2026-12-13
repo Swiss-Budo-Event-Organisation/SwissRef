@@ -205,27 +205,11 @@ def anonymise_deleted_accounts() -> int:
 
 def delete_registrations(users) -> int:
     """
-    Delete registrations that were never approved, for good, with their log:
-    nothing of them stays in the audit log. Returns how many were deleted.
+    Delete registrations that were never approved, for good. Deleting a user
+    for good removes their log (see accounts.auditing). Returns how many.
     """
-    from referee.models import Referee
-
     users = list(users)
-    pks = [user.pk for user in users]
-    # Their rows are gone afterwards, so remember what to purge.
-    stale = [
-        *(
-            Referee(pk=pk)
-            for pk in Referee.objects.filter(user__in=pks).values_list("pk", flat=True)
-        ),
-        *(
-            Account(pk=pk)
-            for pk in Account.objects.filter(user__in=pks).values_list("pk", flat=True)
-        ),
-        *(User(pk=pk) for pk in pks),
-    ]
     with transaction.atomic():
         for user in users:
             user.delete()
-        audit.purge(*stale)
     return len(users)
