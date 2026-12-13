@@ -21,6 +21,11 @@ The third alpha release. SwissRef is still a work in progress: features, structu
 
 - SwissRef is now licensed under the GNU Affero General Public License v3.
 
+### Operations
+
+- The repository is renamed to SwissRef, and the links point to the new name.
+- Django 6.0.11.
+
 ## 0.3.0-alpha.1
 
 The second alpha release. SwissRef is still a work in progress: features, structure and setup can change without notice.
