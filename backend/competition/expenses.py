@@ -21,6 +21,7 @@ from dataclasses import field
 
 from django.utils import formats
 from django.utils import timezone
+from django.utils.text import slugify
 from django.utils.translation import gettext as _
 
 from competition.attendance import attendance_rows
@@ -128,7 +129,9 @@ def build_form(event: Event, include_iban: bool = False) -> Form:
 
 
 def filename(event: Event, extension: str) -> str:
-    return f"expenses-{event.slug}-{event.start:%Y}.{extension}"
+    """The file name with the event's name and start date, e.g. for many downloads."""
+    name = slugify(event.name) or event.slug
+    return f"expenses-{name}-{timezone.localtime(event.start):%Y-%m-%d}.{extension}"
 
 
 def _date(moment, pattern: str = "d.m.Y") -> str:
@@ -161,7 +164,8 @@ def day_label(competition: Competition) -> str:
 
 
 def costs() -> list[str]:
-    return [_("Travel"), _("Accommodation"), _("Meals")]
+    """The columns for costs that don't depend on the day."""
+    return [_("Travel"), _("Accommodation / meals")]
 
 
 def person_cells(person: Person, include_iban: bool) -> list[str]:
@@ -202,10 +206,7 @@ def render_pdf(form: Form) -> bytes:
     styles = getSampleStyleSheet()
     cell = ParagraphStyle("cell", parent=styles["Normal"], fontSize=7, leading=8.5)
     head = ParagraphStyle(
-        "head",
-        parent=cell,
-        fontName="Helvetica-Bold",
-        alignment=TA_CENTER,
+        "head", parent=cell, fontName="Helvetica-Bold", alignment=TA_CENTER
     )
     title = ParagraphStyle("title", parent=styles["Title"], fontSize=15, leading=18)
 
@@ -220,52 +221,45 @@ def render_pdf(form: Form) -> bytes:
         bottomMargin=margin,
         title=_("Expense form: %(event)s") % {"event": form.event.name},
     )
-    available = doc.width
 
     days = form.competitions
     n_days = max(len(days), 1)
     iban = form.include_iban
-    # Fixed widths in mm; what is left goes to the day cells.
+    n_fixed = 3 + (1 if iban else 0)
+    # Fixed widths; what is left goes to the cost columns.
     widths = [30 * mm, 20 * mm, 45 * mm] + ([42 * mm] if iban else [])
     total_width = 16 * mm
     signature_width = 28 * mm
-    rest = available - sum(widths) - total_width - signature_width
-    day_width = max(rest / (3 * n_days), 8 * mm)
-    widths += [day_width] * (3 * n_days) + [total_width, signature_width]
+    rest = doc.width - sum(widths) - total_width - signature_width
+    cost_width = max(rest / (len(costs()) + n_days), 22 * mm)
+    widths += [cost_width] * (len(costs()) + n_days) + [total_width, signature_width]
 
-    n_fixed = 3 + (1 if iban else 0)
-    first_row = [Paragraph(h, head) for h in fixed_headers(iban)]
-    second_row = [""] * n_fixed
-    top = list(first_row)
+    top = [Paragraph(h, head) for h in fixed_headers(iban)]
     for name in costs():
-        top += [Paragraph(name, head)] + [""] * (n_days - 1)
+        top.append(Paragraph(name, head))
+    top.append(Paragraph(_("Referee expenses"), head))
+    top += [""] * (n_days - 1)
     top += [Paragraph(_("Total"), head), Paragraph(_("Signature"), head)]
-    second_row += [Paragraph(day_label(d), head) for d in days] * 3
-    if not days:
-        second_row += [""] * 3
-    second_row += ["", ""]
-    data = [top, second_row]
+    second = [""] * (n_fixed + len(costs()))
+    second += [Paragraph(day_label(d), head) for d in days] or [""]
+    second += ["", ""]
+    data = [top, second]
 
+    n_cols = len(widths)
+    day_start = n_fixed + len(costs())
     style = [
         ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("BACKGROUND", (0, 0), (-1, 1), colors.HexColor("#e8e8e8")),
+        ("SPAN", (day_start, 0), (day_start + n_days - 1, 0)),
     ]
-    for col in range(n_fixed):
+    for col in [*range(day_start), n_cols - 2, n_cols - 1]:
         style.append(("SPAN", (col, 0), (col, 1)))
-    for i in range(3):
-        start = n_fixed + i * n_days
-        style.append(("SPAN", (start, 0), (start + n_days - 1, 0)))
-    end = n_fixed + 3 * n_days
-    style.append(("SPAN", (end, 0), (end, 1)))
-    style.append(("SPAN", (end + 1, 0), (end + 1, 1)))
 
     row_heights = [None, None]
     for section in form.sections:
         index = len(data)
-        data.append(
-            [Paragraph(f"<b>{section.label}</b>", cell)] + [""] * (len(widths) - 1)
-        )
+        data.append([Paragraph(f"<b>{section.label}</b>", cell)] + [""] * (n_cols - 1))
         style += [
             ("SPAN", (0, index), (-1, index)),
             ("BACKGROUND", (0, index), (-1, index), colors.HexColor("#f4f4f4")),
@@ -274,14 +268,16 @@ def render_pdf(form: Form) -> bytes:
         for person in section.people:
             index = len(data)
             row = [Paragraph(text, cell) for text in person_cells(person, iban)]
-            for _cost in range(3):
-                for day in days:
-                    row.append("")
-                    if day.pk not in person.days:
-                        col = len(row) - 1
-                        style.append(
-                            ("BACKGROUND", (col, index), (col, index), colors.lightgrey)
-                        )
+            row += [""] * len(costs())
+            for j, day in enumerate(days):
+                row.append("")
+                if day.pk not in person.days:
+                    col = day_start + j
+                    style.append(
+                        ("BACKGROUND", (col, index), (col, index), colors.lightgrey)
+                    )
+            if not days:
+                row.append("")
             row += ["", ""]
             data.append(row)
             row_heights.append(9 * mm)
@@ -327,23 +323,24 @@ def render_xlsx(form: Form) -> bytes:
     n_days = max(len(days), 1)
     fixed = fixed_headers(form.include_iban)
     n_fixed = len(fixed)
+    n_costs = len(costs())
+    day_start = n_fixed + n_costs + 1
+    total_col = day_start + n_days
     top, sub = row, row + 1
-    for col, text in enumerate(fixed, start=1):
+    single = [*fixed, *costs()]
+    for col, text in enumerate(single, start=1):
         sheet.cell(top, col, text)
         sheet.merge_cells(start_row=top, start_column=col, end_row=sub, end_column=col)
-    for i, name in enumerate(costs()):
-        start = n_fixed + 1 + i * n_days
-        sheet.cell(top, start, name)
-        if n_days > 1:
-            sheet.merge_cells(
-                start_row=top,
-                start_column=start,
-                end_row=top,
-                end_column=start + n_days - 1,
-            )
-        for j, day in enumerate(days):
-            sheet.cell(sub, start + j, day_label(day))
-    total_col = n_fixed + 3 * n_days + 1
+    sheet.cell(top, day_start, _("Referee expenses"))
+    if n_days > 1:
+        sheet.merge_cells(
+            start_row=top,
+            start_column=day_start,
+            end_row=top,
+            end_column=day_start + n_days - 1,
+        )
+    for j, day in enumerate(days):
+        sheet.cell(sub, day_start + j, day_label(day))
     for col, text in ((total_col, _("Total")), (total_col + 1, _("Signature"))):
         sheet.cell(top, col, text)
         sheet.merge_cells(start_row=top, start_column=col, end_row=sub, end_column=col)
@@ -355,22 +352,18 @@ def render_xlsx(form: Form) -> bytes:
             cell.fill = header_fill
     row = sub + 1
 
+    first_cost = get_column_letter(n_fixed + 1)
     for section in form.sections:
         sheet.cell(row, 1, section.label).font = bold
         row += 1
         for person in section.people:
             for col, text in enumerate(person_cells(person, form.include_iban), 1):
                 sheet.cell(row, col, text)
-            day_cells = []
-            for i in range(3):
-                for j, day in enumerate(days):
-                    col = n_fixed + 1 + i * n_days + j
-                    day_cells.append(get_column_letter(col))
-                    if day.pk not in person.days:
-                        sheet.cell(row, col).fill = grey
-            if day_cells:
-                refs = ",".join(f"{letter}{row}" for letter in day_cells)
-                sheet.cell(row, total_col, f"=SUM({refs})")
+            for j, day in enumerate(days):
+                if day.pk not in person.days:
+                    sheet.cell(row, day_start + j).fill = grey
+            last = get_column_letter(total_col - 1)
+            sheet.cell(row, total_col, f"=SUM({first_cost}{row}:{last}{row})")
             row += 1
 
     for col in range(1, total_col + 2):
@@ -380,7 +373,7 @@ def render_xlsx(form: Form) -> bytes:
         elif col == total_col + 1:
             sheet.column_dimensions[letter].width = 24
         else:
-            sheet.column_dimensions[letter].width = 12
+            sheet.column_dimensions[letter].width = 14
     sheet.freeze_panes = sheet.cell(sub + 1, 2)
     sheet.page_setup.orientation = "landscape"
     sheet.page_setup.paperSize = sheet.PAPERSIZE_A4

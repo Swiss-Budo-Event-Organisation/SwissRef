@@ -378,7 +378,7 @@
   },
   "expenses": {
     "title": "Formulaire de frais",
-    "intro": "Une feuille pour les frais de déplacement, d'hébergement et de repas des arbitres pour chaque jour, à imprimer ou à modifier. Tant que la présence n'est pas enregistrée, elle liste tous les invités ; ensuite les présents.",
+    "intro": "Une feuille pour les frais de déplacement, d'hébergement et de repas ainsi que les frais d'arbitrage de chaque jour, à imprimer ou à modifier. Tant que la présence n'est pas enregistrée, elle liste tous les invités ; ensuite les présents.",
     "iban": "Inclure les coordonnées bancaires des arbitres",
     "pdf": "Télécharger le PDF",
     "xlsx": "Télécharger le XLSX",

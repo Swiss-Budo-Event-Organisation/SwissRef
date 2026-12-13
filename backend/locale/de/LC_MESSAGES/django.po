@@ -1321,8 +1321,6 @@ msgstr "Du hast bereits eine Unterkunft angefragt."
 msgid "Travel"
 msgstr "Reise"
 
-msgid "Meals"
-msgstr "Verpflegung"
 
 msgid "Total"
 msgstr "Total"
@@ -1345,3 +1343,9 @@ msgstr "Bankverbindung (IBAN)"
 
 msgid "You may not download the expense form of this event."
 msgstr "Du darfst das Spesenformular dieses Anlasses nicht herunterladen."
+
+msgid "Accommodation / meals"
+msgstr "Unterkunft / Verpflegung"
+
+msgid "Referee expenses"
+msgstr "Kampfrichterspesen"

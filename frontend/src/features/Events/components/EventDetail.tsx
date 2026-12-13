@@ -61,7 +61,8 @@ function EventContent({ event }: { event: EventType }) {
                 </Structure>
             )}
             <EventGrades event={event.id} />
-            {event.can_download_expenses && <ExpenseForm event={event.id} />}
+            {/* Those who see the details page find it there. */}
+            {event.can_download_expenses && !event.can_view_details && <ExpenseForm event={event.id} />}
         </>
     );
 }

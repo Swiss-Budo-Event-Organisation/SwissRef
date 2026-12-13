@@ -370,8 +370,8 @@
   },
   "expenses": {
     "title": "Spesenformular",
-    "intro": "Ein Blatt für die Reise-, Unterkunfts- und Verpflegungskosten der Schiedsrichter an jedem Tag, zum Ausdrucken oder Bearbeiten. Bis die Anwesenheit erfasst ist, enthält es alle Eingeladenen, danach die Anwesenden.",
-    "iban": "Bankverbindungen der Schiedsrichter einschliessen",
+    "intro": "Ein Blatt für die Reise-, Unterkunfts- und Verpflegungskosten sowie die Kampfrichterspesen jedes Tages, zum Ausdrucken oder Bearbeiten. Bis die Anwesenheit erfasst ist, enthält es alle Eingeladenen, danach die Anwesenden.",
+    "iban": "Bankverbindungen der Kampfrichter einschliessen",
     "pdf": "PDF herunterladen",
     "xlsx": "XLSX herunterladen",
     "downloading": "Wird heruntergeladen…",

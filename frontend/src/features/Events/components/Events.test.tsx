@@ -255,6 +255,19 @@ describe("ExpenseForm", () => {
         expect(await screen.findByRole("heading", { name: "Expense form" })).toBeInTheDocument();
     });
 
+    it("is on the details page for those who see it", async () => {
+        responses["/api/events/1/"] = { ...event, can_view_details: true, can_download_expenses: true };
+        renderAt(<EventApplicationsOverview pk={1} />, "/events/1/details");
+        expect(await screen.findByRole("heading", { name: "Expense form" })).toBeInTheDocument();
+    });
+
+    it("leaves the event page to those without the details page", async () => {
+        responses["/api/events/1/"] = { ...event, can_view_details: true, can_download_expenses: true };
+        renderAt(<EventDetail pk={1} />, "/events/1");
+        await screen.findByRole("heading", { level: 1 });
+        expect(screen.queryByRole("heading", { name: "Expense form" })).not.toBeInTheDocument();
+    });
+
     it("is hidden from everyone else", async () => {
         renderAt(<EventDetail pk={1} />, "/events/1");
         await screen.findByRole("heading", { level: 1 });

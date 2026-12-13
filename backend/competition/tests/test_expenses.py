@@ -167,10 +167,47 @@ class TestFiles(ExpensesTestCase):
     def test_xlsx_greys_out_days_not_invited_to_and_sums(self):
         sheet = self.sheet(False)
         ben_row = next(r for r in sheet.iter_rows() if r[0].value == "Ben Bein")
-        # Columns: 3 fixed, then travel, accommodation and meals, two days each.
-        self.assertEqual(ben_row[4].fill.fgColor.rgb, "00D9D9D9")
+        # Columns: 3 fixed, travel, accommodation / meals, one per day, total.
+        self.assertEqual(ben_row[6].fill.fgColor.rgb, "00D9D9D9")
+        self.assertNotEqual(ben_row[5].fill.fgColor.rgb, "00D9D9D9")
         self.assertNotEqual(ben_row[3].fill.fgColor.rgb, "00D9D9D9")
-        self.assertTrue(str(ben_row[9].value).startswith("=SUM("))
+        self.assertEqual(ben_row[7].value, f"=SUM(D{ben_row[0].row}:G{ben_row[0].row})")
+
+    def test_xlsx_has_one_column_per_cost_and_day(self):
+        sheet = self.sheet(False)
+        header = next(r for r in sheet.iter_rows() if r[0].value == "Name")
+        labels = [c.value for c in header if c.value]
+        self.assertEqual(
+            labels,
+            [
+                "Name",
+                "Role",
+                "Address",
+                "Travel",
+                "Accommodation / meals",
+                "Referee expenses",
+                "Total",
+                "Signature",
+            ],
+        )
+
+
+class TestFilename(ExpensesTestCase):
+    def test_names_the_event_and_its_start_date(self):
+        self.event.name = "Swiss Open 2027"
+        self.event.start = self.event.start.replace(year=2027, month=3, day=14)
+        self.assertEqual(
+            expenses.filename(self.event, "pdf"),
+            "expenses-swiss-open-2027-2027-03-14.pdf",
+        )
+
+    def test_download_uses_it(self):
+        self.invite(self.day1, self.anna)
+        self.client.force_authenticate(self.invitor)
+        response = self.client.get(reverse("event-expenses-xlsx", args=[self.event.pk]))
+        self.assertIn(
+            expenses.filename(self.event, "xlsx"), response["Content-Disposition"]
+        )
 
 
 class TestDownload(ExpensesTestCase):

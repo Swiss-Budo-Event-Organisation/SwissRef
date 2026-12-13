@@ -1328,8 +1328,6 @@ msgstr "Vous avez déjà demandé un hébergement."
 msgid "Travel"
 msgstr "Déplacement"
 
-msgid "Meals"
-msgstr "Repas"
 
 msgid "Total"
 msgstr "Total"
@@ -1352,3 +1350,9 @@ msgstr "Coordonnées bancaires (IBAN)"
 
 msgid "You may not download the expense form of this event."
 msgstr "Vous n'avez pas le droit de télécharger le formulaire de frais de cet événement."
+
+msgid "Accommodation / meals"
+msgstr "Hébergement / repas"
+
+msgid "Referee expenses"
+msgstr "Frais d'arbitrage"

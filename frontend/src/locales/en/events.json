@@ -370,7 +370,7 @@
   },
   "expenses": {
     "title": "Expense form",
-    "intro": "A sheet for the referees' travel, accommodation and meal costs on each day, to print or to edit. Until the attendance is recorded it lists everyone invited; afterwards those who attended.",
+    "intro": "A sheet for the referees' travel, accommodation and meal costs and the referee expenses of each day, to print or to edit. Until the attendance is recorded it lists everyone invited; afterwards those who attended.",
     "iban": "Include the bank details of the referees",
     "pdf": "Download PDF",
     "xlsx": "Download XLSX",
