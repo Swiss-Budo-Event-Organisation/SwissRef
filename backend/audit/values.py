@@ -14,6 +14,9 @@ def serialise(field, value):
         return None
     if field.is_relation and field.many_to_one:
         return {"pk": value, "repr": _repr_of(field, value)}
+    if getattr(field, "decimal_places", None) is not None:
+        # 9, 9.0 and 9.00 are the same value, however it was entered.
+        return f"{field.to_python(value):.{field.decimal_places}f}"
     return plain(value)
 
 
