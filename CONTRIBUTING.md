@@ -7,7 +7,7 @@ Thanks for helping with SwissRef.
 
 ## Before you start
 
-- **Bugs and ideas:** open an issue in [Swiss-Budo-Event-Organisation/referee_system](https://github.com/Swiss-Budo-Event-Organisation/referee_system/issues). For a bug, include the steps to reproduce it, what you expected and what happened.
+- **Bugs and ideas:** open an issue in [Swiss-Budo-Event-Organisation/SwissRef](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues). For a bug, include the steps to reproduce it, what you expected and what happened.
 - **Larger changes:** discuss them in an issue first.
 - **Security problems:** don't open a public issue. Contact the maintainers directly.
 
