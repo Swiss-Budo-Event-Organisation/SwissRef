@@ -8,7 +8,9 @@ x-backend: &backend
     context: ./backend
     dockerfile: Dockerfile
   image: ref-sys-image
-  restart: unless-stopped
+  # A crashing service stays down after a few tries instead of restarting
+  # silently for ever.
+  restart: on-failure:3
   volumes:
     - "./backend:/app"
   environment:
@@ -53,7 +55,14 @@ services:
     command: npm run dev
     ports:
       - "127.0.0.1:8080:8080"
-    restart: unless-stopped
+    restart: on-failure:3
+    healthcheck:
+      # Healthy once the Vite dev server answers.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
     environment:
       # Used by the browser, so it must be the host-reachable address.
       VITE_API_URL: http://localhost:8000
