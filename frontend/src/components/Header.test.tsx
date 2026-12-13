@@ -24,9 +24,10 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
     );
 }
 
-function renderHeader(permissions: string[], pending: unknown[], path = "/", account?: object) {
+function renderHeader(permissions: string[], pending: unknown[], path = "/", account?: object, isStaff = false) {
     (getRequest as Mock).mockImplementation(async (url: string) => {
-        if (url === "/api/user/7/") return { id: 7, username: "john", first_name: "John", permissions, account };
+        if (url === "/api/user/7/")
+            return { id: 7, username: "john", first_name: "John", permissions, account, is_staff: isStaff };
         if (url === "/api/accounts/pending/") return pending;
         throw new Error(`Unexpected request ${url}`);
     });
@@ -136,6 +137,22 @@ describe("Header", () => {
         renderHeader(["accounts.approve_account"], []);
         const menu = await openUsersMenu();
         expect(menu.getByRole("link", { name: "Pending accounts" })).toBeInTheDocument();
+    });
+
+    it("shows the job pages in a system menu to staff members", async () => {
+        renderHeader([], [], "/worker/history", undefined, true);
+        await userEvent.setup().click(await screen.findByRole("button", { name: "System" }));
+        const menu = within(document.getElementById("system-menu")!.nextElementSibling as HTMLElement);
+        expect(menu.getByRole("link", { name: "Scheduled jobs" })).toHaveAttribute("href", "/worker/schedules");
+        expect(menu.getByRole("link", { name: "Job history" })).toHaveAttribute("href", "/worker/history");
+        expect(menu.getByRole("link", { name: "Job history" })).toHaveAttribute("aria-current", "page");
+        expect(menu.getByRole("link", { name: "Scheduled jobs" })).not.toHaveAttribute("aria-current");
+    });
+
+    it("hides the system menu from others", async () => {
+        renderHeader([], [], "/");
+        await screen.findByRole("button", { name: "Users" });
+        expect(screen.queryByRole("button", { name: "System" })).not.toBeInTheDocument();
     });
 
     it("hides the pending accounts from users without the permission", async () => {

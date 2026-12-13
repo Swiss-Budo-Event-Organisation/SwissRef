@@ -1,0 +1,52 @@
+{
+  "forbidden": "Nur Mitglieder der Kommission sehen den Worker.",
+  "status": {
+    "PENDING": "Wartet",
+    "STARTED": "Läuft",
+    "RETRY": "Neuer Versuch",
+    "SUCCESS": "Erfolgreich",
+    "FAILURE": "Fehlgeschlagen",
+    "REVOKED": "Abgebrochen"
+  },
+  "schedules": {
+    "title": "Wiederkehrende Aufgaben",
+    "task": "Aufgabe",
+    "when": "Zeitplan",
+    "last": "Letzte Ausführung",
+    "state": "Status",
+    "actions": "Aktionen",
+    "never": "Nie",
+    "on": "Ein",
+    "off": "Aus",
+    "toggle": "{{name}} nach Zeitplan ausführen",
+    "run": "Jetzt ausführen",
+    "runName": "{{name}} jetzt ausführen",
+    "queued": "{{name}} wurde angestossen.",
+    "failed": "{{name}} konnte nicht geändert werden.",
+    "loadFailed": "Die wiederkehrenden Aufgaben konnten nicht geladen werden.",
+    "none": "Keine wiederkehrenden Aufgaben.",
+    "intro": "Wiederkehrende Aufgaben des Hintergrund-Workers, etwa E-Mails und die tägliche Bereinigung. Sie laufen nach dem angezeigten Zeitplan; du kannst sie ausschalten oder jetzt ausführen."
+  },
+  "runs": {
+    "title": "Ausführungen",
+    "status": "Status",
+    "anyStatus": "Jeder Status",
+    "task": "Aufgabe",
+    "state": "Status",
+    "queued": "Angestossen",
+    "done": "Beendet",
+    "traceback": "Fehlerdetails",
+    "result": "Ergebnis",
+    "loadFailed": "Die Ausführungen konnten nicht geladen werden.",
+    "none": "Keine Ausführungen.",
+    "showMore": "Ältere Ausführungen anzeigen",
+    "loadingMore": "Ältere Ausführungen werden geladen…",
+    "intro": "Jede Ausführung einer Aufgabe des Hintergrund-Workers, die neuesten zuerst, mit Ergebnis oder Fehler.",
+    "search": "Aufgabenname",
+    "searchPlaceholder": "Teil des Namens",
+    "since": "Von",
+    "until": "Bis",
+    "reset": "Zurücksetzen",
+    "noneFiltered": "Keine Ausführungen entsprechen dem Filter."
+  }
+}

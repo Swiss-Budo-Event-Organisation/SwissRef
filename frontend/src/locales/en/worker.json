@@ -1,0 +1,52 @@
+{
+  "forbidden": "Only staff members can see the worker.",
+  "status": {
+    "PENDING": "Waiting",
+    "STARTED": "Running",
+    "RETRY": "Retrying",
+    "SUCCESS": "Succeeded",
+    "FAILURE": "Failed",
+    "REVOKED": "Cancelled"
+  },
+  "schedules": {
+    "title": "Periodic tasks",
+    "task": "Task",
+    "when": "Schedule",
+    "last": "Last run",
+    "state": "State",
+    "actions": "Actions",
+    "never": "Never",
+    "on": "On",
+    "off": "Off",
+    "toggle": "Run {{name}} on schedule",
+    "run": "Run now",
+    "runName": "Run {{name}} now",
+    "queued": "{{name}} was queued.",
+    "failed": "{{name}} could not be changed.",
+    "loadFailed": "The periodic tasks could not be loaded.",
+    "none": "No periodic tasks.",
+    "intro": "Periodic tasks of the background worker, such as e-mails and the daily clean-up. They run on the schedule shown; you can switch them off or run one now."
+  },
+  "runs": {
+    "title": "Task runs",
+    "status": "State",
+    "anyStatus": "Any state",
+    "task": "Task",
+    "state": "State",
+    "queued": "Queued",
+    "done": "Finished",
+    "traceback": "Error details",
+    "result": "Result",
+    "loadFailed": "The task runs could not be loaded.",
+    "none": "No task runs.",
+    "showMore": "Show older runs",
+    "loadingMore": "Loading older runs…",
+    "intro": "Every run of a task by the background worker, newest first, with its result or error.",
+    "search": "Task name",
+    "searchPlaceholder": "Part of the name",
+    "since": "From",
+    "until": "To",
+    "reset": "Reset",
+    "noneFiltered": "No runs match the filter."
+  }
+}

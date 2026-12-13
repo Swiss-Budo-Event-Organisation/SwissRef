@@ -7,7 +7,7 @@ import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeToggle from "./ThemeToggle";
 import { UserContext } from "../layouts/UserContext";
 import { useProfileQuery } from "../features/Profile/hooks/useUserQueries";
-import { useCanViewPendingAccounts, useHasPermission } from "../hooks/usePermissions";
+import { useCanViewPendingAccounts, useHasPermission, useIsStaff } from "../hooks/usePermissions";
 import { useProfileLanguage } from "../features/Profile/hooks/useProfileLanguage";
 import { useProfileTheme } from "../features/Profile/hooks/useProfileTheme";
 import { ADD_USERS } from "../features/UserAdmin/utils/Users";
@@ -182,6 +182,17 @@ function UsersMenu() {
     return <PageMenu id="users-menu" title={title} pages={pages} />;
 }
 
+/** The menu of the system pages, for staff members only; left out otherwise. */
+function SystemMenu() {
+    const { t } = useTranslation();
+    const isStaff = useIsStaff() === true;
+    const pages = [
+        { to: "/worker/schedules", icon: "bi-calendar-week", title: t("nav.scheduledJobs"), show: isStaff },
+        { to: "/worker/history", icon: "bi-clock-history", title: t("nav.jobHistory"), show: isStaff },
+    ];
+    return <PageMenu id="system-menu" title={t("nav.system")} pages={pages} />;
+}
+
 export function Header() {
     const { t } = useTranslation();
     const { user } = useContext(UserContext);
@@ -201,6 +212,7 @@ export function Header() {
                             <>
                                 <EventsMenu />
                                 <UsersMenu />
+                                <SystemMenu />
                             </>
                         )}
                     </Nav>
