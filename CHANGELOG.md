@@ -2,7 +2,9 @@
 
 All notable changes to SwissRef are listed here. Versions follow [Semantic Versioning](https://semver.org); the backend writes pre-releases in the form of [PEP 440](https://peps.python.org/pep-0440/) (`0.2.0a1` for `0.2.0-alpha.1`).
 
-## Unreleased
+## 0.4.0-alpha.1
+
+The third alpha release. SwissRef is still a work in progress: features, structure and setup can change without notice.
 
 ### Features
 
@@ -13,6 +15,16 @@ All notable changes to SwissRef are listed here. Versions follow [Semantic Versi
 ### Fixes
 
 - Password reset e-mails are sent in the background, so a slow mail server no longer holds up the request.
+- The profile page is tidier, and its security cards can be collapsed.
+
+### Licence
+
+- SwissRef is now licensed under the GNU Affero General Public License v3.
+
+### Operations
+
+- The repository is renamed to SwissRef, and the links point to the new name.
+- Django 6.0.11.
 
 ## 0.3.0-alpha.1
 
