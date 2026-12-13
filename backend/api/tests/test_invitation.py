@@ -11,6 +11,8 @@ from competition.models import InvitedReferee
 from ref_sys.tests.factories import make_competition
 from ref_sys.tests.factories import make_event
 from ref_sys.tests.factories import make_user
+from referee.models import Examination
+from referee.models import RefereeLicense
 
 Status = Application.Status
 Role = InvitedReferee.Role
@@ -104,6 +106,23 @@ class TestInvitationAccess(InvitationTestCase):
         self.assertEqual(len(response.data["applications"]), 3)
         self.assertNotIn("head_referee", response.data["competition"])
         self.assertNotIn("head_referee", response.data["invitation"])
+
+    def test_lists_the_license_asked_for_and_those_held(self):
+        regional = RefereeLicense.objects.get(name="Regional")
+        national = RefereeLicense.objects.get(name="National B")
+        for license in (regional, national):
+            Examination.objects.create(
+                candidate=self.anna, license=license, date="2030-01-01"
+            )
+        Examination.objects.create(
+            candidate=self.ben, license=regional, date="2030-01-01", passed=False
+        )
+        data = self.client.get(self.url()).data
+        self.assertEqual(data["competition"]["desired_level"], "National B")
+        self.assertEqual(data["competition"]["minimum_level"], "Regional")
+        # Anna holds two licenses, the highest counts; a failed exam doesn't count.
+        self.assertEqual(data["licenses"][self.anna.pk]["name"], "National B")
+        self.assertNotIn(self.ben.pk, data["licenses"])
 
     def test_lists_the_roles(self):
         roles = self.client.get(self.url()).data["roles"]

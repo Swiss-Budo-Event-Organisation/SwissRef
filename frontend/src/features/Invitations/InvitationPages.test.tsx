@@ -169,6 +169,47 @@ describe("the invitation page", () => {
         }
     });
 
+    it("shows the licenses, sorts and filters the referees", async () => {
+        const restore = withInvitation();
+        const previous = responses["/api/competition/3/invitation/"];
+        responses["/api/competition/3/invitation/"] = {
+            ...invitation,
+            competition: { ...invitation.competition, desired_level: "National B", minimum_level: "Regional" },
+            licenses: { 8: { name: "Regional", level: 2 }, 10: { name: "National B", level: 1 } },
+        };
+        try {
+            logIn();
+            renderApp("/competitions/3/invitation");
+            const user = userEvent.setup();
+            expect(await screen.findByText(/Requested license: National B, minimum: Regional/)).toBeInTheDocument();
+            const names = () =>
+                screen
+                    .getAllByRole("row")
+                    .slice(1)
+                    .map((r) => within(r).getAllByRole("cell")[1].querySelector("label")?.textContent);
+
+            expect(names()).toEqual(["Jane Roe", "Joe Rex"]);
+            // The highest license first.
+            await user.click(screen.getByRole("button", { name: "License" }));
+            expect(names()).toEqual(["Joe Rex", "Jane Roe"]);
+            await user.click(screen.getByRole("button", { name: "Referee" }));
+            await user.click(screen.getByRole("button", { name: "Referee" }));
+            expect(names()).toEqual(["Joe Rex", "Jane Roe"]);
+            await user.click(screen.getByRole("button", { name: "Referee" }));
+            expect(names()).toEqual(["Jane Roe", "Joe Rex"]);
+
+            // The filter finds referees by name or license, also those added without an application.
+            await user.type(screen.getByRole("searchbox", { name: "Filter by name or license" }), "regional");
+            expect(names()).toEqual(["Jane Roe"]);
+            await user.clear(screen.getByRole("searchbox"));
+            await user.type(screen.getByRole("searchbox"), "nobody");
+            expect(screen.getByText("No referee matches the filter.")).toBeInTheDocument();
+        } finally {
+            responses["/api/competition/3/invitation/"] = previous;
+            restore();
+        }
+    });
+
     it("sends the invitation after confirming", async () => {
         const restore = withInvitation();
         responses["/api/competition/3/invitation/"] = {

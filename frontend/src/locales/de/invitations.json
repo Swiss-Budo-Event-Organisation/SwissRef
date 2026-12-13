@@ -39,7 +39,10 @@
     "inactive": "inaktiv",
     "deleted": "gelöscht",
     "accommodation": "Unterkunft",
-    "noAccommodation": "Keine Unterkunft nötig"
+    "noAccommodation": "Keine Unterkunft nötig",
+    "license": "Lizenz",
+    "filter": "Nach Name oder Lizenz filtern",
+    "noMatch": "Kein Kampfrichter passt zum Filter."
   },
   "add": {
     "label": "Einen nicht angemeldeten Kampfrichter hinzufügen",
@@ -108,7 +111,9 @@
     "emailFailed": "Die E-Mail konnte nicht erstellt werden.",
     "forbidden": "Nur die einladende Person dieses Wettkampfs darf Kampfrichter aufbieten.",
     "loadFailed": "Das Aufgebot konnte nicht geladen werden.",
-    "refereesFailed": "Die Kampfrichter konnten nicht geladen werden."
+    "refereesFailed": "Die Kampfrichter konnten nicht geladen werden.",
+    "desiredLicense": "Gewünschte Lizenz: {{license}}",
+    "minimumLicense": "mindestens: {{license}}"
   },
   "conflicts": {
     "title": "Überschneidende Einsätze",

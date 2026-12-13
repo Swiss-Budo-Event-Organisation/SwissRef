@@ -62,12 +62,18 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
     const [added, setAdded] = useState<number[]>(() =>
         form.referees.map((r) => r.referee).filter((r) => !applied.has(r)),
     );
+    const licenses = data.licenses ?? {};
     const rows: TableRow[] = [
-        ...data.applications.map((a) => ({ referee: a.user, name: a.name, application: a })),
-        ...added.filter((r) => !applied.has(r)).map((r) => ({ referee: r, name: names.get(r) ?? t("unknownReferee") })),
+        ...data.applications.map((a) => ({ referee: a.user, name: a.name, license: licenses[a.user], application: a })),
+        ...added
+            .filter((r) => !applied.has(r))
+            .map((r) => ({ referee: r, name: names.get(r) ?? t("unknownReferee"), license: licenses[r] })),
     ];
     const listed = new Set(rows.map((r) => r.referee));
-    const options = referees.filter((r) => !listed.has(r.id));
+    // The license is part of the label, so that the search finds referees by it too.
+    const options = referees
+        .filter((r) => !listed.has(r.id))
+        .map((r) => (licenses[r.id] ? { ...r, name: `${r.name} (${licenses[r.id].name})` } : r));
 
     const [checking, setChecking] = useState(false);
 
