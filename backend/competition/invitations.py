@@ -31,6 +31,7 @@ from django.utils import timezone
 from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 
+import audit
 from accounts.models import user_language
 from accounts.permissions import is_privileged
 from accounts.users import display_name
@@ -285,6 +286,36 @@ def _with_roles(
     return roles
 
 
+def _set_invited(invitation: Invitation, wanted: dict) -> None:
+    """
+    Make the invitation invite the applications in `wanted` ({application:
+    role}). Only what changed is touched, so the audit log shows who was
+    added, removed or got another role, not a delete and create per referee.
+    """
+    existing = {row.application_id: row for row in invitation.invited_referees.all()}
+    keep = {application.pk for application in wanted}
+    for application_id, row in existing.items():
+        if application_id not in keep:
+            row.delete()
+    # The head referee last: there is only one per invitation.
+    changed = [
+        (existing[application.pk], role)
+        for application, role in wanted.items()
+        if application.pk in existing and existing[application.pk].role != role
+    ]
+    for row, role in sorted(changed, key=lambda c: c[1] == Role.HEAD_REFEREE):
+        row.role = role
+        row.save()
+    audit.bulk_create(
+        InvitedReferee,
+        [
+            InvitedReferee(invitation=invitation, application=application, role=role)
+            for application, role in wanted.items()
+            if application.pk not in existing
+        ],
+    )
+
+
 @transaction.atomic
 def save_invitation(
     competition: Competition,
@@ -315,13 +346,7 @@ def save_invitation(
     invitation.send_copy.set(copy_users)
 
     invited = _applications(competition, roles)
-    invitation.invited_referees.all().delete()
-    InvitedReferee.objects.bulk_create(
-        InvitedReferee(
-            invitation=invitation, application=application, role=roles[referee]
-        )
-        for referee, application in zip(roles, invited, strict=True)
-    )
+    _set_invited(invitation, dict(zip(invited, roles.values(), strict=True)))
     _update_statuses(
         competition,
         invited,
