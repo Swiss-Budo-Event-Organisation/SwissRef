@@ -1,0 +1,109 @@
+import api, { getRequest } from "../../../lib/api";
+
+/** An examination as the list and the detail view show it. */
+export type ExaminationRow = {
+    id: number;
+    candidate: number;
+    candidate_name: string;
+    license: number;
+    license_name: string;
+    chief_examiner: number | null;
+    chief_examiner_name: string | null;
+    /** ISO date, such as "2026-05-01". */
+    date: string;
+    competition: number | null;
+    event: number | null;
+    event_name: string | null;
+    address: number | null;
+    grade: number | null;
+    /** The number of the linked grade, e.g. "8.50". */
+    grade_value: string | null;
+    passed: boolean;
+    created: string;
+    /** The linked grade's notes, only for those who may read them. */
+    feedback_note?: string;
+    admin_note?: string;
+};
+
+export type ExaminationPage = {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: ExaminationRow[];
+};
+
+/** What the examination pages may offer the user. */
+export type ExaminationOptions = {
+    can_view: boolean;
+    can_add: boolean;
+    /** The licenses the user may record examinations for. */
+    examinable_licenses: number[];
+};
+
+export type ExaminationResult = "" | "passed" | "failed";
+
+/** What narrows the list; empty means any. Dates are YYYY-MM-DD. */
+export type ExaminationFilter = {
+    search: string;
+    license: number[];
+    result: ExaminationResult;
+    date_after: string;
+    date_before: string;
+};
+
+export const NO_FILTER: ExaminationFilter = { search: "", license: [], result: "", date_after: "", date_before: "" };
+
+export function isEmptyFilter(filter: ExaminationFilter): boolean {
+    return (
+        !filter.search.trim() &&
+        filter.license.length === 0 &&
+        !filter.result &&
+        !filter.date_after &&
+        !filter.date_before
+    );
+}
+
+/** The query string of a page of the list matching the filter. */
+export function examinationQuery(page: number, filter: ExaminationFilter): string {
+    const params = new URLSearchParams();
+    if (filter.search.trim()) params.append("search", filter.search.trim());
+    filter.license.forEach((license) => params.append("license", String(license)));
+    if (filter.result) params.append("result", filter.result);
+    if (filter.date_after) params.append("date_after", filter.date_after);
+    if (filter.date_before) params.append("date_before", filter.date_before);
+    if (page > 1) params.append("page", String(page));
+    const query = params.toString();
+    return query ? `?${query}` : "";
+}
+
+export async function getExaminationPage(
+    page: number,
+    filter: ExaminationFilter,
+    signal: AbortSignal,
+): Promise<ExaminationPage> {
+    return getRequest(`/api/examinations/${examinationQuery(page, filter)}`, signal);
+}
+
+export async function getExamination(pk: number, signal: AbortSignal): Promise<ExaminationRow> {
+    return getRequest(`/api/examinations/${pk}/`, signal);
+}
+
+export async function getExaminationOptions(signal: AbortSignal): Promise<ExaminationOptions> {
+    return getRequest("/api/examinations/options/", signal);
+}
+
+/** What the form to record an examination sends. */
+export type NewExamination = {
+    candidate: number;
+    license: number;
+    chief_examiner: number | null;
+    date: string;
+    passed: boolean;
+    new_grade: string | null;
+    new_feedback_note: string;
+    new_admin_note: string;
+};
+
+export async function createExamination(data: NewExamination): Promise<ExaminationRow> {
+    return (await api.post("/api/examinations/", data)).data;
+}

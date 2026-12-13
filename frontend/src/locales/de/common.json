@@ -64,7 +64,9 @@
     "pastEvents": "Vergangene",
     "searchEvents": "Suche",
     "newEvent": "Neu",
-    "history": "Noten und Prüfungen"
+    "history": "Noten und Prüfungen",
+    "admin": "Admin",
+    "exams": "Prüfungen"
   },
   "titles": {
     "dashboard": "Übersicht",
@@ -93,7 +95,10 @@
     "login": "Anmelden",
     "logout": "Abmelden",
     "register": "Registrieren",
-    "history": "Noten und Prüfungen"
+    "history": "Noten und Prüfungen",
+    "exams": "Prüfungen",
+    "exam": "Prüfung",
+    "newExam": "Neue Prüfung"
   },
   "notFound": {
     "title": "Seite nicht gefunden",

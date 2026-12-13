@@ -1,0 +1,51 @@
+{
+  "forbidden": "Du darfst die Prüfungen nicht einsehen.",
+  "notFound": "Diese Prüfung existiert nicht, oder du darfst sie nicht einsehen.",
+  "loadFailed": "Die Prüfungen konnten nicht geladen werden.",
+  "empty": "Es sind noch keine Prüfungen erfasst.",
+  "noMatch": "Keine Prüfung entspricht dem Filter.",
+  "found": "{{count}} Prüfungen gefunden",
+  "loaded": "{{loaded}} von {{count}} geladen",
+  "loadOlder": "Ältere Prüfungen anzeigen",
+  "new": "Neue Prüfung",
+  "back": "Zurück zu den Prüfungen",
+  "unknown": "Unbekannt",
+  "passed": "Bestanden",
+  "failed": "Nicht bestanden",
+  "columns": {
+    "date": "Datum",
+    "candidate": "Kandidat",
+    "license": "Lizenz",
+    "result": "Resultat",
+    "grade": "Note",
+    "examiner": "Chefexperte",
+    "event": "Anlass",
+    "address": "Adresse",
+    "feedbackNote": "Notiz an den Kandidaten",
+    "adminNote": "Administrative Notiz"
+  },
+  "filter": {
+    "title": "Prüfungen filtern",
+    "search": "Kandidat oder Experte",
+    "searchPlaceholder": "Nach Namen suchen",
+    "license": "Lizenz",
+    "anyLicense": "Jede Lizenz",
+    "result": "Resultat",
+    "anyResult": "Jedes Resultat",
+    "dateAfter": "Von",
+    "dateBefore": "Bis",
+    "reset": "Filter zurücksetzen"
+  },
+  "form": {
+    "title": "Prüfung erfassen",
+    "intro": "Erfasse eine Prüfung für eine der Lizenzen deiner Expertengruppe.",
+    "forbidden": "Du darfst keine Prüfungen erfassen.",
+    "lookupFailed": "Die Schiedsrichter oder Lizenzen konnten nicht geladen werden. Lade die Seite neu.",
+    "noExaminer": "Keiner",
+    "gradeHelp": "Von 1 bis 10, optional.",
+    "feedbackHelp": "Der Kandidat kann diese Notiz lesen.",
+    "adminNoteHelp": "Nur Admins und Kommissionsmitglieder können diese Notiz lesen.",
+    "submit": "Prüfung erfassen",
+    "done": "Die Prüfung wurde erfasst."
+  }
+}

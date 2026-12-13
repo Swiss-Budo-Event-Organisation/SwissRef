@@ -5,6 +5,7 @@
  */
 import type { RunFilter } from "../features/Worker/utils/Worker";
 import type { AuditFilter } from "../features/AuditLog/utils/AuditLog";
+import type { ExaminationFilter } from "../features/Examinations/utils/Examinations";
 import type { HistoricSearchType } from "../features/Profile/utils/User";
 import type { EventSearchType } from "../features/Events/utils/EventSearch";
 import type { PastEventsFilterType, PastEventsTab } from "../features/Events/utils/PastEvents";
@@ -50,6 +51,12 @@ export const queryKeys = {
     // Competitions.
     invitation: (competition: number) => ["competition", competition, "invitation"] as const,
     attendance: (competition: number) => ["competition", competition, "attendance"] as const,
+
+    // Examinations: the list (by filter), one examination and what the user may do.
+    examinations: () => ["examinations"] as const,
+    examinationPage: (filter: ExaminationFilter) => ["examinations", "list", filter] as const,
+    examination: (pk: number) => ["examinations", pk] as const,
+    examinationOptions: () => ["examinations", "options"] as const,
 
     // The change log of an object, e.g. target "competition.event:3".
     auditLog: (target: string, filter: AuditFilter) => ["audit-log", target, filter] as const,

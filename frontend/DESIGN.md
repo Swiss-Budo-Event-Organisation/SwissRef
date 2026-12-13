@@ -153,6 +153,8 @@ Click map (desktop, logged in, starting on _Overview_, the start page after logi
 | 2      | Past events · Search events · New event                                  | _Events_ menu → _Past_ · _Search_ · _New_                                        |
 | 2      | Profile · My applications · Grades and exams · Security · Log out        | Account menu → item                                                              |
 | 2      | All users · Add user · Pending accounts                                  | _Users_ menu → item                                                              |
+| 2      | Exams (list, filters)                                                    | _Admin_ menu → _Exams_ (for those who may see exams)                             |
+| 3      | New exam · Exam with its change log                                      | _Admin_ menu → _Exams_ → _New exam_ · date of an exam                            |
 | 3      | Applications overview · Edit event · Invitation                          | Event → button (_Invitation_ per competition day)                                |
 | 3      | Attendance and grades                                                    | _Events_ menu → _Past_ → _Attendance and grades_                                 |
 | 3      | Event that has started                                                   | _Events_ menu → _Past_ → _Open event_                                            |
@@ -202,6 +204,7 @@ For every pull request that changes the interface:
 
 The maintainers own this guideline. Change it in the same pull request as the code it describes.
 
+- **2026-12** — _Admin_ menu with _Exams_: the list of examinations (a table with filters, the latest first), a form to record one and a page per exam with its change log. Shown only to those who may see exams.
 - **2026-12** — Profile and _Security_: every section is a `CollapsibleCard` that starts open. The account approvals, e-mail reminders and push notifications of the profile are one _Notifications_ card, with an `h3` subheading per group and one _Edit_ for all of them.
 - **2026-12** — User list on screens below `lg`: contact, birthday and address behind a _Details_ button per row, the actions (edit, deactivate, delete) in one menu; the buttons stay on large screens.
 - **2026-12** — Grades: one compact, read-only layout everywhere a grade is shown (`GradeSummary`: _Grades and exams_, the grades of an event, the grade of an application). The grade shows only when there is one, the notes side by side; the personal and the administrative note are added or edited in a modal.

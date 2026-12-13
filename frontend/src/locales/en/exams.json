@@ -1,0 +1,51 @@
+{
+  "forbidden": "You may not see the examinations.",
+  "notFound": "This examination does not exist, or you may not see it.",
+  "loadFailed": "The examinations could not be loaded.",
+  "empty": "No examinations recorded yet.",
+  "noMatch": "No examination matches the filter.",
+  "found": "{{count}} examinations found",
+  "loaded": "{{loaded}} of {{count}} loaded",
+  "loadOlder": "Show older examinations",
+  "new": "New exam",
+  "back": "Back to the examinations",
+  "unknown": "Unknown",
+  "passed": "Passed",
+  "failed": "Failed",
+  "columns": {
+    "date": "Date",
+    "candidate": "Candidate",
+    "license": "License",
+    "result": "Result",
+    "grade": "Grade",
+    "examiner": "Chief examiner",
+    "event": "Event",
+    "address": "Address",
+    "feedbackNote": "Note to the candidate",
+    "adminNote": "Administrative note"
+  },
+  "filter": {
+    "title": "Filter the examinations",
+    "search": "Candidate or examiner",
+    "searchPlaceholder": "Search by name",
+    "license": "License",
+    "anyLicense": "Any license",
+    "result": "Result",
+    "anyResult": "Any result",
+    "dateAfter": "From",
+    "dateBefore": "Until",
+    "reset": "Reset filter"
+  },
+  "form": {
+    "title": "Record an examination",
+    "intro": "Record an examination for one of the licenses of your examiner group.",
+    "forbidden": "You may not record examinations.",
+    "lookupFailed": "The referees or licenses could not be loaded. Reload the page.",
+    "noExaminer": "None",
+    "gradeHelp": "From 1 to 10, optional.",
+    "feedbackHelp": "The candidate can read this note.",
+    "adminNoteHelp": "Only admins and staff members can read this note.",
+    "submit": "Record examination",
+    "done": "The examination was recorded."
+  }
+}
