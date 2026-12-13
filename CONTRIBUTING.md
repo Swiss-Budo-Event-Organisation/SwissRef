@@ -33,6 +33,14 @@ uv run manage.py test       # tests, no other services needed
 6. CI has to pass, and a maintainer has to approve the PR before it is merged.
 7. Maintainers squash-merge: the PR becomes one commit on `main`, and the PR title becomes its subject. Write the title like a commit subject.
 
+## Releases and hotfixes
+
+Releases are cut from `main`. A release that needs fixes after the cut gets a `release/<major>.<minor>` branch, such as `release/0.4`, created by a maintainer.
+
+- **Nobody pushes to a `release/*` branch directly.** Branch off the release branch, give the branch a descriptive name such as `fix/<short-topic>`, and open the pull request against the release branch instead of `main`.
+- **CI** runs on every push and pull request to `main` and to `release/**`, with the same checks as in [Checks](#checks).
+- **Fix `main` first**, when the bug exists there too, and then port the fix to the release branch (`git cherry-pick -x`), so that it isn't lost in the next release.
+
 ## Commit messages
 
 Commit messages and PR titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
