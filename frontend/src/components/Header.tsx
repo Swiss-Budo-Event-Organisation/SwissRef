@@ -7,7 +7,7 @@ import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeToggle from "./ThemeToggle";
 import { UserContext } from "../layouts/UserContext";
 import { useProfileQuery } from "../features/Profile/hooks/useUserQueries";
-import { useCanViewPendingAccounts, useHasPermission } from "../hooks/usePermissions";
+import { useCanViewPendingAccounts, useHasPermission, useIsStaff } from "../hooks/usePermissions";
 import { useProfileLanguage } from "../features/Profile/hooks/useProfileLanguage";
 import { useProfileTheme } from "../features/Profile/hooks/useProfileTheme";
 import { ADD_USERS } from "../features/UserAdmin/utils/Users";
@@ -161,6 +161,7 @@ function UsersMenu() {
     const { t } = useTranslation();
     const canViewPending = useCanViewPendingAccounts() === true;
     const canAdd = useHasPermission(ADD_USERS) === true;
+    const isStaff = useIsStaff() === true;
     const count = usePendingAccountsQuery(canViewPending).data?.length ?? 0;
     const pages = [
         { to: "/users", icon: "bi-people", title: t("nav.allUsers"), show: true },
@@ -172,6 +173,7 @@ function UsersMenu() {
             show: canViewPending,
             badge: <CountBadge count={count} label={t("nav.waiting")} />,
         },
+        { to: "/worker", icon: "bi-gear-wide-connected", title: t("nav.worker"), show: isStaff },
     ];
     const title = (
         <>

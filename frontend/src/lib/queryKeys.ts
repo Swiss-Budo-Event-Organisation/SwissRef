@@ -53,6 +53,10 @@ export const queryKeys = {
     // The change log of an object, e.g. target "competition.event:3".
     auditLog: (target: string, filter: AuditFilter) => ["audit-log", target, filter] as const,
 
+    // The background worker: the runs of tasks (by status) and the periodic tasks.
+    workerRuns: (status: string) => ["worker", "runs", status] as const,
+    workerSchedules: () => ["worker", "schedules"] as const,
+
     // The overview after login.
     dashboard: () => ["dashboard"] as const,
 

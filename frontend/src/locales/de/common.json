@@ -53,6 +53,7 @@
     "allUsers": "Alle Benutzer",
     "addUser": "Benutzer hinzufügen",
     "pendingAccounts": "Bestätigung ausstehend",
+    "worker": "Hintergrund-Worker",
     "users": "Benutzer",
     "accountsWaiting": "Konten warten",
     "waiting": "wartend",

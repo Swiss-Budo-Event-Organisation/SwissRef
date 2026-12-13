@@ -1,0 +1,46 @@
+{
+  "title": "Background worker",
+  "intro": "The worker runs tasks such as e-mails and the daily clean-up. Periodic tasks run on the schedule below; the runs of all tasks are listed underneath.",
+  "forbidden": "Only staff members can see the worker.",
+  "status": {
+    "PENDING": "Waiting",
+    "STARTED": "Running",
+    "RETRY": "Retrying",
+    "SUCCESS": "Succeeded",
+    "FAILURE": "Failed",
+    "REVOKED": "Cancelled"
+  },
+  "schedules": {
+    "title": "Periodic tasks",
+    "task": "Task",
+    "when": "Schedule",
+    "last": "Last run",
+    "state": "State",
+    "actions": "Actions",
+    "never": "Never",
+    "on": "On",
+    "off": "Off",
+    "toggle": "Run {{name}} on schedule",
+    "run": "Run now",
+    "runName": "Run {{name}} now",
+    "queued": "{{name}} was queued.",
+    "failed": "{{name}} could not be changed.",
+    "loadFailed": "The periodic tasks could not be loaded.",
+    "none": "No periodic tasks."
+  },
+  "runs": {
+    "title": "Task runs",
+    "status": "State",
+    "anyStatus": "Any state",
+    "task": "Task",
+    "state": "State",
+    "queued": "Queued",
+    "done": "Finished",
+    "traceback": "Error details",
+    "result": "Result",
+    "loadFailed": "The task runs could not be loaded.",
+    "none": "No task runs.",
+    "showMore": "Show older runs",
+    "loadingMore": "Loading older runs…"
+  }
+}

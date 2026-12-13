@@ -53,6 +53,7 @@
     "allUsers": "All users",
     "addUser": "Add user",
     "pendingAccounts": "Pending accounts",
+    "worker": "Background worker",
     "users": "Users",
     "accountsWaiting": "accounts waiting",
     "waiting": "waiting",

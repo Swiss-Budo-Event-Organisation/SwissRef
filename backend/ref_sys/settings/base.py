@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "push",
     "calendars",
     "audit",
+    "worker",
     "rest_framework",
     "corsheaders",
     "allauth",

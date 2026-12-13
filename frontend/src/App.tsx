@@ -25,6 +25,7 @@ const PastEvents = lazy(() => import("./pages/PastEvents"));
 const NotFound = lazy(() => import("./components/NotFound"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const PendingAccounts = lazy(() => import("./pages/PendingAccounts"));
+const Worker = lazy(() => import("./pages/Worker"));
 const ProtectedRoute = lazy(() => import("./components/ProtectedRoute"));
 const Register = lazy(() => import("./pages/Register"));
 const Security = lazy(() => import("./pages/Security"));
@@ -119,6 +120,7 @@ const routes = createRoutesFromElements(
         {protectedRoute("security", Security)}
         {protectedRoute("onboarding", Onboarding)}
         {protectedRoute("users/pending", PendingAccounts)}
+        {protectedRoute("worker", Worker)}
         <Route path="confirm-email" element={<ConfirmEmail />} />
         <Route path="set-password" element={<SetPassword />} />
         <Route path="forgot-password" element={<ForgotPassword />} />

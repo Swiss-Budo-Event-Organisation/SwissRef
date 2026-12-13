@@ -1,0 +1,46 @@
+{
+  "title": "Hintergrund-Worker",
+  "intro": "Der Worker führt Aufgaben wie E-Mails und die tägliche Bereinigung aus. Wiederkehrende Aufgaben laufen nach dem Zeitplan unten; darunter stehen die Läufe aller Aufgaben.",
+  "forbidden": "Nur Mitglieder der Kommission sehen den Worker.",
+  "status": {
+    "PENDING": "Wartet",
+    "STARTED": "Läuft",
+    "RETRY": "Neuer Versuch",
+    "SUCCESS": "Erfolgreich",
+    "FAILURE": "Fehlgeschlagen",
+    "REVOKED": "Abgebrochen"
+  },
+  "schedules": {
+    "title": "Wiederkehrende Aufgaben",
+    "task": "Aufgabe",
+    "when": "Zeitplan",
+    "last": "Letzter Lauf",
+    "state": "Status",
+    "actions": "Aktionen",
+    "never": "Nie",
+    "on": "Ein",
+    "off": "Aus",
+    "toggle": "{{name}} nach Zeitplan ausführen",
+    "run": "Jetzt ausführen",
+    "runName": "{{name}} jetzt ausführen",
+    "queued": "{{name}} wurde eingereiht.",
+    "failed": "{{name}} konnte nicht geändert werden.",
+    "loadFailed": "Die wiederkehrenden Aufgaben konnten nicht geladen werden.",
+    "none": "Keine wiederkehrenden Aufgaben."
+  },
+  "runs": {
+    "title": "Läufe",
+    "status": "Status",
+    "anyStatus": "Jeder Status",
+    "task": "Aufgabe",
+    "state": "Status",
+    "queued": "Eingereiht",
+    "done": "Beendet",
+    "traceback": "Fehlerdetails",
+    "result": "Ergebnis",
+    "loadFailed": "Die Läufe konnten nicht geladen werden.",
+    "none": "Keine Läufe.",
+    "showMore": "Ältere Läufe anzeigen",
+    "loadingMore": "Ältere Läufe werden geladen…"
+  }
+}
