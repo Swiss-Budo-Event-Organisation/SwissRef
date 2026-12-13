@@ -6,7 +6,7 @@ The logo of SwissRef and the files to use it. The rules for using it in the app 
 
 ## The mark
 
-The _signal cross_: the referee's two scoring signals form a Swiss cross. The vertical bar is the raised arm of _ippon_ (Swiss red), the two horizontal bars the sideways arm of _waza-ari_ (referee blue). It belongs to SwissRef alone; it is related to the colours of the Swiss Judo & Ju-Jitsu Federation (SJV) and the Swiss Budo Event Organisation (SBEO) but is neither organisation's logo.
+The _signal cross_: the referee's two scoring signals form a Swiss cross. The vertical bar is the raised arm of _ippon_ (Swiss red), the two horizontal bars the sideways arm of _waza-ari_ (referee blue). It belongs to SwissRef alone and must not be used by any other party.
 
 The wordmark "**Swiss**Ref" is set in Inter Display Bold and Regular, the claim "SWISS REFEREES" in Inter SemiBold. All SVGs have the text converted to outlines, so they need no font.
 
@@ -50,7 +50,3 @@ Most e-mail programs don't show SVG, so e-mails use the PNGs the frontend serves
   style="display: block; border: 0; width: 100%; max-width: 600px; height: auto"
 />
 ```
-
-## Note on the Swiss cross
-
-Swiss law restricts the use of the Swiss cross and similar signs (Coat of Arms Protection Act, WSchG, SR 232.21). The mark is a stylised cross in mixed colours, but clear its use with the federation before using it publicly.
