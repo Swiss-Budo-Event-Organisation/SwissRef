@@ -105,6 +105,7 @@ from referee.models import linked_licenses
 from referee.permissions import can_delete_examination
 from referee.permissions import can_examine
 from referee.permissions import can_view_examinations
+from referee.permissions import examinable_licenses
 from referee.permissions import viewable_examinations
 from referee.search import search_examinations
 from referee.serializers import ExaminationListSerializer
@@ -1387,6 +1388,27 @@ class ListCreateExaminationView(generics.ListCreateAPIView):
                 detail=_("You may not record examinations for this license.")
             )
         serializer.save()
+
+
+class ExaminationOptionsView(APIView):
+    """
+    What the examination pages may offer the user: whether they may view
+    the list (`can_view`), whether they may record examinations (`can_add`)
+    and the licenses they may record them for.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        licenses = examinable_licenses(request.user)
+        return Response(
+            {
+                "can_view": can_view_examinations(request.user),
+                "can_add": request.user.has_perm("referee.add_examination")
+                and licenses.exists(),
+                "examinable_licenses": sorted(licenses.values_list("pk", flat=True)),
+            }
+        )
 
 
 class CanDeleteExamination(BasePermission):

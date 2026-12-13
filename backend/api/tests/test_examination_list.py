@@ -234,3 +234,30 @@ class TestCreateWithGrade(ExaminationListTestCase):
         response = self.post(competition=competition.pk)
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         self.assertEqual(response.data["competition"], competition.pk)
+
+
+class TestOptions(ExaminationListTestCase):
+    def options(self, user):
+        self.client.force_authenticate(user)
+        response = self.client.get(reverse("examination-options"))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        return response.data
+
+    def test_examiner_may_view_and_add(self):
+        examiner = make_user("examiner")
+        examiner.groups.add(self.regional.examiners)
+        data = self.options(grant(examiner, "add_examination"))
+        self.assertTrue(data["can_view"])
+        self.assertTrue(data["can_add"])
+        self.assertEqual(data["examinable_licenses"], [self.regional.pk])
+
+    def test_region_admin_may_view_but_not_add(self):
+        data = self.options(member_of("admin1", "Region 1 Admin"))
+        self.assertTrue(data["can_view"])
+        self.assertFalse(data["can_add"])
+        self.assertEqual(data["examinable_licenses"], [])
+
+    def test_others_may_do_neither(self):
+        data = self.options(make_user("other"))
+        self.assertFalse(data["can_view"])
+        self.assertFalse(data["can_add"])

@@ -46,6 +46,7 @@ from api.views import EventGradesView
 from api.views import EventOwnAccommodationRequestView
 from api.views import EventStatusView
 from api.views import ExaminationDetailView
+from api.views import ExaminationOptionsView
 from api.views import GradeDetailView
 from api.views import ListCompetitionCategoriesView
 from api.views import ListCreateExaminationView
@@ -281,6 +282,11 @@ urlpatterns = [
     path("grades/<int:pk>/", GradeDetailView.as_view(), name="grade-detail"),
     path(
         "examinations/", ListCreateExaminationView.as_view(), name="examination-create"
+    ),
+    path(
+        "examinations/options/",
+        ExaminationOptionsView.as_view(),
+        name="examination-options",
     ),
     path(
         "examinations/<int:pk>/",
