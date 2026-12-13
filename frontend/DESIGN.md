@@ -204,7 +204,7 @@ For every pull request that changes the interface:
 
 The maintainers own this guideline. Change it in the same pull request as the code it describes.
 
-- **2026-12** — _Admin_ menu with _Exams_: the list of examinations (a table with filters, the latest first), a form to record one and a page per exam with its change log. Shown only to those who may see exams.
+- **2026-12** — _Admin_ menu with _Exams_: the list of examinations (a table with filters, the latest first), a form to record one and a page per exam in cards (summary with the result, grade and notes, place) with its change log. Shown only to those who may see exams.
 - **2026-12** — Profile and _Security_: every section is a `CollapsibleCard` that starts open. The account approvals, e-mail reminders and push notifications of the profile are one _Notifications_ card, with an `h3` subheading per group and one _Edit_ for all of them.
 - **2026-12** — User list on screens below `lg`: contact, birthday and address behind a _Details_ button per row, the actions (edit, deactivate, delete) in one menu; the buttons stay on large screens.
 - **2026-12** — Grades: one compact, read-only layout everywhere a grade is shown (`GradeSummary`: _Grades and exams_, the grades of an event, the grade of an application). The grade shows only when there is one, the notes side by side; the personal and the administrative note are added or edited in a modal.

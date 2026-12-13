@@ -1,4 +1,5 @@
-import { Alert, Button } from "react-bootstrap";
+import { ReactNode } from "react";
+import { Alert, Button, Card, Col, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import LoadingIndicator from "../../../components/LoadingIndicator";
@@ -49,34 +50,107 @@ function ExaminationDetail({ pk }: { pk: number }) {
         );
     }
     const exam = query.data;
-    const rows: [string, React.ReactNode][] = [
-        [t("columns.candidate"), exam.candidate_name],
-        [t("columns.license"), exam.license_name],
-        [t("columns.date"), formatDate(exam.date)],
-        [t("columns.result"), <ResultBadge key="result" passed={exam.passed} />],
-        [t("columns.grade"), exam.grade_value ?? "–"],
-        [t("columns.examiner"), exam.chief_examiner_name ?? "–"],
-        [t("columns.event"), exam.event != null ? <Link to={`/events/${exam.event}`}>{exam.event_name}</Link> : "–"],
-        [t("columns.address"), exam.address != null ? <Address id={exam.address} /> : "–"],
-    ];
-    if (exam.feedback_note)
-        rows.push([t("columns.feedbackNote"), <span className="text-pre-line">{exam.feedback_note}</span>]);
-    if (exam.admin_note) rows.push([t("columns.adminNote"), <span className="text-pre-line">{exam.admin_note}</span>]);
+    const hasNotes = Boolean(exam.feedback_note || exam.admin_note);
+    const hasPlace = exam.event != null || exam.address != null;
     return (
         <>
-            <dl className="row">
-                {rows.map(([label, value]) => (
-                    <div key={label} className="d-contents">
-                        <dt className="col-sm-3 fw-normal text-body-secondary">{label}</dt>
-                        <dd className="col-sm-9">{value}</dd>
-                    </div>
-                ))}
-            </dl>
-            <Link to="/exams" className="btn btn-secondary">
-                {t("back")}
-            </Link>
-            <AuditLog className="mt-4" target={`referee.examination:${exam.id}`} types={EXAMINATION_LOG_TYPES} />
+            <Row className="g-3 mb-3">
+                <Col lg={hasPlace || exam.grade_value || hasNotes ? 7 : 12}>
+                    <Card as="section" className="shadow-sm h-100" aria-labelledby="exam-summary-title">
+                        <Card.Header className="d-flex flex-wrap justify-content-between align-items-center column-gap-3 row-gap-1">
+                            <Card.Title as="h2" id="exam-summary-title" className="fs-6 mb-0">
+                                {exam.license_name}
+                            </Card.Title>
+                            <ResultBadge passed={exam.passed} />
+                        </Card.Header>
+                        <Card.Body>
+                            <Facts
+                                rows={[
+                                    [t("columns.candidate"), exam.candidate_name],
+                                    [t("columns.date"), formatDate(exam.date)],
+                                    [t("columns.examiner"), exam.chief_examiner_name ?? "–"],
+                                ]}
+                            />
+                        </Card.Body>
+                    </Card>
+                </Col>
+                {(exam.grade_value || hasNotes) && (
+                    <Col lg={5}>
+                        <Card as="section" className="shadow-sm h-100" aria-labelledby="exam-grade-title">
+                            <Card.Header>
+                                <Card.Title as="h2" id="exam-grade-title" className="fs-6 mb-0">
+                                    {t("columns.grade")}
+                                </Card.Title>
+                            </Card.Header>
+                            <Card.Body>
+                                {exam.grade_value && <p className="display-6 mb-2">{exam.grade_value}</p>}
+                                {exam.feedback_note && (
+                                    <>
+                                        <h3 className="h6 text-body-secondary">{t("columns.feedbackNote")}</h3>
+                                        <p className="text-pre-line">{exam.feedback_note}</p>
+                                    </>
+                                )}
+                                {exam.admin_note && (
+                                    <>
+                                        <h3 className="h6 text-body-secondary">{t("columns.adminNote")}</h3>
+                                        <p className="text-pre-line mb-0">{exam.admin_note}</p>
+                                    </>
+                                )}
+                            </Card.Body>
+                        </Card>
+                    </Col>
+                )}
+                {hasPlace && (
+                    <Col xs={12}>
+                        <Card as="section" className="shadow-sm" aria-labelledby="exam-place-title">
+                            <Card.Header>
+                                <Card.Title as="h2" id="exam-place-title" className="fs-6 mb-0">
+                                    {t("place")}
+                                </Card.Title>
+                            </Card.Header>
+                            <Card.Body>
+                                <Facts
+                                    rows={[
+                                        [
+                                            t("columns.event"),
+                                            exam.event != null ? (
+                                                <Link to={`/events/${exam.event}`}>{exam.event_name}</Link>
+                                            ) : (
+                                                "–"
+                                            ),
+                                        ],
+                                        [
+                                            t("columns.address"),
+                                            exam.address != null ? <Address id={exam.address} /> : "–",
+                                        ],
+                                    ]}
+                                />
+                            </Card.Body>
+                        </Card>
+                    </Col>
+                )}
+            </Row>
+            <AuditLog target={`referee.examination:${exam.id}`} types={EXAMINATION_LOG_TYPES} />
+            <div className="mt-3">
+                <Link to="/exams" className="btn btn-secondary">
+                    {t("back")}
+                </Link>
+            </div>
         </>
+    );
+}
+
+/** Label and value pairs, side by side from the small screens up. */
+function Facts({ rows }: { rows: [string, ReactNode][] }) {
+    return (
+        <dl className="row mb-0">
+            {rows.map(([label, value]) => (
+                <div key={label} className="d-contents">
+                    <dt className="col-sm-4 fw-normal text-body-secondary">{label}</dt>
+                    <dd className="col-sm-8 mb-2">{value}</dd>
+                </div>
+            ))}
+        </dl>
     );
 }
 

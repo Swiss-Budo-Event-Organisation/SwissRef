@@ -181,16 +181,26 @@ describe("ExaminationDetail", () => {
     it("shows the exam and the change log to staff members", async () => {
         answer(OPTIONS(), { staff: true });
         (getRequest as Mock).mockImplementation(async (url: string) => {
-            if (url === "/api/examinations/1/") return exam(1, { candidate_name: "Anna Muster" });
+            if (url === "/api/examinations/1/")
+                return exam(1, {
+                    candidate_name: "Anna Muster",
+                    grade_value: "7.50",
+                    event: 3,
+                    event_name: "Open 2026",
+                });
             return { is_staff: true, permissions: [] };
         });
-        renderWithProviders(
+        const { container } = renderWithProviders(
             <main>
                 <ExaminationDetail pk={1} />
             </main>,
             { route: "*", user: 1 },
         );
         expect(await screen.findByText("Anna Muster")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Regional" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Where it took place" })).toBeInTheDocument();
+        expect(screen.getByText("7.50")).toBeInTheDocument();
+        await expectNoAxeViolations(container);
         expect(screen.getByText("Eva Examiner")).toBeInTheDocument();
         expect(await screen.findByRole("button", { name: /change log|log/i })).toBeInTheDocument();
     });

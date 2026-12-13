@@ -51,5 +51,6 @@
     "eventHelp": "Die Prüfung übernimmt die Adresse des Austragungsorts. Es werden nur bereits begonnene Anlässe aufgeführt.",
     "eventSearch": "Anlass suchen",
     "eventSearchPlaceholder": "Nach Name oder Ort suchen"
-  }
+  },
+  "place": "Wo sie stattfand"
 }

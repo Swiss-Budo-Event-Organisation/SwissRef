@@ -51,5 +51,6 @@
     "eventHelp": "L'examen reprend l'adresse du lieu de l'événement. Seuls les événements commencés sont listés.",
     "eventSearch": "Trouver l'événement",
     "eventSearchPlaceholder": "Rechercher par nom ou lieu"
-  }
+  },
+  "place": "Où il a eu lieu"
 }

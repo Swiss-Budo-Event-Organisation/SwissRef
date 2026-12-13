@@ -51,5 +51,6 @@
     "eventHelp": "The exam takes the address of the event's location. Only events that have started are listed.",
     "eventSearch": "Find the event",
     "eventSearchPlaceholder": "Search by name or location"
-  }
+  },
+  "place": "Where it took place"
 }
