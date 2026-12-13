@@ -1349,3 +1349,33 @@ msgstr "Unterkunft / Verpflegung"
 
 msgid "Referee expenses"
 msgstr "Kampfrichterspesen"
+
+msgid "Updated"
+msgstr "Aktualisiert"
+
+msgid "Restored"
+msgstr "Wiederhergestellt"
+
+msgid "App"
+msgstr "App"
+
+msgid "Admin"
+msgstr "Admin"
+
+msgid "Background task"
+msgstr "Hintergrundaufgabe"
+
+msgid "System"
+msgstr "System"
+
+msgid "log entry"
+msgstr "Protokolleintrag"
+
+msgid "log entries"
+msgstr "Protokolleinträge"
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "No"
+msgstr "Nein"

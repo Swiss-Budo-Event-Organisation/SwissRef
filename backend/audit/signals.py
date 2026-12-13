@@ -1,0 +1,200 @@
+"""Recording changes of audited models, in the transaction of the change."""
+
+import logging
+
+from django.db.models.signals import m2m_changed
+from django.db.models.signals import post_delete
+from django.db.models.signals import post_save
+from django.db.models.signals import pre_save
+
+from audit import context
+from audit import registry
+from audit.models import LogEntry
+from audit.values import serialise
+
+logger = logging.getLogger(__name__)
+
+
+def connect() -> None:
+    pre_save.connect(on_pre_save, dispatch_uid="audit_pre_save")
+    post_save.connect(on_post_save, dispatch_uid="audit_post_save")
+    post_delete.connect(on_post_delete, dispatch_uid="audit_post_delete")
+    m2m_changed.connect(on_m2m_changed, dispatch_uid="audit_m2m_changed")
+
+
+def _fields(config, instance, only=None):
+    """The audited fields that are loaded (and named in `only`, if given)."""
+    deferred = instance.get_deferred_fields()
+    fields = []
+    for name in config.field_names():
+        f = instance._meta.get_field(name)
+        if f.attname in deferred:
+            continue
+        if only is not None and name not in only and f.attname not in only:
+            continue
+        fields.append(f)
+    return fields
+
+
+def snapshot(config, instance, only=None) -> dict:
+    """The audited values of an instance: {field name: JSON value}."""
+    return {
+        f.name: serialise(f, getattr(instance, f.attname))
+        for f in _fields(config, instance, only)
+    }
+
+
+def stored_snapshot(config, instance, names) -> dict | None:
+    """The values in the database now, for the given field names."""
+    fields = [instance._meta.get_field(n) for n in names]
+    row = (
+        type(instance)
+        ._base_manager.filter(pk=instance.pk)
+        .values(*[f.attname for f in fields])
+        .first()
+    )
+    if row is None:
+        return None
+    return {f.name: serialise(f, row[f.attname]) for f in fields}
+
+
+def diff(config, instance, old: dict, new: dict) -> list[dict]:
+    changes = []
+    for name, value in new.items():
+        before = old.get(name)
+        if before == value:
+            continue
+        f = instance._meta.get_field(name)
+        changes.append(
+            {
+                "field": name,
+                "label": str(f.verbose_name).capitalize(),
+                "old": before,
+                "new": value,
+            }
+        )
+    return changes
+
+
+def related_of(config, instance):
+    related = config.related
+    if related is None:
+        return None
+    try:
+        if callable(related):
+            return related(instance)
+        target = instance
+        for part in related.split("."):
+            target = getattr(target, part)
+            if target is None:
+                return None
+        return target
+    except Exception:
+        return None
+
+
+def write(instance, action, changes, config=None, target_repr=None) -> LogEntry | None:
+    """Write an entry for the instance, as part of the current transaction."""
+    from django.contrib.contenttypes.models import ContentType
+
+    ctx = context.current()
+    if ctx.suppressed:
+        return None
+    config = config or registry.get(type(instance))
+    actor = context.current_actor()
+    related = related_of(config, instance) if config else None
+    get_for = ContentType.objects.get_for_model
+    return LogEntry.objects.create(
+        action=action,
+        target_type=get_for(instance, for_concrete_model=True),
+        target_id=str(instance.pk),
+        target_repr=str(instance) if target_repr is None else target_repr,
+        related_type=get_for(related) if related is not None else None,
+        related_id=str(related.pk) if related is not None else "",
+        actor=actor,
+        actor_repr=str(actor) if actor is not None else "",
+        source=context.current_source(),
+        task=ctx.task,
+        changes=changes,
+        batch_id=context.current_batch(),
+    )
+
+
+def on_pre_save(sender, instance, raw=False, update_fields=None, **kwargs):
+    config = registry.get(sender)
+    if config is None or raw or context.current().suppressed:
+        return
+    instance._audit_old = None
+    if instance._state.adding or instance.pk is None:
+        return
+    names = [f.name for f in _fields(config, instance, update_fields)]
+    instance._audit_old = stored_snapshot(config, instance, names) if names else {}
+
+
+def on_post_save(sender, instance, created, raw=False, update_fields=None, **kwargs):
+    config = registry.get(sender)
+    if config is None or raw or context.current().suppressed:
+        return
+    new = snapshot(config, instance, update_fields)
+    if created:
+        old = {}
+        changes = diff(
+            config, instance, old, {k: v for k, v in new.items() if v not in (None, "")}
+        )
+        action = LogEntry.Action.CREATED
+    else:
+        old = getattr(instance, "_audit_old", None) or {}
+        changes = diff(config, instance, old, new)
+        if not changes:
+            return
+        action = LogEntry.Action.UPDATED
+    if config.action is not None:
+        action = config.action(old, new, created) or action
+    write(instance, action, changes, config)
+
+
+def on_post_delete(sender, instance, **kwargs):
+    config = registry.get(sender)
+    if config is None or context.current().suppressed:
+        return
+    old = snapshot(config, instance)
+    changes = diff(config, instance, old, {k: None for k in old})
+    write(instance, LogEntry.Action.DELETED, changes, config)
+
+
+def on_m2m_changed(sender, instance, action, reverse, model, pk_set, **kwargs):
+    if reverse:
+        return
+    config = registry.get(type(instance))
+    if config is None or context.current().suppressed:
+        return
+    field = next(
+        (
+            f
+            for f in instance._meta.many_to_many
+            if f.remote_field.through is sender and f.name in config.m2m
+        ),
+        None,
+    )
+    if field is None:
+        return
+    if action == "pre_clear":
+        instance._audit_cleared = [str(o) for o in getattr(instance, field.name).all()]
+        return
+    if action not in ("post_add", "post_remove", "post_clear"):
+        return
+    if action == "post_clear":
+        names, key = getattr(instance, "_audit_cleared", []), "removed"
+    else:
+        names = [str(o) for o in model._base_manager.filter(pk__in=pk_set)]
+        key = "added" if action == "post_add" else "removed"
+    if not names:
+        return
+    change = {
+        "field": field.name,
+        "label": str(field.verbose_name).capitalize(),
+        "added": [],
+        "removed": [],
+    }
+    change[key] = names
+    write(instance, LogEntry.Action.UPDATED, [change], config)
