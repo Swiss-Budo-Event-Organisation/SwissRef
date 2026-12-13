@@ -268,7 +268,6 @@ describe("BookingList", () => {
         const user = userEvent.setup();
         renderAt(<BookingList event={1} />);
 
-        await user.click(screen.getByRole("button", { name: "Accommodation requests" }));
         const row = (await screen.findByRole("rowheader", { name: "Jane Roe" })).closest("tr") as HTMLElement;
         expect(within(row).getByText("Vegetarian")).toBeInTheDocument();
         await expectNoAxeViolations(document.body);
