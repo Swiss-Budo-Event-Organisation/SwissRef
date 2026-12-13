@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "helper",
     "push",
     "calendars",
+    "audit",
     "rest_framework",
     "corsheaders",
     "allauth",
@@ -74,6 +75,8 @@ MIDDLEWARE = [
     "allauth.account.middleware.AccountMiddleware",
     # Keeps the refresh token in an HttpOnly cookie.
     "accounts.refresh_cookie.RefreshTokenCookieMiddleware",
+    # Remembers the request, for who made a change (the audit log).
+    "audit.middleware.AuditMiddleware",
 ]
 
 TEMPLATES = [

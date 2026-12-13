@@ -1356,3 +1356,33 @@ msgstr "Hébergement / repas"
 
 msgid "Referee expenses"
 msgstr "Frais d'arbitrage"
+
+msgid "Updated"
+msgstr "Mis à jour"
+
+msgid "Restored"
+msgstr "Restauré"
+
+msgid "App"
+msgstr "Application"
+
+msgid "Admin"
+msgstr "Admin"
+
+msgid "Background task"
+msgstr "Tâche en arrière-plan"
+
+msgid "System"
+msgstr "Système"
+
+msgid "log entry"
+msgstr "entrée du journal"
+
+msgid "log entries"
+msgstr "entrées du journal"
+
+msgid "Yes"
+msgstr "Oui"
+
+msgid "No"
+msgstr "Non"

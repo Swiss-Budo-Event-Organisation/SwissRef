@@ -1,0 +1,41 @@
+"""Turning field values into what the log stores (JSON)."""
+
+import datetime
+import decimal
+import enum
+import uuid
+
+from django.core.exceptions import ObjectDoesNotExist
+
+
+def serialise(field, value):
+    """The value of a field as JSON. Foreign keys keep the key and a name."""
+    if value is None:
+        return None
+    if field.is_relation and field.many_to_one:
+        return {"pk": value, "repr": _repr_of(field, value)}
+    return plain(value)
+
+
+def plain(value):
+    if isinstance(value, bool | int | float | str):
+        return value.value if isinstance(value, enum.Enum) else value
+    if isinstance(value, decimal.Decimal | uuid.UUID):
+        return str(value)
+    if isinstance(value, datetime.datetime | datetime.date | datetime.time):
+        return value.isoformat()
+    if isinstance(value, datetime.timedelta):
+        return str(value)
+    if isinstance(value, list | tuple):
+        return [plain(v) for v in value]
+    if isinstance(value, dict):
+        return {str(k): plain(v) for k, v in value.items()}
+    return str(value)
+
+
+def _repr_of(field, pk):
+    try:
+        target = field.related_model._base_manager.filter(pk=pk).first()
+    except (ObjectDoesNotExist, ValueError):
+        target = None
+    return str(target) if target is not None else None

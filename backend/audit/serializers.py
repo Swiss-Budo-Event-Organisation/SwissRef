@@ -1,0 +1,97 @@
+from django.apps import apps
+from django.utils.translation import gettext as _
+from rest_framework import serializers
+
+from audit.models import LogEntry
+
+
+def model_of(entry_type):
+    return entry_type.model_class() if entry_type is not None else None
+
+
+def _display(model, field_name, value):
+    """A value as the reader sees it: choice labels are translated."""
+    if isinstance(value, dict) and "repr" in value:
+        return value["repr"] if value["repr"] is not None else str(value["pk"])
+    if model is None or not field_name:
+        return value
+    try:
+        field = model._meta.get_field(field_name)
+    except Exception:
+        return value
+    if getattr(field, "choices", None):
+        labels = dict(field.flatchoices)
+        return str(labels.get(value, value))
+    if isinstance(value, bool):
+        return _("Yes") if value else _("No")
+    return value
+
+
+class LogEntrySerializer(serializers.ModelSerializer):
+    action_display = serializers.CharField(source="get_action_display")
+    source_display = serializers.CharField(source="get_source_display")
+    target = serializers.SerializerMethodField()
+    related = serializers.SerializerMethodField()
+    actor = serializers.SerializerMethodField()
+    changes = serializers.SerializerMethodField()
+
+    class Meta:
+        model = LogEntry
+        fields = [
+            "id",
+            "created",
+            "action",
+            "action_display",
+            "target",
+            "related",
+            "actor",
+            "source",
+            "source_display",
+            "task",
+            "batch_id",
+            "changes",
+        ]
+
+    def get_target(self, obj):
+        return {
+            "type": _type_name(obj.target_type),
+            "id": obj.target_id,
+            "repr": obj.target_repr,
+        }
+
+    def get_related(self, obj):
+        if obj.related_type_id is None:
+            return None
+        return {"type": _type_name(obj.related_type), "id": obj.related_id}
+
+    def get_actor(self, obj):
+        if obj.actor_id is None and not obj.actor_repr:
+            return None
+        return {"id": obj.actor_id, "repr": obj.actor_repr}
+
+    def get_changes(self, obj):
+        model = model_of(obj.target_type)
+        out = []
+        for change in obj.changes:
+            item = dict(change)
+            if "old" in change or "new" in change:
+                item["old"] = _display(model, change.get("field"), change.get("old"))
+                item["new"] = _display(model, change.get("field"), change.get("new"))
+            out.append(item)
+        return out
+
+
+def _type_name(ctype) -> str:
+    return f"{ctype.app_label}.{ctype.model}"
+
+
+def target_content_type(name: str):
+    """The content type for 'app_label.model', or None."""
+    from django.contrib.contenttypes.models import ContentType
+
+    try:
+        app_label, model = name.lower().split(".", 1)
+        apps.get_model(app_label, model)
+        return ContentType.objects.get_by_natural_key(app_label, model)
+    except (ValueError, LookupError, ContentType.DoesNotExist):
+        return None

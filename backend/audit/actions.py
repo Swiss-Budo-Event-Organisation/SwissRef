@@ -1,0 +1,39 @@
+"""Hooks that classify a change, for `audit.register(..., action=...)`."""
+
+from audit.models import LogEntry
+
+Action = LogEntry.Action
+
+
+def soft_delete(old: dict, new: dict, created: bool):
+    """For models with `deleted_at`: setting it deletes, clearing restores."""
+    if created or "deleted_at" not in new:
+        return None
+    if old.get("deleted_at") is None and new["deleted_at"] is not None:
+        return Action.DELETED
+    if old.get("deleted_at") is not None and new["deleted_at"] is None:
+        return Action.RESTORED
+    return None
+
+
+def status(archived, deleted=None, field: str = "status"):
+    """
+    For models with a status: moving into `archived` archives, into
+    `deleted` deletes; leaving either restores. Pass the status values.
+    """
+
+    def classify(old: dict, new: dict, created: bool):
+        if created or field not in new:
+            return None
+        before, after = old.get(field), new[field]
+        if before == after:
+            return None
+        if after == archived:
+            return Action.ARCHIVED
+        if deleted is not None and after == deleted:
+            return Action.DELETED
+        if before in (archived, deleted):
+            return Action.RESTORED
+        return None
+
+    return classify
