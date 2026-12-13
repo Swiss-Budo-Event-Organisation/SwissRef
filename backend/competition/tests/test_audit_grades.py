@@ -45,12 +45,12 @@ class GradeLogTests(TestCase):
             [("grade", "8.00", "9.00")],
         )
 
-    def test_grade_shows_on_the_referee(self):
+    def test_grade_shows_on_the_user(self):
         grade = self.grade()
         entry = entries(target_type__model="grade", target_id=str(grade.pk)).get()
         self.assertEqual(
             (entry.related_type.model, entry.related_id),
-            ("referee", str(self.referee.pk)),
+            ("user", str(self.user.pk)),
         )
 
     def test_the_personal_note_is_not_logged(self):
@@ -76,7 +76,7 @@ class ExaminationLogTests(TestCase):
             date=date(2026, 5, 1),
         )
 
-    def test_exam_is_logged_on_the_candidate(self):
+    def test_exam_is_logged_on_the_candidates_user(self):
         exam = self.exam()
         exam.passed = False
         exam.save()
@@ -86,8 +86,8 @@ class ExaminationLogTests(TestCase):
         self.assertEqual(
             [e.action for e in rows], ["created", "updated", "deleted", "restored"]
         )
-        self.assertEqual(rows[0].related_id, str(self.referee.pk))
-        self.assertEqual(rows[0].related_type.model, "referee")
+        self.assertEqual(rows[0].related_id, str(self.referee.user_id))
+        self.assertEqual(rows[0].related_type.model, "user")
 
     def test_anonymising_removes_grades_and_exams_from_the_log(self):
         staff = make_user("staff", is_staff=True)

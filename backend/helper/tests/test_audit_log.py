@@ -63,7 +63,7 @@ class LocationLogTests(TestCase):
 
 
 class PersonalAddressTests(TestCase):
-    def test_personal_address_shows_on_the_referee(self):
+    def test_personal_address_shows_on_the_user(self):
         referee = make_user("anna").referee
         address = Address.objects.create(street="Secret Street", city="Bern")
         referee.address = address
@@ -71,8 +71,8 @@ class PersonalAddressTests(TestCase):
         address.city = "Thun"
         address.save()
         entry = entries(target_type__model="address", action="updated").get()
-        self.assertEqual(entry.related_type.model, "referee")
-        self.assertEqual(entry.related_id, str(referee.pk))
+        self.assertEqual(entry.related_type.model, "user")
+        self.assertEqual(entry.related_id, str(referee.user_id))
 
     def test_an_unused_address_takes_its_log_with_it(self):
         referee = make_user("anna").referee

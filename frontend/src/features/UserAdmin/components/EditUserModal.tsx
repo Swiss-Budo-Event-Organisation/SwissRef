@@ -16,6 +16,8 @@ import { useGroupsQuery } from "../../Accounts/hooks/useAccountQueries";
 import { useManagedUserQuery, useUpdateManagedUserMutation } from "../hooks/useUserAdminQueries";
 import LanguageOptions from "./LanguageOptions";
 import SecuritySection from "./SecuritySection";
+import AuditLog from "../../AuditLog/components/AuditLog";
+import { USER_LOG_TYPES } from "../../AuditLog/utils/AuditLog";
 import { ManagedUserData, ManagedUserType, UserProfileType } from "../utils/Users";
 
 type FieldProps = {
@@ -133,6 +135,7 @@ function EditUserForm({ user, onDone }: { user: ManagedUserType; onDone: () => v
                     />
                 )}
                 {user.security && <SecuritySection user={user} security={user.security} />}
+                <AuditLog className="mt-3" target={`auth.user:${user.id}`} types={USER_LOG_TYPES} />
                 {dialog}
             </Modal.Body>
             <Modal.Footer>

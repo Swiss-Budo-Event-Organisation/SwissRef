@@ -3,6 +3,7 @@
 import en_common from "../locales/en/common.json";
 import en_dashboard from "../locales/en/dashboard.json";
 import en_accounts from "../locales/en/accounts.json";
+import en_auditLog from "../locales/en/auditLog.json";
 import en_auth from "../locales/en/auth.json";
 import en_events from "../locales/en/events.json";
 import en_grades from "../locales/en/grades.json";
@@ -12,6 +13,7 @@ import en_users from "../locales/en/users.json";
 import de_common from "../locales/de/common.json";
 import de_dashboard from "../locales/de/dashboard.json";
 import de_accounts from "../locales/de/accounts.json";
+import de_auditLog from "../locales/de/auditLog.json";
 import de_auth from "../locales/de/auth.json";
 import de_events from "../locales/de/events.json";
 import de_grades from "../locales/de/grades.json";
@@ -21,6 +23,7 @@ import de_users from "../locales/de/users.json";
 import fr_common from "../locales/fr/common.json";
 import fr_dashboard from "../locales/fr/dashboard.json";
 import fr_accounts from "../locales/fr/accounts.json";
+import fr_auditLog from "../locales/fr/auditLog.json";
 import fr_auth from "../locales/fr/auth.json";
 import fr_events from "../locales/fr/events.json";
 import fr_grades from "../locales/fr/grades.json";
@@ -33,6 +36,7 @@ export const resources = {
         common: en_common,
         dashboard: en_dashboard,
         accounts: en_accounts,
+        auditLog: en_auditLog,
         auth: en_auth,
         events: en_events,
         grades: en_grades,
@@ -44,6 +48,7 @@ export const resources = {
         common: de_common,
         dashboard: de_dashboard,
         accounts: de_accounts,
+        auditLog: de_auditLog,
         auth: de_auth,
         events: de_events,
         grades: de_grades,
@@ -55,6 +60,7 @@ export const resources = {
         common: fr_common,
         dashboard: fr_dashboard,
         accounts: fr_accounts,
+        auditLog: fr_auditLog,
         auth: fr_auth,
         events: fr_events,
         grades: fr_grades,

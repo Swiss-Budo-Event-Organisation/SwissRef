@@ -55,6 +55,7 @@ class LogEntrySerializer(serializers.ModelSerializer):
     def get_target(self, obj):
         return {
             "type": _type_name(obj.target_type),
+            "label": _type_label(obj.target_type),
             "id": obj.target_id,
             "repr": obj.target_repr,
         }
@@ -79,6 +80,12 @@ class LogEntrySerializer(serializers.ModelSerializer):
                 item["new"] = _display(model, change.get("field"), change.get("new"))
             out.append(item)
         return out
+
+
+def _type_label(ctype) -> str:
+    """The kind of object as the reader sees it, e.g. "Event"."""
+    model = ctype.model_class()
+    return str(model._meta.verbose_name).capitalize() if model else ctype.model
 
 
 def _type_name(ctype) -> str:

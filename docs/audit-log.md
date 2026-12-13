@@ -16,7 +16,7 @@ audit.register(User, exclude=["email"])  # a model of another app
 ```
 
 - `fields` / `exclude` choose the logged fields. `modified`, `last_login` and fields with `password`, `token` or `secret` in the name are never logged.
-- `related` names the parent whose page shows the entry as well (an attribute, dotted for a path, or a function of the instance).
+- `related` names the parent whose page shows the entry as well (grades, exams and personal addresses name the user, not the referee profile: the user is the page staff members open) (an attribute, dotted for a path, or a function of the instance).
 - `m2m` lists many-to-many fields to log (only from the side that declares them).
 - `action` classifies a change: `audit.actions.soft_delete` for models with `deleted_at`, `audit.actions.status(archived=..., deleted=...)` for status fields.
 
@@ -41,3 +41,7 @@ Entries cannot be changed or deleted through the ORM (`ImmutableError`), and the
 ## API
 
 `GET /api/log/`, staff members only, newest first. Filters: `target=app.model:id` (includes children that name it as parent), `type=app.model`, `action`, `source`, `field` (repeat or comma separated), `actor` (user id), `since`, `until`. Paging: `limit` (default 20, at most 100) and `before=<id>`; the answer has `next_before` while older entries exist.
+
+## In the app
+
+`frontend/src/features/AuditLog` has the panel, `<AuditLog target="competition.event:3" types={...} />`. It shows nothing unless the logged-in user is a staff member, stays collapsed, and loads the log only when opened: the last 20 entries, grouped by batch, with "Show older changes" and filters for action, source, kind of object and date. It is on the event page (`competition.event`), the invitation page of a competition (`competition.competition`) and the window to edit a user (`auth.user`). Locations have no page of their own, so their log is only in the admin.
