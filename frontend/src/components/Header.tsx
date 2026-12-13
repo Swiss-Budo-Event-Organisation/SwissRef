@@ -182,15 +182,15 @@ function UsersMenu() {
     return <PageMenu id="users-menu" title={title} pages={pages} />;
 }
 
-/** The menu of the staff pages, for staff members only; left out otherwise. */
-function StaffMenu() {
+/** The menu of the system pages, for staff members only; left out otherwise. */
+function SystemMenu() {
     const { t } = useTranslation();
     const isStaff = useIsStaff() === true;
     const pages = [
         { to: "/worker/schedules", icon: "bi-calendar-week", title: t("nav.scheduledJobs"), show: isStaff },
         { to: "/worker/history", icon: "bi-clock-history", title: t("nav.jobHistory"), show: isStaff },
     ];
-    return <PageMenu id="staff-menu" title={t("nav.staff")} pages={pages} />;
+    return <PageMenu id="system-menu" title={t("nav.system")} pages={pages} />;
 }
 
 export function Header() {
@@ -212,7 +212,7 @@ export function Header() {
                             <>
                                 <EventsMenu />
                                 <UsersMenu />
-                                <StaffMenu />
+                                <SystemMenu />
                             </>
                         )}
                     </Nav>

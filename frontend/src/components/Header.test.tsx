@@ -139,20 +139,20 @@ describe("Header", () => {
         expect(menu.getByRole("link", { name: "Pending accounts" })).toBeInTheDocument();
     });
 
-    it("shows the job pages in a staff menu to staff members", async () => {
+    it("shows the job pages in a system menu to staff members", async () => {
         renderHeader([], [], "/worker/history", undefined, true);
-        await userEvent.setup().click(await screen.findByRole("button", { name: "Staff" }));
-        const menu = within(document.getElementById("staff-menu")!.nextElementSibling as HTMLElement);
+        await userEvent.setup().click(await screen.findByRole("button", { name: "System" }));
+        const menu = within(document.getElementById("system-menu")!.nextElementSibling as HTMLElement);
         expect(menu.getByRole("link", { name: "Scheduled jobs" })).toHaveAttribute("href", "/worker/schedules");
         expect(menu.getByRole("link", { name: "Job history" })).toHaveAttribute("href", "/worker/history");
         expect(menu.getByRole("link", { name: "Job history" })).toHaveAttribute("aria-current", "page");
         expect(menu.getByRole("link", { name: "Scheduled jobs" })).not.toHaveAttribute("aria-current");
     });
 
-    it("hides the staff menu from others", async () => {
+    it("hides the system menu from others", async () => {
         renderHeader([], [], "/");
         await screen.findByRole("button", { name: "Users" });
-        expect(screen.queryByRole("button", { name: "Staff" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "System" })).not.toBeInTheDocument();
     });
 
     it("hides the pending accounts from users without the permission", async () => {
