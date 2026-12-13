@@ -75,6 +75,22 @@ function InvitationPage({ data, referees, email, onCopyEmail, onShowEmail }: Pag
                             ·
                         </span>
                         <i className="bi bi-geo-alt" aria-hidden="true" /> {competition.location}
+                        {competition.desired_level && (
+                            <>
+                                <span className="mx-2" aria-hidden="true">
+                                    ·
+                                </span>
+                                <i className="bi bi-award" aria-hidden="true" />{" "}
+                                {t("view.desiredLicense", { license: competition.desired_level })}
+                                {competition.minimum_level &&
+                                    competition.minimum_level !== competition.desired_level && (
+                                        <>
+                                            {", "}
+                                            {t("view.minimumLicense", { license: competition.minimum_level })}
+                                        </>
+                                    )}
+                            </>
+                        )}
                         {competition.info && (
                             <>
                                 <span className="mx-2" aria-hidden="true">

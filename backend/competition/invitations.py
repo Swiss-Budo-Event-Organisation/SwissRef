@@ -684,6 +684,29 @@ def received_invitation(invitation, application=None):
     }
 
 
+def referee_licenses() -> dict[int, dict]:
+    """
+    The highest license each referee holds, by referee id: its name and its
+    level (the number of licenses above it), so that the page can sort by it.
+    Referees without a passed exam are left out.
+    """
+    from referee.models import Examination
+    from referee.models import highest_license
+    from referee.models import linked_licenses
+
+    linked = linked_licenses()
+    held: dict[int, list] = {}
+    for referee, license in Examination.objects.filter(passed=True).values_list(
+        "candidate_id", "license_id"
+    ):
+        held.setdefault(referee, []).append(linked[license])
+    result = {}
+    for referee, licenses in held.items():
+        best = highest_license(licenses)
+        result[referee] = {"name": best.name, "level": best.level}
+    return result
+
+
 def invitation_overview(competition, user=None):
     """
     What the invitation page shows: the competition, the draft (or the
@@ -737,7 +760,13 @@ def invitation_overview(competition, user=None):
             "invitor": competition.invitor_id,
             "referees": competition.referees,
             "has_accommodation": event.accommodations.exists(),
+            "desired_level": competition.desired_level.name,
+            "minimum_level": (
+                competition.minimum_level.name if competition.minimum_level else None
+            ),
         },
+        # The highest license of each referee, by referee id.
+        "licenses": referee_licenses(),
         "roles": [
             {"value": role.value, "label": str(role.label)} for role in ROLE_ORDER
         ],

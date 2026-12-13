@@ -39,7 +39,10 @@
     "inactive": "inactif",
     "deleted": "supprimé",
     "accommodation": "Hébergement",
-    "noAccommodation": "Pas besoin d'hébergement"
+    "noAccommodation": "Pas besoin d'hébergement",
+    "license": "Licence",
+    "filter": "Filtrer par nom ou licence",
+    "noMatch": "Aucun arbitre ne correspond au filtre."
   },
   "add": {
     "label": "Ajouter un arbitre sans candidature",
@@ -110,7 +113,9 @@
     "emailFailed": "L'e-mail n'a pas pu être créé.",
     "forbidden": "Seul l'organisateur de cette compétition peut convoquer des arbitres.",
     "loadFailed": "La convocation n'a pas pu être chargée.",
-    "refereesFailed": "Les arbitres n'ont pas pu être chargés."
+    "refereesFailed": "Les arbitres n'ont pas pu être chargés.",
+    "desiredLicense": "Licence souhaitée : {{license}}",
+    "minimumLicense": "minimum : {{license}}"
   },
   "conflicts": {
     "title": "Engagements qui se chevauchent",

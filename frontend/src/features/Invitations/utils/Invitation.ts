@@ -2,6 +2,9 @@ import i18n from "../../../i18n";
 import api, { getRequest } from "../../../lib/api";
 import { errorCode, httpStatus, responseData } from "../../../lib/errors";
 
+/** The highest license of a referee; the lower the level, the higher the license. */
+export type HeldLicense = { name: string; level: number };
+
 /** An application as shown on the invitation page. */
 export type InvitationApplicationType = {
     id: number;
@@ -75,7 +78,12 @@ export type InvitationOverviewType = {
         referees: number | null;
         /** Whether the event offers accommodation. */
         has_accommodation?: boolean;
+        /** The license asked for, and the least license accepted, if any. */
+        desired_level?: string;
+        minimum_level?: string | null;
     };
+    /** The highest license of each referee, by referee id; referees without a license are missing. */
+    licenses?: Record<number, HeldLicense>;
     /** The roles an invited referee can have, with their labels. */
     roles: RoleOption[];
     invitation: InvitationDataType;
