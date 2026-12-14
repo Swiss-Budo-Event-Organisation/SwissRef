@@ -9,7 +9,7 @@ import SearchPicker, { SearchPickerOption } from "../../../components/SearchPick
 import SubmitButton from "../../../components/SubmitButton";
 import { useDebounce } from "../../../hooks/useDebounce";
 import { useFocusOnError } from "../../../hooks/useFocusOnError";
-import { useExaminerSearchQuery, useLicenseQuery, useRefereesQuery } from "../../../hooks/useQueries";
+import { useLicenseQuery, useRefereeSearchQuery } from "../../../hooks/useQueries";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
 import { usePastEventsQuery } from "../../Events/hooks/useEventsQueries";
 import { formatDate } from "../../../lib/helper";
@@ -45,7 +45,6 @@ function ExaminationForm({ pk }: { pk?: number }) {
     const { t } = useTranslation(["exams", "common"]);
     const options = useExaminationOptionsQuery();
     const licenses = useLicenseQuery();
-    const referees = useRefereesQuery(options.data?.can_add === true);
     const editing = pk !== undefined;
     const existing = useExaminationQuery(pk ?? 0, editing);
     const exam = existing.data;
@@ -72,12 +71,22 @@ function ExaminationForm({ pk }: { pk?: number }) {
     const [pickedExaminer, setExaminer] = useState<SearchPickerOption | null | undefined>(undefined);
     const [examinerSearch, setExaminerSearch] = useState("");
     const debouncedExaminer = useDebounce(examinerSearch, "", 400);
-    const examiners = useExaminerSearchQuery(debouncedExaminer);
+    const [pickedCandidate, setCandidate] = useState<SearchPickerOption | null | undefined>(undefined);
+    const [candidateSearch, setCandidateSearch] = useState("");
+    const debouncedCandidate = useDebounce(candidateSearch, "", 400);
+    const candidates = useRefereeSearchQuery(debouncedCandidate);
+    const examiners = useRefereeSearchQuery(debouncedExaminer, true);
     const currentEvent =
         pickedEvent !== undefined
             ? pickedEvent
             : exam?.event != null
               ? { value: exam.event, label: exam.event_name ?? String(exam.event) }
+              : null;
+    const currentCandidate =
+        pickedCandidate !== undefined
+            ? pickedCandidate
+            : exam
+              ? { value: exam.candidate, label: exam.candidate_name ?? String(exam.candidate) }
               : null;
     const currentExaminer =
         pickedExaminer !== undefined
@@ -131,7 +140,7 @@ function ExaminationForm({ pk }: { pk?: number }) {
                 return;
             }
             const created = await create.mutateAsync({
-                candidate: Number(text("candidate")),
+                candidate: currentCandidate?.value ?? 0,
                 license: Number(text("license")),
                 chief_examiner: currentExaminer?.value ?? null,
                 date: text("date"),
@@ -149,11 +158,6 @@ function ExaminationForm({ pk }: { pk?: number }) {
     }
 
     const busy = create.isPending || update.isPending;
-    const refereeOptions = (referees.data ?? []).map((referee) => (
-        <option key={referee.id} value={referee.id}>
-            {referee.name}
-        </option>
-    ));
     return (
         <Form
             ref={formRef}
@@ -167,20 +171,20 @@ function ExaminationForm({ pk }: { pk?: number }) {
                     {message}
                 </Alert>
             ))}
-            {(referees.isError || licenses.isError) && <Alert variant="warning">{t("form.lookupFailed")}</Alert>}
+            {(candidates.isError || examiners.isError || licenses.isError) && (
+                <Alert variant="warning">{t("form.lookupFailed")}</Alert>
+            )}
             <Row xs={1} md={2}>
                 <FormField id="exam-candidate" label={t("columns.candidate")} errors={errors.candidate} required>
-                    <Form.Select
-                        key={referees.data ? "loaded" : "loading"}
-                        name="candidate"
-                        required
-                        defaultValue={exam?.candidate ?? ""}
-                        isInvalid={Boolean(errors.candidate)}
+                    <SearchPicker
+                        options={(candidates.data ?? []).map((referee) => ({ value: referee.id, label: referee.name }))}
+                        value={currentCandidate}
+                        loading={candidates.isFetching}
+                        onQueryChange={setCandidateSearch}
+                        onChange={setCandidate}
+                        placeholder={t("form.candidateSearchPlaceholder")}
                         disabled={busy || editing}
-                    >
-                        <option value="">{t("common:select.choose")}</option>
-                        {refereeOptions}
-                    </Form.Select>
+                    />
                 </FormField>
                 <FormField id="exam-license" label={t("columns.license")} errors={errors.license} required>
                     <Form.Select

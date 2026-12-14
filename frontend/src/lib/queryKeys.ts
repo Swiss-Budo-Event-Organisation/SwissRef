@@ -16,7 +16,7 @@ export const queryKeys = {
     licenses: () => ["licenses"] as const,
     referees: () => ["referees"] as const,
     // Under `referees`, so that whatever changes the referees refreshes it too.
-    examinerSearch: (search: string) => ["referees", "examiners", search] as const,
+    refereeSearch: (search: string, examiners: boolean) => ["referees", "search", examiners, search] as const,
     locations: () => ["locations"] as const,
     categories: () => ["categories"] as const,
     addresses: () => ["address"] as const,

@@ -54,7 +54,8 @@
     "save": "Enregistrer les modifications",
     "changed": "L'examen a été modifié.",
     "examinerHelp": "Seuls les membres d'un groupe d'examinateurs sont listés.",
-    "examinerSearchPlaceholder": "Rechercher par nom"
+    "examinerSearchPlaceholder": "Rechercher par nom",
+    "candidateSearchPlaceholder": "Rechercher par nom"
   },
   "place": "Où il a eu lieu"
 }

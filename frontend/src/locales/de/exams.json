@@ -54,7 +54,8 @@
     "save": "Änderungen speichern",
     "changed": "Die Prüfung wurde geändert.",
     "examinerHelp": "Es werden nur Mitglieder einer Expertengruppe aufgeführt.",
-    "examinerSearchPlaceholder": "Nach Name suchen"
+    "examinerSearchPlaceholder": "Nach Name suchen",
+    "candidateSearchPlaceholder": "Nach Name suchen"
   },
   "place": "Wo sie stattfand"
 }

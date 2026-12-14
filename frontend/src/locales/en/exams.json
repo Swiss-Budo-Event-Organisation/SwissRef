@@ -54,7 +54,8 @@
     "save": "Save changes",
     "changed": "The examination was changed.",
     "examinerHelp": "Only members of an examiner group are listed.",
-    "examinerSearchPlaceholder": "Search by name"
+    "examinerSearchPlaceholder": "Search by name",
+    "candidateSearchPlaceholder": "Search by name"
   },
   "place": "Where it took place"
 }

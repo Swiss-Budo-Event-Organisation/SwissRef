@@ -70,7 +70,9 @@ function answer(options: ExaminationOptions, extra: Record<string, unknown> = {}
                 { id: 11, name: "Anna Muster" },
                 { id: 5, name: "Eva Examiner" },
             ];
-        if (url.startsWith("/api/referees/?")) return [{ id: 5, name: "Eva Examiner" }];
+        if (url.startsWith("/api/referees/?") && url.includes("examiner=true"))
+            return [{ id: 5, name: "Eva Examiner" }];
+        if (url.startsWith("/api/referees/?")) return [{ id: 11, name: "Anna Muster" }];
         if (url.startsWith("/api/profile/")) return { is_staff: extra.staff === true, permissions: [] };
         throw new Error(`Unexpected request ${url}`);
     });
@@ -141,8 +143,8 @@ describe("ExaminationForm", () => {
             routes: [{ path: "/exams/7", element: <p>Detail page</p> }],
         });
         await screen.findByRole("option", { name: "Regional" });
-        await screen.findAllByRole("option", { name: "Anna Muster" });
-        await user.selectOptions(screen.getByLabelText(/Candidate/), "11");
+        await user.type(screen.getByLabelText(/Candidate/), "ann");
+        await user.click(within(await screen.findByRole("listbox", { name: "Results" })).getByText("Anna Muster"));
         await user.selectOptions(screen.getByLabelText(/License/), "1");
         // Nothing is searched before three characters were typed.
         await user.type(screen.getByLabelText("Event"), "Op");
