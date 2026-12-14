@@ -68,6 +68,7 @@ from competition.permissions import can_assign_categories
 from competition.permissions import can_create_event
 from competition.permissions import can_create_events
 from competition.permissions import can_invite
+from competition.permissions import can_list_grades
 from competition.permissions import can_manage_competition
 from competition.permissions import full_profile_users
 from competition.permissions import managed_applications
@@ -1603,15 +1604,33 @@ class GradePagination(PageNumberPagination):
     page_size = 20
 
 
+class CanListGrades(BasePermission):
+    message = _("You may not list all grades.")
+
+    def has_permission(self, request, view):
+        return can_list_grades(request.user)
+
+
+class GradeOptionsView(APIView):
+    """What the grade pages may offer: whether to list all grades (`can_list`)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({"can_list": can_list_grades(request.user)})
+
+
 class ListGradesView(generics.ListAPIView):
     """
-    All grades, the latest first and in pages, for every logged-in user as
-    for the other ways to read a grade (see GradeSerializer for the notes
-    each one may read). Criteria: see competition.grade_search.
+    All grades, the latest first and in pages, for staff members and the
+    admins and observers of a category (see competition.permissions.
+    can_list_grades), because the list shows notes. Everyone may still read
+    a single grade (see GradeSerializer for the notes each one may read).
+    Criteria: see competition.grade_search.
     """
 
     serializer_class = GradeSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, CanListGrades]
     pagination_class = GradePagination
 
     def get_queryset(self):

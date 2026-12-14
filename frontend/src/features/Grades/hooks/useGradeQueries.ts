@@ -11,7 +11,7 @@ import {
     GradeType,
 } from "../utils/Grades";
 import { queryKeys } from "../../../lib/queryKeys";
-import { getGrade, getGradePage, GradeFilter } from "../utils/GradeList";
+import { getGrade, getGradeOptions, getGradePage, GradeFilter } from "../utils/GradeList";
 
 /** All grades matching the filter, a page at a time, the latest first. */
 export function useGradePagesQuery(filter: GradeFilter) {
@@ -22,6 +22,16 @@ export function useGradePagesQuery(filter: GradeFilter) {
         retry: false,
         initialPageParam: 1,
         getNextPageParam: (last, pages) => (last.next ? pages.length + 1 : undefined),
+        ...REFETCH_ON_MOUNT,
+    });
+}
+
+/** Whether the user may list all grades; undefined while unknown. */
+export function useGradeOptionsQuery() {
+    return useQuery({
+        queryKey: queryKeys.gradeOptions(),
+        queryFn: (obj) => getGradeOptions(obj.signal),
+        retry: false,
         ...REFETCH_ON_MOUNT,
     });
 }

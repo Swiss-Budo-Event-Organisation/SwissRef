@@ -1383,6 +1383,9 @@ msgstr "Nein"
 msgid "You may not view examinations."
 msgstr "Du darfst keine Prüfungen einsehen."
 
+msgid "You may not list all grades."
+msgstr "Du darfst nicht alle Noten auflisten."
+
 msgid "Use a date as YYYY-MM-DD."
 msgstr "Verwende ein Datum als JJJJ-MM-TT."
 
