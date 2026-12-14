@@ -11,7 +11,6 @@ import { useCanViewPendingAccounts, useHasPermission, useIsStaff } from "../hook
 import { useProfileLanguage } from "../features/Profile/hooks/useProfileLanguage";
 import { useProfileTheme } from "../features/Profile/hooks/useProfileTheme";
 import { ADD_USERS } from "../features/UserAdmin/utils/Users";
-import { useGradeOptionsQuery } from "../features/Grades/hooks/useGradeQueries";
 import { useExaminationOptionsQuery } from "../features/Examinations/hooks/useExaminationQueries";
 import { usePendingAccountsQuery } from "../features/Accounts/hooks/useAccountQueries";
 
@@ -185,17 +184,15 @@ function UsersMenu() {
 }
 
 /**
- * The admin menu: all grades, for staff members and the admins and observers
- * of a category (see competition.permissions.can_list_grades), and the
- * examinations, for those who may see them (see
+ * The admin menu: all grades, for every logged-in user as grades may be read
+ * by all, and the examinations, for those who may see them (see
  * referee.permissions.viewable_examinations).
  */
 function AdminMenu() {
     const { t } = useTranslation();
     const canView = useExaminationOptionsQuery().data?.can_view === true;
-    const canListGrades = useGradeOptionsQuery().data?.can_list === true;
     const pages = [
-        { to: "/grades", icon: "bi-123", title: t("nav.grades"), show: canListGrades },
+        { to: "/grades", icon: "bi-123", title: t("nav.grades"), show: true },
         { to: "/exams", icon: "bi-mortarboard", title: t("nav.exams"), show: canView },
     ];
     return <PageMenu id="admin-menu" title={t("nav.admin")} pages={pages} />;

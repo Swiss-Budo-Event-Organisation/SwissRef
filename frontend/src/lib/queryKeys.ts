@@ -80,7 +80,6 @@ export const queryKeys = {
     grades: () => ["grades"] as const,
     /** The admin list of all grades (by filter) and one grade. */
     gradePage: (filter: GradeFilter) => ["grades", "list", filter] as const,
-    gradeOptions: () => ["grades", "options"] as const,
     grade: (pk: number) => ["grades", "detail", pk] as const,
     ownGrades: () => ["grades", "own"] as const,
     ownExaminations: (user: number) => ["examination", "user", user] as const,

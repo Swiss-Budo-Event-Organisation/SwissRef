@@ -46,10 +46,3 @@ export async function getGradePage(page: number, filter: GradeFilter, signal: Ab
 export async function getGrade(pk: number, signal: AbortSignal): Promise<GradeType> {
     return getRequest(`/api/grades/${pk}/`, signal);
 }
-
-export type GradeOptions = { can_list: boolean };
-
-/** Whether the user may open the list of all grades. */
-export async function getGradeOptions(signal: AbortSignal): Promise<GradeOptions> {
-    return getRequest("/api/grades/options/", signal);
-}

@@ -3,8 +3,25 @@ import { useTranslation } from "react-i18next";
 import LoadError from "../../../components/LoadError";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import { useEventGradesQuery } from "../hooks/useGradeQueries";
+import { GradeType } from "../utils/Grades";
+import DeleteGradeButton from "./DeleteGradeButton";
+import GradeSummary from "./GradeSummary";
 
-/** The grades given at an event, with who got them; shown once there are any. */
+/** A grade given at the event, with the notes the user may read or edit. */
+function EventGrade({ grade }: { grade: GradeType }) {
+    return (
+        <li className="border-bottom py-2">
+            <GradeSummary
+                grade={grade}
+                title={grade.referee_name}
+                heading={<span className="fw-semibold">{grade.referee_name}</span>}
+                actions={grade.can_delete && <DeleteGradeButton grade={grade} />}
+            />
+        </li>
+    );
+}
+
+/** The grades given at an event; shown once there are any. */
 function EventGrades({ event }: { event: number }) {
     const { t } = useTranslation(["grades", "common"]);
     const query = useEventGradesQuery(event);
@@ -22,13 +39,7 @@ function EventGrades({ event }: { event: number }) {
             <Card.Body className="py-1">
                 <ul className="list-unstyled mb-0">
                     {query.data.map((grade) => (
-                        <li key={grade.id} className="d-flex border-bottom py-2">
-                            <span className="me-auto text-break fw-semibold">{grade.referee_name}</span>
-                            <span className="text-nowrap">
-                                <span className="text-body-secondary small">{t("grade.label")}</span>{" "}
-                                <strong className="fs-5">{grade.grade}</strong>
-                            </span>
-                        </li>
+                        <EventGrade key={grade.id} grade={grade} />
                     ))}
                 </ul>
             </Card.Body>

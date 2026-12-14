@@ -93,12 +93,7 @@ class TestGradeDetail(EditWindowTestCase):
 
     def test_personal_note_always(self):
         age(self.anna_grade, timedelta(days=400))
-        self.client.force_authenticate(self.anna.user)
-        response = self.client.patch(
-            reverse("grades-user-note", args=[self.anna_grade.pk]),
-            {"personal_note": "Still mine"},
-            format="json",
-        )
+        response = self.patch(self.anna.user, personal_note="Still mine")
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertTrue(response.data["can_edit_personal_note"])
 

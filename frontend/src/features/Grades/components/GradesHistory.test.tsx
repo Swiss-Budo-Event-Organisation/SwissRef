@@ -146,7 +146,7 @@ describe("GradesHistory", () => {
         await user.type(note, " the corners");
         await user.click(dialog.getByRole("button", { name: "Save" }));
 
-        expect(api.patch).toHaveBeenCalledWith("/api/grades/user/4/", { personal_note: "Watch the corners" });
+        expect(api.patch).toHaveBeenCalledWith("/api/grades/4/", { personal_note: "Watch the corners" });
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
 
@@ -161,7 +161,7 @@ describe("GradesHistory", () => {
         const dialog = within(await screen.findByRole("dialog"));
         await user.type(dialog.getByLabelText("Personal note"), "Good day");
         await user.click(dialog.getByRole("button", { name: "Save" }));
-        expect(api.patch).toHaveBeenCalledWith("/api/grades/user/4/", { personal_note: "Good day" });
+        expect(api.patch).toHaveBeenCalledWith("/api/grades/4/", { personal_note: "Good day" });
     });
 
     it("keeps the personal note when the modal is cancelled", async () => {

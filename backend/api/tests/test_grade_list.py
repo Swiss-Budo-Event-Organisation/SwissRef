@@ -2,17 +2,13 @@
 
 from datetime import timedelta
 
-from django.contrib.auth.models import Group
-from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from competition.models import CompetitionCategory
 from competition.models import Grade
 from ref_sys.tests.factories import make_event
-from ref_sys.tests.factories import make_superuser
 from ref_sys.tests.factories import make_user
 from referee.models import Examination
 from referee.models import RefereeLicense
@@ -21,7 +17,6 @@ from referee.models import RefereeLicense
 class GradeListTestCase(APITestCase):
     def setUp(self):
         now = timezone.now()
-        self.boss = make_user("boss", is_staff=True)
         self.anna = make_user("anna", first_name="Anna", last_name="Ames")
         self.bert = make_user("bert", first_name="Bert", last_name="Bell")
         self.old = make_event("Old Cup", start=now - timedelta(days=40))
@@ -59,60 +54,30 @@ class TestList(GradeListTestCase):
     def test_login_is_required(self):
         self.assertEqual(self.get().status_code, status.HTTP_401_UNAUTHORIZED)
 
-    def test_only_staff_admins_and_observers_may_list(self):
-        self.assertEqual(self.get(self.anna).status_code, status.HTTP_403_FORBIDDEN)
-        for role in ("admins", "observers"):
-            group = Group.objects.create(name=f"{role} group")
-            CompetitionCategory.objects.create(name=f"Cat {role}", **{role: group})
-            user = make_user(f"member_{role}")
-            user.groups.add(group)
-            user = User.objects.get(pk=user.pk)
-            self.assertEqual(self.get(user).status_code, status.HTTP_200_OK, role)
-        root = make_superuser("root")
-        self.assertEqual(self.get(root).status_code, status.HTTP_200_OK)
-
-    def test_everyone_reads_the_scores_publicly_but_not_in_the_admin_endpoint(self):
-        self.client.force_authenticate(self.anna)
-        url = reverse("grade-detail", args=[self.bert_new.pk])
-        self.assertEqual(self.client.get(url).status_code, status.HTTP_403_FORBIDDEN)
-        response = self.client.get(reverse("grades-public"))
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn(self.bert_new.pk, [g["id"] for g in response.data["results"]])
-
-    def test_options_tell_who_may_list(self):
-        for user, expected in ((self.anna, False), (self.boss, True)):
-            self.client.force_authenticate(user)
-            response = self.client.get(reverse("grade-options"))
-            self.assertEqual(response.data, {"can_list": expected})
-
     def test_every_user_sees_all_grades_latest_first(self):
         # New event (5 days ago), exam (20 days), old event (40 days).
         self.assertEqual(
-            self.ids(self.boss),
+            self.ids(self.anna),
             [self.bert_new.pk, self.exam_grade.pk, self.anna_old.pk],
         )
 
     def test_notes_follow_the_usual_rules(self):
-        group = Group.objects.create(name="watchers")
-        CompetitionCategory.objects.create(name="Kata", observers=group)
-        watcher = make_user("watcher")
-        watcher.groups.add(group)
-        watcher = User.objects.get(pk=watcher.pk)
-        by_id = {g["id"]: g for g in self.get(watcher).data["results"]}
+        by_id = {g["id"]: g for g in self.get(self.bert).data["results"]}
         row = by_id[self.anna_old.pk]
+        self.assertNotIn("admin_note", row)
         self.assertNotIn("personal_note", row)
         self.client.force_authenticate(self.anna)
-        (own,) = self.client.get(reverse("grades-user")).data
-        self.assertEqual(own["personal_note"], "mine")
+        row = {g["id"]: g for g in self.get().data["results"]}[self.anna_old.pk]
+        self.assertEqual(row["personal_note"], "mine")
 
     def test_deleted_grades_are_left_out(self):
         self.bert_new.soft_delete()
-        self.assertNotIn(self.bert_new.pk, self.ids(self.boss))
+        self.assertNotIn(self.bert_new.pk, self.ids(self.anna))
 
     def test_pages_of_twenty(self):
         for _ in range(25):
             Grade.objects.create(referee=self.anna.referee, grade="6.00")
-        response = self.get(self.boss)
+        response = self.get(self.anna)
         self.assertEqual(response.data["count"], 28)
         self.assertEqual(len(response.data["results"]), 20)
 
@@ -122,10 +87,10 @@ class TestList(GradeListTestCase):
 
         def queries():
             with CaptureQueriesContext(connection) as captured:
-                self.get(self.boss)
+                self.get(self.anna)
             return len(captured)
 
-        self.get(self.boss)
+        self.get(self.anna)
         before = queries()
         for number in range(10):
             user = make_user(f"extra{number}")
@@ -133,7 +98,7 @@ class TestList(GradeListTestCase):
         self.assertEqual(queries(), before)
 
     def test_the_list_cannot_be_written(self):
-        self.client.force_authenticate(self.boss)
+        self.client.force_authenticate(self.anna)
         response = self.client.post(reverse("grade-list"), {})
         self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
 
@@ -141,28 +106,28 @@ class TestList(GradeListTestCase):
 class TestFilters(GradeListTestCase):
     def test_search_by_referee_or_event(self):
         self.assertEqual(
-            self.ids(self.boss, search="bell"), [self.bert_new.pk, self.exam_grade.pk]
+            self.ids(self.anna, search="bell"), [self.bert_new.pk, self.exam_grade.pk]
         )
-        self.assertEqual(self.ids(self.boss, search="old cup"), [self.anna_old.pk])
-        self.assertEqual(self.ids(self.boss, search="anna cup"), [self.anna_old.pk])
-        self.assertEqual(self.ids(self.boss, search="anna open"), [])
+        self.assertEqual(self.ids(self.anna, search="old cup"), [self.anna_old.pk])
+        self.assertEqual(self.ids(self.anna, search="anna cup"), [self.anna_old.pk])
+        self.assertEqual(self.ids(self.anna, search="anna open"), [])
 
     def test_event_and_referee(self):
-        self.assertEqual(self.ids(self.boss, event=self.new.pk), [self.bert_new.pk])
+        self.assertEqual(self.ids(self.anna, event=self.new.pk), [self.bert_new.pk])
         self.assertEqual(
-            self.ids(self.boss, referee=self.anna.referee.pk), [self.anna_old.pk]
+            self.ids(self.anna, referee=self.anna.referee.pk), [self.anna_old.pk]
         )
 
     def test_kind(self):
-        self.assertEqual(self.ids(self.boss, kind="exam"), [self.exam_grade.pk])
+        self.assertEqual(self.ids(self.anna, kind="exam"), [self.exam_grade.pk])
         self.assertEqual(
-            self.ids(self.boss, kind="event"), [self.bert_new.pk, self.anna_old.pk]
+            self.ids(self.anna, kind="event"), [self.bert_new.pk, self.anna_old.pk]
         )
 
     def test_has_value(self):
-        self.assertEqual(self.ids(self.boss, has_value="no"), [self.anna_old.pk])
+        self.assertEqual(self.ids(self.anna, has_value="no"), [self.anna_old.pk])
         self.assertEqual(
-            self.ids(self.boss, has_value="yes"), [self.bert_new.pk, self.exam_grade.pk]
+            self.ids(self.anna, has_value="yes"), [self.bert_new.pk, self.exam_grade.pk]
         )
 
     def test_dates(self):
@@ -170,16 +135,16 @@ class TestFilters(GradeListTestCase):
         after = (today - timedelta(days=25)).isoformat()
         before = (today - timedelta(days=15)).isoformat()
         self.assertEqual(
-            self.ids(self.boss, date_after=after, date_before=before),
+            self.ids(self.anna, date_after=after, date_before=before),
             [self.exam_grade.pk],
         )
         self.assertEqual(
-            self.ids(self.boss, date_before=before),
+            self.ids(self.anna, date_before=before),
             [self.exam_grade.pk, self.anna_old.pk],
         )
 
     def test_invalid_criteria(self):
-        self.client.force_authenticate(self.boss)
+        self.client.force_authenticate(self.anna)
         for params in (
             {"kind": "x"},
             {"has_value": "x"},

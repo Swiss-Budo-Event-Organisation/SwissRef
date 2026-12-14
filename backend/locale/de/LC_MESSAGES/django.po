@@ -1383,15 +1383,6 @@ msgstr "Nein"
 msgid "You may not view examinations."
 msgstr "Du darfst keine Prüfungen einsehen."
 
-msgid "You may not list all grades."
-msgstr "Du darfst nicht alle Noten auflisten."
-
-msgid "Use an id."
-msgstr "Gib eine ID an."
-
-msgid "Only the personal note can be changed here."
-msgstr "Hier kann nur die persönliche Notiz geändert werden."
-
 msgid "Use a date as YYYY-MM-DD."
 msgstr "Verwende ein Datum als JJJJ-MM-TT."
 

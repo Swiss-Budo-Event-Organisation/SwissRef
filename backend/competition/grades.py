@@ -13,12 +13,7 @@ an event.
 
 Who may do what with a grade:
 
-- Every logged-in user may read the score of a grade, the graded referee
-  and the event through the public endpoint (minimal information, no
-  notes). The graded referee reads their grades with all details, and
-  changes their personal note, through their own endpoint. The admin
-  endpoint (list, read, change, delete) is for staff members, the admins
-  and observers of a category and those who may grade the event.
+- Every logged-in user may read the grades themselves and who entered them.
 - The observers of the event may enter and change them: those with the
   observer role in the invitation sent last for one of its days. The
   admins of the event's categories and its head referees may too if they
@@ -305,24 +300,6 @@ def can_see_feedback_note(user, grade: Grade) -> bool:
         or grade.entered_by_id == user.pk
         or can_see_admin_note(user, grade)
         or _grades_event_of(user, grade)
-    )
-
-
-def can_manage_grade(user, grade: Grade) -> bool:
-    """
-    May the user open the grade through the admin endpoint: staff members,
-    the admins and observers of a category, those who may grade it or read
-    its administrative note. The graded referee uses their own endpoint.
-    """
-    from competition.permissions import can_list_grades
-
-    if not _active(user):
-        return False
-    return (
-        can_list_grades(user)
-        or can_see_admin_note(user, grade)
-        or _grades_event_of(user, grade)
-        or can_change_grade(user, grade)
     )
 
 
