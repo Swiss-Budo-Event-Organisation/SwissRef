@@ -72,6 +72,7 @@
   },
   "titles": {
     "assignment": "Attribuer les arbitres",
+    "assignmentOverview": "Convocations des compétitions",
     "assignmentGrid": "Attribuer les arbitres aux compétitions",
     "dashboard": "Aperçu",
     "newEvent": "Nouvel événement",

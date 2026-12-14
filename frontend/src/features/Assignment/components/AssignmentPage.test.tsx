@@ -5,6 +5,7 @@ import api, { getRequest } from "../../../lib/api";
 import { expectNoAxeViolations } from "../../../test/axe";
 import { renderWithProviders } from "../../../test/utils";
 import { competition, grid } from "../test/fixtures";
+import AssignmentOverview from "./AssignmentOverview";
 import AssignmentPage from "./AssignmentPage";
 import CompetitionPicker from "./CompetitionPicker";
 
@@ -41,7 +42,7 @@ function renderGrid() {
         <main>
             <AssignmentPage />
         </main>,
-        { path: PATH, route: "/assignment/grid" },
+        { path: PATH, route: "/assignment/grid", routes: [{ path: "/assignment/overview", element: <p>overview</p> }] },
     );
 }
 
@@ -82,7 +83,7 @@ describe("AssignmentPage", () => {
     it("picks a cell and saves all picks", async () => {
         const user = userEvent.setup();
         (api.put as Mock).mockResolvedValue({ data: grid() });
-        renderGrid();
+        const { router } = renderGrid();
         await screen.findByText("Ben Bein");
         expect(screen.getByRole("button", { name: "Save selection" })).toBeDisabled();
 
@@ -97,8 +98,9 @@ describe("AssignmentPage", () => {
                 competitions: { 1: [1, 2], 2: [1] },
             }),
         );
-        expect(await screen.findByText(/Now prepare the invitation of each competition/)).toBeInTheDocument();
-        expect(screen.getByText("No unsaved changes.")).toBeInTheDocument();
+        // The invitations come next, without the question about unsaved changes.
+        await waitFor(() => expect(router.state.location.pathname).toBe("/assignment/overview"));
+        expect(router.state.location.search).toBe("?competitions=1,2");
     });
 
     it("changes a sent competition only with Shift and click", async () => {
@@ -222,5 +224,58 @@ describe("CompetitionPicker", () => {
         );
 
         expect(await screen.findByRole("button", { name: "Continue with 0 competitions" })).toBeDisabled();
+    });
+});
+
+describe("AssignmentOverview", () => {
+    function renderOverview() {
+        (getRequest as Mock).mockImplementation(async () => ({
+            competitions: [
+                competition({ id: 1, categories: ["Kata"], needed: 2, picked: 2 }),
+                competition({ id: 2, categories: ["Kumite"], needed: 3, picked: 1, has_draft: true }),
+                competition({ id: 3, categories: ["Team"], sent: "2030-03-01T08:00:00+01:00" }),
+                competition({ id: 4, categories: ["Open"], sent: "2030-03-01T08:00:00+01:00", has_draft: true }),
+            ],
+            referees: [],
+        }));
+        return renderWithProviders(
+            <main>
+                <AssignmentOverview />
+            </main>,
+            { path: "/assignment/overview?competitions=1,2,3,4", route: "/assignment/overview" },
+        );
+    }
+
+    it("shows the state of each invitation and links to its page", async () => {
+        const { container } = renderOverview();
+        await screen.findByText("Not invited yet");
+
+        expect(screen.getByText("Draft saved")).toBeInTheDocument();
+        expect(screen.getByText(/Sent .*, changes waiting/)).toBeInTheDocument();
+        expect(screen.getAllByText(/^Sent /)).toHaveLength(2);
+        expect(screen.getByText("2 of 2 picked")).toBeInTheDocument();
+        expect(screen.getByText("3 invitations still have to be sent.")).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Prepare the invitation of Kata" })).toHaveAttribute(
+            "href",
+            "/competitions/1/invitation",
+        );
+        expect(screen.getByRole("link", { name: "Continue the invitation of Kumite" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "View the invitation of Team" })).toBeInTheDocument();
+        await expectNoAxeViolations(container);
+    });
+
+    it("says when everything is sent", async () => {
+        (getRequest as Mock).mockImplementation(async () => ({
+            competitions: [competition({ sent: "2030-03-01T08:00:00+01:00" })],
+            referees: [],
+        }));
+        renderWithProviders(
+            <main>
+                <AssignmentOverview />
+            </main>,
+            { path: "/assignment/overview?competitions=1", route: "/assignment/overview" },
+        );
+
+        expect(await screen.findByText("All invitations are sent.")).toBeInTheDocument();
     });
 });

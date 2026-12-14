@@ -9,6 +9,7 @@ import { turnOffPush } from "./lib/push";
 import { useRefetchOnLanguageChange } from "./hooks/useRefetchOnLanguageChange";
 
 const Assignment = lazy(() => import("./pages/Assignment"));
+const AssignmentOverview = lazy(() => import("./pages/AssignmentOverview"));
 const AssignmentGrid = lazy(() => import("./pages/AssignmentGrid"));
 const CompetitionAttendance = lazy(() => import("./pages/CompetitionAttendance"));
 const CompetitionGrades = lazy(() => import("./pages/CompetitionGrades"));
@@ -135,6 +136,7 @@ const routes = createRoutesFromElements(
         {protectedRoute("exams/:pk", ExaminationDetailPage)}
         {protectedRoute("assignment", Assignment)}
         {protectedRoute("assignment/grid", AssignmentGrid)}
+        {protectedRoute("assignment/overview", AssignmentOverview)}
         {protectedRoute("grades", Grades)}
         {protectedRoute("grades/:pk", GradeDetailPage)}
         {protectedRoute("worker/schedules", WorkerSchedules)}

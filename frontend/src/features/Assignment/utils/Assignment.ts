@@ -215,3 +215,9 @@ export function groupBy<T, K>(items: T[], key: (item: T) => K): Map<K, T[]> {
     });
     return groups;
 }
+
+/** The state of a competition's invitation: not started, a draft, or sent (with changes waiting in a draft or not). */
+export function invitationState(c: AssignmentCompetition): "sent" | "changed" | "draft" | "none" {
+    if (c.sent) return c.has_draft ? "changed" : "sent";
+    return c.has_draft ? "draft" : "none";
+}

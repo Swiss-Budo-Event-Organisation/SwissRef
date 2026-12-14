@@ -1,7 +1,6 @@
 {
   "saved": "The selection was saved. Nothing was sent.",
   "saveFailed": "The selection could not be saved.",
-  "savedNext": "Saved. Now prepare the invitation of each competition, the picked referees are already selected:",
   "onlyWarnings": "Only rows with warnings",
   "hideComplete": "Hide complete competitions",
   "hiddenCompetitions_one": "{{count}} hidden competition: {{names}}",
@@ -99,5 +98,32 @@
     "sent": "invitation sent {{date}}",
     "picked_one": "{{count}} picked",
     "picked_other": "{{count}} picked"
+  },
+  "toInvitations": "To the invitations",
+  "overview": {
+    "intro": "The picked referees are selected. Prepare and send the invitation of each competition on its own page.",
+    "caption": "Invitations of the chosen competitions",
+    "competition": "Competition",
+    "picked": "Picked",
+    "invitation": "Invitation",
+    "state": {
+      "none": "Not invited yet",
+      "draft": "Draft saved",
+      "changed": "Sent {{date}}, changes waiting",
+      "sent": "Sent {{date}}"
+    },
+    "action": {
+      "prepare": "Prepare",
+      "prepareNamed": "Prepare the invitation of {{name}}",
+      "continue": "Continue",
+      "continueNamed": "Continue the invitation of {{name}}",
+      "view": "View",
+      "viewNamed": "View the invitation of {{name}}"
+    },
+    "open_one": "{{count}} invitation still has to be sent.",
+    "open_other": "{{count}} invitations still have to be sent.",
+    "allSent": "All invitations are sent.",
+    "backToGrid": "Back to the grid",
+    "other": "Choose other competitions"
   }
 }
