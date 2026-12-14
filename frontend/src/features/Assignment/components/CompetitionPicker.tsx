@@ -12,6 +12,7 @@ function CompetitionPicker() {
     const { t } = useTranslation(["assignment", "common"]);
     const navigate = useNavigate();
     const [day, setDay] = useState("");
+    const [category, setCategory] = useState("");
     const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
     const [start, setStart] = useState("");
     const [end, setEnd] = useState("");
@@ -21,8 +22,12 @@ function CompetitionPicker() {
     return (
         <QueryStatus query={query} title={title} loadError={t("picker.loadFailed")}>
             {(competitions) => {
-                const days = [...new Set(competitions.map((c) => dayOf(c.start)))];
-                const shown = competitions.filter((c) => !day || dayOf(c.start) === day);
+                const categories = [...new Set(competitions.flatMap((c) => c.categories))].sort((a, b) =>
+                    a.localeCompare(b),
+                );
+                const inCategory = competitions.filter((c) => !category || c.categories.includes(category));
+                const days = [...new Set(inCategory.map((c) => dayOf(c.start)))];
+                const shown = inCategory.filter((c) => !day || dayOf(c.start) === day);
                 const byDay = groupBy(shown, (c) => dayOf(c.start));
                 const toggle = (id: number) =>
                     setSelected((current) => {
@@ -63,21 +68,42 @@ function CompetitionPicker() {
                             <Alert variant="info">{t("picker.none")}</Alert>
                         ) : (
                             <>
-                                <Form.Group className="mb-3" style={{ maxWidth: "20rem" }}>
-                                    <Form.Label htmlFor="assignment-day">{t("picker.day")}</Form.Label>
-                                    <Form.Select
-                                        id="assignment-day"
-                                        value={day}
-                                        onChange={(e) => setDay(e.target.value)}
-                                    >
-                                        <option value="">{t("picker.allDays")}</option>
-                                        {days.map((d) => (
-                                            <option key={d} value={d}>
-                                                {extractDay(d)}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                </Form.Group>
+                                <div className="d-flex flex-wrap gap-3 mb-3">
+                                    <Form.Group style={{ minWidth: "14rem" }}>
+                                        <Form.Label htmlFor="assignment-category">{t("picker.category")}</Form.Label>
+                                        <Form.Select
+                                            id="assignment-category"
+                                            value={category}
+                                            onChange={(e) => {
+                                                setCategory(e.target.value);
+                                                setDay("");
+                                            }}
+                                        >
+                                            <option value="">{t("picker.allCategories")}</option>
+                                            {categories.map((name) => (
+                                                <option key={name} value={name}>
+                                                    {name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                    <Form.Group style={{ minWidth: "14rem" }}>
+                                        <Form.Label htmlFor="assignment-day">{t("picker.day")}</Form.Label>
+                                        <Form.Select
+                                            id="assignment-day"
+                                            value={day}
+                                            onChange={(e) => setDay(e.target.value)}
+                                        >
+                                            <option value="">{t("picker.allDays")}</option>
+                                            {days.map((d) => (
+                                                <option key={d} value={d}>
+                                                    {extractDay(d)}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </div>
+                                {shown.length === 0 && <Alert variant="info">{t("picker.noneInCategory")}</Alert>}
                                 {[...byDay].map(([date, list]) => (
                                     <DayGroup
                                         key={date}

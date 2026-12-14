@@ -215,6 +215,25 @@ describe("CompetitionPicker", () => {
         expect(router.state.location.search).toBe("?competitions=1,2");
     });
 
+    it("shows only the competitions of the chosen category", async () => {
+        const user = userEvent.setup();
+        renderWithProviders(
+            <main>
+                <CompetitionPicker />
+            </main>,
+            { path: "/assignment" },
+        );
+
+        await screen.findByRole("checkbox", { name: /Kata/ });
+        expect(screen.getByRole("checkbox", { name: /Kumite/ })).toBeInTheDocument();
+        await user.selectOptions(screen.getByLabelText("Category"), "Kumite");
+
+        expect(screen.queryByRole("checkbox", { name: /Kata/ })).not.toBeInTheDocument();
+        expect(screen.getByRole("checkbox", { name: /Kumite/ })).toBeInTheDocument();
+        await user.selectOptions(screen.getByLabelText("Category"), "");
+        expect(screen.getByRole("checkbox", { name: /Kata/ })).toBeInTheDocument();
+    });
+
     it("asks for the days between a start and an end date", async () => {
         const user = userEvent.setup();
         renderWithProviders(
