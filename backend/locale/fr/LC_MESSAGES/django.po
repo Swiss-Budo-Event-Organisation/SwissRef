@@ -1399,6 +1399,12 @@ msgstr "Utilisez des identifiants."
 msgid "Use passed or failed."
 msgstr "Utilisez « passed » ou « failed »."
 
+msgid "Use event or exam."
+msgstr "Utilisez « event » ou « exam »."
+
+msgid "Use yes or no."
+msgstr "Utilisez « yes » ou « no »."
+
 msgid "Link an existing grade or enter a new one, not both."
 msgstr "Liez une note existante ou saisissez-en une nouvelle, pas les deux."
 

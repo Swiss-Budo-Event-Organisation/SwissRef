@@ -166,13 +166,15 @@ describe("Header", () => {
         expect(menu.getByRole("link", { name: "Exams" })).toHaveAttribute("aria-current", "page");
     });
 
-    it("hides the admin menu from others", async () => {
+    it("lists the grades in the admin menu for everyone, but not the exams", async () => {
         renderHeader([], []);
-        await screen.findByRole("button", { name: "Events" });
+        await userEvent.setup().click(await screen.findByRole("button", { name: "Admin" }));
         await waitFor(() =>
             expect(getRequest as Mock).toHaveBeenCalledWith("/api/examinations/options/", expect.anything()),
         );
-        expect(screen.queryByRole("button", { name: "Admin" })).not.toBeInTheDocument();
+        const menu = within(document.getElementById("admin-menu")!.nextElementSibling as HTMLElement);
+        expect(menu.getByRole("link", { name: "Grades" })).toHaveAttribute("href", "/grades");
+        expect(menu.queryByRole("link", { name: "Exams" })).not.toBeInTheDocument();
     });
 
     it("hides the system menu from others", async () => {

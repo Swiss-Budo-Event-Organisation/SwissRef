@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../../lib/api";
 import { ALWAYS_FRESH, REFETCH_ON_MOUNT } from "../../../lib/queryClient";
 import { AttendancePayload, GradesPayload } from "../utils/Attendance";
@@ -11,6 +11,29 @@ import {
     GradeType,
 } from "../utils/Grades";
 import { queryKeys } from "../../../lib/queryKeys";
+import { getGrade, getGradePage, GradeFilter } from "../utils/GradeList";
+
+/** All grades matching the filter, a page at a time, the latest first. */
+export function useGradePagesQuery(filter: GradeFilter) {
+    return useInfiniteQuery({
+        queryKey: queryKeys.gradePage(filter),
+        queryFn: (obj) => getGradePage(obj.pageParam, filter, obj.signal),
+        // Invalid criteria are not retried.
+        retry: false,
+        initialPageParam: 1,
+        getNextPageParam: (last, pages) => (last.next ? pages.length + 1 : undefined),
+        ...REFETCH_ON_MOUNT,
+    });
+}
+
+export function useGradeQuery(pk: number) {
+    return useQuery({
+        queryKey: queryKeys.grade(pk),
+        queryFn: (obj) => getGrade(pk, obj.signal),
+        retry: false,
+        ...REFETCH_ON_MOUNT,
+    });
+}
 
 export function useAttendanceQuery(competition: number) {
     // Always fresh: the form starts from what is saved now.

@@ -138,5 +138,43 @@
     "done": "Grade deleted.",
     "failed": "The grade could not be deleted.",
     "busy": "Deleting…"
+  },
+  "list": {
+    "loadFailed": "The grades could not be loaded.",
+    "loadOneFailed": "The grade could not be loaded.",
+    "notFound": "This grade does not exist, or you may not see it.",
+    "empty": "No grades recorded yet.",
+    "noMatch": "No grade matches the filter.",
+    "found_one": "{{count}} grade found",
+    "found_other": "{{count}} grades found",
+    "loaded": "{{loaded}} of {{count}} loaded",
+    "loadOlder": "Show older grades",
+    "back": "Back to the grades",
+    "noDate": "No date",
+    "exam": "Exam",
+    "detailTitle": "Grade of {{referee}}",
+    "columns": {
+      "date": "Date",
+      "referee": "Referee",
+      "event": "Event or exam",
+      "grade": "Grade",
+      "enteredBy": "Entered by"
+    },
+    "filter": {
+      "title": "Filter the grades",
+      "search": "Referee or event",
+      "searchPlaceholder": "Search by name",
+      "kind": "For",
+      "anyKind": "Events and exams",
+      "event": "Events",
+      "exam": "Exams",
+      "hasValue": "Grade",
+      "anyValue": "With or without",
+      "withGrade": "With a grade",
+      "notesOnly": "Notes only",
+      "dateAfter": "From",
+      "dateBefore": "Until",
+      "reset": "Reset filter"
+    }
   }
 }

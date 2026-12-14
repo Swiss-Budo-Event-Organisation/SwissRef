@@ -184,13 +184,17 @@ function UsersMenu() {
 }
 
 /**
- * The admin menu: the examinations, for those who may see them (see
- * referee.permissions.viewable_examinations); left out for the others.
+ * The admin menu: all grades, for every logged-in user as grades may be read
+ * by all, and the examinations, for those who may see them (see
+ * referee.permissions.viewable_examinations).
  */
 function AdminMenu() {
     const { t } = useTranslation();
     const canView = useExaminationOptionsQuery().data?.can_view === true;
-    const pages = [{ to: "/exams", icon: "bi-mortarboard", title: t("nav.exams"), show: canView }];
+    const pages = [
+        { to: "/grades", icon: "bi-123", title: t("nav.grades"), show: true },
+        { to: "/exams", icon: "bi-mortarboard", title: t("nav.exams"), show: canView },
+    ];
     return <PageMenu id="admin-menu" title={t("nav.admin")} pages={pages} />;
 }
 

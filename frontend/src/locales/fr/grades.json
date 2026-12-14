@@ -140,5 +140,44 @@
     "done": "Évaluation supprimée.",
     "failed": "L'évaluation n'a pas pu être supprimée.",
     "busy": "Suppression…"
+  },
+  "list": {
+    "loadFailed": "Les notes n'ont pas pu être chargées.",
+    "loadOneFailed": "La note n'a pas pu être chargée.",
+    "notFound": "Cette note n'existe pas, ou vous n'avez pas le droit de la voir.",
+    "empty": "Aucune note enregistrée.",
+    "noMatch": "Aucune note ne correspond au filtre.",
+    "found_one": "{{count}} note trouvée",
+    "found_other": "{{count}} notes trouvées",
+    "found_many": "{{count}} notes trouvées",
+    "loaded": "{{loaded}} sur {{count}} chargées",
+    "loadOlder": "Afficher les notes plus anciennes",
+    "back": "Retour aux notes",
+    "noDate": "Pas de date",
+    "exam": "Examen",
+    "detailTitle": "Note de {{referee}}",
+    "columns": {
+      "date": "Date",
+      "referee": "Arbitre",
+      "event": "Événement ou examen",
+      "grade": "Note",
+      "enteredBy": "Saisie par"
+    },
+    "filter": {
+      "title": "Filtrer les notes",
+      "search": "Arbitre ou événement",
+      "searchPlaceholder": "Rechercher par nom",
+      "kind": "Pour",
+      "anyKind": "Événements et examens",
+      "event": "Événements",
+      "exam": "Examens",
+      "hasValue": "Note",
+      "anyValue": "Avec ou sans",
+      "withGrade": "Avec une note",
+      "notesOnly": "Notes seulement",
+      "dateAfter": "Du",
+      "dateBefore": "Au",
+      "reset": "Réinitialiser le filtre"
+    }
   }
 }

@@ -44,6 +44,7 @@ from competition.application_search import search_applications
 from competition.applications import check_application
 from competition.conflicts import overlapping_appointments
 from competition.event_search import search_events
+from competition.grade_search import search_grades
 from competition.invitations import cancel_application
 from competition.invitations import current_invitation
 from competition.invitations import email_text
@@ -1596,6 +1597,28 @@ class EventGradesView(generics.ListAPIView):
     def get_queryset(self):
         event = get_object_or_404(Event, pk=self.kwargs["pk"])
         return grades.visible_grades(self.request.user).filter(event=event)
+
+
+class GradePagination(PageNumberPagination):
+    page_size = 20
+
+
+class ListGradesView(generics.ListAPIView):
+    """
+    All grades, the latest first and in pages, for every logged-in user as
+    for the other ways to read a grade (see GradeSerializer for the notes
+    each one may read). Criteria: see competition.grade_search.
+    """
+
+    serializer_class = GradeSerializer
+    permission_classes = [IsAuthenticated]
+    pagination_class = GradePagination
+
+    def get_queryset(self):
+        found = search_grades(
+            grades.visible_grades(self.request.user), self.request.query_params
+        )
+        return found.order_by("-date", "-pk")
 
 
 class OwnGradesView(generics.ListAPIView):

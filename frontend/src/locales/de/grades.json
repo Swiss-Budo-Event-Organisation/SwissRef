@@ -138,5 +138,43 @@
     "done": "Note gelöscht.",
     "failed": "Die Note konnte nicht gelöscht werden.",
     "busy": "Wird gelöscht…"
+  },
+  "list": {
+    "loadFailed": "Die Noten konnten nicht geladen werden.",
+    "loadOneFailed": "Die Note konnte nicht geladen werden.",
+    "notFound": "Diese Note existiert nicht, oder du darfst sie nicht sehen.",
+    "empty": "Noch keine Noten erfasst.",
+    "noMatch": "Keine Note passt zum Filter.",
+    "found_one": "{{count}} Note gefunden",
+    "found_other": "{{count}} Noten gefunden",
+    "loaded": "{{loaded}} von {{count}} geladen",
+    "loadOlder": "Ältere Noten anzeigen",
+    "back": "Zurück zu den Noten",
+    "noDate": "Kein Datum",
+    "exam": "Prüfung",
+    "detailTitle": "Note von {{referee}}",
+    "columns": {
+      "date": "Datum",
+      "referee": "Schiedsrichter/in",
+      "event": "Anlass oder Prüfung",
+      "grade": "Note",
+      "enteredBy": "Erfasst von"
+    },
+    "filter": {
+      "title": "Noten filtern",
+      "search": "Schiedsrichter/in oder Anlass",
+      "searchPlaceholder": "Nach Namen suchen",
+      "kind": "Für",
+      "anyKind": "Anlässe und Prüfungen",
+      "event": "Anlässe",
+      "exam": "Prüfungen",
+      "hasValue": "Note",
+      "anyValue": "Mit oder ohne",
+      "withGrade": "Mit Note",
+      "notesOnly": "Nur Notizen",
+      "dateAfter": "Von",
+      "dateBefore": "Bis",
+      "reset": "Filter zurücksetzen"
+    }
   }
 }

@@ -66,6 +66,7 @@
     "newEvent": "New",
     "history": "Grades and exams",
     "admin": "Admin",
+    "grades": "Grades",
     "exams": "Exams"
   },
   "titles": {
@@ -78,7 +79,6 @@
     "event": "Event",
     "upcomingEvents": "Upcoming events",
     "invitation": "Invitation",
-    "grades": "Grades",
     "attendance": "Attendance",
     "attendanceAndGrades": "Attendance and grades",
     "addUser": "Add user",
@@ -98,6 +98,8 @@
     "history": "Grades and exams",
     "exams": "Exams",
     "exam": "Exam",
+    "grades": "Grades",
+    "grade": "Grade",
     "newExam": "New exam",
     "editExam": "Change exam"
   },
