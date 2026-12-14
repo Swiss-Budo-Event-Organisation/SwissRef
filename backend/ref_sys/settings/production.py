@@ -16,6 +16,17 @@ from .base import env
 
 
 def required(name):
+    """Read a setting that production needs from the environment.
+
+    Args:
+        name: The name of the environment variable.
+
+    Returns:
+        The value.
+
+    Raises:
+        ImproperlyConfigured: If the variable is not set or empty.
+    """
     value = env.str(name, default="")
     if not value:
         raise ImproperlyConfigured(f"{name} must be set in .env.prod")
