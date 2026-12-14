@@ -14,11 +14,12 @@ an event.
 Who may do what with a grade:
 
 - Every logged-in user may read the score of a grade, the graded referee
-  and the event through the public endpoint (minimal information, no
-  notes). The graded referee reads their grades with all details, and
-  changes their personal note, through their own endpoint. The admin
-  endpoint (list, read, change, delete) is for staff members, the admins
-  and observers of a category and those who may grade the event.
+  and the event: the grades endpoint returns only these fields (minimal
+  information, no notes) to them. Staff members and the admins and
+  observers of a category (competition.permissions.can_list_grades), and
+  those who may grade the event, get all details they may read. The
+  graded referee reads their grades with all details, and changes their
+  personal note, through their own endpoint.
 - The observers of the event may enter and change them: those with the
   observer role in the invitation sent last for one of its days. The
   admins of the event's categories and its head referees may too if they

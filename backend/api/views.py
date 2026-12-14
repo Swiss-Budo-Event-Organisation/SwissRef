@@ -2,6 +2,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import Prefetch
 from django.db.models import Q
+from django.http import Http404
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -80,6 +81,7 @@ from competition.serializers import BookingRequestSerializer
 from competition.serializers import CompetitionCategorySerializer
 from competition.serializers import CompetitionOverviewSerializer
 from competition.serializers import CompetitionSerializer
+from competition.serializers import CreateGradesSerializer
 from competition.serializers import EventApplicationSerializer
 from competition.serializers import EventApplicationStatusSerializer
 from competition.serializers import EventFormSerializer
@@ -88,7 +90,6 @@ from competition.serializers import EventSerializer
 from competition.serializers import EventStatusSerializer
 from competition.serializers import ForwardRequestsSerializer
 from competition.serializers import GradeSerializer
-from competition.serializers import GradesFormSerializer
 from competition.serializers import InvitationFormSerializer
 from competition.serializers import OwnApplicationSerializer
 from competition.serializers import PastEventSerializer
@@ -1515,7 +1516,7 @@ class CanConfirmAttendance(BasePermission):
     )
 
     def has_object_permission(self, request, view, obj):
-        if request.method in SAFE_METHODS or view.grades_step:
+        if request.method in SAFE_METHODS:
             return grades.can_open_attendance(request.user, obj)
         return grades.can_confirm_attendance(request.user, obj)
 
@@ -1532,8 +1533,6 @@ class CompetitionAttendanceView(APIView):
 
     permission_classes = [IsAuthenticated, CanConfirmAttendance]
     http_method_names = ["get", "put", "options"]
-    # The grades step is open to those who may grade (see CanConfirmAttendance).
-    grades_step = False
 
     def get_competition(self):
         competition = get_object_or_404(
@@ -1566,71 +1565,10 @@ class CompetitionAttendanceView(APIView):
         return Response(data)
 
 
-class CompetitionGradesView(CompetitionAttendanceView):
-    """
-    Step 2: save the grades of the referees who attended the competition,
-    the notes and the exam results of the exam candidates, all or nothing.
-    """
-
-    http_method_names = ["put", "options"]
-    grades_step = True
-
-    def put(self, request, *args, **kwargs):
-        competition = self.get_competition()
-        ensure_not_archived(competition.event)
-        serializer = GradesFormSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        try:
-            attendance.save_grades(
-                competition, serializer.validated_data["referees"], request.user
-            )
-        except attendance.AttendanceError as error:
-            raise ValidationError({"referees": error.errors}) from error
-        return Response(attendance.attendance_overview(competition, request.user))
-
-
-class PublicGradePagination(PageNumberPagination):
-    page_size = 50
-    page_size_query_param = "page_size"
-    max_page_size = 200
-
-
-class PublicGradesView(generics.ListAPIView):
-    """
-    The grades with minimal information (no notes, no who entered it), for
-    every logged-in user. Filters: `event` and `referee`, each an id; more
-    will follow.
-    """
-
-    serializer_class = PublicGradeSerializer
-    permission_classes = [IsAuthenticated]
-    pagination_class = PublicGradePagination
-
-    def get_queryset(self):
-        params = self.request.query_params
-        found = (
-            Grade.objects.filter(grade__isnull=False)
-            .select_related("event", "referee__user")
-            .order_by("-event__start", "referee__user__last_name", "pk")
-        )
-        for name in ("event", "referee"):
-            value = params.get(name, "").strip()
-            if value:
-                if not value.isdigit():
-                    raise ValidationError({name: [_("Use an id.")]})
-                found = found.filter(**{name: int(value)})
-        return found
-
-
 class GradePagination(PageNumberPagination):
     page_size = 20
-
-
-class CanListGrades(BasePermission):
-    message = _("You may not list all grades.")
-
-    def has_permission(self, request, view):
-        return can_list_grades(request.user)
+    page_size_query_param = "page_size"
+    max_page_size = 200
 
 
 class GradeOptionsView(APIView):
@@ -1642,24 +1580,55 @@ class GradeOptionsView(APIView):
         return Response({"can_list": can_list_grades(request.user)})
 
 
-class ListGradesView(generics.ListAPIView):
+class ListCreateGradesView(generics.ListCreateAPIView):
     """
-    All grades, the latest first and in pages, for staff members and the
-    admins and observers of a category (see competition.permissions.
-    can_list_grades), because the list shows notes. Everyone may still read
-    a single grade (see GradeSerializer for the notes each one may read).
-    Criteria: see competition.grade_search.
+    GET lists the grades, the latest first and in pages (criteria: see
+    competition.grade_search). Everyone logged in gets the grades with a
+    score and minimal information: the score, the referee and the event.
+    Staff members and the admins and observers of a category (see
+    competition.permissions.can_list_grades) get every grade with all
+    details they may read (see GradeSerializer for the notes).
+
+    POST saves the grades of a competition, step 2 of the attendance form
+    (see competition.attendance): `competition` and `referees`, the grades,
+    notes and exam results, all or nothing. Those who may grade at the event
+    may; the response is the attendance overview.
     """
 
-    serializer_class = GradeSerializer
-    permission_classes = [IsAuthenticated, CanListGrades]
+    permission_classes = [IsAuthenticated]
     pagination_class = GradePagination
+    http_method_names = ["get", "post", "head", "options"]
+
+    def get_serializer_class(self):
+        if self.request.method == "POST":
+            return CreateGradesSerializer
+        if can_list_grades(self.request.user):
+            return GradeSerializer
+        return PublicGradeSerializer
 
     def get_queryset(self):
         found = search_grades(
             grades.visible_grades(self.request.user), self.request.query_params
         )
+        if not can_list_grades(self.request.user):
+            found = found.filter(grade__isnull=False)
         return found.order_by("-date", "-pk")
+
+    def create(self, request, *args, **kwargs):
+        serializer = CreateGradesSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        competition = serializer.validated_data["competition"]
+        if not grades.can_open_attendance(request.user, competition):
+            raise PermissionDenied(detail=CanConfirmAttendance.message)
+        ensure_not_archived(competition.event)
+        try:
+            attendance.save_grades(
+                competition, serializer.validated_data["referees"], request.user
+            )
+        except attendance.AttendanceError as error:
+            raise ValidationError({"referees": error.errors}) from error
+        # Grades are created, changed and removed together: 200, not 201.
+        return Response(attendance.attendance_overview(competition, request.user))
 
 
 class OwnGradesView(generics.ListAPIView):
@@ -1685,19 +1654,20 @@ GRADE_FIELD_RULES = {
 
 class GradePermission(BasePermission):
     """
-    The admin endpoint: only those who manage the grade (see
-    grades.can_manage_grade) may read it. Changing it checks each field sent
-    against GRADE_FIELD_RULES; deleting it takes the delete permission.
+    Everyone logged in may read a grade, with the details they may see (see
+    GradeDetailView). Changing it takes those who manage the grade (see
+    grades.can_manage_grade) and checks each field sent against
+    GRADE_FIELD_RULES; deleting it takes the delete permission.
     """
 
     message = _("You may not change this grade.")
 
     def has_object_permission(self, request, view, obj):
         user = request.user
-        if not grades.can_manage_grade(user, obj):
-            return False
         if request.method in SAFE_METHODS:
             return True
+        if not grades.can_manage_grade(user, obj):
+            return False
         if request.method == "DELETE":
             return grades.can_delete_grade(user, obj)
         fields = GRADE_FIELD_RULES.keys() & request.data.keys()
@@ -1727,17 +1697,34 @@ class OwnGradeNoteView(generics.UpdateAPIView):
 
 class GradeDetailView(generics.RetrieveUpdateDestroyAPIView):
     """
-    Read a grade, change the parts the user may change, or delete it. A new
-    grade value records the user as the one who entered it. Deleting only
-    marks the grade deleted; superusers can restore it in the Django admin.
+    Read a grade, change the parts the user may change, or delete it.
+    Everyone logged in reads a grade with a score with minimal information;
+    those who manage it (see grades.can_manage_grade) get all details they
+    may read. A new grade value records the user as the one who entered it.
+    Deleting only marks the grade deleted; superusers can restore it in the
+    Django admin.
     """
 
-    serializer_class = GradeSerializer
     permission_classes = [IsAuthenticated, GradePermission]
     http_method_names = ["get", "patch", "delete", "options"]
 
     def get_queryset(self):
         return grades.visible_grades(self.request.user)
+
+    def get_object(self):
+        grade = super().get_object()
+        self.grade = grade
+        if grade.grade is None and not grades.can_manage_grade(
+            self.request.user, grade
+        ):
+            raise Http404
+        return grade
+
+    def get_serializer_class(self):
+        grade = getattr(self, "grade", None)
+        if grade is not None and grades.can_manage_grade(self.request.user, grade):
+            return GradeSerializer
+        return PublicGradeSerializer
 
     def perform_update(self, serializer):
         grade = serializer.instance

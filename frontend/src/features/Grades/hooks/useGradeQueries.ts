@@ -72,11 +72,15 @@ export function useOwnGradesQuery(enabled = true) {
     });
 }
 
-function useSaveMutation<Payload>(competition: number, event: number, url: string) {
+function useSaveMutation<Payload>(
+    competition: number,
+    event: number,
+    send: (payload: Payload) => Promise<{ data: AttendanceOverviewType }>,
+) {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (payload: Payload) => {
-            const response = await api.put<AttendanceOverviewType>(url, payload);
+            const response = await send(payload);
             return response.data;
         },
         onSuccess: (result) => {
@@ -91,12 +95,16 @@ function useSaveMutation<Payload>(competition: number, event: number, url: strin
 
 /** Step 1: who attended, and referees added as attended. */
 export function useSaveAttendanceMutation(competition: number, event: number) {
-    return useSaveMutation<AttendancePayload>(competition, event, attendanceUrl(competition));
+    return useSaveMutation<AttendancePayload>(competition, event, (payload) =>
+        api.put<AttendanceOverviewType>(attendanceUrl(competition), payload),
+    );
 }
 
-/** Step 2: the grades, notes and exam results. */
+/** Step 2: the grades, notes and exam results, sent to the grades endpoint. */
 export function useSaveGradesMutation(competition: number, event: number) {
-    return useSaveMutation<GradesPayload>(competition, event, `${attendanceUrl(competition)}grades/`);
+    return useSaveMutation<GradesPayload>(competition, event, (payload) =>
+        api.post<AttendanceOverviewType>("/api/grades/", { competition, ...payload }),
+    );
 }
 
 /**

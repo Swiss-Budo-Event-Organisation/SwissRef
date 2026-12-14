@@ -1337,6 +1337,14 @@ class GradesFormSerializer(serializers.Serializer):
         return _unique_applications(entries)
 
 
+class CreateGradesSerializer(GradesFormSerializer):
+    """The grades of a competition, saved as step 2 of the attendance form."""
+
+    competition = serializers.PrimaryKeyRelatedField(
+        queryset=Competition.objects.select_related("event")
+    )
+
+
 def events_for_list(events, user):
     """
     The events with what EventSerializer shows of them loaded in a few

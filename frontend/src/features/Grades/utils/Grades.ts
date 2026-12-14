@@ -141,12 +141,9 @@ export type PublicGradeType = {
     grade: string;
 };
 
-/** The grades given at an event, from the public endpoint: no notes, nothing else the user may not read. */
+/** The grades given at an event: the endpoint returns the fields the user may read, here only the minimum is used. */
 export async function getEventGrades(event: number, signal: AbortSignal): Promise<PublicGradeType[]> {
-    const page: { results: PublicGradeType[] } = await getRequest(
-        `/api/grades/public/?event=${event}&page_size=200`,
-        signal,
-    );
+    const page: { results: PublicGradeType[] } = await getRequest(`/api/grades/?event=${event}&page_size=200`, signal);
     return page.results;
 }
 

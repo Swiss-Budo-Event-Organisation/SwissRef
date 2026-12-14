@@ -106,9 +106,10 @@ class GradeTestCase(APITestCase):
 
     def save_grades(self, *entries, competition=None):
         """Step 2: the grades, notes and exams of the entries."""
-        return self.client.put(
-            self.url(competition, "competition-grades"),
-            {"referees": list(entries)},
+        competition = competition or self.day1
+        return self.client.post(
+            reverse("grade-list"),
+            {"competition": competition.pk, "referees": list(entries)},
             format="json",
         )
 
@@ -509,33 +510,32 @@ class TestGradeVisibility(GradeTestCase):
         self.assertEqual(grade["entered_by_name"], "Hanna Head")
         return grade
 
-    def test_anyone_reads_the_public_grade_without_notes(self):
+    def test_anyone_reads_the_grade_with_minimal_fields(self):
         self.client.force_authenticate(self.cleo.user)
-        response = self.client.get(reverse("grades-public"), {"event": self.event.pk})
+        minimal = {
+            "id",
+            "event",
+            "event_name",
+            "event_start",
+            "referee",
+            "referee_name",
+            "grade",
+        }
+        response = self.client.get(reverse("grade-list"), {"event": self.event.pk})
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         (grade,) = response.data["results"]
         self.assertEqual(grade["grade"], "8.50")
         self.assertEqual(grade["referee_name"], self.anna.name)
-        self.assertEqual(
-            set(grade),
-            {
-                "id",
-                "event",
-                "event_name",
-                "event_start",
-                "referee",
-                "referee_name",
-                "grade",
-            },
-        )
+        self.assertEqual(set(grade), minimal)
+        response = self.client.get(reverse("grade-detail", args=[self.anna_grade.pk]))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(set(response.data), minimal)
 
-    def test_others_may_not_open_the_grade_in_the_admin_endpoint(self):
-        for user in (self.cleo.user, self.anna.user):
-            self.client.force_authenticate(user)
-            response = self.client.get(
-                reverse("grade-detail", args=[self.anna_grade.pk])
-            )
-            self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+    def test_only_those_who_manage_the_grade_may_change_it(self):
+        self.client.force_authenticate(self.cleo.user)
+        url = reverse("grade-detail", args=[self.anna_grade.pk])
+        response = self.client.patch(url, {"grade": "1"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_referee_sees_feedback_and_personal_note(self):
         self.client.force_authenticate(self.anna.user)
@@ -578,7 +578,7 @@ class TestGradeVisibility(GradeTestCase):
 
     def test_requires_login(self):
         self.client.force_authenticate(None)
-        for name in ("grades-public", "grades-user"):
+        for name in ("grade-list", "grades-user"):
             response = self.client.get(reverse(name))
             self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 

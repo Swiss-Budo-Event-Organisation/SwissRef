@@ -11,7 +11,7 @@ vi.mock("../../../lib/api", () => {
     return { default: api, api, getRequest: vi.fn() };
 });
 
-const URL = "/api/grades/public/?event=1&page_size=200";
+const URL = "/api/grades/?event=1&page_size=200";
 
 function publicGrade(overrides = {}) {
     return {

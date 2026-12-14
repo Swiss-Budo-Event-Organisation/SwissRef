@@ -11,6 +11,7 @@ from rest_framework.test import APITestCase
 
 from competition.models import CompetitionCategory
 from competition.models import Grade
+from ref_sys.tests.factories import make_competition
 from ref_sys.tests.factories import make_event
 from ref_sys.tests.factories import make_superuser
 from ref_sys.tests.factories import make_user
@@ -59,25 +60,43 @@ class TestList(GradeListTestCase):
     def test_login_is_required(self):
         self.assertEqual(self.get().status_code, status.HTTP_401_UNAUTHORIZED)
 
-    def test_only_staff_admins_and_observers_may_list(self):
-        self.assertEqual(self.get(self.anna).status_code, status.HTTP_403_FORBIDDEN)
+    def test_staff_admins_and_observers_get_all_details_others_the_minimum(self):
+        minimal = {
+            "id",
+            "event",
+            "event_name",
+            "event_start",
+            "referee",
+            "referee_name",
+            "grade",
+        }
+        # Anna's grade has no score: others do not see it at all.
+        rows = self.get(self.bert).data["results"]
+        self.assertEqual(
+            [r["id"] for r in rows], [self.bert_new.pk, self.exam_grade.pk]
+        )
+        self.assertTrue(all(set(r) == minimal for r in rows))
         for role in ("admins", "observers"):
             group = Group.objects.create(name=f"{role} group")
             CompetitionCategory.objects.create(name=f"Cat {role}", **{role: group})
             user = make_user(f"member_{role}")
             user.groups.add(group)
             user = User.objects.get(pk=user.pk)
-            self.assertEqual(self.get(user).status_code, status.HTTP_200_OK, role)
-        root = make_superuser("root")
-        self.assertEqual(self.get(root).status_code, status.HTTP_200_OK)
+            rows = self.get(user).data["results"]
+            self.assertEqual(len(rows), 3, role)
+            self.assertIn("entered_by_name", rows[0])
+        self.assertEqual(len(self.get(make_superuser("root")).data["results"]), 3)
 
-    def test_everyone_reads_the_scores_publicly_but_not_in_the_admin_endpoint(self):
+    def test_everyone_reads_the_scores_but_does_not_change_them(self):
         self.client.force_authenticate(self.anna)
         url = reverse("grade-detail", args=[self.bert_new.pk])
-        self.assertEqual(self.client.get(url).status_code, status.HTTP_403_FORBIDDEN)
-        response = self.client.get(reverse("grades-public"))
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn(self.bert_new.pk, [g["id"] for g in response.data["results"]])
+        self.assertEqual(self.client.get(url).data["grade"], "8.50")
+        response = self.client.patch(url, {"grade": "1"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_pages_may_be_larger(self):
+        response = self.get(self.boss, page_size=2)
+        self.assertEqual(len(response.data["results"]), 2)
 
     def test_options_tell_who_may_list(self):
         for user, expected in ((self.anna, False), (self.boss, True)):
@@ -132,10 +151,20 @@ class TestList(GradeListTestCase):
             Grade.objects.create(event=self.new, referee=user.referee)
         self.assertEqual(queries(), before)
 
-    def test_the_list_cannot_be_written(self):
+    def test_others_may_not_create_grades(self):
+        competition = make_competition(self.old, self.bert.referee)
+        self.client.force_authenticate(self.anna)
+        response = self.client.post(
+            reverse("grade-list"),
+            {"competition": competition.pk, "referees": []},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN, response.data)
+
+    def test_grades_are_created_with_a_competition(self):
         self.client.force_authenticate(self.boss)
         response = self.client.post(reverse("grade-list"), {})
-        self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
 
 class TestFilters(GradeListTestCase):

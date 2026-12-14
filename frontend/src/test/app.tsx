@@ -57,7 +57,7 @@ export const responses: Record<string, unknown> = {
         status: 0,
         competitions: [competition],
     },
-    "/api/grades/public/?event=1&page_size=200": { results: [] },
+    "/api/grades/?event=1&page_size=200": { results: [] },
     "/api/events/1/applications/": [
         {
             id: 9,
