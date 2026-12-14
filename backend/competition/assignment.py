@@ -19,7 +19,6 @@ from collections.abc import Iterable
 from django.contrib.auth.models import Group
 from django.db import transaction
 from django.db.models import Count
-from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import ValidationError
 
@@ -36,6 +35,7 @@ from competition.invitations import save_invitation
 from competition.models import Application
 from competition.models import Competition
 from competition.models import Event
+from competition.models import Invitation
 from competition.models import InvitedReferee
 from competition.permissions import can_invite
 from referee.models import Referee
@@ -129,9 +129,11 @@ def assignable_competitions(user, day=None) -> list[Competition]:
     """
     from django.utils import timezone
 
-    competitions = Competition.objects.filter(
-        event__status__in=OPEN_EVENTS
-    ).select_related("event__location", "invitor__user")
+    competitions = (
+        Competition.objects.filter(event__status__in=OPEN_EVENTS)
+        .select_related("event__location", "invitor__user")
+        .prefetch_related("category")
+    )
     if day is not None:
         competitions = competitions.filter(start__date=day)
     else:
@@ -139,11 +141,64 @@ def assignable_competitions(user, day=None) -> list[Competition]:
     return [c for c in competitions.order_by("start", "pk") if can_invite(user, c)]
 
 
-def _competition_data(competition: Competition, picks: dict[int, str]) -> dict:
-    sent = latest_sent(competition)
-    counts = competition.applications.aggregate(
-        applied=Count("pk", filter=~Q(status=Status.CANCELLED)),
+def _competition_stats(competitions: list[Competition]) -> dict[int, dict]:
+    """
+    Per competition id: the number of applications that are not cancelled
+    (`applied`), the number of picked referees (`picked`, as current_picks
+    finds them), when the invitation went out last (`sent`) and whether a
+    draft exists (`has_draft`). It takes a constant number of queries.
+    """
+    ids = [c.pk for c in competitions]
+    applied = dict(
+        Application.objects.filter(competition__in=ids)
+        .exclude(status=Status.CANCELLED)
+        .values_list("competition")
+        .annotate(n=Count("pk"))
     )
+    selected = dict(
+        Application.objects.filter(
+            competition__in=ids, status__in=(Status.SELECTED, Status.INVITED)
+        )
+        .values_list("competition")
+        .annotate(n=Count("pk"))
+    )
+    latest: dict[int, Invitation] = {}
+    drafts: dict[int, Invitation] = {}
+    for invitation in Invitation.objects.filter(competition__in=ids):
+        if invitation.sent is None:
+            current = drafts.get(invitation.competition_id)
+            if current is None or invitation.created > current.created:
+                drafts[invitation.competition_id] = invitation
+        else:
+            current = latest.get(invitation.competition_id)
+            if current is None or invitation.sent > current.sent:
+                latest[invitation.competition_id] = invitation
+    source = {pk: drafts.get(pk) or latest.get(pk) for pk in ids}
+    rows = dict(
+        InvitedReferee.objects.filter(
+            invitation__in=[i for i in source.values() if i is not None]
+        )
+        .values_list("invitation")
+        .annotate(n=Count("pk"))
+    )
+    stats = {}
+    for pk in ids:
+        invitation = source[pk]
+        sent = latest.get(pk)
+        stats[pk] = {
+            "applied": applied.get(pk, 0),
+            "picked": (
+                rows.get(invitation.pk, 0)
+                if invitation is not None
+                else selected.get(pk, 0)
+            ),
+            "sent": sent.sent if sent is not None else None,
+            "has_draft": pk in drafts,
+        }
+    return stats
+
+
+def _competition_data(competition: Competition, stats: dict) -> dict:
     event = competition.event
     return {
         "id": competition.pk,
@@ -155,13 +210,20 @@ def _competition_data(competition: Competition, picks: dict[int, str]) -> dict:
         "end": competition.start + competition.duration,
         "needed": competition.referees,
         "invitor": competition.invitor_id,
-        "applied": counts["applied"],
-        "picked": len(picks),
+        "applied": stats["applied"],
+        "picked": stats["picked"],
         # When the invitation sent last went out, and whether changes wait in
         # a draft.
-        "sent": sent.sent if sent is not None else None,
-        "has_draft": draft(competition) is not None,
+        "sent": stats["sent"],
+        "has_draft": stats["has_draft"],
     }
+
+
+def competitions_overview(competitions: Iterable[Competition]) -> list[dict]:
+    """The competitions as the grid shows them, in a constant number of queries."""
+    competitions = list(competitions)
+    stats = _competition_stats(competitions)
+    return [_competition_data(c, stats[c.pk]) for c in competitions]
 
 
 def assignment_overview(
@@ -243,7 +305,7 @@ def assignment_overview(
             }
         )
     return {
-        "competitions": [_competition_data(c, picks[c.pk]) for c in competitions],
+        "competitions": competitions_overview(competitions),
         "referees": rows,
     }
 

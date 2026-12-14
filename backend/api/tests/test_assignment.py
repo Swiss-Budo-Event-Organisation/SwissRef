@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from rest_framework import status
 
@@ -404,6 +406,34 @@ class TestAssignmentCompetitions(AssignmentTestCase):
         self.assertNotIn(later.pk, ids)
         self.assertEqual(response.data[0]["event_name"], "Swiss Open")
         self.assertEqual(response.data[0]["applied"], 3)
+
+    def test_the_number_of_queries_does_not_grow_with_the_competitions(self):
+        from django.utils import timezone
+
+        day = self.day(self.competition)
+
+        def count():
+            with CaptureQueriesContext(connection) as queries:
+                response = self.client.get(self.assignment_url, {"date": day})
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            return len(queries), len(response.data)
+
+        # With an invitation already, so that the counts of its referees run.
+        self.send(self.anna, head_referee=self.anna)
+        base, listed = count()
+        for index in range(5):
+            extra = make_competition(
+                self.event,
+                self.invitor.referee,
+                start=self.competition.start + timedelta(minutes=10 + index),
+            )
+            Application.objects.create(user=self.anna, competition=extra)
+            Invitation.objects.create(competition=extra, sent=timezone.now())
+        more, listed_more = count()
+
+        self.assertEqual(listed_more, listed + 5)
+        self.assertEqual(more, base)
+        self.assertLessEqual(more, 12)
 
     def test_only_the_users_own_competitions(self):
         other = make_competition(

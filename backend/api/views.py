@@ -1071,9 +1071,7 @@ class AssignmentCompetitionsView(APIView):
             if day is None:
                 raise ValidationError({"date": [_("Enter a date as YYYY-MM-DD.")]})
         competitions = assignment.assignable_competitions(request.user, day)
-        return Response(
-            assignment.assignment_overview(competitions, ())["competitions"]
-        )
+        return Response(assignment.competitions_overview(competitions))
 
 
 class AssignmentOptionsView(APIView):
