@@ -8,6 +8,8 @@ import { clearTokens } from "./lib/auth";
 import { turnOffPush } from "./lib/push";
 import { useRefetchOnLanguageChange } from "./hooks/useRefetchOnLanguageChange";
 
+const Assignment = lazy(() => import("./pages/Assignment"));
+const AssignmentGrid = lazy(() => import("./pages/AssignmentGrid"));
 const CompetitionAttendance = lazy(() => import("./pages/CompetitionAttendance"));
 const CompetitionGrades = lazy(() => import("./pages/CompetitionGrades"));
 const CompetitionInvitation = lazy(() => import("./pages/CompetitionInvitation"));
@@ -131,6 +133,8 @@ const routes = createRoutesFromElements(
         {protectedRoute("exams/new", ExaminationCreate)}
         {protectedRoute("exams/:pk/edit", ExaminationEdit)}
         {protectedRoute("exams/:pk", ExaminationDetailPage)}
+        {protectedRoute("assignment", Assignment)}
+        {protectedRoute("assignment/grid", AssignmentGrid)}
         {protectedRoute("grades", Grades)}
         {protectedRoute("grades/:pk", GradeDetailPage)}
         {protectedRoute("worker/schedules", WorkerSchedules)}

@@ -66,10 +66,13 @@
     "newEvent": "New",
     "history": "Grades and exams",
     "admin": "Admin",
+    "assignment": "Assign referees",
     "grades": "Grades",
     "exams": "Exams"
   },
   "titles": {
+    "assignment": "Assign referees",
+    "assignmentGrid": "Assign referees to competitions",
     "dashboard": "Overview",
     "newEvent": "New event",
     "pastEvents": "Past events",

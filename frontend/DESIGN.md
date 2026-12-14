@@ -153,6 +153,8 @@ Click map (desktop, logged in, starting on _Overview_, the start page after logi
 | 2      | Past events · Search events · New event                                  | _Events_ menu → _Past_ · _Search_ · _New_                                        |
 | 2      | Profile · My applications · Grades and exams · Security · Log out        | Account menu → item                                                              |
 | 2      | All users · Add user · Pending accounts                                  | _Users_ menu → item                                                              |
+| 2      | Assign referees to several competitions (picker)                         | _Admin_ menu → _Assign referees_ (for invitors and staff)                        |
+| 3      | Assignment grid                                                          | _Admin_ menu → _Assign referees_ → choose competitions → _Continue_              |
 | 2      | Exams (list, filters)                                                    | _Admin_ menu → _Exams_ (for those who may see exams)                             |
 | 2      | Grades (list, filters)                                                   | _Admin_ menu → _Grades_                                                          |
 | 3      | Grade with its notes                                                     | _Admin_ menu → _Grades_ → date of a grade                                        |
@@ -206,6 +208,7 @@ For every pull request that changes the interface:
 
 The maintainers own this guideline. Change it in the same pull request as the code it describes.
 
+- **2026-12** — _Admin_ menu with _Assign referees_: choose competitions (by day and event), then a grid with the referees in rows and the competitions in columns. Cells carry a word as well as a colour (applied, picked, invited); a row is green with one pick and amber with several, the warning sits behind a `!` button (title, and a dialog with the details on click). A competition whose invitation was sent has a green column and changes only with Shift and click. Rows and columns can be hidden (the picks stay) and the add-referee fields and the explanations sit below the grid.
 - **2026-12** — _Admin_ menu with _Grades_: all grades in a table with filters, the latest first, a click on a row opens the grade in the compact `GradeSummary` layout. Shown to every logged-in user, as grades may be read by all.
 - **2026-12** — _Admin_ menu with _Exams_: the list of examinations (a table with filters, the latest first), a form to record one and a page per exam in cards (summary with the result, grade and notes, place) with its change log. Shown only to those who may see exams.
 - **2026-12** — Profile and _Security_: every section is a `CollapsibleCard` that starts open. The account approvals, e-mail reminders and push notifications of the profile are one _Notifications_ card, with an `h3` subheading per group and one _Edit_ for all of them.
