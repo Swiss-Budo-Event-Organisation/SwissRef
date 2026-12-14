@@ -1,0 +1,153 @@
+/*
+ * The sign-in pages of the admin (allauth's layout). The look follows the app:
+ * the colours of the logo, Bootstrap's system font stack, light and dark theme
+ * by the system setting. See frontend/DESIGN.md.
+ */
+:root {
+    --bg: #fff;
+    --surface: #fff;
+    --text: #212529;
+    --muted: #5b6472;
+    --border: #dee2e6;
+    --primary: #0a63ae;
+    --primary-hover: #085089;
+    --on-primary: #fff;
+    --danger: #b02a41;
+    --danger-bg: #f8d7da;
+    --focus: #0a63ae;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #15191f;
+        --surface: #1c2129;
+        --text: #dee2e6;
+        --muted: #b9c0ca;
+        --border: #3a424d;
+        --primary: #3d8fd9;
+        --primary-hover: #5aa3e6;
+        --on-primary: #0b1117;
+        --danger: #f1a3b1;
+        --danger-bg: #3a1c24;
+        --focus: #6cb0ee;
+    }
+}
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans",
+        "Liberation Sans", Arial, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+}
+.entrance {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 2.5rem 1rem;
+}
+.entrance-logo {
+    display: block;
+    width: 7.5rem;
+    height: auto;
+}
+.entrance-card {
+    width: 100%;
+    max-width: 24rem;
+    padding: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+}
+h1 {
+    margin: 0 0 1rem;
+    font-size: 1.5rem;
+    font-weight: 500;
+    line-height: 1.2;
+}
+p {
+    margin: 0 0 1rem;
+}
+label {
+    display: block;
+    margin-bottom: 0.25rem;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
+    display: block;
+    width: 100%;
+    padding: 0.375rem 0.75rem;
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+}
+input[type="checkbox"] {
+    margin-right: 0.5rem;
+}
+:is(input, button, a):focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+button,
+a.button {
+    display: inline-block;
+    width: 100%;
+    padding: 0.5rem 1rem;
+    font: inherit;
+    font-weight: 500;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    color: var(--on-primary);
+    background: var(--primary);
+    border: 1px solid var(--primary);
+    border-radius: 0.375rem;
+}
+button:hover,
+a.button:hover {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+}
+a {
+    color: var(--primary);
+}
+.errorlist,
+.entrance-messages {
+    margin: 0 0 0.5rem;
+    padding: 0.5rem 0.75rem;
+    list-style: none;
+    color: var(--danger);
+    background: var(--danger-bg);
+    border-radius: 0.375rem;
+}
+.errorlist:empty {
+    display: none;
+}
+.entrance-messages {
+    margin-bottom: 1rem;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+}
+@media (prefers-reduced-motion: no-preference) {
+    button,
+    input {
+        transition: background-color 0.15s, border-color 0.15s;
+    }
+}
+/* A checkbox sits before its label, on one line. */
+p:has(input[type="checkbox"]) {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+}
+p:has(input[type="checkbox"]) label {
+    margin: 0;
+}

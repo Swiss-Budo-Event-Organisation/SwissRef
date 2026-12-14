@@ -1,0 +1,50 @@
+{% load i18n %}
+{% load static %}
+{% comment %}
+    The layout of allauth's server-rendered pages, which only the admin's
+    sign-in uses (see ref_sys.urls). It follows the look of the app: the logo,
+    its colours and the light and dark theme of the system setting. The admin
+    itself keeps its own design.
+{% endcomment %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="color-scheme" content="light dark">
+        <meta name="robots" content="noindex">
+        <title>
+            {% block head_title %}
+            {% endblock head_title %}
+            · SwissRef
+        </title>
+        <link rel="icon" href="{% static 'accounts/favicon.svg' %}" type="image/svg+xml">
+        <link rel="stylesheet" href="{% static 'accounts/entrance.css' %}">
+        {% block extra_head %}
+        {% endblock extra_head %}
+    </head>
+    <body>
+        <main class="entrance">
+            <picture>
+                <source srcset="{% static 'accounts/logo-stacked-on-dark.svg' %}"
+                        media="(prefers-color-scheme: dark)">
+                <img class="entrance-logo"
+                     src="{% static 'accounts/logo-stacked.svg' %}"
+                     alt="SwissRef"
+                     width="182"
+                     height="180">
+            </picture>
+            <div class="entrance-card">
+                {% if messages %}
+                    <ul class="entrance-messages" role="status">
+                        {% for message in messages %}<li>{{ message }}</li>{% endfor %}
+                    </ul>
+                {% endif %}
+                {% block content %}
+                {% endblock content %}
+            </div>
+        </main>
+        {% block extra_body %}
+        {% endblock extra_body %}
+    </body>
+</html>
