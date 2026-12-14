@@ -16,12 +16,14 @@ travel groups of those who stay.
 
 from collections.abc import Iterable
 
+from django.contrib.auth.models import Group
 from django.db import transaction
 from django.db.models import Count
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import ValidationError
 
+from accounts.permissions import is_privileged
 from competition.conflicts import overlapping_appointments
 from competition.invitations import _applications
 from competition.invitations import _update_statuses
@@ -69,6 +71,55 @@ def current_picks(competition: Competition) -> dict[int, str]:
             status__in=(Status.SELECTED, Status.INVITED)
         ).values_list("user_id", flat=True)
     }
+
+
+def can_assign(user) -> bool:
+    """
+    May the user use the assignment page? Staff members may, and invitors
+    of a competition that has not taken place yet.
+    """
+    from django.utils import timezone
+
+    if not user.is_authenticated or not user.is_active:
+        return False
+    if is_privileged(user):
+        return True
+    return Competition.objects.filter(
+        invitor__user=user,
+        event__status__in=OPEN_EVENTS,
+        start__date__gte=timezone.localdate(),
+    ).exists()
+
+
+def assignable_referees():
+    """The referees to offer for the grid: active, not hidden or deleted."""
+    return (
+        Referee.objects.filter(user__is_active=True)
+        .exclude(user__account__hidden=True)
+        .exclude(user__account__deleted=True)
+        .select_related("user")
+    )
+
+
+def groups_with_members() -> list[dict]:
+    """The user groups with the number of referees they would add to the grid."""
+    return [
+        {
+            "id": group.pk,
+            "name": group.name,
+            "count": assignable_referees().filter(user__groups=group).count(),
+        }
+        for group in Group.objects.order_by("name")
+    ]
+
+
+def group_members(groups: Iterable[int]) -> set[int]:
+    """The ids of the referees in any of the groups."""
+    return set(
+        assignable_referees()
+        .filter(user__groups__in=list(groups))
+        .values_list("pk", flat=True)
+    )
 
 
 def assignable_competitions(user, day=None) -> list[Competition]:

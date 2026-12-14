@@ -84,4 +84,10 @@ export const queryKeys = {
     grade: (pk: number) => ["grades", "detail", pk] as const,
     ownGrades: () => ["grades", "own"] as const,
     ownExaminations: (user: number) => ["examination", "user", user] as const,
+
+    // Assigning referees to several competitions at once.
+    assignmentOptions: () => ["assignment", "options"] as const,
+    assignmentCompetitions: () => ["assignment", "competitions"] as const,
+    assignment: (competitions: number[], referees: number[], groups: number[]) =>
+        ["assignment", "grid", competitions, referees, groups] as const,
 };

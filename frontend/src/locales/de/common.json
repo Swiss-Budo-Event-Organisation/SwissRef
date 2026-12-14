@@ -66,10 +66,13 @@
     "newEvent": "Neu",
     "history": "Noten und Prüfungen",
     "admin": "Admin",
+    "assignment": "Kampfrichter zuteilen",
     "grades": "Noten",
     "exams": "Prüfungen"
   },
   "titles": {
+    "assignment": "Kampfrichter zuteilen",
+    "assignmentGrid": "Kampfrichter zu Wettkämpfen zuteilen",
     "dashboard": "Übersicht",
     "newEvent": "Neuer Anlass",
     "pastEvents": "Vergangene Anlässe",

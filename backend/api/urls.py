@@ -15,6 +15,7 @@ from accounts.views import SendPasswordLinkView
 from accounts.views import SetPasswordView
 from api.views import AddressView
 from api.views import AssignmentCompetitionsView
+from api.views import AssignmentOptionsView
 from api.views import AssignmentView
 from api.views import CancelOwnApplicationView
 from api.views import CompetitionApplicationsView
@@ -219,6 +220,11 @@ urlpatterns = [
         "competition/assignment/",
         AssignmentView.as_view(),
         name="competition-assignment",
+    ),
+    path(
+        "competition/assignment/options/",
+        AssignmentOptionsView.as_view(),
+        name="competition-assignment-options",
     ),
     path(
         "competition/assignment/competitions/",

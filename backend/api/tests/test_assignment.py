@@ -441,3 +441,65 @@ class TestAssignmentCompetitions(AssignmentTestCase):
         response = self.client.get(self.assignment_url, {"date": "tomorrow"})
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class TestAssignmentOptions(AssignmentTestCase):
+    def setUp(self):
+        super().setUp()
+        self.options_url = reverse("competition-assignment-options")
+
+    def test_invitors_of_a_coming_competition_may_assign(self):
+        response = self.client.get(self.options_url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["can_assign"])
+
+    def test_others_may_not(self):
+        self.client.force_authenticate(make_user("stranger"))
+        response = self.client.get(self.options_url)
+
+        self.assertFalse(response.data["can_assign"])
+        self.assertEqual(response.data["groups"], [])
+
+    def test_invitors_of_past_competitions_only_may_not(self):
+        self.event.start = self.event.start - timedelta(days=400)
+        self.event.save()
+        for competition in (self.competition, self.second):
+            competition.start = competition.start - timedelta(days=400)
+            competition.save()
+
+        self.assertFalse(self.client.get(self.options_url).data["can_assign"])
+
+    def test_staff_may_assign(self):
+        self.client.force_authenticate(make_superuser("boss"))
+
+        self.assertTrue(self.client.get(self.options_url).data["can_assign"])
+
+    def test_groups_come_with_their_number_of_referees(self):
+        response = self.client.get(self.options_url)
+
+        observers = next(
+            g for g in response.data["groups"] if g["name"] == self.observers.name
+        )
+        self.assertEqual(observers["count"], 3)
+
+    def test_referees_of_a_group_can_be_added(self):
+        response = self.client.get(
+            f"{self.assignment_url}?competitions={self.competition.pk}"
+            f"&groups={self.observers.pk}"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data["referees"]), 3)
+        # Dan is in no group and didn't apply: no row.
+        self.assertNotIn(self.dan.pk, [r["referee"] for r in response.data["referees"]])
+
+    def test_group_members_without_an_application_get_a_row(self):
+        erik = make_user("erik").referee
+        erik.user.groups.add(self.observers)
+        response = self.client.get(
+            f"{self.assignment_url}?competitions={self.competition.pk}"
+            f"&groups={self.observers.pk}"
+        )
+
+        self.assertIn(erik.pk, [r["referee"] for r in response.data["referees"]])

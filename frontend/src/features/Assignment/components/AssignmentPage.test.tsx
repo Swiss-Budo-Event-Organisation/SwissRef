@@ -1,0 +1,226 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import api, { getRequest } from "../../../lib/api";
+import { expectNoAxeViolations } from "../../../test/axe";
+import { renderWithProviders } from "../../../test/utils";
+import { competition, grid } from "../test/fixtures";
+import AssignmentPage from "./AssignmentPage";
+import CompetitionPicker from "./CompetitionPicker";
+
+vi.mock("../../../lib/api", () => {
+    const api = { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() };
+    return { default: api, api, getRequest: vi.fn() };
+});
+
+beforeEach(() => {
+    (getRequest as Mock).mockReset();
+    (api.put as Mock).mockReset();
+    (getRequest as Mock).mockImplementation(async (url: string) => {
+        if (url.startsWith("/api/competition/assignment/options/"))
+            return { can_assign: true, groups: [{ id: 4, name: "Observers", count: 3 }] };
+        if (url.startsWith("/api/competition/assignment/competitions/"))
+            return [
+                competition({ id: 1 }),
+                competition({ id: 2, categories: ["Kumite"], event: 11, event_name: "Zurich Cup" }),
+            ];
+        if (url.startsWith("/api/competition/assignment/")) return grid();
+        if (url === "/api/referees/")
+            return [
+                { id: 1, name: "Anna Arm" },
+                { id: 9, name: "Dan Dojo" },
+            ];
+        throw new Error(`Unexpected request ${url}`);
+    });
+});
+
+const PATH = "/assignment/grid?competitions=1,2";
+
+function renderGrid() {
+    return renderWithProviders(
+        <main>
+            <AssignmentPage />
+        </main>,
+        { path: PATH, route: "/assignment/grid" },
+    );
+}
+
+const cell = (referee: string, competition: string) =>
+    screen.getByRole("checkbox", { name: new RegExp(`^${referee}, ${competition}:`) });
+
+describe("AssignmentPage", () => {
+    it("shows who applied, who is picked and who is invited", async () => {
+        renderGrid();
+        await screen.findByText("Ben Bein");
+
+        expect(cell("Anna Arm", "Kata")).toBeChecked();
+        expect(cell("Anna Arm", "Kata")).toHaveTextContent("Picked");
+        expect(cell("Anna Arm", "Kumite")).toHaveTextContent("Invited");
+        expect(cell("Ben Bein", "Kata")).not.toBeChecked();
+        expect(cell("Ben Bein", "Kata")).toHaveTextContent("applied");
+        expect(cell("Ben Bein", "Kumite")).toHaveTextContent("");
+        // The license and place come with the name.
+        expect(screen.getAllByText("Regional · 3011 Bern")).toHaveLength(2);
+        // The column of the sent invitation says so.
+        expect(screen.getByText(/Invitation sent/)).toBeInTheDocument();
+        expect(screen.getByText("1 of 1 picked")).toBeInTheDocument();
+        expect(screen.getByText("1 of 2 picked")).toBeInTheDocument();
+    });
+
+    it("warns about a referee picked twice behind an exclamation mark", async () => {
+        const user = userEvent.setup();
+        renderGrid();
+        await user.click(await screen.findByRole("button", { name: "Warning for Anna Arm: open the details" }));
+
+        const dialog = await screen.findByRole("dialog", { name: /Anna Arm is picked more than once/ });
+        expect(within(dialog).getByText("These times overlap:")).toBeInTheDocument();
+        expect(within(dialog).getByText("Swiss Cup, Kata and Swiss Cup, Kumite")).toBeInTheDocument();
+        await user.click(within(dialog).getAllByRole("button", { name: "Close" }).slice(-1)[0]);
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("picks a cell and saves all picks", async () => {
+        const user = userEvent.setup();
+        (api.put as Mock).mockResolvedValue({ data: grid() });
+        renderGrid();
+        await screen.findByText("Ben Bein");
+        expect(screen.getByRole("button", { name: "Save selection" })).toBeDisabled();
+
+        await user.click(cell("Ben Bein", "Kata"));
+        expect(cell("Ben Bein", "Kata")).toBeChecked();
+        expect(screen.getByText("2 of 1 picked")).toBeInTheDocument();
+        expect(screen.getByText("1 unsaved change")).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Save selection" }));
+
+        await waitFor(() =>
+            expect(api.put).toHaveBeenCalledWith("/api/competition/assignment/", {
+                competitions: { 1: [1, 2], 2: [1] },
+            }),
+        );
+        expect(await screen.findByText(/Now prepare the invitation of each competition/)).toBeInTheDocument();
+        expect(screen.getByText("No unsaved changes.")).toBeInTheDocument();
+    });
+
+    it("changes a sent competition only with Shift and click", async () => {
+        const user = userEvent.setup();
+        renderGrid();
+        await screen.findByText("Ben Bein");
+
+        await user.click(cell("Cleo Clinch", "Kumite"));
+        expect(cell("Cleo Clinch", "Kumite")).not.toBeChecked();
+        expect(screen.getByText(/Hold Shift and click to change it/)).toBeInTheDocument();
+
+        await user.keyboard("{Shift>}");
+        await user.click(cell("Cleo Clinch", "Kumite"));
+        await user.keyboard("{/Shift}");
+        expect(cell("Cleo Clinch", "Kumite")).toBeChecked();
+    });
+
+    it("hides a competition and keeps its picks", async () => {
+        const user = userEvent.setup();
+        renderGrid();
+        await screen.findByText("Ben Bein");
+
+        await user.click(screen.getByRole("button", { name: /Hide\s+Kata/ }));
+        expect(screen.queryByRole("checkbox", { name: /, Kata:/ })).not.toBeInTheDocument();
+        expect(screen.getByText(/1 hidden competition: Kata \(1 picked\)/)).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Show" }));
+        expect(cell("Anna Arm", "Kata")).toBeChecked();
+    });
+
+    it("hides the competitions that have enough referees", async () => {
+        const user = userEvent.setup();
+        renderGrid();
+        await screen.findByText("Ben Bein");
+
+        await user.click(screen.getByRole("button", { name: "Hide complete competitions" }));
+        // Kata needs one referee and has one; Kumite needs two and has one.
+        expect(screen.queryByRole("checkbox", { name: /, Kata:/ })).not.toBeInTheDocument();
+        expect(screen.getAllByRole("checkbox", { name: /, Kumite:/ })).toHaveLength(3);
+    });
+
+    it("hides a row but counts its picks, and warns about a hidden warning", async () => {
+        const user = userEvent.setup();
+        renderGrid();
+        await screen.findByText("Ben Bein");
+
+        await user.click(screen.getByRole("button", { name: "Hide Anna Arm" }));
+        expect(screen.queryByText("Anna Arm")).not.toBeInTheDocument();
+        expect(screen.getByText(/1 hidden referee \(1 with a warning\)/)).toBeInTheDocument();
+        expect(screen.getByText("1 of 1 picked")).toBeInTheDocument();
+    });
+
+    it("takes back the picks of a removed referee", async () => {
+        const user = userEvent.setup();
+        renderGrid();
+        await screen.findByText("Ben Bein");
+
+        await user.click(screen.getByRole("button", { name: "Remove Anna Arm from the overview" }));
+        expect(screen.queryByText("Anna Arm")).not.toBeInTheDocument();
+        expect(screen.getByText("0 of 1 picked")).toBeInTheDocument();
+        expect(screen.getByText("2 unsaved changes")).toBeInTheDocument();
+    });
+
+    it("shows only the rows with warnings on request", async () => {
+        const user = userEvent.setup();
+        renderGrid();
+        await screen.findByText("Ben Bein");
+
+        await user.click(screen.getByLabelText("Only rows with warnings"));
+        expect(screen.getByText("Anna Arm")).toBeInTheDocument();
+        expect(screen.queryByText("Ben Bein")).not.toBeInTheDocument();
+    });
+
+    it("adds a referee and a group by asking for their rows", async () => {
+        const user = userEvent.setup();
+        renderGrid();
+        await screen.findByText("Ben Bein");
+
+        await user.selectOptions(screen.getByLabelText("Add a whole group"), "Observers (3)");
+        await user.click(screen.getByRole("button", { name: "Add group" }));
+        await waitFor(() =>
+            expect(getRequest).toHaveBeenCalledWith(
+                "/api/competition/assignment/?competitions=1%2C2&groups=4",
+                expect.anything(),
+            ),
+        );
+    });
+
+    it("has no accessibility violations", async () => {
+        const { container } = renderGrid();
+        await screen.findByText("Ben Bein");
+        await expectNoAxeViolations(container);
+    });
+});
+
+describe("CompetitionPicker", () => {
+    it("lists the competitions by day and event and continues with the chosen ones", async () => {
+        const user = userEvent.setup();
+        const { router } = renderWithProviders(
+            <main>
+                <CompetitionPicker />
+            </main>,
+            { path: "/assignment", routes: [{ path: "/assignment/grid", element: <p>grid</p> }] },
+        );
+
+        await user.click(await screen.findByRole("checkbox", { name: /Kata/ }));
+        await user.click(screen.getByRole("checkbox", { name: /Kumite/ }));
+        expect(screen.getByText("Zurich Cup")).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Continue with 2 competitions" }));
+
+        expect(router.state.location.pathname).toBe("/assignment/grid");
+        expect(router.state.location.search).toBe("?competitions=1,2");
+    });
+
+    it("needs at least one competition", async () => {
+        renderWithProviders(
+            <main>
+                <CompetitionPicker />
+            </main>,
+            { path: "/assignment" },
+        );
+
+        expect(await screen.findByRole("button", { name: "Continue with 0 competitions" })).toBeDisabled();
+    });
+});

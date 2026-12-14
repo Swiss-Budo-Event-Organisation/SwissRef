@@ -1076,10 +1076,30 @@ class AssignmentCompetitionsView(APIView):
         )
 
 
+class AssignmentOptionsView(APIView):
+    """
+    What the assignment page may offer: whether the user may use it
+    (`can_assign`), and the user groups whose referees can be added to the
+    grid, with their number of referees (`groups`).
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, *args, **kwargs):
+        allowed = assignment.can_assign(request.user)
+        return Response(
+            {
+                "can_assign": allowed,
+                "groups": assignment.groups_with_members() if allowed else [],
+            }
+        )
+
+
 class AssignmentView(APIView):
     """
     The assignment grid of several competitions (`?competitions=1,2,3`, plus
-    `?referees=4,5` for referees the invitor added). PUT picks the referees
+    `?referees=4,5` for referees the invitor added and `?groups=1,2` for all
+    referees of those user groups). PUT picks the referees
     per competition: `{"competitions": {"1": [4, 5], "2": [6]}}`, which
     lists every competition of the grid with all its picked referees. It
     prepares the invitations and sends nothing.
@@ -1117,6 +1137,9 @@ class AssignmentView(APIView):
         if not ids:
             raise ValidationError({"competitions": [_("This field is required.")]})
         extra = self._ids(request.query_params.get("referees", ""), "referees")
+        groups = self._ids(request.query_params.get("groups", ""), "groups")
+        if groups:
+            extra += sorted(assignment.group_members(groups))
         return Response(assignment.assignment_overview(self._competitions(ids), extra))
 
     @transaction.atomic

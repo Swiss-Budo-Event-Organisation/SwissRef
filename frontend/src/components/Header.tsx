@@ -11,6 +11,7 @@ import { useCanViewPendingAccounts, useHasPermission, useIsStaff } from "../hook
 import { useProfileLanguage } from "../features/Profile/hooks/useProfileLanguage";
 import { useProfileTheme } from "../features/Profile/hooks/useProfileTheme";
 import { ADD_USERS } from "../features/UserAdmin/utils/Users";
+import { useAssignmentOptionsQuery } from "../features/Assignment/hooks/useAssignmentQueries";
 import { useGradeOptionsQuery } from "../features/Grades/hooks/useGradeQueries";
 import { useExaminationOptionsQuery } from "../features/Examinations/hooks/useExaminationQueries";
 import { usePendingAccountsQuery } from "../features/Accounts/hooks/useAccountQueries";
@@ -185,7 +186,8 @@ function UsersMenu() {
 }
 
 /**
- * The admin menu: all grades, for staff members and the admins and observers
+ * The admin menu: assigning referees to several competitions, for staff
+ * members and invitors (see competition.assignment.can_assign), all grades, for staff members and the admins and observers
  * of a category (see competition.permissions.can_list_grades), and the
  * examinations, for those who may see them (see
  * referee.permissions.viewable_examinations).
@@ -194,7 +196,9 @@ function AdminMenu() {
     const { t } = useTranslation();
     const canView = useExaminationOptionsQuery().data?.can_view === true;
     const canListGrades = useGradeOptionsQuery().data?.can_list === true;
+    const canAssign = useAssignmentOptionsQuery().data?.can_assign === true;
     const pages = [
+        { to: "/assignment", icon: "bi-grid-3x3-gap", title: t("nav.assignment"), show: canAssign },
         { to: "/grades", icon: "bi-123", title: t("nav.grades"), show: canListGrades },
         { to: "/exams", icon: "bi-mortarboard", title: t("nav.exams"), show: canView },
     ];

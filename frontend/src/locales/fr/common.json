@@ -66,10 +66,13 @@
     "newEvent": "Nouveau",
     "history": "Notes et examens",
     "admin": "Admin",
+    "assignment": "Attribuer les arbitres",
     "grades": "Notes",
     "exams": "Examens"
   },
   "titles": {
+    "assignment": "Attribuer les arbitres",
+    "assignmentGrid": "Attribuer les arbitres aux compétitions",
     "dashboard": "Aperçu",
     "newEvent": "Nouvel événement",
     "pastEvents": "Événements passés",

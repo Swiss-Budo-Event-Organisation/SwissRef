@@ -3,6 +3,7 @@
 import en_common from "../locales/en/common.json";
 import en_dashboard from "../locales/en/dashboard.json";
 import en_accounts from "../locales/en/accounts.json";
+import en_assignment from "../locales/en/assignment.json";
 import en_auditLog from "../locales/en/auditLog.json";
 import en_auth from "../locales/en/auth.json";
 import en_events from "../locales/en/events.json";
@@ -15,6 +16,7 @@ import en_worker from "../locales/en/worker.json";
 import de_common from "../locales/de/common.json";
 import de_dashboard from "../locales/de/dashboard.json";
 import de_accounts from "../locales/de/accounts.json";
+import de_assignment from "../locales/de/assignment.json";
 import de_auditLog from "../locales/de/auditLog.json";
 import de_auth from "../locales/de/auth.json";
 import de_events from "../locales/de/events.json";
@@ -27,6 +29,7 @@ import de_worker from "../locales/de/worker.json";
 import fr_common from "../locales/fr/common.json";
 import fr_dashboard from "../locales/fr/dashboard.json";
 import fr_accounts from "../locales/fr/accounts.json";
+import fr_assignment from "../locales/fr/assignment.json";
 import fr_auditLog from "../locales/fr/auditLog.json";
 import fr_auth from "../locales/fr/auth.json";
 import fr_events from "../locales/fr/events.json";
@@ -42,6 +45,7 @@ export const resources = {
         common: en_common,
         dashboard: en_dashboard,
         accounts: en_accounts,
+        assignment: en_assignment,
         auditLog: en_auditLog,
         auth: en_auth,
         events: en_events,
@@ -56,6 +60,7 @@ export const resources = {
         common: de_common,
         dashboard: de_dashboard,
         accounts: de_accounts,
+        assignment: de_assignment,
         auditLog: de_auditLog,
         auth: de_auth,
         events: de_events,
@@ -70,6 +75,7 @@ export const resources = {
         common: fr_common,
         dashboard: fr_dashboard,
         accounts: fr_accounts,
+        assignment: fr_assignment,
         auditLog: fr_auditLog,
         auth: fr_auth,
         events: fr_events,
