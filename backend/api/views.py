@@ -1836,7 +1836,8 @@ class CanViewExaminations(BasePermission):
 
 
 class ExaminationPagination(PageNumberPagination):
-    page_size = 20
+    page_size = 50
+    max_page_size = 50
 
 
 class ListCreateExaminationView(generics.ListCreateAPIView):
