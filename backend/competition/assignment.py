@@ -19,6 +19,9 @@ from collections.abc import Iterable
 from django.contrib.auth.models import Group
 from django.db import transaction
 from django.db.models import Count
+from django.db.models import OuterRef
+from django.db.models import Q
+from django.db.models import Subquery
 from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import ValidationError
 
@@ -166,17 +169,21 @@ def _competition_stats(competitions: list[Competition]) -> dict[int, dict]:
         .values_list("competition")
         .annotate(n=Count("pk"))
     )
+    # Only the invitation sent last and the newest draft of each competition.
+    newest = Invitation.objects.filter(competition=OuterRef("competition"))
+    newest_sent = newest.filter(sent__isnull=False).order_by("-sent").values("pk")[:1]
+    newest_draft = (
+        newest.filter(sent__isnull=True).order_by("-created").values("pk")[:1]
+    )
     latest: dict[int, Invitation] = {}
     drafts: dict[int, Invitation] = {}
-    for invitation in Invitation.objects.filter(competition__in=ids):
-        if invitation.sent is None:
-            current = drafts.get(invitation.competition_id)
-            if current is None or invitation.created > current.created:
-                drafts[invitation.competition_id] = invitation
-        else:
-            current = latest.get(invitation.competition_id)
-            if current is None or invitation.sent > current.sent:
-                latest[invitation.competition_id] = invitation
+    for invitation in Invitation.objects.filter(competition__in=ids).filter(
+        Q(sent__isnull=False, pk=Subquery(newest_sent))
+        | Q(sent__isnull=True, pk=Subquery(newest_draft))
+    ):
+        (drafts if invitation.sent is None else latest)[invitation.competition_id] = (
+            invitation
+        )
     source = {pk: drafts.get(pk) or latest.get(pk) for pk in ids}
     rows = dict(
         InvitedReferee.objects.filter(
