@@ -15,7 +15,7 @@ from .base import database_config
 from .base import env
 
 
-def required(name):
+def required(name: str) -> str:
     """Read a setting that production needs from the environment.
 
     Args:

@@ -101,7 +101,7 @@ TEMPLATES = [
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
 
-def database_config():
+def database_config() -> dict[str, object]:
     """DATABASE_URL if set, otherwise the POSTGRES_* variables."""
     database: dict[str, object]
     if os.getenv("DATABASE_URL"):
