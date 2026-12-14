@@ -282,7 +282,7 @@ class DetailUserView(generics.RetrieveUpdateAPIView):
         """Give the users the requesting user may see in full, read only for reading."""
         return full_profile_users(
             self.request.user, read_only=self.request.method in SAFE_METHODS
-        )
+        ).select_related("referee", "account")
 
 
 def listed_users(requester: User) -> QuerySet[User]:
