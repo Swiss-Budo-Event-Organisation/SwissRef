@@ -1203,7 +1203,10 @@ class CompetitionInvitationView(APIView):
             },
         )
         serializer.is_valid(raise_exception=True)
-        return save_invitation(competition, **serializer.validated_data)
+        # Sending gives the applications their final status.
+        return save_invitation(
+            competition, **serializer.validated_data, update_statuses=not self.send
+        )
 
     def put(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Save the invitation without sending it."""
@@ -1222,7 +1225,7 @@ class SendCompetitionInvitationView(CompetitionInvitationView):
     send = True
     http_method_names = ["post", "options"]
 
-    @transaction.atomic
+    @transaction.atomic(savepoint=False)
     def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Save the invitation and send it, with the referees without an address."""
         competition = self.get_competition()
@@ -1243,7 +1246,7 @@ class MarkCompetitionInvitationSentView(CompetitionInvitationView):
     send = True
     http_method_names = ["post", "options"]
 
-    @transaction.atomic
+    @transaction.atomic(savepoint=False)
     def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Save the invitation as sent without e-mails, and give the text to send."""
         competition = self.get_competition()

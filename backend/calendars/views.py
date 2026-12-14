@@ -2,8 +2,10 @@ from django.conf import settings
 from django.http import Http404
 from django.http import HttpResponse
 from django.urls import reverse
+from rest_framework.negotiation import BaseContentNegotiation
 from rest_framework.permissions import AllowAny
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.renderers import BaseRenderer
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
@@ -104,6 +106,33 @@ class CalendarFeedThrottle(AnonRateThrottle):
         return settings.CALENDAR_FEED_THROTTLE_RATE
 
 
+class PlainTextRenderer(BaseRenderer):
+    """Render errors of the feed file as a bare text line."""
+
+    media_type = "text/plain"
+    format = "txt"
+    charset = "utf-8"
+
+    def render(self, data, accepted_media_type=None, renderer_context=None) -> bytes:
+        """Give the error message as plain text, nothing else."""
+        if isinstance(data, dict):
+            data = data.get("detail", "")
+        return str(data or "").encode(self.charset)
+
+
+class IgnoreAcceptNegotiation(BaseContentNegotiation):
+    """Always answer in plain text, whatever a calendar app asks for."""
+
+    def select_parser(self, request, parsers):
+        """Pick the first parser."""
+        return parsers[0] if parsers else None
+
+    def select_renderer(self, request, renderers, format_suffix=None):
+        """Pick the first renderer, ignoring the Accept header."""
+        renderer = renderers[0]
+        return renderer, renderer.media_type
+
+
 class CalendarFeedFileView(APIView):
     """
     The calendar feed as calendar apps fetch it, by the token in its URL and
@@ -114,6 +143,8 @@ class CalendarFeedFileView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [CalendarFeedThrottle]
+    renderer_classes = [PlainTextRenderer]
+    content_negotiation_class = IgnoreAcceptNegotiation
 
     def get(self, request: Request, token: str) -> HttpResponse:
         """Serve the feed of the token as an .ics file.

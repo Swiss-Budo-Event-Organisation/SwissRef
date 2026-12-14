@@ -30,6 +30,7 @@ if TYPE_CHECKING:
 __all__ = [
     "audited",
     "bulk_create",
+    "bulk_save",
     "bulk_update",
     "purge",
     "record_anonymised",
@@ -39,11 +40,15 @@ __all__ = [
 ]
 
 
-def bulk_update(queryset: QuerySet, **changes: Any) -> int:
+def bulk_update(
+    queryset: QuerySet, select_related: Iterable[str] = (), **changes: Any
+) -> int:
     """Update the queryset and log an entry for each changed object.
 
     Args:
         queryset: The objects to change.
+        select_related: The relations to load for the entries, which describe
+            the objects.
         **changes: The fields and their new values.
 
     Returns:
@@ -51,7 +56,7 @@ def bulk_update(queryset: QuerySet, **changes: Any) -> int:
     """
     from audit import bulk
 
-    return bulk.bulk_update(queryset, **changes)
+    return bulk.bulk_update(queryset, select_related, **changes)
 
 
 def bulk_create(model: type[Model], objs: Iterable[Model], **kwargs: Any) -> list:
@@ -68,6 +73,21 @@ def bulk_create(model: type[Model], objs: Iterable[Model], **kwargs: Any) -> lis
     from audit import bulk
 
     return bulk.bulk_create(model, objs, **kwargs)
+
+
+def bulk_save(objs: Iterable[Model], fields: Iterable[str]) -> int:
+    """Save the fields of the objects together, logging an entry for each.
+
+    Args:
+        objs: The objects, with the new values.
+        fields: The names of the fields to save.
+
+    Returns:
+        The number of objects saved.
+    """
+    from audit import bulk
+
+    return bulk.bulk_save(objs, fields)
 
 
 def purge(*objects: Any) -> int:
