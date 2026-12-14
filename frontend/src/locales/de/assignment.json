@@ -86,7 +86,10 @@
   "picker": {
     "loadFailed": "Die Wettkämpfe konnten nicht geladen werden.",
     "intro": "Wähle die Wettkämpfe, die zusammen stattfinden, auch aus verschiedenen Anlässen. Die nächste Seite zeigt, wer sich für welchen angemeldet hat.",
-    "none": "Du hast keine kommenden Wettkämpfe zum Zuteilen.",
+    "none": "Du hast in diesem Zeitraum keine Wettkämpfe zuzuweisen.",
+    "start": "Von",
+    "end": "Bis",
+    "range": "Ohne Datum werden die Wettkämpfe der nächsten 30 Tage angezeigt. Ohne Enddatum die der 30 Tage nach dem Start.",
     "day": "Tag",
     "allDays": "Alle Tage",
     "selectDay": "Alle dieses Tages wählen",

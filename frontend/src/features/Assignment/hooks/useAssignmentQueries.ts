@@ -1,9 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ALWAYS_FRESH, REFETCH_ON_MOUNT } from "../../../lib/queryClient";
 import { queryKeys } from "../../../lib/queryKeys";
 import {
     AssignmentData,
     AssignmentPayload,
+    AssignmentRange,
     getAssignment,
     getAssignmentCompetitions,
     getAssignmentOptions,
@@ -20,11 +21,13 @@ export function useAssignmentOptionsQuery() {
     });
 }
 
-/** The competitions to offer on a day, or from today on without one. */
-export function useAssignmentCompetitionsQuery(date: string | null) {
+/** The competitions to offer between two days, by default those of the next 30 days. */
+export function useAssignmentCompetitionsQuery(range: AssignmentRange) {
     return useQuery({
-        queryKey: [...queryKeys.assignmentCompetitions(), date],
-        queryFn: (obj) => getAssignmentCompetitions(date, obj.signal),
+        queryKey: [...queryKeys.assignmentCompetitions(), range.start, range.end],
+        queryFn: (obj) => getAssignmentCompetitions(range, obj.signal),
+        // Keeps the list, and the date fields with it, on screen while the new days load.
+        placeholderData: keepPreviousData,
         ...ALWAYS_FRESH,
     });
 }

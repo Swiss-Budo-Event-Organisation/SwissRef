@@ -64,12 +64,18 @@ export async function getAssignmentOptions(signal: AbortSignal): Promise<Assignm
     return getRequest("/api/competition/assignment/options/", signal);
 }
 
-/** The competitions the user may invite for on a day (YYYY-MM-DD), or from today on. */
+/** The days to list competitions for (YYYY-MM-DD, both included); empty for the next 30 days. */
+export type AssignmentRange = { start: string; end: string };
+
+/** The competitions the user may invite for from the start to the end day, by default of the next 30 days. */
 export async function getAssignmentCompetitions(
-    date: string | null,
+    range: AssignmentRange,
     signal: AbortSignal,
 ): Promise<AssignmentCompetition[]> {
-    const query = date ? `?date=${encodeURIComponent(date)}` : "";
+    const params = new URLSearchParams();
+    if (range.start) params.set("start", range.start);
+    if (range.end) params.set("end", range.end);
+    const query = params.size ? `?${params}` : "";
     return getRequest(`/api/competition/assignment/competitions/${query}`, signal);
 }
 

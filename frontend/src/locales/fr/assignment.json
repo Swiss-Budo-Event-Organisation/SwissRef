@@ -95,7 +95,10 @@
   "picker": {
     "loadFailed": "Les compétitions n'ont pas pu être chargées.",
     "intro": "Choisissez les compétitions qui ont lieu ensemble, même de différents événements. La page suivante montre qui s'est inscrit à quelle compétition.",
-    "none": "Vous n'avez aucune compétition à venir à attribuer.",
+    "none": "Vous n'avez aucune compétition à attribuer pour cette période.",
+    "start": "Du",
+    "end": "Au",
+    "range": "Sans dates, les compétitions des 30 prochains jours sont affichées. Sans date de fin, celles des 30 jours après le début.",
     "day": "Jour",
     "allDays": "Tous les jours",
     "selectDay": "Choisir tout ce jour",

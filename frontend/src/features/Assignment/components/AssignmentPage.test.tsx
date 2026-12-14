@@ -215,6 +215,29 @@ describe("CompetitionPicker", () => {
         expect(router.state.location.search).toBe("?competitions=1,2");
     });
 
+    it("asks for the days between a start and an end date", async () => {
+        const user = userEvent.setup();
+        renderWithProviders(
+            <main>
+                <CompetitionPicker />
+            </main>,
+            { path: "/assignment" },
+        );
+
+        await screen.findByRole("checkbox", { name: /Kata/ });
+        expect(getRequest).toHaveBeenCalledWith("/api/competition/assignment/competitions/", expect.anything());
+        await user.type(screen.getByLabelText("Start"), "2030-03-01");
+        await user.type(screen.getByLabelText("End"), "2030-03-31");
+
+        await waitFor(() =>
+            expect(getRequest).toHaveBeenCalledWith(
+                "/api/competition/assignment/competitions/?start=2030-03-01&end=2030-03-31",
+                expect.anything(),
+            ),
+        );
+        expect(screen.getByLabelText("Start")).toHaveValue("2030-03-01");
+    });
+
     it("needs at least one competition", async () => {
         renderWithProviders(
             <main>
