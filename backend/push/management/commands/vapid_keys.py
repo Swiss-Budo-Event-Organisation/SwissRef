@@ -1,4 +1,5 @@
 import base64
+from typing import Any
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -26,7 +27,7 @@ class Command(BaseCommand):
         "into .env.prod. Changing the keys turns push off on every device."
     )
 
-    def handle(self, *args, **options):
+    def handle(self, *args: Any, **options: Any) -> None:
         """Print a new VAPID key pair as settings for the environment.
 
         Args:

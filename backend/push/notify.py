@@ -216,10 +216,10 @@ def _when(competition: Competition) -> str:
 def invited(applications: Iterable[Application]) -> int:
     """The referees of these applications were sent an invitation."""
 
-    def message(application):
+    def message(application: Application) -> Callable[[User], dict]:
         competition = application.competition
 
-        def build(_user):
+        def build(_user: User) -> dict:
             return {
                 "title": _("New invitation"),
                 "body": _("You are invited to %(event)s on %(date)s.")
@@ -253,7 +253,7 @@ def status_changed(application: Application, by: User | None = None) -> int:
         return 0
     competition = application.competition
 
-    def message(_user):
+    def message(_user: User) -> dict:
         return {
             "title": _("Application updated"),
             "body": _("%(event)s on %(date)s: %(status)s")
@@ -275,7 +275,7 @@ def accounts_pending() -> int:
     if count == 0:
         return 0
 
-    def message(_user):
+    def message(_user: User) -> dict:
         return {
             "title": _("Accounts awaiting approval"),
             "body": ngettext(
@@ -326,7 +326,7 @@ def attendance_open(today: date | None = None) -> int:
         if timezone.localdate(event.end or event.start) != ended:
             continue
 
-        def message(_user, competition=competition):
+        def message(_user: User, competition: Competition = competition) -> dict:
             """Build the reminder of a competition's open attendance.
 
             Args:
@@ -389,7 +389,7 @@ def weekly_invitations(today: date | None = None, part: int | None = None) -> in
         users[user.pk] = user
         by_user[user.pk].append(application.competition)
 
-    def message(user):
+    def message(user: User) -> dict:
         competitions = by_user[user.pk]
         return {
             "title": _("Your competitions this week"),
@@ -441,7 +441,9 @@ def invitations_due(today: date | None = None) -> int:
         )
         for competition in competitions:
 
-            def message(_user, competition=competition, days=days):
+            def message(
+                _user: User, competition: Competition = competition, days: int = days
+            ) -> dict:
                 """Build the reminder of an invitation that is not sent yet.
 
                 Args:

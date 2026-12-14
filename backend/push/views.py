@@ -1,8 +1,10 @@
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.utils.translation import gettext_lazy as _
 from rest_framework import status
 from rest_framework.exceptions import NotFound
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -22,7 +24,7 @@ class PushKeyView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    def get(self, request):
+    def get(self, request: Request) -> Response:
         """Give the public key to subscribe with.
 
         Args:
@@ -43,7 +45,7 @@ class PushSubscriptionView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    def post(self, request):
+    def post(self, request: Request) -> Response:
         """Save the browser's push subscription for the user.
 
         Args:
@@ -74,7 +76,7 @@ class PushSubscriptionView(APIView):
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK
         )
 
-    def delete(self, request):
+    def delete(self, request: Request) -> Response:
         """Delete the user's subscription of the endpoint.
 
         Args:
@@ -100,7 +102,7 @@ class NotificationsView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    def channel(self):
+    def channel(self) -> str:
         """Read the channel from the URL.
 
         Returns:
@@ -114,7 +116,7 @@ class NotificationsView(APIView):
             raise NotFound()
         return channel
 
-    def listing(self, user):
+    def listing(self, user: User) -> list[dict]:
         """List the notifications the user may choose on the channel.
 
         Args:
@@ -137,7 +139,7 @@ class NotificationsView(APIView):
             many=True,
         ).data
 
-    def get(self, request, channel):
+    def get(self, request: Request, channel: str) -> Response:
         """Show the notifications of the channel and the user's choice.
 
         Args:
@@ -149,7 +151,7 @@ class NotificationsView(APIView):
         """
         return Response(self.listing(request.user))
 
-    def put(self, request, channel):
+    def put(self, request: Request, channel: str) -> Response:
         """Set the notifications the user chooses on the channel.
 
         The others of the channel are switched off.
