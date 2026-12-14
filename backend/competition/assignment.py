@@ -15,6 +15,7 @@ travel groups of those who stay.
 """
 
 from collections.abc import Iterable
+from datetime import timedelta
 
 from django.contrib.auth.models import Group
 from django.db import transaction
@@ -124,22 +125,29 @@ def group_members(groups: Iterable[int]) -> set[int]:
     )
 
 
-def assignable_competitions(user, day=None) -> list[Competition]:
+DEFAULT_DAYS = 30
+
+
+def assignable_competitions(user, start=None, end=None) -> list[Competition]:
     """
-    The competitions the user may invite for, on the given day or, without
-    one, from today on, ordered by start.
+    The competitions the user may invite for that start from the day `start`
+    to the day `end`, both included, ordered by start. Without `start` it is
+    today, without `end` the competitions of the next DEFAULT_DAYS days
+    after `start` are listed.
     """
     from django.utils import timezone
 
+    if start is None:
+        start = timezone.localdate()
+    if end is None:
+        end = start + timedelta(days=DEFAULT_DAYS)
     competitions = (
-        Competition.objects.filter(event__status__in=OPEN_EVENTS)
+        Competition.objects.filter(
+            event__status__in=OPEN_EVENTS, start__date__gte=start, start__date__lte=end
+        )
         .select_related("event__location", "invitor__user")
         .prefetch_related("category")
     )
-    if day is not None:
-        competitions = competitions.filter(start__date=day)
-    else:
-        competitions = competitions.filter(start__date__gte=timezone.localdate())
     # The same rule as can_invite, decided by the database.
     if not user.is_authenticated or not user.is_active:
         return []
