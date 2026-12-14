@@ -314,3 +314,22 @@ describe("observers", () => {
         expect(screen.queryByRole("link", { name: "Confirm the attendance first." })).not.toBeInTheDocument();
     });
 });
+
+describe("head referees who may not grade", () => {
+    beforeEach(() => {
+        data = { ...sample("attended"), can_enter_grades: false };
+    });
+
+    it("are sent back from the grades to the attendance", async () => {
+        renderAt("/competitions/3/attendance/grades");
+        expect(await screen.findByRole("combobox", { name: "Attendance of Anna Arm" })).toBeInTheDocument();
+        expect(screen.queryByText("You can't grade yourself.")).not.toBeInTheDocument();
+    });
+
+    it("only save the attendance and see no grades step", async () => {
+        renderAt("/competitions/3/attendance");
+        await screen.findByRole("combobox", { name: "Attendance of Anna Arm" });
+        expect(screen.queryByRole("link", { name: /Grades/ })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+    });
+});
