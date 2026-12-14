@@ -133,14 +133,26 @@ def related_of(config: Config, instance: Model) -> Model | None:
         return None
 
 
-def write(
+def build_entry(
     instance: Model,
     action: str,
     changes: list[dict],
     config: Config | None = None,
     target_repr: str | None = None,
 ) -> LogEntry | None:
-    """Write an entry for the instance, as part of the current transaction."""
+    """Make the entry for the instance, without saving it.
+
+    Args:
+        instance: The instance the entry is about.
+        action: What happened to it.
+        changes: The changed fields.
+        config: The configuration of the model, found if left out.
+        target_repr: The description of the instance, `str(instance)` if left
+            out.
+
+    Returns:
+        The unsaved entry, None while logging is suppressed.
+    """
     from django.contrib.contenttypes.models import ContentType
 
     ctx = context.current()
@@ -150,7 +162,7 @@ def write(
     actor = context.current_actor()
     related = related_of(config, instance) if config else None
     get_for = ContentType.objects.get_for_model
-    return LogEntry.objects.create(
+    return LogEntry(
         action=action,
         target_type=get_for(instance, for_concrete_model=True),
         target_id=str(instance.pk),
@@ -164,6 +176,33 @@ def write(
         changes=changes,
         batch_id=context.current_batch(),
     )
+
+
+def write(
+    instance: Model,
+    action: str,
+    changes: list[dict],
+    config: Config | None = None,
+    target_repr: str | None = None,
+) -> LogEntry | None:
+    """Write an entry for the instance, as part of the current transaction."""
+    entry = build_entry(instance, action, changes, config, target_repr)
+    if entry is None:
+        return None
+    entry.save(force_insert=True)
+    return entry
+
+
+def write_many(entries: Iterable[LogEntry | None]) -> list[LogEntry]:
+    """Write the entries made by `build_entry` with one query.
+
+    Args:
+        entries: The entries, those that are None (suppressed) are skipped.
+
+    Returns:
+        The written entries.
+    """
+    return LogEntry.objects.bulk_create([e for e in entries if e is not None])
 
 
 def on_pre_save(

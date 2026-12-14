@@ -18,18 +18,41 @@ from audit import signals
 from audit.models import LogEntry
 
 
-@transaction.atomic
-def bulk_update(queryset: QuerySet, **changes: Any) -> int:
-    """`queryset.update(**changes)`, with an entry for each changed object."""
+@transaction.atomic(savepoint=False)
+def bulk_update(
+    queryset: QuerySet, select_related: Iterable[str] = (), **changes: Any
+) -> int:
+    """`queryset.update(**changes)`, with an entry for each changed object.
+
+    The entries are written with one query, however many objects change.
+
+    Args:
+        queryset: The objects to change.
+        select_related: The relations to load with the objects, which the
+            description and the related object of the entries use.
+        **changes: The new values of the fields.
+
+    Returns:
+        The number of changed objects.
+    """
     config = registry.get(queryset.model)
     if config is None or context.current().suppressed:
         return queryset.update(**changes)
-    objects = list(queryset.select_related(None))
+    objects = list(queryset.select_related(*select_related))
     before = {obj.pk: signals.snapshot(config, obj) for obj in objects}
     count = queryset.model._base_manager.filter(pk__in=[o.pk for o in objects]).update(
         **changes
     )
-    for obj in queryset.model._base_manager.filter(pk__in=before):
+    if any(hasattr(value, "resolve_expression") for value in changes.values()):
+        # The new values are computed by the database.
+        changed = queryset.model._base_manager.select_related(*select_related)
+        objects = list(changed.filter(pk__in=before))
+    else:
+        for obj in objects:
+            for name, value in changes.items():
+                setattr(obj, name, value)
+    entries = []
+    for obj in objects:
         new = signals.snapshot(config, obj)
         old = before[obj.pk]
         diffs = signals.diff(config, obj, old, new)
@@ -38,17 +61,19 @@ def bulk_update(queryset: QuerySet, **changes: Any) -> int:
         action = LogEntry.Action.UPDATED
         if config.action is not None:
             action = config.action(old, new, False) or action
-        signals.write(obj, action, diffs, config)
+        entries.append(signals.build_entry(obj, action, diffs, config))
+    signals.write_many(entries)
     return count
 
 
-@transaction.atomic
+@transaction.atomic(savepoint=False)
 def bulk_create(model: type[Model], objs: Iterable[Model], **kwargs: Any) -> list:
     """`model.objects.bulk_create(objs)`, with an entry for each object."""
     created = model._base_manager.bulk_create(objs, **kwargs)
     config = registry.get(model)
     if config is None or context.current().suppressed:
         return created
+    entries = []
     for obj in created:
         new = signals.snapshot(config, obj)
         diffs = signals.diff(
@@ -57,5 +82,51 @@ def bulk_create(model: type[Model], objs: Iterable[Model], **kwargs: Any) -> lis
         action = LogEntry.Action.CREATED
         if config.action is not None:
             action = config.action({}, new, True) or action
-        signals.write(obj, action, diffs, config)
+        entries.append(signals.build_entry(obj, action, diffs, config))
+    signals.write_many(entries)
     return created
+
+
+@transaction.atomic(savepoint=False)
+def bulk_save(objs: Iterable[Model], fields: Iterable[str]) -> int:
+    """`Model.objects.bulk_update(objs, fields)`, with an entry for each change.
+
+    Objects of one model whose values were changed in memory are saved with
+    one query, and the entries are written with one more.
+
+    Args:
+        objs: The objects, with the new values.
+        fields: The names of the fields to save.
+
+    Returns:
+        The number of objects saved.
+    """
+    objs = list(objs)
+    fields = list(fields)
+    if not objs:
+        return 0
+    model = type(objs[0])
+    config = registry.get(model)
+    logged = config is not None and not context.current().suppressed
+    before = {}
+    if logged:
+        before = {
+            obj.pk: signals.snapshot(config, obj, fields)
+            for obj in model._base_manager.filter(pk__in=[o.pk for o in objs])
+        }
+    count = model._base_manager.bulk_update(objs, fields)
+    if not logged:
+        return count
+    entries = []
+    for obj in objs:
+        new = signals.snapshot(config, obj, fields)
+        old = before.get(obj.pk, {})
+        diffs = signals.diff(config, obj, old, new)
+        if not diffs:
+            continue
+        action = LogEntry.Action.UPDATED
+        if config.action is not None:
+            action = config.action(old, new, False) or action
+        entries.append(signals.build_entry(obj, action, diffs, config))
+    signals.write_many(entries)
+    return count
