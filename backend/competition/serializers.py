@@ -12,6 +12,7 @@ from competition import accommodation as accommodation_requests
 from competition import attendance
 from competition import expenses
 from competition import grades
+from competition.assignment import MAX_GRID_COMPETITIONS
 from competition.backends import has_event_perm
 from competition.backends import with_category_roles
 from competition.conflicts import InvitationConflicts
@@ -1422,7 +1423,7 @@ class AssignmentSerializer(serializers.Serializer):
     )
 
     def validate_competitions(self, value):
-        if len(value) > 50:
+        if len(value) > MAX_GRID_COMPETITIONS:
             raise serializers.ValidationError(_("Too many competitions."))
         try:
             return {int(key): sorted(set(ids)) for key, ids in value.items()}

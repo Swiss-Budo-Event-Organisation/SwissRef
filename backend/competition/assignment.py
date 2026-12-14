@@ -20,6 +20,7 @@ from datetime import timedelta
 from django.contrib.auth.models import Group
 from django.db import transaction
 from django.db.models import Count
+from django.db.models import Max
 from django.db.models import OuterRef
 from django.db.models import Q
 from django.db.models import Subquery
@@ -127,6 +128,9 @@ def group_members(groups: Iterable[int]) -> set[int]:
 
 DEFAULT_DAYS = 30
 
+# The most competitions the grid shows at once.
+MAX_GRID_COMPETITIONS = 10
+
 
 def assignable_competitions(user, start=None, end=None) -> list[Competition]:
     """
@@ -217,7 +221,7 @@ def _competition_stats(competitions: list[Competition]) -> dict[int, dict]:
     return stats
 
 
-def _competition_data(competition: Competition, stats: dict) -> dict:
+def _competition_details(competition: Competition) -> dict:
     event = competition.event
     return {
         "id": competition.pk,
@@ -229,6 +233,12 @@ def _competition_data(competition: Competition, stats: dict) -> dict:
         "end": competition.start + competition.duration,
         "needed": competition.referees,
         "invitor": competition.invitor_id,
+    }
+
+
+def _competition_data(competition: Competition, stats: dict) -> dict:
+    return {
+        **_competition_details(competition),
         "applied": stats["applied"],
         "picked": stats["picked"],
         # When the invitation sent last went out, and whether changes wait in
@@ -236,6 +246,23 @@ def _competition_data(competition: Competition, stats: dict) -> dict:
         "sent": stats["sent"],
         "has_draft": stats["has_draft"],
     }
+
+
+def competitions_to_choose(competitions: Iterable[Competition]) -> list[dict]:
+    """
+    The competitions to choose from: their details and when the invitation
+    went out last (`sent`). The counts of the grid are left for the
+    competitions that were chosen, see competitions_overview.
+    """
+    competitions = list(competitions)
+    sent = dict(
+        Invitation.objects.filter(
+            competition__in=[c.pk for c in competitions], sent__isnull=False
+        )
+        .values_list("competition")
+        .annotate(last=Max("sent"))
+    )
+    return [{**_competition_details(c), "sent": sent.get(c.pk)} for c in competitions]
 
 
 def competitions_overview(competitions: Iterable[Competition]) -> list[dict]:

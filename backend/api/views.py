@@ -1085,7 +1085,7 @@ class AssignmentCompetitionsView(APIView):
             if start is not None and end is not None and end < start:
                 raise ValidationError({"end": [_("The end lies before the start.")]})
         competitions = assignment.assignable_competitions(request.user, start, end)
-        return Response(assignment.competitions_overview(competitions))
+        return Response(assignment.competitions_to_choose(competitions))
 
 
 class AssignmentOptionsView(APIView):
@@ -1148,6 +1148,8 @@ class AssignmentView(APIView):
         ids = self._ids(request.query_params.get("competitions", ""), "competitions")
         if not ids:
             raise ValidationError({"competitions": [_("This field is required.")]})
+        if len(set(ids)) > assignment.MAX_GRID_COMPETITIONS:
+            raise ValidationError({"competitions": [_("Too many competitions.")]})
         extra = self._ids(request.query_params.get("referees", ""), "referees")
         groups = self._ids(request.query_params.get("groups", ""), "groups")
         if groups:
