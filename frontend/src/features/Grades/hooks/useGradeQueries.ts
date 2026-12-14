@@ -11,7 +11,7 @@ import {
     GradeType,
 } from "../utils/Grades";
 import { queryKeys } from "../../../lib/queryKeys";
-import { getGrade, getGradePage, GradeFilter } from "../utils/GradeList";
+import { getGrade, getGradeOptions, getGradePage, GradeFilter } from "../utils/GradeList";
 
 /** All grades matching the filter, a page at a time, the latest first. */
 export function useGradePagesQuery(filter: GradeFilter) {
@@ -22,6 +22,16 @@ export function useGradePagesQuery(filter: GradeFilter) {
         retry: false,
         initialPageParam: 1,
         getNextPageParam: (last, pages) => (last.next ? pages.length + 1 : undefined),
+        ...REFETCH_ON_MOUNT,
+    });
+}
+
+/** Whether the user may list all grades; undefined while unknown. */
+export function useGradeOptionsQuery() {
+    return useQuery({
+        queryKey: queryKeys.gradeOptions(),
+        queryFn: (obj) => getGradeOptions(obj.signal),
+        retry: false,
         ...REFETCH_ON_MOUNT,
     });
 }
@@ -62,11 +72,15 @@ export function useOwnGradesQuery(enabled = true) {
     });
 }
 
-function useSaveMutation<Payload>(competition: number, event: number, url: string) {
+function useSaveMutation<Payload>(
+    competition: number,
+    event: number,
+    send: (payload: Payload) => Promise<{ data: AttendanceOverviewType }>,
+) {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (payload: Payload) => {
-            const response = await api.put<AttendanceOverviewType>(url, payload);
+            const response = await send(payload);
             return response.data;
         },
         onSuccess: (result) => {
@@ -81,20 +95,29 @@ function useSaveMutation<Payload>(competition: number, event: number, url: strin
 
 /** Step 1: who attended, and referees added as attended. */
 export function useSaveAttendanceMutation(competition: number, event: number) {
-    return useSaveMutation<AttendancePayload>(competition, event, attendanceUrl(competition));
+    return useSaveMutation<AttendancePayload>(competition, event, (payload) =>
+        api.put<AttendanceOverviewType>(attendanceUrl(competition), payload),
+    );
 }
 
-/** Step 2: the grades, notes and exam results. */
+/** Step 2: the grades, notes and exam results, sent to the grades endpoint. */
 export function useSaveGradesMutation(competition: number, event: number) {
-    return useSaveMutation<GradesPayload>(competition, event, `${attendanceUrl(competition)}grades/`);
+    return useSaveMutation<GradesPayload>(competition, event, (payload) =>
+        api.post<AttendanceOverviewType>("/api/grades/", { competition, ...payload }),
+    );
 }
 
-/** Change the parts of a grade the user may change, such as a note. */
+/**
+ * Change the parts of a grade the user may change, such as a note. The
+ * graded referee changes their personal note through their own endpoint,
+ * the others through the admin endpoint.
+ */
 export function useUpdateGradeMutation() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async ({ id, data }: { id: number; data: Partial<GradeType> }) => {
-            const response = await api.patch<GradeType>(`/api/grades/${id}/`, data);
+            const own = Object.keys(data).every((field) => field === "personal_note");
+            const response = await api.patch<GradeType>(own ? `/api/grades/user/${id}/` : `/api/grades/${id}/`, data);
             return response.data;
         },
         onSuccess: (grade) => {

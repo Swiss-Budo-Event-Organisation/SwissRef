@@ -130,8 +130,21 @@ export async function getAttendance(competition: number, signal: AbortSignal): P
     return getRequest(attendanceUrl(competition), signal);
 }
 
-export async function getEventGrades(event: number, signal: AbortSignal): Promise<GradeType[]> {
-    return getRequest(`/api/events/${event}/grades/`, signal);
+/** A grade with minimal information, as every logged-in user may read it: the score, and who got it. */
+export type PublicGradeType = {
+    id: number;
+    event: number | null;
+    event_name: string | null;
+    event_start: string | null;
+    referee: number;
+    referee_name: string;
+    grade: string;
+};
+
+/** The grades given at an event: the endpoint returns the fields the user may read, here only the minimum is used. */
+export async function getEventGrades(event: number, signal: AbortSignal): Promise<PublicGradeType[]> {
+    const page: { results: PublicGradeType[] } = await getRequest(`/api/grades/?event=${event}&page_size=200`, signal);
+    return page.results;
 }
 
 export async function getOwnGrades(signal: AbortSignal): Promise<GradeType[]> {

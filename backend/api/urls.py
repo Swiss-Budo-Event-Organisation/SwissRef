@@ -17,7 +17,6 @@ from api.views import AddressView
 from api.views import CancelOwnApplicationView
 from api.views import CompetitionApplicationsView
 from api.views import CompetitionAttendanceView
-from api.views import CompetitionGradesView
 from api.views import CompetitionInvitationConflictsView
 from api.views import CompetitionInvitationEmailView
 from api.views import CompetitionInvitationView
@@ -42,18 +41,18 @@ from api.views import EventApplicationDetailView
 from api.views import EventApplicationsView
 from api.views import EventExpensesPdfView
 from api.views import EventExpensesXlsxView
-from api.views import EventGradesView
 from api.views import EventOwnAccommodationRequestView
 from api.views import EventStatusView
 from api.views import ExaminationDetailView
 from api.views import ExaminationOptionsView
 from api.views import GradeDetailView
+from api.views import GradeOptionsView
 from api.views import ListCompetitionCategoriesView
 from api.views import ListCreateExaminationView
+from api.views import ListCreateGradesView
 from api.views import ListEventsView
 from api.views import ListExaminationsView
 from api.views import ListFutureEventsView
-from api.views import ListGradesView
 from api.views import ListLicenseView
 from api.views import ListLocationsView
 from api.views import ListPastEventsView
@@ -64,6 +63,7 @@ from api.views import ManageUserView
 from api.views import MarkCompetitionInvitationSentView
 from api.views import OwnAccommodationRequestView
 from api.views import OwnApplicationInvitationView
+from api.views import OwnGradeNoteView
 from api.views import OwnGradesView
 from api.views import SearchEventsView
 from api.views import SendCompetitionInvitationView
@@ -177,17 +177,11 @@ urlpatterns = [
         name="accommodation-request",
     ),
     path("events/<int:pk>/status/", EventStatusView.as_view(), name="event-status"),
-    path("events/<int:pk>/grades/", EventGradesView.as_view(), name="event-grades"),
     path("competition/", CreateCompetitionView.as_view(), name="competition-create"),
     path(
         "competition/<int:pk>/attendance/",
         CompetitionAttendanceView.as_view(),
         name="competition-attendance",
-    ),
-    path(
-        "competition/<int:pk>/attendance/grades/",
-        CompetitionGradesView.as_view(),
-        name="competition-grades",
     ),
     path(
         "competition/<int:pk>/applications/",
@@ -279,8 +273,10 @@ urlpatterns = [
     ),
     path("address/", CreateAddressView.as_view(), name="address-create"),
     path("address/<int:pk>/", AddressView.as_view(), name="address-detail"),
-    path("grades/", ListGradesView.as_view(), name="grade-list"),
+    path("grades/", ListCreateGradesView.as_view(), name="grade-list"),
+    path("grades/options/", GradeOptionsView.as_view(), name="grade-options"),
     path("grades/user/", OwnGradesView.as_view(), name="grades-user"),
+    path("grades/user/<int:pk>/", OwnGradeNoteView.as_view(), name="grades-user-note"),
     path("grades/<int:pk>/", GradeDetailView.as_view(), name="grade-detail"),
     path(
         "examinations/", ListCreateExaminationView.as_view(), name="examination-create"

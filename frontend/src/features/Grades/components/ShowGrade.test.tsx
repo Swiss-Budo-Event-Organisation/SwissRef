@@ -73,7 +73,7 @@ describe("ShowGrade", () => {
         await user.type(note, "Watch the corners");
         await user.click(edit.getByRole("button", { name: "Save" }));
 
-        expect(api.patch).toHaveBeenCalledWith("/api/grades/5/", { personal_note: "Watch the corners" });
+        expect(api.patch).toHaveBeenCalledWith("/api/grades/user/5/", { personal_note: "Watch the corners" });
         expect(await screen.findByText("Personal note saved.")).toBeInTheDocument();
         expect(await screen.findByRole("dialog", { name: "Grade for Swiss Open" })).toBeInTheDocument();
         await expectNoAxeViolations();

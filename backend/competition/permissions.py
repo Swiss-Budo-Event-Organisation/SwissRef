@@ -39,6 +39,16 @@ def observed_categories(user) -> QuerySet[CompetitionCategory]:
     ).distinct()
 
 
+def can_list_grades(user) -> bool:
+    """
+    May the user open the list of all grades, which shows the notes the user
+    may read? Staff members, superusers, and the admins and observers of a
+    category. Everyone may still read a grade itself (see
+    competition.grades).
+    """
+    return observed_categories(user).exists()
+
+
 def managed_competitions(user) -> QuerySet[Competition]:
     if is_privileged(user):
         return Competition.objects.all()
