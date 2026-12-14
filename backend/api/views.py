@@ -69,6 +69,7 @@ from competition.invitations import received_invitation
 from competition.invitations import save_invitation
 from competition.invitations import send_invitation
 from competition.invitations import with_has_invitation
+from competition.invitations import with_head_referee_user
 from competition.models import AccommodationRequest
 from competition.models import Application
 from competition.models import Competition
@@ -832,9 +833,13 @@ class DetailEventView(generics.RetrieveAPIView):
     ones are gone.
     """
 
-    queryset = Event.objects.exclude(status=Event.Status.DELETED)
     serializer_class = EventSerializer
     permission_classes = [IsAuthenticated]
+
+    def get_queryset(self) -> QuerySet:
+        """Give the events that are not deleted, with everything loaded."""
+        events = Event.objects.exclude(status=Event.Status.DELETED)
+        return events_for_list(events, self.request.user)
 
 
 class CreateCompetitionView(generics.CreateAPIView):
@@ -1649,8 +1654,17 @@ class EventExpensesPdfView(APIView):
             PermissionDenied: If the user may not.
         """
         event = get_object_or_404(
-            Event.objects.exclude(status=Event.Status.DELETED).select_related(
-                "location__address"
+            Event.objects.exclude(status=Event.Status.DELETED)
+            .select_related("location__address")
+            .prefetch_related(
+                # For can_download: invitor and head referee without a query for
+                # each competition.
+                Prefetch(
+                    "competitions",
+                    queryset=with_head_referee_user(
+                        Competition.objects.select_related("invitor")
+                    ),
+                )
             ),
             pk=self.kwargs["pk"],
         )

@@ -7,7 +7,9 @@ import io
 from datetime import timedelta
 
 from django.conf import settings
+from django.db import connection
 from django.test import SimpleTestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from openpyxl import load_workbook
 from rest_framework import status
@@ -299,3 +301,41 @@ class TestEventFlag(ExpensesTestCase):
         self.assertTrue(self.flag(self.invitor))
         self.assertTrue(self.flag(self.anna.user))
         self.assertFalse(self.flag(self.ben.user))
+
+
+class TestQueryCount(ExpensesTestCase):
+    """The number of queries does not grow with the competitions or referees."""
+
+    def count(self, user, url):
+        self.client.force_authenticate(user)
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        return len(queries)
+
+    created = 0
+
+    def fill(self, competitions, referees):
+        for _ in range(competitions):
+            self.created += 1
+            i = self.created
+            day = make_competition(
+                self.event,
+                self.invitor.referee,
+                start=self.event.start + timedelta(days=i + 2),
+            )
+            self.invite(
+                day,
+                *[referee(f"r{i}-{j}", f"R{j}", f"Ref{i}") for j in range(referees)],
+            )
+
+    def test_pdf_queries_do_not_grow(self):
+        url = reverse("event-expenses-pdf", args=[self.event.pk])
+        self.fill(1, 2)
+        for user in (self.invitor, make_superuser()):
+            with self.subTest(user=user.username):
+                self.count(user, url)  # fills the caches
+                small = self.count(user, url)
+                self.fill(3, 5)
+                large = self.count(user, url)
+                self.assertEqual(small, large)
