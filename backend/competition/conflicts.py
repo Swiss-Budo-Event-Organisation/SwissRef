@@ -17,6 +17,7 @@ from collections.abc import Iterable
 from django.db.models import DateTimeField
 from django.db.models import ExpressionWrapper
 from django.db.models import F
+from django.db.models import QuerySet
 from django.utils.translation import gettext_lazy as _
 from rest_framework import status
 from rest_framework.exceptions import APIException
@@ -32,20 +33,25 @@ Status = Application.Status
 CONFLICTING = (Status.SELECTED, Status.INVITED, Status.PARTICIPATED)
 
 
-def overlapping_appointments(
-    competition: Competition, referees: Iterable[Referee]
-) -> list[dict]:
-    """
-    The referees with another appointment at the time of the competition,
-    by name, each with their overlapping appointments by start.
-    """
-    pks = {referee.pk for referee in referees}
-    if not pks:
-        return []
-    end = competition.start + competition.duration
-    applications = (
-        Application.objects.filter(user__in=pks, status__in=CONFLICTING)
-        .exclude(competition=competition)
+def _appointment(application: Application) -> dict:
+    other = application.competition
+    return {
+        "competition": other.pk,
+        "event": other.event_id,
+        "event_name": other.event.name,
+        "start": other.start,
+        "end": other.start + other.duration,
+        "status": application.status,
+        "status_display": application.get_status_display(),
+    }
+
+
+def _appointments(referees: Iterable[Referee]) -> QuerySet[Application]:
+    """The appointments of the referees: their conflicting applications."""
+    return (
+        Application.objects.filter(
+            user__in={referee.pk for referee in referees}, status__in=CONFLICTING
+        )
         .exclude(competition__event__status=Event.Status.DELETED)
         .annotate(
             competition_end=ExpressionWrapper(
@@ -53,10 +59,27 @@ def overlapping_appointments(
                 output_field=DateTimeField(),
             )
         )
-        # Touching ends are no overlap: one may follow the other.
-        .filter(competition__start__lt=end, competition_end__gt=competition.start)
         .select_related("user__user", "competition__event")
         .order_by("competition__start", "pk")
+    )
+
+
+def overlapping_appointments(
+    competition: Competition, referees: Iterable[Referee]
+) -> list[dict]:
+    """
+    The referees with another appointment at the time of the competition,
+    by name, each with their overlapping appointments by start.
+    """
+    referees = list(referees)
+    if not referees:
+        return []
+    end = competition.start + competition.duration
+    applications = (
+        _appointments(referees)
+        .exclude(competition=competition)
+        # Touching ends are no overlap: one may follow the other.
+        .filter(competition__start__lt=end, competition_end__gt=competition.start)
     )
     conflicts: dict[int, dict] = {}
     for application in applications:
@@ -68,19 +91,40 @@ def overlapping_appointments(
                 "appointments": [],
             },
         )
-        other = application.competition
-        entry["appointments"].append(
-            {
-                "competition": other.pk,
-                "event": other.event_id,
-                "event_name": other.event.name,
-                "start": other.start,
-                "end": other.start + other.duration,
-                "status": application.status,
-                "status_display": application.get_status_display(),
-            }
-        )
+        entry["appointments"].append(_appointment(application))
     return sorted(conflicts.values(), key=lambda entry: entry["name"].casefold())
+
+
+def appointments_outside(
+    competitions: Iterable[Competition], referees: Iterable[Referee]
+) -> dict[int, dict[int, dict]]:
+    """
+    The appointments in competitions outside the given ones that overlap one
+    of them, by referee id and then competition id. It takes one query for
+    all competitions, where overlapping_appointments takes one for each.
+    """
+    competitions = list(competitions)
+    referees = list(referees)
+    if not competitions or not referees:
+        return {}
+    spans = [(c.start, c.start + c.duration) for c in competitions]
+    applications = (
+        _appointments(referees)
+        .exclude(competition__in=[c.pk for c in competitions])
+        .filter(
+            competition__start__lt=max(end for _, end in spans),
+            competition_end__gt=min(start for start, _ in spans),
+        )
+    )
+    found: dict[int, dict[int, dict]] = {}
+    for application in applications:
+        other = application.competition
+        other_end = other.start + other.duration
+        if any(other.start < end and other_end > start for start, end in spans):
+            found.setdefault(application.user_id, {})[other.pk] = _appointment(
+                application
+            )
+    return found
 
 
 class InvitationConflicts(APIException):
