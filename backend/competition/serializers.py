@@ -1406,3 +1406,27 @@ def events_for_list(events, user):
             to_attr="own_applications",
         ),
     )
+
+
+class AssignmentSerializer(serializers.Serializer):
+    """
+    The picks of the assignment grid: for every competition in it, the ids
+    of all referees picked for it, `{"competitions": {"1": [4, 5]}}`.
+    """
+
+    competitions = serializers.DictField(
+        child=serializers.ListField(
+            child=serializers.IntegerField(), allow_empty=True, max_length=500
+        ),
+        allow_empty=False,
+    )
+
+    def validate_competitions(self, value):
+        if len(value) > 50:
+            raise serializers.ValidationError(_("Too many competitions."))
+        try:
+            return {int(key): sorted(set(ids)) for key, ids in value.items()}
+        except ValueError:
+            raise serializers.ValidationError(
+                _("The keys have to be competition ids.")
+            ) from None
