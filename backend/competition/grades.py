@@ -13,7 +13,13 @@ an event.
 
 Who may do what with a grade:
 
-- Every logged-in user may read the grades themselves and who entered them.
+- Every logged-in user may read the score of a grade, the graded referee
+  and the event: the grades endpoint returns only these fields (minimal
+  information, no notes) to them. Staff members and the admins and
+  observers of a category (competition.permissions.can_list_grades), and
+  those who may grade the event, get all details they may read. The
+  graded referee reads their grades with all details, and changes their
+  personal note, through their own endpoint.
 - The observers of the event may enter and change them: those with the
   observer role in the invitation sent last for one of its days. The
   admins of the event's categories and its head referees may too if they
@@ -33,7 +39,9 @@ Who may do what with a grade:
   change it.
 - Grades and exams can be changed for EDIT_WINDOW after they were
   recorded. After that, only staff members may change them; the personal
-  note can always be changed.
+  note can always be changed. The exception: those who record exams may
+  change an exam and its grade through the exam's page at any time (see
+  referee.permissions.can_edit_examination); the change log shows who did.
 - Only users with Django's delete permission (competition.delete_grade)
   may delete a grade. Deleting only marks it deleted (see
   helper.models.SoftDeleteModel); superusers restore it in the Django
@@ -298,6 +306,24 @@ def can_see_feedback_note(user, grade: Grade) -> bool:
         or grade.entered_by_id == user.pk
         or can_see_admin_note(user, grade)
         or _grades_event_of(user, grade)
+    )
+
+
+def can_manage_grade(user, grade: Grade) -> bool:
+    """
+    May the user open the grade through the admin endpoint: staff members,
+    the admins and observers of a category, those who may grade it or read
+    its administrative note. The graded referee uses their own endpoint.
+    """
+    from competition.permissions import can_list_grades
+
+    if not _active(user):
+        return False
+    return (
+        can_list_grades(user)
+        or can_see_admin_note(user, grade)
+        or _grades_event_of(user, grade)
+        or can_change_grade(user, grade)
     )
 
 

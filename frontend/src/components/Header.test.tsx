@@ -24,11 +24,22 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
     );
 }
 
-function renderHeader(permissions: string[], pending: unknown[], path = "/", account?: object, isStaff = false) {
+function renderHeader(
+    permissions: string[],
+    pending: unknown[],
+    path = "/",
+    account?: object,
+    isStaff = false,
+    canViewExams = false,
+    canListGrades = false,
+) {
     (getRequest as Mock).mockImplementation(async (url: string) => {
         if (url === "/api/user/7/")
             return { id: 7, username: "john", first_name: "John", permissions, account, is_staff: isStaff };
         if (url === "/api/accounts/pending/") return pending;
+        if (url === "/api/examinations/options/")
+            return { can_view: canViewExams, can_add: false, examinable_licenses: [] };
+        if (url === "/api/grades/options/") return { can_list: canListGrades };
         throw new Error(`Unexpected request ${url}`);
     });
     return renderWithProviders(
@@ -147,6 +158,29 @@ describe("Header", () => {
         expect(menu.getByRole("link", { name: "Job history" })).toHaveAttribute("href", "/worker/history");
         expect(menu.getByRole("link", { name: "Job history" })).toHaveAttribute("aria-current", "page");
         expect(menu.getByRole("link", { name: "Scheduled jobs" })).not.toHaveAttribute("aria-current");
+    });
+
+    it("shows the exams in an admin menu to those who may see them", async () => {
+        renderHeader([], [], "/exams/3", undefined, false, true);
+        await userEvent.setup().click(await screen.findByRole("button", { name: "Admin" }));
+        const menu = within(document.getElementById("admin-menu")!.nextElementSibling as HTMLElement);
+        expect(menu.getByRole("link", { name: "Exams" })).toHaveAttribute("href", "/exams");
+        expect(menu.getByRole("link", { name: "Exams" })).toHaveAttribute("aria-current", "page");
+    });
+
+    it("lists the grades in the admin menu for those who may list them, but not the exams", async () => {
+        renderHeader([], [], "/", undefined, false, false, true);
+        await userEvent.setup().click(await screen.findByRole("button", { name: "Admin" }));
+        const menu = within(document.getElementById("admin-menu")!.nextElementSibling as HTMLElement);
+        expect(menu.getByRole("link", { name: "Grades" })).toHaveAttribute("href", "/grades");
+        expect(menu.queryByRole("link", { name: "Exams" })).not.toBeInTheDocument();
+    });
+
+    it("hides the admin menu from those who may neither list grades nor see exams", async () => {
+        renderHeader([], []);
+        await screen.findByRole("button", { name: "Users" });
+        await waitFor(() => expect(getRequest as Mock).toHaveBeenCalledWith("/api/grades/options/", expect.anything()));
+        expect(screen.queryByRole("button", { name: "Admin" })).not.toBeInTheDocument();
     });
 
     it("hides the system menu from others", async () => {

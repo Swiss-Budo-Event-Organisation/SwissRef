@@ -45,8 +45,8 @@ class TestDeleteGrade(SoftDeleteTestCase):
         self.client.force_authenticate(self.anna)
         response = self.client.get(reverse("grades-user"))
         self.assertEqual(response.data, [])
-        response = self.client.get(reverse("event-grades", args=[self.event.pk]))
-        self.assertEqual(response.data, [])
+        response = self.client.get(reverse("grade-list"), {"event": self.event.pk})
+        self.assertEqual(response.data["results"], [])
         response = self.client.get(reverse("grade-detail", args=[self.grade.pk]))
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 

@@ -5,6 +5,8 @@
  */
 import type { RunFilter } from "../features/Worker/utils/Worker";
 import type { AuditFilter } from "../features/AuditLog/utils/AuditLog";
+import type { GradeFilter } from "../features/Grades/utils/GradeList";
+import type { ExaminationFilter } from "../features/Examinations/utils/Examinations";
 import type { HistoricSearchType } from "../features/Profile/utils/User";
 import type { EventSearchType } from "../features/Events/utils/EventSearch";
 import type { PastEventsFilterType, PastEventsTab } from "../features/Events/utils/PastEvents";
@@ -51,6 +53,12 @@ export const queryKeys = {
     invitation: (competition: number) => ["competition", competition, "invitation"] as const,
     attendance: (competition: number) => ["competition", competition, "attendance"] as const,
 
+    // Examinations: the list (by filter), one examination and what the user may do.
+    examinations: () => ["examinations"] as const,
+    examinationPage: (filter: ExaminationFilter) => ["examinations", "list", filter] as const,
+    examination: (pk: number) => ["examinations", pk] as const,
+    examinationOptions: () => ["examinations", "options"] as const,
+
     // The change log of an object, e.g. target "competition.event:3".
     auditLog: (target: string, filter: AuditFilter) => ["audit-log", target, filter] as const,
 
@@ -70,6 +78,10 @@ export const queryKeys = {
             : (["applications", "user", user, criteria] as const),
     receivedInvitation: (application: number) => ["application", application, "invitation"] as const,
     grades: () => ["grades"] as const,
+    /** The admin list of all grades (by filter) and one grade. */
+    gradePage: (filter: GradeFilter) => ["grades", "list", filter] as const,
+    gradeOptions: () => ["grades", "options"] as const,
+    grade: (pk: number) => ["grades", "detail", pk] as const,
     ownGrades: () => ["grades", "own"] as const,
     ownExaminations: (user: number) => ["examination", "user", user] as const,
 };

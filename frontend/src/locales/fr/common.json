@@ -64,7 +64,10 @@
     "pastEvents": "Passés",
     "searchEvents": "Recherche",
     "newEvent": "Nouveau",
-    "history": "Notes et examens"
+    "history": "Notes et examens",
+    "admin": "Admin",
+    "grades": "Notes",
+    "exams": "Examens"
   },
   "titles": {
     "dashboard": "Aperçu",
@@ -76,7 +79,6 @@
     "event": "Événement",
     "upcomingEvents": "Événements à venir",
     "invitation": "Convocation",
-    "grades": "Évaluations",
     "attendance": "Présence",
     "attendanceAndGrades": "Présence et évaluations",
     "addUser": "Ajouter un utilisateur",
@@ -93,7 +95,13 @@
     "login": "Connexion",
     "logout": "Déconnexion",
     "register": "Inscription",
-    "history": "Notes et examens"
+    "history": "Notes et examens",
+    "exams": "Examens",
+    "exam": "Examen",
+    "grades": "Notes",
+    "grade": "Note",
+    "newExam": "Nouvel examen",
+    "editExam": "Modifier l'examen"
   },
   "notFound": {
     "title": "Page introuvable",

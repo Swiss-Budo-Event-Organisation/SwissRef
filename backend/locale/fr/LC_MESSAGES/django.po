@@ -1395,3 +1395,42 @@ msgstr "Groupe de covoiturage"
 
 msgid "These referees are in a travel group that does not exist: %(names)s."
 msgstr "Ces arbitres sont dans un groupe de covoiturage qui n'existe pas : %(names)s."
+
+msgid "You may not view examinations."
+msgstr "Vous n'avez pas le droit de consulter les examens."
+
+msgid "You may not list all grades."
+msgstr "Vous n'avez pas le droit de lister toutes les notes."
+
+msgid "Use an id."
+msgstr "Utilisez un identifiant."
+
+msgid "Only the personal note can be changed here."
+msgstr "Seule la note personnelle peut être modifiée ici."
+
+msgid "Use a date as YYYY-MM-DD."
+msgstr "Utilisez une date au format AAAA-MM-JJ."
+
+msgid "Use ids."
+msgstr "Utilisez des identifiants."
+
+msgid "Use passed or failed."
+msgstr "Utilisez « passed » ou « failed »."
+
+msgid "Use event or exam."
+msgstr "Utilisez « event » ou « exam »."
+
+msgid "Use yes or no."
+msgstr "Utilisez « yes » ou « no »."
+
+msgid "Link an existing grade or enter a new one, not both."
+msgstr "Liez une note existante ou saisissez-en une nouvelle, pas les deux."
+
+msgid "The competition belongs to another event."
+msgstr "La compétition appartient à un autre événement."
+
+msgid "The candidate of an examination cannot change."
+msgstr "Le candidat d'un examen ne peut pas être modifié."
+
+msgid "Send the id of the examination."
+msgstr "Envoyez l'identifiant de l'examen."

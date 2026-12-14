@@ -1277,6 +1277,27 @@ class GradeSerializer(serializers.ModelSerializer):
         return data
 
 
+class PublicGradeSerializer(serializers.ModelSerializer):
+    """A grade with minimal information: the score, who got it and for what."""
+
+    event_name = serializers.CharField(source="event.name", default=None)
+    event_start = serializers.DateTimeField(source="event.start", default=None)
+    referee_name = serializers.CharField(source="referee.name")
+
+    class Meta:
+        model = Grade
+        fields = [
+            "id",
+            "event",
+            "event_name",
+            "event_start",
+            "referee",
+            "referee_name",
+            "grade",
+        ]
+        read_only_fields = fields
+
+
 class AttendanceEntrySerializer(serializers.Serializer):
     """Step 1: whether a listed referee attended, didn't show up or cancelled."""
 
@@ -1343,6 +1364,14 @@ class GradesFormSerializer(serializers.Serializer):
 
     def validate_referees(self, entries):
         return _unique_applications(entries)
+
+
+class CreateGradesSerializer(GradesFormSerializer):
+    """The grades of a competition, saved as step 2 of the attendance form."""
+
+    competition = serializers.PrimaryKeyRelatedField(
+        queryset=Competition.objects.select_related("event")
+    )
 
 
 def events_for_list(events, user):

@@ -25,6 +25,7 @@ beforeEach(() => {
         throw new Error(`Unexpected request ${url}`);
     });
     (api.put as Mock).mockReset();
+    (api.post as Mock).mockReset();
 });
 
 function renderAt(path: string) {
@@ -154,7 +155,7 @@ describe("grades step", () => {
 
     it("saves grades, the exam result and notes from the modal", async () => {
         const user = userEvent.setup();
-        (api.put as Mock).mockResolvedValue({ data });
+        (api.post as Mock).mockResolvedValue({ data });
         renderAt("/competitions/3/attendance/grades");
         await user.type(await screen.findByLabelText("Grade of Anna Arm"), "8.75");
         await user.keyboard("{Alt>}n{/Alt}");
@@ -167,9 +168,10 @@ describe("grades step", () => {
         await user.selectOptions(screen.getByLabelText("Exam result of Eva Exam"), "Passed");
         await user.click(screen.getByRole("button", { name: "Save grades" }));
 
-        await waitFor(() => expect(api.put).toHaveBeenCalled());
-        const [url, payload] = (api.put as Mock).mock.calls[0];
-        expect(url).toBe("/api/competition/3/attendance/grades/");
+        await waitFor(() => expect(api.post).toHaveBeenCalled());
+        const [url, payload] = (api.post as Mock).mock.calls[0];
+        expect(url).toBe("/api/grades/");
+        expect(payload.competition).toBe(3);
         expect(payload.referees).toEqual([
             { application: 11, grade: "8.75", feedback_note: "Well done", admin_note: "" },
             {
