@@ -2,7 +2,9 @@
 
 All notable changes to SwissRef are listed here. Versions follow [Semantic Versioning](https://semver.org); the backend writes pre-releases in the form of [PEP 440](https://peps.python.org/pep-0440/) (`0.2.0a1` for `0.2.0-alpha.1`).
 
-## Unreleased
+## 0.5.0-alpha.1
+
+The fourth alpha release. SwissRef is still a work in progress: features, structure and setup can change without notice.
 
 ### Operations
 
@@ -25,8 +27,11 @@ All notable changes to SwissRef are listed here. Versions follow [Semantic Versi
 - **Change log in the app:** staff members see the change log on the page of an event, on the invitation page of a competition and in the window to edit a user. It starts collapsed, loads the last 20 changes when opened, shows older ones on request, and can be filtered by action, source, kind of object and date. Grades, exams and the personal address of a user now show on the user (#141).
 - **Worker page:** staff members find two pages in a new System menu: scheduled jobs and job history. The first shows the periodic tasks of the background worker with their schedule and last run, can switch them on or off and run one now, the second lists the runs of all tasks, filtered by state, task name and date, with the result or error of each (#142).
 - **Expense form:** the invitors, head referees and admins of an event download a form for the referees' costs as a PDF to print or an XLSX file to edit. It lists the referees by role with their address, columns for travel, accommodation and meals and for the referee expenses of each competition day (greyed out for days they are not invited to), a total and a signature, and optionally their bank details. Until the attendance is recorded it lists everyone invited; afterwards those who attended. It is on the details page of the event.
-
 - **Category filter on the assignment page:** the competition picker has a category filter, which lists the categories of the competitions on offer and shows only the competitions of the chosen one. The days offered follow the category. It filters the competitions already loaded, so it takes no further requests.
+- **Referee table in invitations:** the invitation page shows each referee's licenses and can sort and filter the referees (#157).
+- **Notifications in the profile:** the profile lists the notifications as ticked items (#156).
+- **Admin sign-in:** the sign-in pages of the admin area are styled like the app (#182).
+- **Grade API:** the grade API is split into endpoints for a referee's own grades, for admins and for everyone else, and each user gets only the fields they may see (#173).
 
 ### Fixes
 
@@ -34,6 +39,9 @@ All notable changes to SwissRef are listed here. Versions follow [Semantic Versi
 - **Plain API errors:** every error under `/api/` and `/_allauth/` is short JSON with a generic message: unknown paths (404), server errors (500), failed CSRF checks and malformed requests no longer return HTML pages, and a missing object no longer names its model. The API renders JSON only (the browsable API remains in local development), answers every `Accept` header with JSON, refuses `OPTIONS` (it described the serializers' fields) and no longer quotes the JSON parser's message.
 - **Assignment competitions:** `GET /api/competition/assignment/competitions/` loaded the whole referee grid and queried per competition, which took several seconds with many competitions. It now takes a constant number of queries, decides in the database which competitions the user may invite for, and lists by default only the competitions of the next 30 days; `?start=` and `?end=` (YYYY-MM-DD) narrow the days, and the competition picker has a start and an end date. The picker gets only the details of the competitions and when their invitation was sent; the counts of the grid are loaded for the chosen competitions only, at most 10 (`GET` and `PUT /api/competition/assignment/`).
 - **Assignment grid and options:** `GET /api/competition/assignment/` took about 8 queries per competition (picks, invitations and overlapping appointments one by one) and `GET /api/competition/assignment/options/` one query per user group. Both now take a constant number of queries.
+- **Invitations:** saving an invitation and marking it as sent take a constant number of queries (#186, #187).
+- **Audit log:** the labels keep their capitals (#185).
+- **Calendar feed:** errors of the calendar feed are answered in plain text (#188).
 
 ## 0.4.0-alpha.1
 
