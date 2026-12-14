@@ -151,3 +151,18 @@ p:has(input[type="checkbox"]) {
 p:has(input[type="checkbox"]) label {
     margin: 0;
 }
+/* Buttons that follow each other (allauth's button groups) are apart from each other. */
+:is(button, a.button) + :is(button, a.button) {
+    margin-top: 0.5rem;
+}
+h2 {
+    margin: 1.5rem 0 1rem;
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.2;
+}
+hr {
+    margin: 1.5rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+}
