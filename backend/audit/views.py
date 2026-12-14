@@ -34,6 +34,20 @@ class LogView(APIView):
     permission_classes = [IsStaff]
 
     def get(self, request):
+        """List the log entries, newest first, with filters.
+
+        Filters: `target` (app_label.model:id), `type`, `actor`, `field` and a
+        period. Paging: see the class.
+
+        Args:
+            request: The current request.
+
+        Returns:
+            The entries of one page and `next_before` if there are more.
+
+        Raises:
+            ValidationError: If a parameter is malformed.
+        """
         params = request.query_params
         entries = LogEntry.objects.select_related("target_type", "related_type")
 
@@ -95,10 +109,31 @@ def _changed(name) -> Q:
 
 
 def _values(params, name) -> list[str]:
+    """Read a list from the query parameters.
+
+    Args:
+        params: The query parameters.
+        name: The name of the parameter, which may be repeated or
+            comma-separated.
+
+    Returns:
+        The values.
+    """
     return [v for raw in params.getlist(name) for v in raw.split(",") if v]
 
 
 def _limit(raw) -> int:
+    """Read the page size from the query.
+
+    Args:
+        raw: The value of `limit`, if sent.
+
+    Returns:
+        The page size, at most MAX_LIMIT.
+
+    Raises:
+        ValidationError: If it is not a positive number.
+    """
     if raw is None:
         return DEFAULT_LIMIT
     if not raw.isdigit() or int(raw) < 1:
@@ -107,6 +142,18 @@ def _limit(raw) -> int:
 
 
 def _moment(name, value):
+    """Parse a date or time given as a query parameter.
+
+    Args:
+        name: The name of the parameter, for the error.
+        value: The ISO date or time.
+
+    Returns:
+        The time, made aware of the time zone if it was naive.
+
+    Raises:
+        ValidationError: If the value is no ISO date or time.
+    """
     from django.utils import timezone
 
     parsed = parse_datetime(value)

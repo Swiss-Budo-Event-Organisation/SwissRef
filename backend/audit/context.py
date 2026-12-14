@@ -33,10 +33,12 @@ _CURRENT: ContextVar[Context] = ContextVar("audit_context", default=_NONE)
 
 
 def _var() -> ContextVar:
+    """Give the variable that holds the current context."""
     return _CURRENT
 
 
 def current() -> Context:
+    """Give the current context."""
     return _var().get()
 
 
@@ -50,9 +52,21 @@ def scope(
     suppressed: bool | None = None,
     new_batch: bool = True,
 ):
-    """
-    Run a block with its own actor, source and batch, e.g. a script or a
-    management command: `with audit.scope(source="system"):`.
+    """Run a block with its own actor, source and batch.
+
+    Use it for a script or a management command:
+    `with audit.scope(source="system"):`.
+
+    Args:
+        actor: The user who acts. The enclosing scope's if not given.
+        source: Where the change comes from.
+        task: The name of the task that makes the change.
+        request: The request that makes the change.
+        suppressed: Whether the changes are left out of the log.
+        new_batch: Whether the changes make a batch of their own.
+
+    Yields:
+        None. The scope lasts for the block.
     """
     var = _var()
     ctx = var.get()
@@ -82,6 +96,14 @@ def suppressed():
 
 
 def _request_user(request):
+    """Give the user of the request.
+
+    Args:
+        request: The request, if any.
+
+    Returns:
+        The user, None if the request is missing or anonymous.
+    """
     user = getattr(request, "user", None)
     return user if user is not None and user.is_authenticated else None
 
@@ -97,6 +119,12 @@ def current_actor():
 
 
 def current_source() -> str:
+    """Give where the current change comes from.
+
+    Returns:
+        The source of the scope if set, else "admin" or "api" for a request
+        and "system" without one.
+    """
     ctx = current()
     if ctx.source:
         return ctx.source
@@ -108,4 +136,9 @@ def current_source() -> str:
 
 
 def current_batch() -> uuid.UUID:
+    """Give the batch the current change belongs to.
+
+    Returns:
+        The id of the batch, a new one outside a scope.
+    """
     return current().batch_id or uuid.uuid4()

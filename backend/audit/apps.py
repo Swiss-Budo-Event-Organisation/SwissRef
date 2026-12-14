@@ -6,6 +6,7 @@ class AuditConfig(AppConfig):
     name = "audit"
 
     def ready(self):
+        """Connect the signals of the audit log and of Celery tasks."""
         from audit import signals
 
         signals.connect()

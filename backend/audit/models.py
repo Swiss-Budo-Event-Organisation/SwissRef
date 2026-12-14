@@ -12,15 +12,44 @@ class LogEntryQuerySet(models.QuerySet):
     """Entries can be added and read; changing them is refused."""
 
     def update(self, **kwargs):
+        """Refuse: log entries cannot be changed.
+
+        Raises:
+            ImmutableError: Always.
+        """
         raise ImmutableError("Log entries cannot be changed.")
 
     def bulk_update(self, objs, fields, batch_size=None):
+        """Refuse: log entries cannot be changed.
+
+        Args:
+            objs: Not used.
+            fields: Not used.
+            batch_size: Not used.
+
+        Raises:
+            ImmutableError: Always.
+        """
         raise ImmutableError("Log entries cannot be changed.")
 
     def delete(self):
+        """Refuse: log entries cannot be deleted.
+
+        Raises:
+            ImmutableError: Always.
+        """
         raise ImmutableError("Log entries cannot be deleted.")
 
     def update_or_create(self, *args, **kwargs):
+        """Refuse: log entries cannot be changed.
+
+        Args:
+            *args: Not used.
+            **kwargs: Not used.
+
+        Raises:
+            ImmutableError: Always.
+        """
         raise ImmutableError("Log entries cannot be changed.")
 
 
@@ -95,12 +124,31 @@ class LogEntry(models.Model):
         ]
 
     def __str__(self):
+        """Describe the entry by action and target."""
         return f"{self.get_action_display()} {self.target_repr}"
 
     def save(self, *args, **kwargs):
+        """Save a new entry.
+
+        Args:
+            *args: Arguments of the save.
+            **kwargs: Keyword arguments of the save.
+
+        Raises:
+            ImmutableError: If the entry exists already.
+        """
         if not self._state.adding:
             raise ImmutableError("Log entries cannot be changed.")
         return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
+        """Refuse: log entries cannot be deleted.
+
+        Args:
+            *args: Not used.
+            **kwargs: Not used.
+
+        Raises:
+            ImmutableError: Always.
+        """
         raise ImmutableError("Log entries cannot be deleted.")

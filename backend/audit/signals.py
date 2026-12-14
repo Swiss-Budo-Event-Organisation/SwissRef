@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 
 
 def connect() -> None:
+    """Connect the signal handlers of the audit log."""
     pre_save.connect(on_pre_save, dispatch_uid="audit_pre_save")
     post_save.connect(on_post_save, dispatch_uid="audit_post_save")
     pre_delete.connect(on_pre_delete, dispatch_uid="audit_pre_delete")
@@ -61,6 +62,17 @@ def stored_snapshot(config, instance, names) -> dict | None:
 
 
 def diff(config, instance, old: dict, new: dict) -> list[dict]:
+    """List the fields that changed.
+
+    Args:
+        config: The configuration of the model.
+        instance: The instance.
+        old: The values before.
+        new: The values after.
+
+    Returns:
+        One change for each field that differs, with its label and values.
+    """
     changes = []
     for name, value in new.items():
         before = old.get(name)
@@ -79,6 +91,15 @@ def diff(config, instance, old: dict, new: dict) -> list[dict]:
 
 
 def related_of(config, instance):
+    """Find the object the entry also belongs to.
+
+    Args:
+        config: The configuration of the model.
+        instance: The instance.
+
+    Returns:
+        The related object, None if there is none or it cannot be found.
+    """
     related = config.related
     if related is None:
         return None
@@ -123,6 +144,15 @@ def write(instance, action, changes, config=None, target_repr=None) -> LogEntry 
 
 
 def on_pre_save(sender, instance, raw=False, update_fields=None, **kwargs):
+    """Remember the stored values before an instance is saved.
+
+    Args:
+        sender: The model.
+        instance: The instance about to be saved.
+        raw: Whether it is loaded from a fixture.
+        update_fields: The fields to save, if limited.
+        **kwargs: Other arguments of the signal.
+    """
     config = registry.get(sender)
     if config is None or raw or context.current().suppressed:
         return
@@ -134,6 +164,18 @@ def on_pre_save(sender, instance, raw=False, update_fields=None, **kwargs):
 
 
 def on_post_save(sender, instance, created, raw=False, update_fields=None, **kwargs):
+    """Log the creation or the change of an instance.
+
+    Nothing is logged if no logged field changed.
+
+    Args:
+        sender: The model.
+        instance: The saved instance.
+        created: Whether it was just created.
+        raw: Whether it is loaded from a fixture.
+        update_fields: The fields saved, if limited.
+        **kwargs: Other arguments of the signal.
+    """
     config = registry.get(sender)
     if config is None or raw or context.current().suppressed:
         return
@@ -156,9 +198,15 @@ def on_post_save(sender, instance, created, raw=False, update_fields=None, **kwa
 
 
 def on_pre_delete(sender, instance, **kwargs):
-    """
-    Objects whose log goes with them: purged before the delete, while the
-    entries they made still name them (the foreign key is cleared by it).
+    """Purge the log of objects whose log goes with them before they are deleted.
+
+    It happens while the entries they made still name them (the foreign key
+    is cleared by the delete).
+
+    Args:
+        sender: The model of the deleted object.
+        instance: The object about to be deleted.
+        **kwargs: Other arguments of the signal.
     """
     config = registry.get(sender)
     if config is None or not config.purge_on_delete:
@@ -169,6 +217,13 @@ def on_pre_delete(sender, instance, **kwargs):
 
 
 def on_post_delete(sender, instance, **kwargs):
+    """Log the deletion of an instance, unless its log goes with it.
+
+    Args:
+        sender: The model.
+        instance: The deleted instance.
+        **kwargs: Other arguments of the signal.
+    """
     config = registry.get(sender)
     if config is None or context.current().suppressed:
         return
@@ -180,6 +235,18 @@ def on_post_delete(sender, instance, **kwargs):
 
 
 def on_m2m_changed(sender, instance, action, reverse, model, pk_set, **kwargs):
+    """Log the members a many-to-many field gained or lost.
+
+    Args:
+        sender: The through model.
+        instance: The object whose field changed.
+        action: The kind of change, as the signal gives it.
+        reverse: Whether the change was made from the other side. Those are
+            not logged.
+        model: The model of the added or removed objects.
+        pk_set: The ids added or removed.
+        **kwargs: Other arguments of the signal.
+    """
     if reverse:
         return
     config = registry.get(type(instance))

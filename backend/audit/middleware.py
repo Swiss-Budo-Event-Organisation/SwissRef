@@ -10,9 +10,22 @@ class AuditMiddleware:
     """
 
     def __init__(self, get_response):
+        """Set up the middleware.
+
+        Args:
+            get_response: The next handler.
+        """
         self.get_response = get_response
 
     def __call__(self, request):
+        """Put each request into a scope of its own, with a batch of its own.
+
+        Args:
+            request: The request.
+
+        Returns:
+            The response.
+        """
         var = context._var()
         token = var.set(
             context.Context(

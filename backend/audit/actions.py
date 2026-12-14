@@ -17,9 +17,19 @@ def soft_delete(old: dict, new: dict, created: bool):
 
 
 def status(archived, deleted=None, field: str = "status"):
-    """
-    For models with a status: moving into `archived` archives, into
-    `deleted` deletes; leaving either restores. Pass the status values.
+    """Make a classifier of status changes.
+
+    For models with a status: moving into `archived` archives, into `deleted`
+    deletes; leaving either restores.
+
+    Args:
+        archived: The status value that means archived.
+        deleted: The status value that means deleted, if the model has one.
+        field: The name of the status field.
+
+    Returns:
+        A function that gives the action of a change, or None if it is
+        none of these.
     """
 
     def classify(old: dict, new: dict, created: bool):

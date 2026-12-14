@@ -6,6 +6,14 @@ from audit.models import LogEntry
 
 
 def model_of(entry_type):
+    """Give the model of a content type.
+
+    Args:
+        entry_type: The content type, if any.
+
+    Returns:
+        The model, None without a content type.
+    """
     return entry_type.model_class() if entry_type is not None else None
 
 
@@ -53,6 +61,7 @@ class LogEntrySerializer(serializers.ModelSerializer):
         ]
 
     def get_target(self, obj):
+        """Describe the target of the entry: type, label, id and name."""
         return {
             "type": _type_name(obj.target_type),
             "label": _type_label(obj.target_type),
@@ -61,16 +70,26 @@ class LogEntrySerializer(serializers.ModelSerializer):
         }
 
     def get_related(self, obj):
+        """Describe the related object of the entry, None without one."""
         if obj.related_type_id is None:
             return None
         return {"type": _type_name(obj.related_type), "id": obj.related_id}
 
     def get_actor(self, obj):
+        """Describe the user who made the change, None for the system."""
         if obj.actor_id is None and not obj.actor_repr:
             return None
         return {"id": obj.actor_id, "repr": obj.actor_repr}
 
     def get_changes(self, obj):
+        """Give the changes with their values as the reader sees them.
+
+        Args:
+            obj: The entry.
+
+        Returns:
+            The changes, with the labels of choices translated.
+        """
         model = model_of(obj.target_type)
         out = []
         for change in obj.changes:
@@ -89,6 +108,14 @@ def _type_label(ctype) -> str:
 
 
 def _type_name(ctype) -> str:
+    """Give the name of a content type as app_label.model.
+
+    Args:
+        ctype: The content type.
+
+    Returns:
+        The name.
+    """
     return f"{ctype.app_label}.{ctype.model}"
 
 

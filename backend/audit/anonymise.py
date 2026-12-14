@@ -18,6 +18,13 @@ DELETED_USER = "Deleted user"
 
 
 def _allow(on: bool) -> None:
+    """Allow or forbid purging the log for the current transaction.
+
+    Only PostgreSQL guards the log against deletion.
+
+    Args:
+        on: Whether to allow it.
+    """
     if connection.vendor == "postgresql":
         with connection.cursor() as cursor:
             cursor.execute(
@@ -28,10 +35,16 @@ def _allow(on: bool) -> None:
 
 @transaction.atomic
 def purge(*objects) -> int:
-    """
-    Delete the entries about the objects (as target or as parent), and strip
-    the name from the entries the user objects made. Returns how many entries
-    were deleted.
+    """Delete the log entries about the objects.
+
+    The entries about them as target or as parent are deleted, and the name
+    is stripped from the entries the user objects made.
+
+    Args:
+        *objects: The objects to purge from the log.
+
+    Returns:
+        How many entries were deleted.
     """
     from django.contrib.auth.models import User
 
@@ -59,9 +72,17 @@ def purge(*objects) -> int:
 
 
 def record_anonymised(obj, how: str = "") -> LogEntry:
-    """
-    The entry that stays: when and how the object was anonymised, without
-    details. It is not attached to the purged name.
+    """Record that an object was anonymised.
+
+    The entry stays, and tells when and how, without details. It is not
+    attached to the purged name.
+
+    Args:
+        obj: The anonymised object.
+        how: How the object was anonymised.
+
+    Returns:
+        The log entry.
     """
     return signals.write(
         obj,

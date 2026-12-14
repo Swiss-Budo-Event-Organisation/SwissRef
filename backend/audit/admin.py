@@ -14,13 +14,17 @@ class LogEntryAdmin(admin.ModelAdmin):
     ordering = ["-id"]
 
     def has_add_permission(self, request):
+        """Forbid adding entries: the log is written by the system only."""
         return False
 
     def has_change_permission(self, request, obj=None):
+        """Forbid changing entries: the log is read only."""
         return False
 
     def has_delete_permission(self, request, obj=None):
+        """Forbid deleting entries: the log is kept."""
         return False
 
     def get_readonly_fields(self, request, obj=None):
+        """Show every field read only."""
         return [f.name for f in self.model._meta.fields]

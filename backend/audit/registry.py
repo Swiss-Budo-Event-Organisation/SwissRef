@@ -61,6 +61,23 @@ def register(
     action=None,
     purge_on_delete=False,
 ):
+    """Register a model with the audit log.
+
+    Args:
+        model: The model to log.
+        fields: The names of the fields to log. Defaults to all editable ones.
+        exclude: The names of fields to leave out.
+        related: The object the entries belong to as well: a dotted path of
+            attributes, or a function of the instance.
+        m2m: The names of many-to-many fields to log.
+        action: Function that classifies a change as an action of its own,
+            e.g. audit.actions.status.
+        purge_on_delete: Whether the log goes with the object when it is
+            deleted.
+
+    Returns:
+        The model, so that it works as a decorator.
+    """
     config = Config(
         model=model,
         fields=tuple(fields) if fields is not None else None,
@@ -75,6 +92,15 @@ def register(
 
 
 def audited(**options):
+    """Make a decorator that registers a model.
+
+    Args:
+        **options: The arguments of register.
+
+    Returns:
+        The decorator.
+    """
+
     def decorator(model):
         return register(model, **options)
 
@@ -82,10 +108,26 @@ def audited(**options):
 
 
 def get(model) -> Config | None:
+    """Look up the configuration of a model.
+
+    Args:
+        model: The model.
+
+    Returns:
+        Its configuration, None if it is not registered.
+    """
     return _registry.get(model._meta.concrete_model)
 
 
 def is_audited(model) -> bool:
+    """Tell whether the model is registered.
+
+    Args:
+        model: The model.
+
+    Returns:
+        True if it is logged.
+    """
     return get(model) is not None
 
 
