@@ -13,6 +13,8 @@ for the new key. Its refresh token goes into the cookie
 (accounts.refresh_cookie).
 """
 
+from typing import Any
+
 from allauth.headless import app_settings as headless_settings
 from allauth.headless.base.views import AuthenticatedAPIView
 from allauth.headless.constants import Client
@@ -21,10 +23,11 @@ from allauth.headless.usersessions.response import SessionsResponse
 from allauth.headless.usersessions.views import SessionsView
 from allauth.usersessions.internal.flows.sessions import end_other_sessions
 from allauth.usersessions.models import UserSession
+from rest_framework.request import Request
 
 
 class EndOtherSessionsView(AuthenticatedAPIView):
-    def delete(self, request, *args, **kwargs):
+    def delete(self, request: Request, *args: Any, **kwargs: Any) -> APIResponse:
         """End the user's other sessions and keep the current one.
 
         The current session gets a new key and new tokens.
@@ -53,7 +56,7 @@ end_other_sessions_view = EndOtherSessionsView.as_api_view(client=Client.APP)
 class LastUseSessionsResponse(SessionsResponse):
     """allauth's list of sessions, always with when each was last used."""
 
-    def _session_data(self, session) -> dict:
+    def _session_data(self, session: UserSession) -> dict:
         """Describe a session, with when it was last used.
 
         Args:
@@ -74,7 +77,7 @@ class SessionsWithLastUseView(SessionsView):
     here the refreshes note it (accounts.token_strategy).
     """
 
-    def _respond_session_list(self):
+    def _respond_session_list(self) -> LastUseSessionsResponse:
         """Respond with the user's sessions, after dropping the expired ones.
 
         Returns:

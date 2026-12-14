@@ -17,13 +17,16 @@ without anything for people to solve.
 import datetime
 import hashlib
 import time
+from collections.abc import Mapping
 from enum import StrEnum
+from typing import Any
 
 import altcha
 from allauth.account.adapter import get_adapter
 from django.conf import settings
 from django.core import signing
 from django.core.cache import cache
+from django.http import HttpRequest
 
 FORM_SALT = "accounts.form-guard"
 HONEYPOT_FIELD = "website"
@@ -49,7 +52,7 @@ def make_form_token(purpose: str, issued: float | None = None) -> str:
     return signing.dumps({"p": str(purpose), "t": issued}, salt=FORM_SALT)
 
 
-def check_form(data, purpose: str) -> FormProblem | None:
+def check_form(data: Mapping[str, Any], purpose: str) -> FormProblem | None:
     """What gives the sent form away as a bot's, or None."""
     if str(data.get(HONEYPOT_FIELD) or "").strip():
         return FormProblem.HONEYPOT
@@ -104,7 +107,7 @@ def _used_key(payload: str) -> str | None:
     return "altcha-used:" + hashlib.sha256(str(signature).encode()).hexdigest()
 
 
-def verify_challenge(payload, consume: bool = True) -> bool:
+def verify_challenge(payload: str | None, consume: bool = True) -> bool:
     """Check whether the payload solves one of our challenges.
 
     Without consume, use_challenge has to follow once the form is accepted,
@@ -150,7 +153,7 @@ def use_challenge(payload: str) -> bool:
 # Failed logins ----------------------------------------------------------------
 
 
-def _failure_keys(request, username: str) -> list[str]:
+def _failure_keys(request: HttpRequest, username: str) -> list[str]:
     """Give the cache keys that count the failed logins.
 
     Args:
@@ -168,7 +171,7 @@ def _failure_keys(request, username: str) -> list[str]:
     return keys
 
 
-def record_login_failure(request, username: str) -> None:
+def record_login_failure(request: HttpRequest, username: str) -> None:
     """Count a failed login for the client and for the username.
 
     Args:
@@ -184,7 +187,7 @@ def record_login_failure(request, username: str) -> None:
             cache.set(key, 1, FAILURE_SECONDS)
 
 
-def clear_username_failures(request, username: str) -> None:
+def clear_username_failures(request: HttpRequest, username: str) -> None:
     """Forget the failed logins of the client after a successful login.
 
     The count for the address stays, so an attacker cannot reset it by
@@ -199,7 +202,7 @@ def clear_username_failures(request, username: str) -> None:
         cache.delete(keys[1])
 
 
-def login_needs_challenge(request, username: str) -> bool:
+def login_needs_challenge(request: HttpRequest, username: str) -> bool:
     """Tell whether the login needs a solved challenge.
 
     Args:

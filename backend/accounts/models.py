@@ -1,9 +1,11 @@
+from datetime import datetime
 from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import models
 from django.db.models import F
+from django.db.models import QuerySet
 from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 
@@ -175,7 +177,7 @@ class Account(models.Model):
         )
 
     @property
-    def expires(self):
+    def expires(self) -> datetime:
         """When a pending registration is deleted."""
         return self.user.date_joined + timedelta(days=PENDING_DAYS)
 
@@ -219,14 +221,14 @@ def user_language(user: User | None, default: str | None = None) -> str:
     return default or settings.LANGUAGE_CODE
 
 
-def registrations():
+def registrations() -> QuerySet[User]:
     """Users who registered and are not approved yet, confirmed or not."""
     return User.objects.filter(
         is_active=False, account__approved=None, account__deleted=False
     )
 
 
-def pending_users():
+def pending_users() -> QuerySet[User]:
     """List the users waiting for approval.
 
     These registered and confirmed their address.
@@ -242,12 +244,12 @@ def pending_users():
     )
 
 
-def unconfirmed_registrations():
+def unconfirmed_registrations() -> QuerySet[User]:
     """Registrations whose address is not confirmed yet."""
     return registrations().exclude(pk__in=pending_users().values("pk"))
 
 
-def notified_approvers(frequency):
+def notified_approvers(frequency: str) -> QuerySet[User]:
     """List the users to tell about accounts awaiting approval.
 
     Args:

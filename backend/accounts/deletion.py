@@ -16,12 +16,17 @@ earlier invitations show them as "Deleted user". Deactivated accounts are
 never anonymised.
 """
 
+from __future__ import annotations
+
+from collections.abc import Iterable
 from datetime import timedelta
+from typing import TYPE_CHECKING
 
 from allauth.account.models import EmailAddress
 from allauth.mfa.models import Authenticator
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.db.models import QuerySet
 from django.utils import timezone
 
 import audit
@@ -29,6 +34,9 @@ from accounts.models import ANONYMISE_AFTER_DAYS
 from accounts.models import Account
 from accounts.users import anonymised_username
 from accounts.users import display_name
+
+if TYPE_CHECKING:
+    from referee.models import Referee
 
 
 def open_invited_competitions(user: User) -> list:
@@ -130,7 +138,7 @@ def anonymise(user: User) -> None:
     audit.record_anonymised(user, "Anonymised after deletion")
 
 
-def _referee_objects(referee) -> list:
+def _referee_objects(referee: Referee) -> list:
     """List what to purge from the log with the referee.
 
     These are the profile, and what names them in the log of other objects.
@@ -158,7 +166,7 @@ def _referee_objects(referee) -> list:
     ]
 
 
-def _remove_details(user, account, referee) -> None:
+def _remove_details(user: User, account: Account, referee: Referee) -> None:
     """Remove the personal details of the account, its user and referee.
 
     Args:
@@ -204,7 +212,7 @@ def _remove_details(user, account, referee) -> None:
     account.save()
 
 
-def _reduce_examinations(referee) -> None:
+def _reduce_examinations(referee: Referee) -> None:
     """Reduce the referee's exams to the one of their highest license.
 
     Only the exam of the highest license the referee passed stays (the latest
@@ -238,7 +246,7 @@ def _reduce_examinations(referee) -> None:
         Address.objects.delete_unused(address)
 
 
-def due_for_anonymisation():
+def due_for_anonymisation() -> QuerySet[User]:
     """Deleted accounts not anonymised yet, deleted ANONYMISE_AFTER_DAYS ago or more."""
     return User.objects.filter(
         account__deleted=True,
@@ -255,7 +263,7 @@ def anonymise_deleted_accounts() -> int:
     return len(users)
 
 
-def delete_registrations(users) -> int:
+def delete_registrations(users: Iterable[User]) -> int:
     """Delete registrations that were never approved, for good.
 
     Deleting a user for good removes their log (see accounts.auditing).

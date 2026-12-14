@@ -22,11 +22,12 @@ import jwt
 from allauth.headless import app_settings
 from allauth.headless.tokens.strategies.jwt import JWTTokenStrategy as Base
 from allauth.headless.tokens.strategies.jwt.internal import session_key_from_sid
+from django.http import HttpRequest
 from django.utils import timezone
 
 
 class JWTTokenStrategy(Base):
-    def create_access_token_payload(self, request):
+    def create_access_token_payload(self, request: HttpRequest) -> dict | None:
         """Create the tokens, and let the session last as long as the refresh token.
 
         Args:
@@ -40,7 +41,7 @@ class JWTTokenStrategy(Base):
             request.session.set_expiry(app_settings.JWT_REFRESH_TOKEN_EXPIRES_IN)
         return payload
 
-    def refresh_token(self, refresh_token):
+    def refresh_token(self, refresh_token: str) -> tuple[str, str] | None:
         """Refresh the tokens and note when the session was last used.
 
         Args:

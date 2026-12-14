@@ -23,12 +23,13 @@ grants them the groups' permissions.
 from django.contrib.auth.models import Permission
 from django.contrib.auth.models import User
 from django.db.models import Q
+from django.db.models import QuerySet
 
 APPROVE = "accounts.approve_account"
 VIEW = "accounts.view_account"
 
 
-def is_privileged(user) -> bool:
+def is_privileged(user: User) -> bool:
     """Tell whether the user acts in every category.
 
     That is an active member of the commission (a staff member) or a
@@ -48,7 +49,7 @@ def is_privileged(user) -> bool:
     )
 
 
-def can_approve(user) -> bool:
+def can_approve(user: User) -> bool:
     """Tell whether the user may approve registrations.
 
     Args:
@@ -60,14 +61,14 @@ def can_approve(user) -> bool:
     return bool(user and user.is_authenticated and user.has_perm(APPROVE))
 
 
-def can_view_pending(user) -> bool:
+def can_view_pending(user: User) -> bool:
     """Approving includes seeing the registrations."""
     return can_approve(user) or bool(
         user and user.is_authenticated and user.has_perm(VIEW)
     )
 
 
-def approvers():
+def approvers() -> QuerySet[User]:
     """Active users with the approve permission, directly or by a group."""
     permission = Permission.objects.filter(
         content_type__app_label="accounts", codename="approve_account"
@@ -88,14 +89,14 @@ CHANGE_USERS = "auth.change_user"
 DELETE_USERS = "auth.delete_user"
 
 
-def _may_touch(user, other) -> bool:
+def _may_touch(user: User, other: User) -> bool:
     """Only superusers may manage superusers."""
     if not (user and user.is_authenticated and user.is_active):
         return False
     return user.is_superuser or not other.is_superuser
 
 
-def can_change_user(user, other) -> bool:
+def can_change_user(user: User, other: User) -> bool:
     """Tell whether the user may edit another user from the user list.
 
     This covers the name, username and contact details (the change_user
@@ -111,7 +112,7 @@ def can_change_user(user, other) -> bool:
     return _may_touch(user, other) and user.has_perm(CHANGE_USERS)
 
 
-def can_delete_user(user, other) -> bool:
+def can_delete_user(user: User, other: User) -> bool:
     """Tell whether the user may delete another user.
 
     This is the delete_user permission. Nobody deletes their own account this
@@ -129,7 +130,7 @@ def can_delete_user(user, other) -> bool:
     )
 
 
-def can_set_active(user, other) -> bool:
+def can_set_active(user: User, other: User) -> bool:
     """Tell whether the user may deactivate or reactivate another user.
 
     Staff members may, for others than themselves.
@@ -144,7 +145,7 @@ def can_set_active(user, other) -> bool:
     return _may_touch(user, other) and user.is_staff and user.pk != other.pk
 
 
-def can_add_users(user) -> bool:
+def can_add_users(user: User) -> bool:
     """Tell whether the user may create users.
 
     This is the add_user permission. The new users are approved at once and
@@ -161,7 +162,7 @@ def can_add_users(user) -> bool:
     )
 
 
-def can_reset_security(user, other) -> bool:
+def can_reset_security(user: User, other: User) -> bool:
     """Tell whether the user may reset another user's security settings.
 
     That removes the other's second factors (authenticator app, recovery
@@ -179,7 +180,7 @@ def can_reset_security(user, other) -> bool:
     return _may_touch(user, other) and user.is_staff and user.pk != other.pk
 
 
-def can_assign_groups(user, other) -> bool:
+def can_assign_groups(user: User, other: User) -> bool:
     """Tell whether the user may set another user's groups.
 
     Staff members with the change_user permission may, from the user list,
@@ -196,7 +197,7 @@ def can_assign_groups(user, other) -> bool:
     return can_change_user(user, other) and user.is_staff and user.pk != other.pk
 
 
-def can_list_groups(user) -> bool:
+def can_list_groups(user: User) -> bool:
     """Those who assign groups on approval or from the user list see them."""
     return can_approve(user) or bool(
         user

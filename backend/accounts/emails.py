@@ -6,6 +6,8 @@ Each e-mail is written in the language of its recipient (see
 accounts.models.user_language).
 """
 
+from typing import Any
+
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import transaction
@@ -26,7 +28,9 @@ from accounts.tokens import set_password_url
 from accounts.users import display_name
 
 
-def _queue(template: str, subject: str, to: User, address: str = "", **context) -> None:
+def _queue(
+    template: str, subject: str, to: User, address: str = "", **context: Any
+) -> None:
     """Queue an e-mail to the user.
 
     It goes to the user's address unless another is given, as the plain text

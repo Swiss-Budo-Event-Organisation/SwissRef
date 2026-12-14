@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+from typing import Any
 from urllib.parse import quote
 
 from allauth.account.adapter import DefaultAccountAdapter
@@ -10,7 +11,9 @@ from allauth.mfa.adapter import DefaultMFAAdapter
 from cryptography.fernet import Fernet
 from cryptography.fernet import MultiFernet
 from django.conf import settings
+from django.core.mail import EmailMessage
 from django.db import transaction
+from django.http import HttpRequest
 from django.utils import translation
 from django.utils.html import strip_tags
 from django.utils.translation import get_language
@@ -19,7 +22,7 @@ from accounts.models import user_language
 
 
 class AccountAdapter(DefaultAccountAdapter):
-    def is_open_for_signup(self, request):
+    def is_open_for_signup(self, request: HttpRequest) -> bool:
         """Tell whether allauth's own signup is open. It is not.
 
         New users register through accounts.views.RegisterView, which holds
@@ -33,7 +36,9 @@ class AccountAdapter(DefaultAccountAdapter):
         """
         return False
 
-    def send_mail(self, template_prefix, email, context):
+    def send_mail(
+        self, template_prefix: str, email: str, context: dict[str, Any]
+    ) -> None:
         """Send one of allauth's e-mails, such as a password reset.
 
         The e-mail is written in the user's language, or else in the language of
@@ -50,7 +55,13 @@ class AccountAdapter(DefaultAccountAdapter):
         with translation.override(user_language(context.get("user"), get_language())):
             super().send_mail(template_prefix, email, context)
 
-    def render_mail(self, template_prefix, email, context, headers=None):
+    def render_mail(
+        self,
+        template_prefix: str,
+        email: str,
+        context: dict[str, Any],
+        headers: dict[str, str] | None = None,
+    ) -> EmailMessage:
         """Render an e-mail now and queue it for sending.
 
         The e-mail is rendered during the request, in the language chosen
@@ -71,12 +82,12 @@ class AccountAdapter(DefaultAccountAdapter):
         message.send = lambda fail_silently=False: queue_mail(message)
         return message
 
-    def get_reset_password_from_key_url(self, key):
+    def get_reset_password_from_key_url(self, key: str) -> str:
         """The link of a password reset opens the frontend's reset page."""
         return f"{settings.FRONTEND_URL}/reset-password?key={quote(key)}"
 
 
-def queue_mail(message) -> int:
+def queue_mail(message: EmailMessage) -> int:
     """Queue a rendered e-mail to be sent in the background.
 
     Queues the plain text, and the HTML version if there is one, with

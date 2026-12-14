@@ -1,4 +1,7 @@
+from typing import Any
+
 from django.contrib.auth.models import User
+from django.db.models import Model
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
@@ -9,7 +12,9 @@ from .models import Account
 
 
 @receiver(post_save, sender=User)
-def set_up_user(sender, instance, created, **kwargs):
+def set_up_user(
+    sender: type[Model], instance: User, created: bool, **kwargs: Any
+) -> None:
     """Give every new user an account and a referee profile.
 
     Users created active (by staff, in the admin or on the command line)

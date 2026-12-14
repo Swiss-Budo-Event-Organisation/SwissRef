@@ -13,7 +13,7 @@ import audit
 from audit.actions import Action
 
 
-def account_action(old: dict, new: dict, created: bool):
+def account_action(old: dict, new: dict, created: bool) -> str | None:
     """Deleting an account, and restoring a deleted one."""
     if created or "deleted" not in new:
         return None

@@ -9,7 +9,7 @@ from accounts.models import UNCONFIRMED_HOURS
 
 
 @shared_task
-def send_plain_mail(subject: str, body: str, to: list[str], html: str = ""):
+def send_plain_mail(subject: str, body: str, to: list[str], html: str = "") -> None:
     """Send one e-mail to each recipient.
 
     It is the plain text, with the HTML version as an alternative if there is

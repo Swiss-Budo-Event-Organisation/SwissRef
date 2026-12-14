@@ -3,6 +3,9 @@ Checks run by `manage.py check --deploy`: settings for login and second
 factors that are only acceptable in development and tests.
 """
 
+from collections.abc import Iterable
+from typing import Any
+
 from django.conf import settings
 from django.core.checks import Error
 from django.core.checks import Tags
@@ -11,7 +14,9 @@ from django.core.checks import register
 
 
 @register(Tags.security, deploy=True)
-def check_authentication_settings(app_configs, **kwargs):
+def check_authentication_settings(
+    app_configs: Iterable | None, **kwargs: Any
+) -> list[Error]:
     """Check that the authentication settings are safe for production.
 
     Args:

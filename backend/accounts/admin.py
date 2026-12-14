@@ -1,5 +1,7 @@
 from django.contrib import admin
 from django.contrib import messages
+from django.db.models import QuerySet
+from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
@@ -25,7 +27,7 @@ class AccountAdmin(admin.ModelAdmin):
     actions = ["restore"]
 
     @admin.action(description=_("Restore the selected deleted accounts"))
-    def restore(self, request, queryset):
+    def restore(self, request: HttpRequest, queryset: QuerySet) -> None:
         """Restore the selected deleted accounts that are not anonymised yet.
 
         Args:

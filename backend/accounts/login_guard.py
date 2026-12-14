@@ -18,9 +18,12 @@ endpoints and stay as they are.
 import json
 from dataclasses import dataclass
 from functools import wraps
+from typing import Any
 
 from allauth.headless.account.views import LoginView
 from allauth.headless.constants import Client
+from django.http import HttpRequest
+from django.http import HttpResponse
 from django.http import JsonResponse
 from django.utils.translation import gettext_lazy as _
 
@@ -47,7 +50,9 @@ class Refusal:
     challenge_required: bool = False
 
 
-def check_attempt(request, data, username: str) -> Refusal | None:
+def check_attempt(
+    request: HttpRequest, data: dict[str, Any], username: str
+) -> Refusal | None:
     """Check whether the sent login form may be checked at all.
 
     It needs a valid form token and an empty honeypot, and after too many
@@ -80,7 +85,7 @@ def check_attempt(request, data, username: str) -> Refusal | None:
     return None
 
 
-def record_result(request, username: str, password_correct: bool) -> None:
+def record_result(request: HttpRequest, username: str, password_correct: bool) -> None:
     """Count a failed attempt, or forget the username's failures."""
     if password_correct:
         guard.clear_username_failures(request, username)
@@ -88,7 +93,7 @@ def record_result(request, username: str, password_correct: bool) -> None:
         guard.record_login_failure(request, username)
 
 
-def error(code: str, message: str, challenge_required: bool = False):
+def error(code: str, message: str, challenge_required: bool = False) -> JsonResponse:
     """Build the error response of a refused login in allauth's format.
 
     Args:
@@ -105,7 +110,7 @@ def error(code: str, message: str, challenge_required: bool = False):
     return JsonResponse(body, status=400)
 
 
-def _body(request) -> dict:
+def _body(request: HttpRequest) -> dict:
     """Read the JSON body of the request.
 
     Args:
@@ -122,7 +127,7 @@ def _body(request) -> dict:
 
 
 @wraps(allauth_login)
-def login(request, *args, **kwargs):
+def login(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
     """Log in with allauth, guarded against bots and guessing.
 
     Only POST requests are guarded: the attempt is checked first, and the

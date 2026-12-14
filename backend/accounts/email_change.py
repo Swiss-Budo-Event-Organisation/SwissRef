@@ -6,6 +6,10 @@ the link expired, the new address is forgotten
 (accounts.tasks.delete_expired_email_changes).
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
@@ -13,8 +17,11 @@ from django.utils import timezone
 from accounts import emails
 from accounts.users import email_taken
 
+if TYPE_CHECKING:
+    from accounts.models import Account
 
-def _forget(account) -> None:
+
+def _forget(account: Account) -> None:
     """Forget the new address waiting for confirmation.
 
     Args:
