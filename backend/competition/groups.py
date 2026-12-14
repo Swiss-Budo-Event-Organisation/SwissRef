@@ -53,6 +53,15 @@ def group_names(name: str) -> tuple[str, str, str]:
 
 
 def _codenames(models, actions):
+    """List the permissions to grant as pairs of app label and codename.
+
+    Args:
+        models: The model names by app label.
+        actions: The actions, such as "view".
+
+    Returns:
+        One pair for each model and action.
+    """
     return [
         (app_label, f"{action}_{model}")
         for app_label, model_list in models.items()
@@ -89,9 +98,12 @@ def permissions_query(codenames: list[tuple[str, str]]) -> Q:
 
 
 def create_category_groups(category):
-    """
-    Create the three groups of a category and link them to it, unless the
-    category already has groups assigned.
+    """Create the three groups of a category and link them to it.
+
+    Nothing is created if the category already has groups assigned.
+
+    Args:
+        category: The category.
     """
     member_name, admin_name, observer_name = group_names(category.name)
 
@@ -121,13 +133,16 @@ def create_category_groups(category):
 
 
 def rename_category_groups(category, old_name):
-    """
-    Rename the groups of a category after the category was renamed.
+    """Rename the groups of a category after the category was renamed.
 
     The linked groups are renamed only while they still carry the default
     name for the old category name, so groups assigned by hand keep their
     names. A group is also left alone if a group with the new name exists
     already.
+
+    Args:
+        category: The renamed category.
+        old_name: The name it had before.
     """
     old_names = group_names(old_name)
     new_names = group_names(category.name)

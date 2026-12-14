@@ -4,6 +4,11 @@ from django.core import mail
 
 @shared_task
 def send_mails(messages: list[mail.EmailMessage]):
+    """Send e-mails over one connection.
+
+    Args:
+        messages: The e-mails.
+    """
     connection = mail.get_connection()
     connection.send_messages(messages)
 
@@ -30,10 +35,17 @@ def send_accommodation_mails(
     emails: list[str],
     message: str = "",
 ):
-    """
-    E-mail the booking list of an event to the users and addresses (see
-    competition.accommodation.request_mails). It takes plain values: the
+    """E-mail the booking list of an event to the users and addresses.
+
+    See competition.accommodation.request_mails. It takes plain values: the
     e-mail is not saved.
+
+    Args:
+        event_id: The id of the event.
+        sender_id: The id of the user who sends it.
+        user_ids: The ids of the users to write to.
+        emails: Further addresses.
+        message: The sender's message.
     """
     from django.contrib.auth.models import User
 
@@ -55,8 +67,16 @@ ARCHIVE_AFTER_MONTHS = 6
 
 
 def months_before(moment, months: int):
-    """The same day and time `months` months earlier, the last day of the
-    month if that month is shorter."""
+    """Go back a number of months.
+
+    Args:
+        moment: The moment.
+        months: How many months to go back.
+
+    Returns:
+        The same day and time `months` months earlier, the last day of the
+        month if that month is shorter.
+    """
     import calendar
 
     month = moment.month - months
@@ -68,11 +88,14 @@ def months_before(moment, months: int):
 
 @shared_task
 def archive_past_events() -> int:
-    """
-    Archive the events that ended ARCHIVE_AFTER_MONTHS months ago or longer
-    and whose attendance is recorded (see competition.past_events). Deleted
-    and archived events stay as they are. Runs weekly, see
-    CELERY_BEAT_SCHEDULE. Returns how many were archived.
+    """Archive the events that are over and recorded.
+
+    The events ended ARCHIVE_AFTER_MONTHS months ago or longer and their
+    attendance is recorded (see competition.past_events). Deleted and
+    archived events stay as they are. Runs weekly, see CELERY_BEAT_SCHEDULE.
+
+    Returns:
+        How many were archived.
     """
     from django.db.models.functions import Coalesce
     from django.utils import timezone
@@ -102,11 +125,14 @@ PRUNE_AFTER_DAYS = 365
 
 
 def delete_event(event) -> None:
-    """
-    Delete the event for good, with its competitions, applications,
-    invitations, accommodations and grades. Exams taken at it stay, without
-    the competition. Addresses of its accommodations go too, unless
-    something else uses them.
+    """Delete the event for good.
+
+    Its competitions, applications, invitations, accommodations and grades go
+    too. Exams taken at it stay, without the competition. Addresses of its
+    accommodations go too, unless something else uses them.
+
+    Args:
+        event: The event.
     """
     from django.db import transaction
 
@@ -126,9 +152,13 @@ def delete_event(event) -> None:
 
 @shared_task
 def prune_deleted() -> dict[str, int]:
-    """
-    Monthly: delete for good the events, grades and exams deleted
-    PRUNE_AFTER_DAYS days ago or earlier. Returns how many of each.
+    """Delete for good what was deleted long ago.
+
+    Runs monthly. It deletes the events, grades and exams deleted
+    PRUNE_AFTER_DAYS days ago or earlier.
+
+    Returns:
+        How many were deleted of each kind.
     """
     from datetime import timedelta
 

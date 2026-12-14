@@ -86,6 +86,7 @@ GRADE_PERMISSION = "competition.change_grade"
 
 
 def _active(user) -> bool:
+    """Tell whether the user is a logged-in, active user."""
     return user is not None and user.is_authenticated and user.is_active
 
 
@@ -95,10 +96,18 @@ def is_staff(user) -> bool:
 
 
 def is_locked(user, recorded) -> bool:
-    """
-    Is the grade or exam `recorded` read-only for the user? It is once
-    EDIT_WINDOW has passed since it was created, except for staff members.
-    None (nothing recorded yet) is never locked.
+    """Tell whether a recorded grade or exam is read only for the user.
+
+    It is once EDIT_WINDOW has passed since it was created, except for staff
+    members.
+
+    Args:
+        user: The user.
+        recorded: The grade or exam. None (nothing recorded yet) is never
+            locked.
+
+    Returns:
+        True if the user may not change it any more.
     """
     if recorded is None or recorded.created is None:
         return False
@@ -117,14 +126,31 @@ def head_referee_competitions(user, event: Event) -> list[Competition]:
 
 
 def is_head_referee_of_event(user, event: Event) -> bool:
+    """Tell whether the user is a head referee at the event.
+
+    Args:
+        user: The user.
+        event: The event.
+
+    Returns:
+        True if the user is head referee of one of its competitions.
+    """
     return bool(head_referee_competitions(user, event))
 
 
 def is_invited_observer_of_event(user, event: Event) -> bool:
-    """
-    Is the user an observer in the invitation sent last for one of the
-    event's competitions? Whether they are in an observer group is checked
-    when they are invited (see InvitationFormSerializer), not afterwards.
+    """Tell whether the user is an observer in the last invitation of the event.
+
+    Whether they are in an observer group is checked when they are invited
+    (see InvitationFormSerializer), not afterwards.
+
+    Args:
+        user: The user.
+        event: The event.
+
+    Returns:
+        True if the user is an observer in the invitation sent last for one of
+        the event's competitions.
     """
     if not _active(user):
         return False
@@ -138,9 +164,16 @@ def is_invited_observer_of_event(user, event: Event) -> bool:
 
 
 def observes_event_category(user, event: Event) -> bool:
-    """
-    Is the user in the observer group of one of the event's categories,
-    with the permission to change grades that it grants?
+    """Tell whether the user observes one of the event's categories.
+
+    The observer group must grant the permission to change grades.
+
+    Args:
+        user: The user.
+        event: The event.
+
+    Returns:
+        True if the user is in such an observer group.
     """
     if not _active(user) or not user.has_perm(GRADE_PERMISSION):
         return False
@@ -152,10 +185,17 @@ def observes_event_category(user, event: Event) -> bool:
 
 
 def may_grade_event(user, event: Event) -> bool:
-    """
-    May the user enter grades at the event? Staff members and its observers
-    may; its admins and head referees if they also observe one of its
-    categories. See the module docstring.
+    """Tell whether the user may enter grades at the event.
+
+    Staff members and its observers may; its admins and head referees if they
+    also observe one of its categories. See the module docstring.
+
+    Args:
+        user: The user.
+        event: The event.
+
+    Returns:
+        True if the user may.
     """
     if not _active(user):
         return False
@@ -167,14 +207,22 @@ def may_grade_event(user, event: Event) -> bool:
 
 
 def _started(competition: Competition) -> bool:
+    """Tell whether the competition has started."""
     return competition.start <= timezone.now()
 
 
 def can_confirm_attendance(user, competition: Competition) -> bool:
-    """
-    May the user confirm the attendance at the competition? The admins of
-    the event's categories, its head referees and staff members may, once
-    the competition has started.
+    """Tell whether the user may confirm the attendance at the competition.
+
+    The admins of the event's categories, its head referees and staff members
+    may, once the competition has started.
+
+    Args:
+        user: The user.
+        competition: The competition.
+
+    Returns:
+        True if the user may.
     """
     if not _active(user) or not _started(competition):
         return False
@@ -183,9 +231,17 @@ def can_confirm_attendance(user, competition: Competition) -> bool:
 
 
 def can_open_attendance(user, competition: Competition) -> bool:
-    """
-    May the user open the attendance of the competition? Those who may
-    confirm it, and those who may grade at the event, once it has started.
+    """Tell whether the user may open the attendance of the competition.
+
+    Those who may confirm it, and those who may grade at the event, once it
+    has started.
+
+    Args:
+        user: The user.
+        competition: The competition.
+
+    Returns:
+        True if the user may.
     """
     if can_confirm_attendance(user, competition):
         return True
@@ -200,9 +256,17 @@ def attended(referee: Referee, event: Event) -> bool:
 
 
 def can_grade(user, event: Event, referee: Referee) -> bool:
-    """
-    May the user enter or change the grade of the referee at the event? See
-    may_grade_event; nobody grades themselves.
+    """Tell whether the user may enter or change the grade of the referee.
+
+    See may_grade_event; nobody grades themselves.
+
+    Args:
+        user: The user.
+        event: The event.
+        referee: The referee to grade.
+
+    Returns:
+        True if the user may.
     """
     if not _active(user) or referee.user_id == user.pk:
         return False
@@ -210,10 +274,18 @@ def can_grade(user, event: Event, referee: Referee) -> bool:
 
 
 def can_change_grade(user, grade: Grade) -> bool:
-    """
-    May the user change the grade? See can_grade for grades of an event;
-    grades of exams outside an event are for staff members and the
-    examiners of the exam's license. See is_locked for older grades.
+    """Tell whether the user may change the grade.
+
+    See can_grade for grades of an event; grades of exams outside an event
+    are for staff members and the examiners of the exam's license. See
+    is_locked for older grades.
+
+    Args:
+        user: The user.
+        grade: The grade.
+
+    Returns:
+        True if the user may.
     """
     if is_locked(user, grade):
         return False
@@ -299,6 +371,16 @@ def can_change_admin_note(user, grade: Grade) -> bool:
 
 
 def can_see_feedback_note(user, grade: Grade) -> bool:
+    """Tell whether the user may read the grade's feedback note.
+
+    Args:
+        user: The user.
+        grade: The grade.
+
+    Returns:
+        True for the graded referee, whoever entered the grade, and those who
+        may read the admin note or grade at the event.
+    """
     if not _active(user):
         return False
     return (
@@ -310,10 +392,18 @@ def can_see_feedback_note(user, grade: Grade) -> bool:
 
 
 def can_manage_grade(user, grade: Grade) -> bool:
-    """
-    May the user open the grade through the admin endpoint: staff members,
-    the admins and observers of a category, those who may grade it or read
-    its administrative note. The graded referee uses their own endpoint.
+    """Tell whether the user may open the grade through the admin endpoint.
+
+    Staff members, the admins and observers of a category, those who may
+    grade it or read its administrative note may. The graded referee uses
+    their own endpoint.
+
+    Args:
+        user: The user.
+        grade: The grade.
+
+    Returns:
+        True if the user may.
     """
     from competition.permissions import can_list_grades
 
@@ -328,17 +418,34 @@ def can_manage_grade(user, grade: Grade) -> bool:
 
 
 def can_edit_personal_note(user, grade: Grade) -> bool:
+    """Tell whether the user may edit the grade's personal note.
+
+    Args:
+        user: The user.
+        grade: The grade.
+
+    Returns:
+        True for the graded referee only.
+    """
     return _active(user) and grade.referee.user_id == user.pk
 
 
 def with_user_roles(grades: QuerySet[Grade], user) -> QuerySet[Grade]:
-    """
-    Annotate whether the user is a head referee of the grade's event
+    """Annotate the user's roles at the grades' events.
+
+    It marks whether the user is a head referee of the grade's event
     (`user_heads_event`), an observer in its invitations
-    (`user_invited_observer`) and in the admin group (`user_admins_event`)
-    or the observer group (`user_observes_category`) of one of its
-    categories, in the same query, so the checks above need no query per
-    grade. They are only true for this user.
+    (`user_invited_observer`) and in the admin group (`user_admins_event`) or
+    the observer group (`user_observes_category`) of one of its categories, in
+    the same query, so the checks above need no query per grade. They are only
+    true for this user.
+
+    Args:
+        grades: The grades.
+        user: The user.
+
+    Returns:
+        The annotated grades.
     """
     if not _active(user):
         return grades

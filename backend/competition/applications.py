@@ -17,9 +17,16 @@ from referee.models import Referee
 
 
 def check_application(user, applicant: Referee | None, competition: Competition):
-    """
-    Raise PermissionDenied or ValidationError unless the user may apply as
-    the applicant for the competition.
+    """Check that the user may apply as the applicant.
+
+    Args:
+        user: The user who applies.
+        applicant: The referee who applies.
+        competition: The competition.
+
+    Raises:
+        PermissionDenied: If the user may not apply for the applicant.
+        ValidationError: If the applicant may not apply for the competition.
     """
     if applicant != user.referee:
         raise PermissionDenied(detail=_("You are not allowed to apply someone else."))

@@ -27,6 +27,17 @@ from competition.past_events import _every_word_somewhere
 
 
 def _statuses(params) -> list[int]:
+    """Read the statuses from the query parameters.
+
+    Args:
+        params: The query parameters, where `status` may be repeated.
+
+    Returns:
+        The statuses.
+
+    Raises:
+        ValidationError: If one is not a status.
+    """
     statuses = []
     for value in params.getlist("status"):
         try:

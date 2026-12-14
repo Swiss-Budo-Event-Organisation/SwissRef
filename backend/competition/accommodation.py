@@ -58,17 +58,30 @@ BOOKED = (Status.INVITED, Status.PARTICIPATED)
 
 
 def has_offers(event: Event) -> bool:
+    """Tell whether the event offers accommodation."""
     return event.accommodations.exists()
 
 
 def request_of(referee: Referee, event: Event) -> AccommodationRequest | None:
+    """Find the referee's accommodation request for the event.
+
+    Args:
+        referee: The referee.
+        event: The event.
+
+    Returns:
+        The request, None if there is none.
+    """
     return AccommodationRequest.objects.filter(referee=referee, event=event).first()
 
 
 def link_request(application: Application) -> None:
-    """
-    Point the application to the referee's request for the event, if there
-    is one.
+    """Point the application to the referee's request for its event.
+
+    Nothing changes if the referee has no request for the event.
+
+    Args:
+        application: The application.
     """
     request = request_of(application.user, application.competition.event)
     if request is not None and application.accommodation_request_id != request.pk:
@@ -84,9 +97,16 @@ def active_applications(referee: Referee, event: Event) -> QuerySet[Application]
 
 
 def invited(referee: Referee, event: Event) -> bool:
-    """
-    Whether one of the referee's applications for the event is invited: from
-    then on they may no longer ask for accommodation.
+    """Tell whether the referee was invited to the event.
+
+    From then on they may no longer ask for accommodation.
+
+    Args:
+        referee: The referee.
+        event: The event.
+
+    Returns:
+        True if one of the referee's applications for the event is invited.
     """
     return Application.objects.filter(
         user=referee, competition__event=event, status__in=LOCKED
@@ -99,9 +119,13 @@ def is_locked(request: AccommodationRequest) -> bool:
 
 
 def drop_if_unused(referee: Referee, event: Event) -> None:
-    """
-    Delete the referee's request for the event once none of their
-    applications for it is active any more.
+    """Delete the referee's request once it is not needed any more.
+
+    That is when none of their applications for the event is active.
+
+    Args:
+        referee: The referee.
+        event: The event.
     """
     request = request_of(referee, event)
     if request is None:
@@ -111,10 +135,19 @@ def drop_if_unused(referee: Referee, event: Event) -> None:
 
 
 def request_errors(event: Event, accommodation, arrival, departure) -> dict:
-    """
-    What is wrong with a request: the accommodation must be one of the
-    event's offers, and the stay must not end before it starts nor leave the
-    times of the offer.
+    """Find what is wrong with an accommodation request.
+
+    The accommodation must be one of the event's offers, and the stay must
+    not end before it starts nor leave the times of the offer.
+
+    Args:
+        event: The event.
+        accommodation: The requested accommodation.
+        arrival: The day of arrival.
+        departure: The day of departure.
+
+    Returns:
+        The errors by field name, empty if the request is fine.
     """
     errors = {}
     if accommodation is not None and accommodation.event_id != event.pk:
@@ -143,9 +176,16 @@ def _day(moment):
 
 
 def can_manage_requests(user, event: Event) -> bool:
-    """
-    May the user see and forward the requests? Those who may edit the event
-    and the invitors of its competitions may.
+    """Tell whether the user may see and forward the requests.
+
+    Those who may edit the event and the invitors of its competitions may.
+
+    Args:
+        user: The user.
+        event: The event.
+
+    Returns:
+        True if the user may.
     """
     if not user.is_authenticated or not user.is_active:
         return False
@@ -155,9 +195,16 @@ def can_manage_requests(user, event: Event) -> bool:
 
 
 def booking_requests(event: Event) -> QuerySet[AccommodationRequest]:
-    """
-    The requests for one of the offers by referees invited to a competition
-    of the event, by accommodation and name.
+    """List the requests to book.
+
+    These are the requests for one of the offers by referees invited to a
+    competition of the event.
+
+    Args:
+        event: The event.
+
+    Returns:
+        The requests, by accommodation and name.
     """
     invited = Application.objects.filter(
         competition__event=event, status__in=BOOKED
@@ -176,10 +223,26 @@ def booking_requests(event: Event) -> QuerySet[AccommodationRequest]:
 
 
 def _date(value) -> str:
+    """Format a date as day.month.year.
+
+    Args:
+        value: The date, if any.
+
+    Returns:
+        The text, empty without a date.
+    """
     return formats.date_format(value, "d.m.Y") if value else ""
 
 
 def _rows(requests: Iterable[AccommodationRequest]) -> list[list[str]]:
+    """Make the table rows of the requests.
+
+    Args:
+        requests: The requests.
+
+    Returns:
+        One row of texts for each, as in _header.
+    """
     return [
         [
             r.referee.name,
@@ -194,6 +257,7 @@ def _rows(requests: Iterable[AccommodationRequest]) -> list[list[str]]:
 
 
 def _header() -> list[str]:
+    """Give the headings of the booking table."""
     return [
         _("Name"),
         _("Accommodation"),
@@ -216,16 +280,33 @@ def requests_csv(event: Event, requests=None) -> str:
 
 
 def csv_filename(event: Event) -> str:
+    """Give the file name of the event's booking list.
+
+    Args:
+        event: The event.
+
+    Returns:
+        The name of the CSV file.
+    """
     return f"accommodation-{event.slug}-{event.start:%Y}.csv"
 
 
 def _recipients(
     sender: User | None, users: Iterable[User], emails: Iterable[str]
 ) -> list[tuple[str | None, str, str]]:
-    """
-    The name, address and language of each recipient, users in their own
-    language and further addresses in the sender's. Those without an
-    address are left out, and nobody gets it twice, ignoring case.
+    """Work out who gets the booking list.
+
+    Users get it in their own language and further addresses in the sender's.
+    Those without an address are left out, and nobody gets it twice, ignoring
+    case.
+
+    Args:
+        sender: The sender, whose language is used for further addresses.
+        users: The users to write to.
+        emails: Further addresses.
+
+    Returns:
+        The name, address and language of each recipient.
     """
     sender_language = user_language(sender)
     candidates = [(display_name(u), u.email, user_language(u)) for u in users]
@@ -246,9 +327,20 @@ def request_mails(
     emails: Iterable[str] = (),
     message: str = "",
 ) -> list[mail.EmailMessage]:
-    """
-    The booking list to each recipient: a table in the e-mail and the CSV
-    file attached, in the recipient's language.
+    """Build the booking list e-mails.
+
+    Each recipient gets a table in the e-mail and the CSV file attached, in
+    their language.
+
+    Args:
+        event: The event.
+        sender: The user who sends it.
+        users: The users to write to.
+        emails: Further addresses.
+        message: The sender's message.
+
+    Returns:
+        The e-mails.
     """
     requests = list(booking_requests(event))
     reply_to = [sender.email] if sender is not None and sender.email else []
@@ -287,11 +379,21 @@ def recipient_addresses(sender, users=(), emails=()) -> list[str]:
 
 
 def send_request_mails(event, sender, users=(), emails=(), message="") -> list[str]:
-    """
-    E-mail the booking list in the background (see
-    competition.tasks.send_accommodation_mails), once the request's changes
-    are saved; returns the addresses it goes to. The e-mails are built when
-    they are sent, so they list the requests as they are then.
+    """Send the booking list in the background.
+
+    The sending is queued (see competition.tasks.send_accommodation_mails)
+    for when the request's changes are saved. The e-mails are built when they
+    are sent, so they list the requests as they are then.
+
+    Args:
+        event: The event.
+        sender: The user who sends it.
+        users: The users to write to.
+        emails: Further addresses.
+        message: The sender's message.
+
+    Returns:
+        The addresses it goes to.
     """
     from competition.tasks import send_accommodation_mails
 

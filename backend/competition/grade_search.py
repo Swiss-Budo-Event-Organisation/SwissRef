@@ -31,6 +31,18 @@ NAME_FIELDS = ("first_name", "last_name", "username")
 
 
 def _date(params, name: str):
+    """Read an optional date from the query parameters.
+
+    Args:
+        params: The query parameters.
+        name: The name of the parameter.
+
+    Returns:
+        The date, None if it is missing or empty.
+
+    Raises:
+        ValidationError: If it is not a date as YYYY-MM-DD.
+    """
     value = params.get(name, "").strip()
     if not value:
         return None
@@ -41,6 +53,18 @@ def _date(params, name: str):
 
 
 def _ids(params, name: str) -> list[int]:
+    """Read a list of ids from the query parameters.
+
+    Args:
+        params: The query parameters.
+        name: The name of the parameter, which may be repeated.
+
+    Returns:
+        The ids.
+
+    Raises:
+        ValidationError: If a value is not a number.
+    """
     values = [value for value in params.getlist(name) if value.strip()]
     if not all(value.strip().isdigit() for value in values):
         raise ValidationError({name: [_("Use ids.")]})
@@ -48,9 +72,14 @@ def _ids(params, name: str) -> list[int]:
 
 
 def with_date(grades: QuerySet) -> QuerySet:
-    """
-    Annotate `date`: the day of the grade's event, or the date of the exam
-    for a grade of an exam held outside an event.
+    """Annotate the date of each grade as `date`.
+
+    Args:
+        grades: The grades.
+
+    Returns:
+        The grades, with the day of the grade's event, or the date of the exam
+        for a grade of an exam held outside an event.
     """
     exam_date = Examination.objects.filter(grade=OuterRef("pk")).values("date")[:1]
     return grades.annotate(

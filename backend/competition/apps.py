@@ -6,6 +6,7 @@ class CompetitionConfig(AppConfig):
     name = "competition"
 
     def ready(self):
+        """Load the signals and register the models with the audit log."""
         import competition.signals  # noqa: F401
         from competition import auditing
 

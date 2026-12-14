@@ -116,6 +116,12 @@ class Event(models.Model):
         return f"{self.name}"
 
     def save(self, *args, **kwargs):
+        """Save the event, keeping `deleted_at` in step with the status.
+
+        Args:
+            *args: Arguments of the save.
+            **kwargs: Keyword arguments of the save.
+        """
         deleted = self.status == self.Status.DELETED
         if deleted != (self.deleted_at is not None):
             self.deleted_at = timezone.now() if deleted else None
@@ -125,12 +131,24 @@ class Event(models.Model):
         super().save(*args, **kwargs)
 
     def get_absolute_url(self):
+        """Give the URL of the event's page."""
         return reverse(
             "event-detail", kwargs={"year": self.start.year, "slug": self.slug}
         )
 
     @classmethod
     def create(cls, name: str, start: datetime, **kwargs):
+        """Create an event with a slug that is free for its year.
+
+        Args:
+            name: The name of the event.
+            start: The start of the event.
+            **kwargs: The other fields. A `slug` is used instead of one made from
+                the name.
+
+        Returns:
+            The new event.
+        """
         slug = kwargs.pop("slug", None) or slugify(name)
         qs = Event.objects.filter(slug=slug).filter(start__year=start.year)
         if qs.count() > 0:
@@ -143,9 +161,10 @@ class Event(models.Model):
         self.save(update_fields=["status", "modified"])
 
     def mark_deleted(self) -> None:
-        """
-        Delete the event by setting its status; the event and its
-        applications, attendance and grades stay in the database.
+        """Mark the event as deleted by setting its status.
+
+        The event and its applications, attendance and grades stay in the
+        database.
         """
         self.status = self.Status.DELETED
         self.save(update_fields=["status", "modified"])
@@ -157,6 +176,7 @@ class Event(models.Model):
 
     @property
     def date(self) -> str:
+        """Give the date or the period of the event as text."""
         if self.end is None:
             return f"{self.start:%d %b %Y}"
         return f"{self.start:%d %b %Y} - {self.end:%d %b %Y}"
@@ -222,25 +242,27 @@ class Competition(models.Model):
         verbose_name_plural = _("Competitions")
 
     def __str__(self) -> str:
-        """
-        Return the name of the associated event and the date as the string
-        representation.
-        """
+        """Describe the competition by its event's name and the date."""
         return f"{self.event.name} ({self.start.date()})"
 
     @property
     def registration_closes(self) -> datetime:
-        """
-        End of the registration period: the closing date if one is set,
-        otherwise the start of the competition.
+        """Give the end of the registration period.
+
+        Returns:
+            The closing date if one is set, otherwise the start of the
+            competition.
         """
         return self.application_close or self.start
 
     def registration_open(self) -> bool:
-        """
-        Check if registration is currently open. Without an opening date it is
-        open right away; without a closing date it stays open until the
-        competition starts.
+        """Tell whether registration is open now.
+
+        Without an opening date it is open right away; without a closing date it
+        stays open until the competition starts.
+
+        Returns:
+            True if registration is open.
         """
         if not self.application:
             return False
@@ -250,19 +272,29 @@ class Competition(models.Model):
         return now <= self.registration_closes
 
     def is_eligible(self, user: Referee) -> bool:
-        """
-        Check if the referee holds the minimum license or a higher one.
-        Without a minimum license everyone is eligible, also candidates who
-        don't have a license yet.
+        """Check whether the referee holds the minimum license or a higher one.
+
+        Without a minimum license everyone is eligible, also candidates who don't
+        have a license yet.
+
+        Args:
+            user: The referee.
+
+        Returns:
+            True if the referee is eligible.
         """
         if self.minimum_level is None:
             return True
         return user.is_qualified(self.minimum_level)
 
     def application_allowed(self, user: Referee | None = None) -> bool:
-        """
-        Check if application is currently possible, for the given referee if
-        one is given.
+        """Check whether application is possible now.
+
+        Args:
+            user: The referee to check for, if one is given.
+
+        Returns:
+            True if applying is possible.
         """
         if not self.registration_open():
             return False
@@ -304,6 +336,7 @@ class Accommodation(models.Model):
         verbose_name_plural = _("Accommodations")
 
     def __str__(self) -> str:
+        """Return the name of the accommodation."""
         return self.name
 
 
@@ -346,6 +379,7 @@ class AccommodationRequest(models.Model):
         ]
 
     def __str__(self) -> str:
+        """Describe the request by event and referee."""
         return f"{self.event.name}: {self.referee.name}"
 
 
@@ -384,15 +418,20 @@ class Application(models.Model):
         verbose_name_plural = _("Applications")
 
     def __str__(self):
+        """Describe the application by event, date and referee."""
         return (
             f"Application: {self.competition.event.name} "
             f"({self.competition.start.date()}) by {self.user.name}"
         )
 
     def can_be_cancelled(self) -> bool:
-        """
-        Whether the referee may still withdraw the application: until an
-        invitation is sent, which invites or declines it.
+        """Tell whether the referee may still withdraw the application.
+
+        That is possible until an invitation is sent, which invites or declines
+        it.
+
+        Returns:
+            True if it can be cancelled.
         """
         return self.status in (
             self.Status.APPLIED,
@@ -473,10 +512,12 @@ class Invitation(models.Model):
         ordering = ["created", "sent"]
 
     def __str__(self) -> str:
+        """Describe the invitation by id and subject."""
         return f"Invitation {self.pk}: {self.subject}"
 
     @property
     def is_sent(self) -> bool:
+        """Tell whether the invitation was sent."""
         return self.sent is not None
 
     @property
@@ -547,10 +588,12 @@ class InvitedReferee(models.Model):
         ]
 
     def __str__(self) -> str:
+        """Describe the invited referee by name and role."""
         return f"{self.application.user.name} ({self.get_role_display()})"
 
     @property
     def competition(self):
+        """Give the competition of the invitation."""
         return self.invitation.competition
 
 
@@ -634,5 +677,6 @@ class Grade(SoftDeleteModel):
         ]
 
     def __str__(self) -> str:
+        """Describe the grade by event, referee and value."""
         where = self.event if self.event is not None else _("Examination")
         return f"{where}: {self.referee.name} ({self.grade})"

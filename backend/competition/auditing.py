@@ -14,6 +14,7 @@ from audit import actions
 
 
 def register() -> None:
+    """Register the models of competition with the audit log."""
     from competition.models import Accommodation
     from competition.models import AccommodationRequest
     from competition.models import Application

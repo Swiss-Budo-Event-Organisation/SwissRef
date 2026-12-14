@@ -20,9 +20,17 @@ def remember_category_name(sender, instance, raw=False, **kwargs):
 
 @receiver(post_save, sender=CompetitionCategory)
 def sync_category_groups(sender, instance, created, raw=False, **kwargs):
-    """
-    Give every new category its member, admin and observer group, and rename
-    these groups when the category is renamed.
+    """Create or rename the groups of a category.
+
+    Every new category gets its member, admin and observer group, and these
+    groups are renamed when the category is renamed.
+
+    Args:
+        sender: The category model.
+        instance: The saved category.
+        created: Whether it was just created.
+        raw: Whether it is loaded from a fixture.
+        **kwargs: Other arguments of the signal.
     """
     if raw:
         return

@@ -86,14 +86,27 @@ def invitable_statuses(user=None) -> frozenset:
 
 
 def latest_sent(competition: Competition) -> Invitation | None:
+    """Find the invitation sent last for the competition.
+
+    Args:
+        competition: The competition.
+
+    Returns:
+        The invitation, None if none was sent.
+    """
     return competition.invitations.filter(sent__isnull=False).order_by("-sent").first()
 
 
 def with_has_invitation(applications: QuerySet[Application]) -> QuerySet[Application]:
-    """
-    Annotate `has_invitation`: whether the invitation sent last for the
-    competition invites the application (see current_invitation), in the
-    same query.
+    """Annotate whether the competition's last invitation invites the application.
+
+    It adds `has_invitation` (see current_invitation) in the same query.
+
+    Args:
+        applications: The applications.
+
+    Returns:
+        The annotated applications.
     """
     latest = (
         Invitation.objects.filter(
@@ -112,10 +125,16 @@ def with_has_invitation(applications: QuerySet[Application]) -> QuerySet[Applica
 
 
 def current_invitation(application: Application) -> Invitation | None:
-    """
-    The invitation sent last for the application's competition, if it
-    invites this application. Referees left out of an update don't see the
-    one sent before.
+    """Find the invitation the application received.
+
+    Referees left out of an update don't see the one sent before.
+
+    Args:
+        application: The application.
+
+    Returns:
+        The invitation sent last for the application's competition, if it
+        invites this application, else None.
     """
     invitation = latest_sent(application.competition)
     if invitation is None or not invitation.invited.filter(pk=application.pk).exists():
@@ -132,9 +151,16 @@ def head_referee(competition: Competition) -> Referee | None:
 def with_head_referee_user(
     competitions: QuerySet[Competition],
 ) -> QuerySet[Competition]:
-    """
-    Annotate `head_referee_user`: the user id of the head referee of the
-    invitation sent last (see head_referee), in the same query.
+    """Annotate the user id of the competitions' head referee.
+
+    It adds `head_referee_user`, taken from the invitation sent last (see
+    head_referee), in the same query.
+
+    Args:
+        competitions: The competitions.
+
+    Returns:
+        The annotated competitions.
     """
     latest = (
         Invitation.objects.filter(
@@ -152,9 +178,16 @@ def with_head_referee_user(
 
 
 def head_referee_user_id(competition: Competition) -> int | None:
-    """
-    The user id of the competition's head referee, from the annotation of
-    with_head_referee_user when the competition has it.
+    """Give the user id of the competition's head referee.
+
+    It reads the annotation of with_head_referee_user when the competition
+    has it.
+
+    Args:
+        competition: The competition.
+
+    Returns:
+        The user id, None without a head referee.
     """
     if hasattr(competition, "head_referee_user"):
         return competition.head_referee_user
@@ -163,10 +196,18 @@ def head_referee_user_id(competition: Competition) -> int | None:
 
 
 def current_invited_as(user, role: str) -> QuerySet[InvitedReferee]:
-    """
-    The user's places with the role in the invitation sent last for each
-    competition. Referees left out of an update, or given another role in
-    it, no longer count. Filter it further, e.g. by the competition's event.
+    """List the user's places with the role in the last invitations.
+
+    It looks at the invitation sent last for each competition. Referees left
+    out of an update, or given another role in it, no longer count. Filter it
+    further, e.g. by the competition's event.
+
+    Args:
+        user: The user.
+        role: The role.
+
+    Returns:
+        The places of the user in the invitations.
     """
     latest = (
         Invitation.objects.filter(
@@ -181,9 +222,13 @@ def current_invited_as(user, role: str) -> QuerySet[InvitedReferee]:
 
 
 def observer_referees(competition: Competition) -> QuerySet[Referee]:
-    """
-    The referees who may be invited as observers: members of the observer
-    group of one of the competition's categories.
+    """List the referees who may be invited as observers.
+
+    Args:
+        competition: The competition.
+
+    Returns:
+        The members of the observer group of one of its categories.
     """
     groups = competition.category.values("observers")
     return Referee.objects.filter(user__groups__in=groups).distinct()
@@ -197,10 +242,16 @@ def draft(competition: Competition) -> Invitation | None:
 
 
 def users_invited_by(user: User) -> set[int]:
-    """
-    The ids of the users invited to a competition the user invites: those in
-    the invitation sent last for it. Referees left out of an update no
-    longer count as invited.
+    """List the users invited to competitions the user invites.
+
+    Referees left out of an update no longer count as invited.
+
+    Args:
+        user: The invitor.
+
+    Returns:
+        The ids of the users in the invitation sent last of each of those
+        competitions.
     """
     ids = set()
     for competition in Competition.objects.filter(invitor__user=user):
@@ -211,6 +262,14 @@ def users_invited_by(user: User) -> set[int]:
 
 
 def default_subject(competition: Competition) -> str:
+    """Make the default subject of an invitation.
+
+    Args:
+        competition: The competition.
+
+    Returns:
+        The subject, with the event and the date.
+    """
     return f"Invitation: {competition.event.name} ({competition.start:%d.%m.%Y})"
 
 
@@ -249,9 +308,18 @@ def _applications(competition, referees) -> list[Application]:
 def _update_statuses(
     competition, invited, selected_status, other_status, others
 ) -> list[Application]:
-    """
-    Update the statuses; returns the applications that were not invited and
-    changed to other_status.
+    """Update the statuses of the competition's applications.
+
+    Args:
+        competition: The competition.
+        invited: The applications that are invited.
+        selected_status: Function that gives the status an invited application
+            gets.
+        other_status: The status of the applications that were not invited.
+        others: The statuses of the applications that change to other_status.
+
+    Returns:
+        The applications that were not invited and changed to other_status.
     """
     from competition.accommodation import link_request
 
@@ -289,12 +357,16 @@ def _with_roles(
 def _set_invited(
     invitation: Invitation, wanted: dict, travel: dict[int, int] | None = None
 ) -> None:
-    """
-    Make the invitation invite the applications in `wanted` ({application:
-    role}), those in `travel` ({referee id: travel group}) in their group.
+    """Make the invitation invite the applications.
+
     Only what changed is touched, so the audit log shows who was added,
     removed or got another role or group, not a delete and create per
     referee.
+
+    Args:
+        invitation: The invitation.
+        wanted: The role of each application that is invited.
+        travel: The travel group of each referee id, if any.
     """
     travel = travel or {}
     existing = {row.application_id: row for row in invitation.invited_referees.all()}
@@ -342,13 +414,25 @@ def save_invitation(
     travel_groups: int = 0,
     travel_group_of: dict[Referee, int] | None = None,
 ) -> Invitation:
-    """
-    Save the draft of the invitation. The referees are given on their own or
-    together with their role (`referee` if left out). Selected applications
-    become selected, the others not selected. Referees who were already
-    invited stay invited until the changed invitation is sent. The further
-    recipients get a copy of the e-mail. `travel_groups` is the number of
-    travel groups; `travel_group_of` puts referees into one of them.
+    """Save the draft of the invitation.
+
+    Selected applications become selected, the others not selected. Referees
+    who were already invited stay invited until the changed invitation is
+    sent. The further recipients get a copy of the e-mail.
+
+    Args:
+        competition: The competition.
+        referees: The referees, on their own or together with their role
+            (`referee` if left out).
+        subject: The subject of the e-mail.
+        message: The invitor's message.
+        copy_users: Users who get a copy.
+        copy_emails: Addresses that get a copy.
+        travel_groups: The number of travel groups.
+        travel_group_of: The travel group of each referee.
+
+    Returns:
+        The draft.
     """
     roles = _with_roles(referees)
 
@@ -381,11 +465,22 @@ def save_invitation(
 
 @transaction.atomic
 def send_invitation(invitation: Invitation, sender=None, email=True) -> Invitation:
-    """
-    Send the invitation: the invited applications become invited, all
-    others declined. The e-mails go out once the changes are saved. Without
-    `email` the invitation is only marked as sent, because the invitor
-    sends it from their own mail program.
+    """Send the invitation.
+
+    The invited applications become invited, all others declined. The e-mails
+    go out once the changes are saved. Without `email` the invitation is only
+    marked as sent, because the invitor sends it from their own mail program.
+
+    Args:
+        invitation: The draft to send.
+        sender: The invitor.
+        email: Whether to e-mail the referees.
+
+    Returns:
+        The sent invitation.
+
+    Raises:
+        ValueError: If the invitation was sent already.
     """
     if invitation.is_sent:
         raise ValueError(_("This invitation was already sent."))
@@ -430,9 +525,13 @@ def send_invitation(invitation: Invitation, sender=None, email=True) -> Invitati
 
 @transaction.atomic
 def cancel_application(application: Application) -> None:
-    """
-    The referee withdraws the application. It is also taken out of the
-    draft invitation, so that it is not invited when that is sent.
+    """Withdraw the referee's application.
+
+    It is also taken out of the draft invitation, so that it is not invited
+    when that is sent.
+
+    Args:
+        application: The application.
     """
     application.status = Status.CANCELLED
     application.save(update_fields=["status", "modified"])
@@ -446,6 +545,14 @@ def cancel_application(application: Application) -> None:
 
 
 def _name_key(referee: Referee):
+    """Make the key to sort referees by name.
+
+    Args:
+        referee: The referee.
+
+    Returns:
+        Last name, first name and name, in lower case.
+    """
     return (
         referee.user.last_name.lower(),
         referee.user.first_name.lower(),
@@ -454,6 +561,14 @@ def _name_key(referee: Referee):
 
 
 def _invited_with_roles(invitation: Invitation) -> list[tuple[Referee, str]]:
+    """List the referees an invitation invites.
+
+    Args:
+        invitation: The invitation.
+
+    Returns:
+        Each referee with their role.
+    """
     rows = invitation.invited_referees.select_related(
         "application__user__user__account"
     )
@@ -470,9 +585,17 @@ def _travel_of(invitation: Invitation) -> dict[Referee, int]:
 
 
 def _entry(referee: Referee, travel: dict[Referee, int]) -> dict:
-    """
-    A referee as listed in the e-mail: name and travel group. The address
-    stays out: users may hide it, so it is looked up in the referee list.
+    """Describe a referee as listed in the e-mail.
+
+    The address stays out: users may hide it, so it is looked up in the
+    referee list.
+
+    Args:
+        referee: The referee.
+        travel: The travel group of the referee, if any.
+
+    Returns:
+        The name and the travel group.
     """
     group = travel.get(referee)
     label = f"G{group}" if group else ""
@@ -487,9 +610,15 @@ def _entry(referee: Referee, travel: dict[Referee, int]) -> dict:
 def grouped_referees(
     invitation: Invitation, travel: dict[Referee, int] | None = None
 ) -> list[dict]:
-    """
-    The invited referees grouped by role, in the order of ROLE_ORDER and by
-    name within each group. Roles nobody has are left out.
+    """Group the invited referees by role.
+
+    Args:
+        invitation: The invitation.
+        travel: The travel group of each referee id, loaded if not given.
+
+    Returns:
+        The groups in the order of ROLE_ORDER and by name within each group.
+        Roles nobody has are left out.
     """
     if travel is None:
         travel = _travel_of(invitation)
@@ -499,9 +628,15 @@ def grouped_referees(
 def _grouped(
     referees: Iterable[tuple[Referee, str]], travel: dict[Referee, int] | None = None
 ) -> list[dict]:
-    """
-    The referees with their roles grouped as in `grouped_referees`. Each
-    group lists its `entries` (see `_entry`) in the order of its referees.
+    """Group referees with their roles as grouped_referees does.
+
+    Args:
+        referees: The referees with their roles.
+        travel: The travel group of each referee id.
+
+    Returns:
+        The groups. Each lists its `entries` (see `_entry`) in the order of
+        its referees.
     """
     travel = travel or {}
     by_role: dict[str, list[Referee]] = {}
@@ -524,9 +659,15 @@ def _grouped(
 
 
 def travel_group_lists(groups: list[dict], count: int) -> list[dict]:
-    """
-    The members of each travel group G1 to Gcount that has any, from the
-    entries of `_grouped`, in the order of the role groups.
+    """List the members of each travel group.
+
+    Args:
+        groups: The role groups, see `_grouped`.
+        count: The number of travel groups.
+
+    Returns:
+        The members of each travel group G1 to Gcount that has any, in the
+        order of the role groups.
     """
     lists = []
     for number in range(1, count + 1):
@@ -548,6 +689,14 @@ def invited_referees(invitation: Invitation) -> list[Referee]:
 
 
 def _in_order(groups: list[dict]) -> list[Referee]:
+    """List the referees of all groups in order.
+
+    Args:
+        groups: The role groups.
+
+    Returns:
+        The referees.
+    """
     return [referee for group in groups for referee in group["referees"]]
 
 
@@ -562,10 +711,20 @@ def _unique_emails(emails: Iterable[str]) -> list[str]:
 
 
 def _user_name(user: User) -> str:
+    """Give the name of a user as shown in the e-mails."""
     return display_name(user)
 
 
 def _missing(referees: Iterable[Referee], copy_users: Iterable[User]) -> list[str]:
+    """List who has no e-mail address.
+
+    Args:
+        referees: The invited referees.
+        copy_users: The users who get a copy.
+
+    Returns:
+        The names, without doubles.
+    """
     names = [r.name for r in referees if not r.user.email]
     users = [_user_name(u) for u in copy_users if not u.email]
     return names + [name for name in users if name not in names]
@@ -582,12 +741,22 @@ def _recipients(
     copy_users: Iterable[User],
     copy_emails: Iterable[str],
 ) -> list[tuple[str | None, str, str]]:
-    """
-    The name, address and language of everyone who gets the e-mail: the
-    invited referees, the sender and the further recipients, users or
-    e-mail addresses. Those without an address are left out, and nobody is
-    listed twice, ignoring case. Users get the e-mail in their language
-    (see accounts.models.user_language), further addresses in the sender's.
+    """Work out who gets the e-mail.
+
+    These are the invited referees, the sender and the further recipients,
+    users or e-mail addresses. Those without an address are left out, and
+    nobody is listed twice, ignoring case. Users get the e-mail in their
+    language (see accounts.models.user_language), further addresses in the
+    sender's.
+
+    Args:
+        referees: The invited referees.
+        sender: The invitor.
+        copy_users: The users who get a copy.
+        copy_emails: The addresses that get a copy.
+
+    Returns:
+        The name, address and language of everyone.
     """
     candidates: list[tuple[str | None, str, str]] = [
         (r.name, r.user.email, user_language(r.user)) for r in referees
@@ -616,6 +785,19 @@ def _context(
     recipient: str | None,
     travel_groups: int = 0,
 ) -> dict:
+    """Build the context to render the e-mail with.
+
+    Args:
+        competition: The competition.
+        message: The invitor's message.
+        groups: The invited referees by role.
+        is_update: Whether it updates an invitation sent before.
+        recipient: The name of the recipient, None for everyone.
+        travel_groups: The number of travel groups.
+
+    Returns:
+        The context.
+    """
     return {
         "recipient": recipient,
         "message": message,
@@ -631,6 +813,15 @@ def _context(
 
 
 def _invitation_context(invitation: Invitation, recipient: str | None) -> dict:
+    """Build the context to render a sent invitation with.
+
+    Args:
+        invitation: The invitation.
+        recipient: The name of the recipient, None for everyone.
+
+    Returns:
+        The context.
+    """
     return _context(
         invitation.competition,
         invitation.message,
@@ -642,9 +833,20 @@ def _invitation_context(invitation: Invitation, recipient: str | None) -> dict:
 
 
 def _mail(invitation, recipient, to, language, reply_to):
-    """
-    The e-mail to one recipient. The sender's subject and message stay as
-    written; the rest is in the recipient's language.
+    """Build the e-mail to one recipient.
+
+    The sender's subject and message stay as written; the rest is in the
+    recipient's language.
+
+    Args:
+        invitation: The invitation.
+        recipient: The name of the recipient.
+        to: The address.
+        language: The recipient's language.
+        reply_to: The address replies go to.
+
+    Returns:
+        The e-mail.
     """
     context = _invitation_context(invitation, recipient)
     with translation.override(language):
@@ -662,10 +864,17 @@ def _mail(invitation, recipient, to, language, reply_to):
 
 
 def invitation_mails(invitation: Invitation) -> list[mail.EmailMessage]:
-    """
-    One e-mail to every invited referee with an e-mail address, and a copy
-    to the sender and to the further recipients, users or e-mail addresses.
+    """Build the e-mails of an invitation.
+
+    Every invited referee with an e-mail address gets one, and a copy goes to
+    the sender and to the further recipients, users or e-mail addresses.
     Nobody gets the e-mail twice.
+
+    Args:
+        invitation: The sent invitation.
+
+    Returns:
+        The e-mails.
     """
     sender = invitation.sender
     reply_to = [sender.email] if sender is not None and sender.email else []
@@ -693,13 +902,27 @@ def email_text(
     travel_groups: int = 0,
     travel_group_of: dict[Referee, int] | None = None,
 ) -> dict:
-    """
-    The e-mail of an invitation to send from one's own mail program, for
-    the given form data: the subject, the plain text with the salutation
-    for everyone, the addresses of all recipients in the order
-    `invitation_mails` e-mails them and the names of those without an
-    address. Nothing is saved. Unless told, it is an update if an
-    invitation was sent before.
+    """Write the e-mail of an invitation to send from one's own mail program.
+
+    Nothing is saved.
+
+    Args:
+        competition: The competition.
+        referees: The referees, on their own or together with their role.
+        subject: The subject.
+        message: The invitor's message.
+        copy_users: Users who get a copy.
+        copy_emails: Addresses that get a copy.
+        sender: The invitor.
+        is_update: Whether it updates an invitation. Defaults to whether an
+            invitation was sent before.
+        travel_groups: The number of travel groups.
+        travel_group_of: The travel group of each referee.
+
+    Returns:
+        The subject, the plain text with the salutation for everyone, the
+        addresses of all recipients in the order `invitation_mails` e-mails
+        them and the names of those without an address.
     """
     if is_update is None:
         is_update = latest_sent(competition) is not None
@@ -735,6 +958,15 @@ def invitation_email_text(invitation: Invitation) -> dict:
 
 
 def _invitation_data(invitation):
+    """Describe an invitation for the invitation page.
+
+    Args:
+        invitation: The invitation, if any.
+
+    Returns:
+        Its subject, message, referees, copies, travel groups and times, None
+        without an invitation.
+    """
     if invitation is None:
         return None
     return {
@@ -762,10 +994,15 @@ def _invitation_data(invitation):
 
 
 def received_invitation(invitation, application=None):
-    """
-    A sent invitation as its invited referees read it: the e-mail without
-    its further recipients, the invited referees grouped by role and the
-    role of the given application in it.
+    """Describe a sent invitation as its invited referees read it.
+
+    Args:
+        invitation: The invitation.
+        application: The application of the reader.
+
+    Returns:
+        The e-mail without its further recipients, the invited referees
+        grouped by role and the role of the application in it.
     """
     competition = invitation.competition
     event = competition.event
@@ -802,11 +1039,16 @@ def received_invitation(invitation, application=None):
 
 
 def referee_licenses(referees: Iterable[int] | None = None) -> dict[int, dict]:
-    """
-    The highest license each referee holds, by referee id: its name and its
-    level (the number of licenses above it), so that the page can sort by it.
-    Referees without a passed exam are left out. Only the given referees
-    (ids) are looked up if there are any, else all.
+    """Find the highest license each referee holds.
+
+    Referees without a passed exam are left out.
+
+    Args:
+        referees: The ids of the referees to look up. All if empty.
+
+    Returns:
+        The name and the level (the number of licenses above it) of the
+        license, by referee id, so that the page can sort by it.
     """
     from referee.models import Examination
     from referee.models import highest_license
@@ -827,9 +1069,13 @@ def referee_licenses(referees: Iterable[int] | None = None) -> dict[int, dict]:
 
 
 def referee_places(referees: Iterable[int] | None = None) -> dict[int, str]:
-    """
-    Postal code and city of the referees who have an address. Only the given
-    referees (ids) are looked up if there are any, else all.
+    """Find the postal code and city of the referees.
+
+    Args:
+        referees: The ids of the referees to look up. All if empty.
+
+    Returns:
+        The place of each referee who has an address, by referee id.
     """
     found = Referee.objects.filter(address__isnull=False)
     if referees is not None:
@@ -839,10 +1085,18 @@ def referee_places(referees: Iterable[int] | None = None) -> dict[int, str]:
 
 
 def invitation_overview(competition, user=None):
-    """
-    What the invitation page shows: the competition, the draft (or the
-    invitation sent last as starting point), the last sent invitation, all
-    applications and the referees who may be observers.
+    """Describe what the invitation page shows.
+
+    That is the competition, the draft (or the invitation sent last as
+    starting point), the last sent invitation, all applications and the
+    referees who may be observers.
+
+    Args:
+        competition: The competition.
+        user: The invitor.
+
+    Returns:
+        The page's data.
     """
     # Imported here: competition.serializers imports this module.
     from competition.serializers import InvitationApplicationSerializer
