@@ -29,6 +29,7 @@ All notable changes to SwissRef are listed here. Versions follow [Semantic Versi
 ### Fixes
 
 - **Assignment competitions:** `GET /api/competition/assignment/competitions/` loaded the whole referee grid and queried per competition, which took several seconds with many competitions. It now takes a constant number of queries, decides in the database which competitions the user may invite for, and lists by default only the competitions of the next 30 days; `?start=` and `?end=` (YYYY-MM-DD) narrow the days, and the competition picker has a start and an end date. The picker gets only the details of the competitions and when their invitation was sent; the counts of the grid are loaded for the chosen competitions only, at most 10 (`GET` and `PUT /api/competition/assignment/`).
+- **Assignment grid and options:** `GET /api/competition/assignment/` took about 8 queries per competition (picks, invitations and overlapping appointments one by one) and `GET /api/competition/assignment/options/` one query per user group. Both now take a constant number of queries.
 
 ## 0.4.0-alpha.1
 

@@ -28,7 +28,7 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import ValidationError
 
 from accounts.permissions import is_privileged
-from competition.conflicts import overlapping_appointments
+from competition.conflicts import appointments_outside
 from competition.invitations import _applications
 from competition.invitations import _update_statuses
 from competition.invitations import draft
@@ -107,14 +107,16 @@ def assignable_referees():
 
 def groups_with_members() -> list[dict]:
     """The user groups with the number of referees they would add to the grid."""
-    return [
-        {
-            "id": group.pk,
-            "name": group.name,
-            "count": assignable_referees().filter(user__groups=group).count(),
-        }
-        for group in Group.objects.order_by("name")
-    ]
+    groups = Group.objects.annotate(
+        count=Count(
+            "user",
+            filter=Q(user__is_active=True, user__referee__isnull=False)
+            & ~Q(user__account__hidden=True)
+            & ~Q(user__account__deleted=True),
+            distinct=True,
+        )
+    ).order_by("name")
+    return [{"id": g.pk, "name": g.name, "count": g.count} for g in groups]
 
 
 def group_members(groups: Iterable[int]) -> set[int]:
@@ -160,28 +162,13 @@ def assignable_competitions(user, start=None, end=None) -> list[Competition]:
     return list(competitions.order_by("start", "pk"))
 
 
-def _competition_stats(competitions: list[Competition]) -> dict[int, dict]:
+def _newest_invitations(
+    ids: list[int],
+) -> tuple[dict[int, Invitation], dict[int, Invitation]]:
     """
-    Per competition id: the number of applications that are not cancelled
-    (`applied`), the number of picked referees (`picked`, as current_picks
-    finds them), when the invitation went out last (`sent`) and whether a
-    draft exists (`has_draft`). It takes a constant number of queries.
+    The newest draft and the invitation sent last of each competition, both
+    by competition id, in one query.
     """
-    ids = [c.pk for c in competitions]
-    applied = dict(
-        Application.objects.filter(competition__in=ids)
-        .exclude(status=Status.CANCELLED)
-        .values_list("competition")
-        .annotate(n=Count("pk"))
-    )
-    selected = dict(
-        Application.objects.filter(
-            competition__in=ids, status__in=(Status.SELECTED, Status.INVITED)
-        )
-        .values_list("competition")
-        .annotate(n=Count("pk"))
-    )
-    # Only the invitation sent last and the newest draft of each competition.
     newest = Invitation.objects.filter(competition=OuterRef("competition"))
     newest_sent = newest.filter(sent__isnull=False).order_by("-sent").values("pk")[:1]
     newest_draft = (
@@ -196,25 +183,63 @@ def _competition_stats(competitions: list[Competition]) -> dict[int, dict]:
         (drafts if invitation.sent is None else latest)[invitation.competition_id] = (
             invitation
         )
+    return drafts, latest
+
+
+def _picks(
+    ids: list[int], drafts: dict[int, Invitation], latest: dict[int, Invitation]
+) -> dict[int, dict[int, str]]:
+    """
+    What current_picks finds for each competition id, in two queries: the
+    referees of the draft or else of the invitation sent last with their
+    role, and while there is none, those with a selected or invited
+    application.
+    """
     source = {pk: drafts.get(pk) or latest.get(pk) for pk in ids}
-    rows = dict(
-        InvitedReferee.objects.filter(
-            invitation__in=[i for i in source.values() if i is not None]
+    picks: dict[int, dict[int, str]] = {pk: {} for pk in ids}
+    by_invitation = {i.pk: pk for pk, i in source.items() if i is not None}
+    for invitation, user, role in InvitedReferee.objects.filter(
+        invitation__in=list(by_invitation)
+    ).values_list("invitation", "application__user", "role"):
+        picks[by_invitation[invitation]][user] = role
+    without = [pk for pk in ids if source[pk] is None]
+    for competition, user in Application.objects.filter(
+        competition__in=without, status__in=(Status.SELECTED, Status.INVITED)
+    ).values_list("competition", "user"):
+        picks[competition][user] = Role.REFEREE
+    return picks
+
+
+def _competition_stats(
+    competitions: list[Competition],
+    invitations: tuple[dict[int, Invitation], dict[int, Invitation]] | None = None,
+    picks: dict[int, dict[int, str]] | None = None,
+    applied: dict[int, int] | None = None,
+) -> dict[int, dict]:
+    """
+    Per competition id: the number of applications that are not cancelled
+    (`applied`), the number of picked referees (`picked`, as current_picks
+    finds them), when the invitation went out last (`sent`) and whether a
+    draft exists (`has_draft`). It takes a constant number of queries. The
+    newest invitations and the picks are loaded unless they are given.
+    """
+    ids = [c.pk for c in competitions]
+    if applied is None:
+        applied = dict(
+            Application.objects.filter(competition__in=ids)
+            .exclude(status=Status.CANCELLED)
+            .values_list("competition")
+            .annotate(n=Count("pk"))
         )
-        .values_list("invitation")
-        .annotate(n=Count("pk"))
-    )
+    drafts, latest = invitations or _newest_invitations(ids)
+    if picks is None:
+        picks = _picks(ids, drafts, latest)
     stats = {}
     for pk in ids:
-        invitation = source[pk]
         sent = latest.get(pk)
         stats[pk] = {
             "applied": applied.get(pk, 0),
-            "picked": (
-                rows.get(invitation.pk, 0)
-                if invitation is not None
-                else selected.get(pk, 0)
-            ),
+            "picked": len(picks[pk]),
             "sent": sent.sent if sent is not None else None,
             "has_draft": pk in drafts,
         }
@@ -265,10 +290,12 @@ def competitions_to_choose(competitions: Iterable[Competition]) -> list[dict]:
     return [{**_competition_details(c), "sent": sent.get(c.pk)} for c in competitions]
 
 
-def competitions_overview(competitions: Iterable[Competition]) -> list[dict]:
+def competitions_overview(
+    competitions: Iterable[Competition], invitations=None, picks=None, applied=None
+) -> list[dict]:
     """The competitions as the grid shows them, in a constant number of queries."""
     competitions = list(competitions)
-    stats = _competition_stats(competitions)
+    stats = _competition_stats(competitions, invitations, picks, applied)
     return [_competition_data(c, stats[c.pk]) for c in competitions]
 
 
@@ -284,7 +311,8 @@ def assignment_overview(
     """
     competitions = list(competitions)
     ids = {c.pk for c in competitions}
-    picks = {c.pk: current_picks(c) for c in competitions}
+    invitations = _newest_invitations(sorted(ids))
+    picks = _picks(sorted(ids), *invitations)
     applications: dict[int, dict[int, Application]] = {}
     for application in Application.objects.filter(competition__in=ids).select_related(
         "user__user"
@@ -292,13 +320,21 @@ def assignment_overview(
         applications.setdefault(application.user_id, {})[application.competition_id] = (
             application
         )
+    # The applications that are not cancelled, counted per competition.
+    applied: dict[int, int] = {}
+    for by_competition in applications.values():
+        for competition, application in by_competition.items():
+            if application.status != Status.CANCELLED:
+                applied[competition] = applied.get(competition, 0) + 1
     sent_invited: dict[int, set[int]] = {}
-    for competition in competitions:
-        sent = latest_sent(competition)
-        if sent is not None:
-            sent_invited[competition.pk] = set(
-                sent.invited.values_list("user_id", flat=True)
-            )
+    sent_by_invitation = {i.pk: pk for pk, i in invitations[1].items()}
+    for invitation, user in InvitedReferee.objects.filter(
+        invitation__in=list(sent_by_invitation)
+    ).values_list("invitation", "application__user"):
+        sent_invited.setdefault(sent_by_invitation[invitation], set()).add(user)
+    # Competitions whose invitation went out, even to nobody.
+    for competition in sent_by_invitation.values():
+        sent_invited.setdefault(competition, set())
 
     row_ids = set(extra_referees)
     row_ids.update(
@@ -313,16 +349,10 @@ def assignment_overview(
     }
 
     # Appointments in competitions outside the grid that overlap one in it.
-    outside: dict[int, dict[int, dict]] = {}
-    for competition in competitions:
-        for entry in overlapping_appointments(competition, referees.values()):
-            found = outside.setdefault(entry["referee"], {})
-            for appointment in entry["appointments"]:
-                if appointment["competition"] not in ids:
-                    found[appointment["competition"]] = appointment
+    outside = appointments_outside(competitions, referees.values())
 
-    licenses = referee_licenses()
-    places = referee_places()
+    licenses = referee_licenses(referees)
+    places = referee_places(referees)
     rows = []
     for referee in sorted(referees.values(), key=lambda r: r.name.casefold()):
         own = applications.get(referee.pk, {})
@@ -351,7 +381,9 @@ def assignment_overview(
             }
         )
     return {
-        "competitions": competitions_overview(competitions),
+        "competitions": competitions_overview(
+            competitions, invitations, picks, applied
+        ),
         "referees": rows,
     }
 

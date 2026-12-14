@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.contrib.auth.models import Group
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -49,6 +50,85 @@ class AssignmentTestCase(InvitationTestCase):
 
     def status_in(self, referee, competition):
         return Application.objects.get(user=referee, competition=competition).status
+
+
+class TestQueryCounts(AssignmentTestCase):
+    """The grid and the options take as many queries for 7 events as for 1."""
+
+    def add_event(self, index):
+        start = self.competition.start + timedelta(minutes=30 * (index + 1))
+        event = make_event(f"Event {index}", start=start)
+        competition = make_competition(event, self.invitor.referee, start=start)
+        for referee in (self.anna, self.ben):
+            Application.objects.create(user=referee, competition=competition)
+        return competition
+
+    def grid_queries(self, competitions):
+        with CaptureQueriesContext(connection) as queries:
+            response = self.overview(*competitions, referees=[self.anna])
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        return len(queries), response
+
+    def test_the_grid_takes_a_constant_number_of_queries(self):
+        added = [self.add_event(0)]
+        self.send(self.anna, head_referee=self.anna)
+        self.pick({added[0]: [self.anna], self.second: [self.ben]})
+        base, _ = self.grid_queries([self.competition, self.second, *added])
+        added += [self.add_event(index) for index in range(1, 7)]
+        self.pick({c: [self.anna] for c in added})
+
+        more, response = self.grid_queries([self.competition, self.second, *added][:10])
+
+        self.assertEqual(len(response.data["competitions"]), 9)
+        self.assertEqual(more, base)
+        self.assertLessEqual(more, 18)
+
+    def test_the_options_take_a_constant_number_of_queries(self):
+        url = reverse("competition-assignment-options")
+
+        def count():
+            with CaptureQueriesContext(connection) as queries:
+                response = self.client.get(url)
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            return len(queries)
+
+        base = count()
+        for index in range(6):
+            Group.objects.create(name=f"Group {index}").user_set.add(self.anna.user)
+
+        self.assertEqual(count(), base)
+        self.assertLessEqual(base, 6)
+
+
+class TestRowDetails(AssignmentTestCase):
+    def test_rows_have_the_licence_and_place_of_their_referee_only(self):
+        from helper.models import Address
+        from referee.models import Examination
+        from referee.models import RefereeLicense
+
+        regional = RefereeLicense.objects.get(name="Regional")
+        for referee in (self.anna, self.dan):
+            Examination.objects.create(
+                candidate=referee, license=regional, date="2030-01-01"
+            )
+        self.anna.address = Address.objects.create(
+            street="Main Street", area_code="3011", city="Bern"
+        )
+        self.anna.save()
+        Application.objects.create(user=self.anna, competition=self.second)
+
+        rows = {
+            r["referee"]: r for r in self.overview(self.competition).data["referees"]
+        }
+
+        self.assertEqual(rows[self.anna.pk]["license"]["name"], "Regional")
+        self.assertEqual(rows[self.anna.pk]["place"], "3011 Bern")
+        # Dan is no row until she is added, and then her licence is there.
+        self.assertNotIn(self.dan.pk, rows)
+        added = self.overview(self.competition, referees=[self.dan]).data["referees"]
+        cleo = next(r for r in added if r["referee"] == self.dan.pk)
+        self.assertEqual(cleo["license"]["name"], "Regional")
+        self.assertIsNone(cleo["place"])
 
 
 class TestAssignmentOverview(AssignmentTestCase):
