@@ -1,0 +1,443 @@
+from datetime import timedelta
+
+from django.urls import reverse
+from rest_framework import status
+
+from api.tests.test_invitation import InvitationTestCase
+from competition.models import Application
+from competition.models import Invitation
+from competition.models import InvitedReferee
+from ref_sys.tests.factories import make_competition
+from ref_sys.tests.factories import make_event
+from ref_sys.tests.factories import make_superuser
+from ref_sys.tests.factories import make_user
+
+Status = Application.Status
+
+
+class AssignmentTestCase(InvitationTestCase):
+    """The grid: one event, two competitions, the second three hours later."""
+
+    def setUp(self):
+        super().setUp()
+        self.second = make_competition(
+            self.event,
+            self.invitor.referee,
+            start=self.competition.start + timedelta(hours=3),
+        )
+        self.assignment_url = reverse("competition-assignment")
+
+    def overview(self, *competitions, referees=()):
+        ids = ",".join(str(c.pk) for c in competitions)
+        url = f"{self.assignment_url}?competitions={ids}"
+        if referees:
+            url += "&referees=" + ",".join(str(r.pk) for r in referees)
+        return self.client.get(url)
+
+    def pick(self, picks):
+        return self.client.put(
+            self.assignment_url,
+            {
+                "competitions": {
+                    str(c.pk): [r.pk for r in rs] for c, rs in picks.items()
+                }
+            },
+            format="json",
+        )
+
+    def status_in(self, referee, competition):
+        return Application.objects.get(user=referee, competition=competition).status
+
+
+class TestAssignmentOverview(AssignmentTestCase):
+    def test_lists_a_row_per_referee_with_their_applications(self):
+        Application.objects.create(user=self.anna, competition=self.second)
+        response = self.overview(self.competition, self.second)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        rows = {r["referee"]: r for r in response.data["referees"]}
+        self.assertEqual(
+            [r["name"] for r in response.data["referees"]],
+            ["Anna Arm", "Ben Bein", "Cleo Clinch"],
+        )
+        self.assertEqual(
+            set(rows[self.anna.pk]["applications"]),
+            {str(self.competition.pk), str(self.second.pk)},
+        )
+        self.assertEqual(
+            set(rows[self.ben.pk]["applications"]), {str(self.competition.pk)}
+        )
+        self.assertEqual(rows[self.anna.pk]["picked"], [])
+
+    def test_competitions_come_in_order_with_their_numbers(self):
+        self.competition.referees = 3
+        self.competition.save()
+        response = self.overview(self.second, self.competition)
+
+        first, second = response.data["competitions"]
+        self.assertEqual(
+            (first["id"], second["id"]), (self.competition.pk, self.second.pk)
+        )
+        self.assertEqual(first["needed"], 3)
+        self.assertEqual(first["applied"], 3)
+        self.assertEqual(first["picked"], 0)
+        self.assertIsNone(first["sent"])
+
+    def test_cancelled_applications_get_no_row(self):
+        Application.objects.filter(user=self.cleo).update(status=Status.CANCELLED)
+        response = self.overview(self.competition)
+
+        names = [r["name"] for r in response.data["referees"]]
+        self.assertEqual(names, ["Anna Arm", "Ben Bein"])
+
+    def test_selected_referees_without_an_application_are_listed(self):
+        dan = self.dan
+        Application.objects.create(
+            user=dan, competition=self.second, status=Status.SELECTED
+        )
+        response = self.overview(self.competition, self.second)
+
+        row = next(r for r in response.data["referees"] if r["referee"] == dan.pk)
+        self.assertEqual(row["picked"], [self.second.pk])
+        self.assertNotIn(str(self.competition.pk), row["applications"])
+
+    def test_added_referees_get_a_row(self):
+        response = self.overview(self.competition, referees=[self.dan])
+
+        self.assertIn(self.dan.pk, [r["referee"] for r in response.data["referees"]])
+
+    def test_sent_invitations_are_marked(self):
+        self.send(self.anna, head_referee=self.ben)
+        response = self.overview(self.competition, self.second)
+
+        rows = {r["referee"]: r for r in response.data["referees"]}
+        self.assertEqual(rows[self.anna.pk]["invited"], [self.competition.pk])
+        self.assertEqual(rows[self.anna.pk]["picked"], [self.competition.pk])
+        self.assertEqual(rows[self.cleo.pk]["invited"], [])
+        sent = response.data["competitions"][0]["sent"]
+        self.assertIsNotNone(sent)
+
+    def test_appointments_outside_the_grid_are_listed(self):
+        other = make_competition(
+            make_event("Zurich Cup", start=self.competition.start),
+            self.invitor.referee,
+            start=self.competition.start + timedelta(hours=1),
+        )
+        Application.objects.create(
+            user=self.ben, competition=other, status=Status.INVITED
+        )
+        response = self.overview(self.competition)
+
+        rows = {r["referee"]: r for r in response.data["referees"]}
+        [appointment] = rows[self.ben.pk]["outside_appointments"]
+        self.assertEqual(appointment["competition"], other.pk)
+        self.assertEqual(appointment["event_name"], "Zurich Cup")
+        self.assertEqual(rows[self.anna.pk]["outside_appointments"], [])
+
+    def test_appointments_inside_the_grid_are_not_outside_ones(self):
+        Application.objects.create(
+            user=self.ben, competition=self.second, status=Status.SELECTED
+        )
+        response = self.overview(self.competition, self.second)
+
+        rows = {r["referee"]: r for r in response.data["referees"]}
+        self.assertEqual(rows[self.ben.pk]["outside_appointments"], [])
+
+
+class TestAssignmentAccess(AssignmentTestCase):
+    def test_other_users_may_not_see_or_pick(self):
+        self.client.force_authenticate(make_user("stranger"))
+
+        self.assertEqual(
+            self.overview(self.competition).status_code, status.HTTP_403_FORBIDDEN
+        )
+        response = self.pick({self.competition: [self.anna]})
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.status_in(self.anna, self.competition), Status.APPLIED)
+
+    def test_every_competition_needs_its_invitor(self):
+        other = make_competition(self.event, make_user("other").referee)
+        response = self.overview(self.competition, other)
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_staff_may_assign_any_competition(self):
+        self.client.force_authenticate(make_superuser("boss"))
+
+        self.assertEqual(
+            self.overview(self.competition, self.second).status_code,
+            status.HTTP_200_OK,
+        )
+
+    def test_unknown_competitions_are_not_found(self):
+        response = self.client.get(f"{self.assignment_url}?competitions=99999")
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_competitions_are_required(self):
+        response = self.client.get(self.assignment_url)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_anonymous_users_are_refused(self):
+        self.client.force_authenticate(None)
+
+        response = self.overview(self.competition)
+        self.assertIn(
+            response.status_code,
+            (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN),
+        )
+
+
+class TestSaveAssignment(AssignmentTestCase):
+    def test_picked_referees_become_selected(self):
+        response = self.pick(
+            {self.competition: [self.anna, self.ben], self.second: [self.cleo]}
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(self.status_in(self.anna, self.competition), Status.SELECTED)
+        self.assertEqual(self.status_in(self.ben, self.competition), Status.SELECTED)
+        self.assertEqual(self.status_in(self.cleo, self.competition), Status.APPLIED)
+        # Cleo applied for the first competition only: she gets a second
+        # application, selected.
+        self.assertEqual(self.status_in(self.cleo, self.second), Status.SELECTED)
+        rows = {r["referee"]: r for r in response.data["referees"]}
+        self.assertEqual(rows[self.cleo.pk]["picked"], [self.second.pk])
+
+    def test_nothing_is_sent_and_no_draft_is_made(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            self.pick({self.competition: [self.anna]})
+
+        self.assertFalse(Invitation.objects.exists())
+        from django.core import mail
+
+        self.assertEqual(mail.outbox, [])
+
+    def test_unpicking_goes_back_to_applied(self):
+        self.pick({self.competition: [self.anna, self.ben]})
+        self.pick({self.competition: [self.anna]})
+
+        self.assertEqual(self.status_in(self.anna, self.competition), Status.SELECTED)
+        self.assertEqual(self.status_in(self.ben, self.competition), Status.APPLIED)
+
+    def test_unpicking_a_referee_without_application_keeps_the_application(self):
+        self.pick({self.second: [self.dan]})
+        self.pick({self.second: []})
+
+        self.assertEqual(self.status_in(self.dan, self.second), Status.APPLIED)
+
+    def test_the_invitation_page_starts_with_the_picks(self):
+        self.pick({self.competition: [self.anna, self.ben]})
+        url = reverse("competition-invitation", args=[self.competition.pk])
+        response = self.client.get(url)
+
+        self.assertEqual(
+            sorted(r["referee"] for r in response.data["invitation"]["referees"]),
+            sorted([self.anna.pk, self.ben.pk]),
+        )
+
+    def test_double_assignment_is_allowed(self):
+        response = self.pick({self.competition: [self.anna], self.second: [self.anna]})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        rows = {r["referee"]: r for r in response.data["referees"]}
+        self.assertEqual(
+            rows[self.anna.pk]["picked"], [self.competition.pk, self.second.pk]
+        )
+
+    def test_an_unchanged_pick_changes_nothing(self):
+        self.pick({self.competition: [self.anna]})
+        before = Application.objects.get(user=self.anna).modified
+        self.pick({self.competition: [self.anna]})
+
+        self.assertEqual(Application.objects.get(user=self.anna).modified, before)
+
+    def test_unknown_referees_are_refused(self):
+        response = self.client.put(
+            self.assignment_url,
+            {"competitions": {str(self.competition.pk): [99999]}},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_cancelled_applications_cannot_be_picked(self):
+        Application.objects.filter(user=self.anna).update(status=Status.CANCELLED)
+        response = self.pick({self.competition: [self.anna]})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self.status_in(self.anna, self.competition), Status.CANCELLED)
+
+    def test_staff_may_pick_cancelled_applications(self):
+        Application.objects.filter(user=self.anna).update(status=Status.CANCELLED)
+        self.client.force_authenticate(make_superuser("boss"))
+        response = self.pick({self.competition: [self.anna]})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(self.status_in(self.anna, self.competition), Status.SELECTED)
+
+    def test_the_picks_have_to_be_valid(self):
+        for body in ({}, {"competitions": {}}, {"competitions": {"x": [1]}}):
+            response = self.client.put(self.assignment_url, body, format="json")
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, body)
+
+    def test_a_failure_saves_nothing(self):
+        response = self.pick({self.competition: [self.anna], self.second: [self.dan]})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        Application.objects.filter(user=self.ben).update(status=Status.CANCELLED)
+        response = self.client.put(
+            self.assignment_url,
+            {
+                "competitions": {
+                    str(self.competition.pk): [self.anna.pk, self.cleo.pk],
+                    str(self.second.pk): [self.dan.pk, 99999],
+                }
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self.status_in(self.cleo, self.competition), Status.APPLIED)
+
+    def test_archived_events_are_read_only(self):
+        from competition.models import Event
+
+        self.event.status = Event.Status.ARCHIVED
+        self.event.save()
+        response = self.pick({self.competition: [self.anna]})
+
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(self.status_in(self.anna, self.competition), Status.APPLIED)
+
+
+class TestAssignmentWithInvitations(AssignmentTestCase):
+    """Competitions that already have a draft or a sent invitation."""
+
+    def test_a_draft_follows_the_picks_and_keeps_roles(self):
+        self.save(self.anna, self.ben, head_referee=self.anna)
+        self.pick({self.competition: [self.anna, self.cleo]})
+
+        [draft] = Invitation.objects.all()
+        roles = {
+            row.application.user_id: row.role
+            for row in draft.invited_referees.select_related("application")
+        }
+        self.assertEqual(
+            roles,
+            {
+                self.anna.pk: InvitedReferee.Role.HEAD_REFEREE,
+                self.cleo.pk: InvitedReferee.Role.REFEREE,
+            },
+        )
+        self.assertEqual(draft.subject, "Invitation Swiss Open")
+        self.assertEqual(draft.message, "See you on the mat.")
+        self.assertEqual(self.status_in(self.cleo, self.competition), Status.SELECTED)
+        # Ben applied only: he is not "not selected" just because he was
+        # taken out of the grid.
+        self.assertEqual(self.status_in(self.ben, self.competition), Status.APPLIED)
+
+    def test_a_draft_keeps_the_travel_groups_of_those_who_stay(self):
+        self.save(
+            self.anna,
+            self.ben,
+            head_referee=self.anna,
+            travel={self.anna: 1, self.ben: 1},
+            travel_groups=1,
+        )
+        self.pick({self.competition: [self.anna, self.cleo]})
+
+        [draft] = Invitation.objects.all()
+        self.assertEqual(draft.travel_groups, 1)
+        groups = {
+            row.application.user_id: row.travel_group
+            for row in draft.invited_referees.select_related("application")
+        }
+        self.assertEqual(groups, {self.anna.pk: 1, self.cleo.pk: None})
+
+    def test_a_change_after_sending_makes_a_draft(self):
+        self.send(self.anna, self.ben, head_referee=self.anna)
+        sent = Invitation.objects.get()
+        self.pick({self.competition: [self.anna, self.cleo]})
+
+        draft = Invitation.objects.exclude(pk=sent.pk).get()
+        self.assertIsNone(draft.sent)
+        self.assertEqual(draft.previous_invitation, sent)
+        # Ben stays invited until the changed invitation is sent.
+        self.assertEqual(self.status_in(self.ben, self.competition), Status.INVITED)
+        self.assertEqual(self.status_in(self.cleo, self.competition), Status.SELECTED)
+        response = self.overview(self.competition)
+        rows = {r["referee"]: r for r in response.data["referees"]}
+        self.assertEqual(rows[self.ben.pk]["picked"], [])
+        self.assertEqual(rows[self.ben.pk]["invited"], [self.competition.pk])
+        self.assertTrue(response.data["competitions"][0]["has_draft"])
+
+    def test_the_same_picks_after_sending_make_no_draft(self):
+        self.send(self.anna, head_referee=self.anna)
+        self.pick({self.competition: [self.anna]})
+
+        self.assertEqual(Invitation.objects.count(), 1)
+
+
+class TestAssignmentCompetitions(AssignmentTestCase):
+    def setUp(self):
+        super().setUp()
+        self.assignment_url = reverse("competition-assignment-competitions")
+
+    def day(self, competition):
+        from django.utils import timezone
+
+        return timezone.localtime(competition.start).date().isoformat()
+
+    def test_lists_the_competitions_of_a_day(self):
+        later = make_competition(
+            make_event("Later", start=self.competition.start + timedelta(days=3)),
+            self.invitor.referee,
+        )
+        response = self.client.get(
+            self.assignment_url, {"date": self.day(self.competition)}
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        ids = [c["id"] for c in response.data]
+        self.assertEqual(ids, [self.competition.pk, self.second.pk])
+        self.assertNotIn(later.pk, ids)
+        self.assertEqual(response.data[0]["event_name"], "Swiss Open")
+        self.assertEqual(response.data[0]["applied"], 3)
+
+    def test_only_the_users_own_competitions(self):
+        other = make_competition(
+            self.event, make_user("other").referee, start=self.competition.start
+        )
+        response = self.client.get(
+            self.assignment_url, {"date": self.day(self.competition)}
+        )
+
+        self.assertNotIn(other.pk, [c["id"] for c in response.data])
+        self.client.force_authenticate(make_superuser("boss"))
+        response = self.client.get(
+            self.assignment_url, {"date": self.day(self.competition)}
+        )
+        self.assertIn(other.pk, [c["id"] for c in response.data])
+
+    def test_archived_and_deleted_events_are_left_out(self):
+        from competition.models import Event
+
+        for event_status in (Event.Status.ARCHIVED, Event.Status.DELETED):
+            self.event.status = event_status
+            self.event.save()
+            response = self.client.get(
+                self.assignment_url, {"date": self.day(self.competition)}
+            )
+            self.assertEqual(response.data, [])
+
+    def test_without_a_date_it_lists_what_is_coming(self):
+        response = self.client.get(self.assignment_url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIsInstance(response.data, list)
+
+    def test_a_malformed_date_is_refused(self):
+        response = self.client.get(self.assignment_url, {"date": "tomorrow"})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

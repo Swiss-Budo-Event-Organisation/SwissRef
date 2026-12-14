@@ -40,7 +40,7 @@
     "title": "Prüfung erfassen",
     "intro": "Erfasse eine Prüfung für eine der Lizenzen deiner Expertengruppe.",
     "forbidden": "Du darfst keine Prüfungen erfassen.",
-    "lookupFailed": "Die Schiedsrichter oder Lizenzen konnten nicht geladen werden. Lade die Seite neu.",
+    "lookupFailed": "Die Kampfrichter oder Lizenzen konnten nicht geladen werden. Lade die Seite neu.",
     "noExaminer": "Keiner",
     "gradeHelp": "Von 1 bis 10, optional.",
     "feedbackHelp": "Der Kandidat kann diese Notiz lesen.",

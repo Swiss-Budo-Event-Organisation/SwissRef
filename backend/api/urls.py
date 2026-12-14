@@ -14,6 +14,8 @@ from accounts.views import SendConfirmationView
 from accounts.views import SendPasswordLinkView
 from accounts.views import SetPasswordView
 from api.views import AddressView
+from api.views import AssignmentCompetitionsView
+from api.views import AssignmentView
 from api.views import CancelOwnApplicationView
 from api.views import CompetitionApplicationsView
 from api.views import CompetitionAttendanceView
@@ -212,6 +214,16 @@ urlpatterns = [
         "competition/<int:pk>/invitation/email/",
         CompetitionInvitationEmailView.as_view(),
         name="competition-invitation-email",
+    ),
+    path(
+        "competition/assignment/",
+        AssignmentView.as_view(),
+        name="competition-assignment",
+    ),
+    path(
+        "competition/assignment/competitions/",
+        AssignmentCompetitionsView.as_view(),
+        name="competition-assignment-competitions",
     ),
     path(
         "competition/<int:pk>/",

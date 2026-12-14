@@ -1434,3 +1434,20 @@ msgstr "Le candidat d'un examen ne peut pas être modifié."
 
 msgid "Send the id of the examination."
 msgstr "Envoyez l'identifiant de l'examen."
+
+msgid "Enter a comma separated list of ids."
+msgstr "Saisissez une liste d'identifiants séparés par des virgules."
+
+msgid "Too many competitions."
+msgstr "Trop de compétitions."
+
+msgid "The keys have to be competition ids."
+msgstr "Les clés doivent être des identifiants de compétition."
+
+#, python-format
+msgid "Unknown referees: %(ids)s."
+msgstr "Arbitres inconnus : %(ids)s."
+
+#, python-format
+msgid "The application of these referees cannot be changed: %(names)s."
+msgstr "L'inscription de ces arbitres ne peut pas être modifiée : %(names)s."

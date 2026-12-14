@@ -6,6 +6,7 @@ from django.http import Http404
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from rest_framework import generics
@@ -37,6 +38,7 @@ from accounts.serializers import SetActiveSerializer
 from accounts.serializers import UserSerializer
 from accounts.users import display_name
 from competition import accommodation
+from competition import assignment
 from competition import attendance
 from competition import dashboard
 from competition import expenses
@@ -76,6 +78,7 @@ from competition.permissions import managed_applications
 from competition.permissions import observed_competitions
 from competition.serializers import AccommodationRequestSerializer
 from competition.serializers import ApplicationSerializer
+from competition.serializers import AssignmentSerializer
 from competition.serializers import AttendanceFormSerializer
 from competition.serializers import BookingRequestSerializer
 from competition.serializers import CompetitionCategorySerializer
@@ -1051,6 +1054,86 @@ class CompetitionInvitationConflictsView(CompetitionInvitationView):
         serializer.is_valid(raise_exception=True)
         referees = [referee for referee, _role in serializer.validated_data["referees"]]
         return Response({"conflicts": overlapping_appointments(competition, referees)})
+
+
+class AssignmentCompetitionsView(APIView):
+    """
+    The competitions the user may invite for on a day (`?date=YYYY-MM-DD`)
+    or, without a date, from today on: what the assignment page offers.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, *args, **kwargs):
+        day = None
+        if "date" in request.query_params:
+            day = parse_date(request.query_params["date"])
+            if day is None:
+                raise ValidationError({"date": [_("Enter a date as YYYY-MM-DD.")]})
+        competitions = assignment.assignable_competitions(request.user, day)
+        return Response(
+            assignment.assignment_overview(competitions, ())["competitions"]
+        )
+
+
+class AssignmentView(APIView):
+    """
+    The assignment grid of several competitions (`?competitions=1,2,3`, plus
+    `?referees=4,5` for referees the invitor added). PUT picks the referees
+    per competition: `{"competitions": {"1": [4, 5], "2": [6]}}`, which
+    lists every competition of the grid with all its picked referees. It
+    prepares the invitations and sends nothing.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def _competitions(self, ids):
+        competitions = list(
+            Competition.objects.filter(pk__in=ids)
+            .select_related("event__location", "invitor__user")
+            .prefetch_related("category")
+            .order_by("start", "pk")
+        )
+        if len(competitions) != len(set(ids)):
+            raise NotFound()
+        for competition in competitions:
+            if not can_invite(self.request.user, competition):
+                raise PermissionDenied(
+                    detail=_("Only the invitor of the competition may invite referees.")
+                )
+        return competitions
+
+    @staticmethod
+    def _ids(value, name):
+        try:
+            return [int(part) for part in value.split(",") if part]
+        except ValueError:
+            raise ValidationError(
+                {name: [_("Enter a comma separated list of ids.")]}
+            ) from None
+
+    def get(self, request, *args, **kwargs):
+        ids = self._ids(request.query_params.get("competitions", ""), "competitions")
+        if not ids:
+            raise ValidationError({"competitions": [_("This field is required.")]})
+        extra = self._ids(request.query_params.get("referees", ""), "referees")
+        return Response(assignment.assignment_overview(self._competitions(ids), extra))
+
+    @transaction.atomic
+    def put(self, request, *args, **kwargs):
+        serializer = AssignmentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        picks = serializer.validated_data["competitions"]
+        competitions = self._competitions(list(picks))
+        for competition in competitions:
+            ensure_not_archived(competition.event)
+        assignment.save_assignment(competitions, picks, request.user)
+        return Response(
+            assignment.assignment_overview(
+                self._competitions(list(picks)),
+                {pk for referees in picks.values() for pk in referees},
+            )
+        )
 
 
 ALREADY_INVITED = _(
