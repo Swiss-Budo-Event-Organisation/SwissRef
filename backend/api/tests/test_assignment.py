@@ -4,6 +4,7 @@ from django.contrib.auth.models import Group
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 
 from api.tests.test_invitation import InvitationTestCase
@@ -23,6 +24,12 @@ class AssignmentTestCase(InvitationTestCase):
 
     def setUp(self):
         super().setUp()
+        # Midday of the local day, so that the second competition starts on
+        # the same day whatever the time the tests run at.
+        self.competition.start = timezone.localtime(self.competition.start).replace(
+            hour=12, minute=0, second=0, microsecond=0
+        )
+        self.competition.save()
         self.second = make_competition(
             self.event,
             self.invitor.referee,
@@ -492,8 +499,6 @@ class TestAssignmentCompetitions(AssignmentTestCase):
         self.assignment_url = reverse("competition-assignment-competitions")
 
     def day(self, competition):
-        from django.utils import timezone
-
         return timezone.localtime(competition.start).date().isoformat()
 
     def test_lists_the_competitions_of_a_day(self):
@@ -527,8 +532,6 @@ class TestAssignmentCompetitions(AssignmentTestCase):
         self.assertIsNone(sent[self.second.pk])
 
     def test_the_number_of_queries_does_not_grow_with_the_competitions(self):
-        from django.utils import timezone
-
         day = self.day(self.competition)
 
         def count():
@@ -555,8 +558,6 @@ class TestAssignmentCompetitions(AssignmentTestCase):
         self.assertLessEqual(more, 12)
 
     def test_without_dates_the_next_30_days_are_listed(self):
-        from django.utils import timezone
-
         def make(days):
             start = timezone.now() + timedelta(days=days)
             return make_competition(
@@ -570,8 +571,6 @@ class TestAssignmentCompetitions(AssignmentTestCase):
         self.assertNotIn(far.pk, ids)
 
     def test_start_and_end_narrow_the_days(self):
-        from django.utils import timezone
-
         def make(days):
             start = timezone.now() + timedelta(days=days)
             return make_competition(
