@@ -8,10 +8,20 @@ personal address of an anonymised referee leaves the log (see
 accounts.deletion).
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from django.contrib.auth.models import User
+
 import audit
 
+if TYPE_CHECKING:
+    from helper.models import Address
+    from helper.models import Location
 
-def address_parent(address):
+
+def address_parent(address: Address) -> User | Location | None:
     """The user who lives at the address, else a location that uses it."""
     referee = address.domiciled.select_related("user").first()
     return referee.user if referee is not None else address.location_set.first()

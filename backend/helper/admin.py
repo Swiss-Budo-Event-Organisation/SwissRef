@@ -1,6 +1,9 @@
 from django.contrib import admin
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db.models import Model
+from django.db.models import QuerySet
+from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
@@ -20,7 +23,7 @@ class SoftDeleteAdmin(admin.ModelAdmin):
 
     actions = ["restore"]
 
-    def get_queryset(self, request):
+    def get_queryset(self, request: HttpRequest) -> QuerySet:
         """Include the deleted entries, in the model's ordering.
 
         Args:
@@ -35,7 +38,9 @@ class SoftDeleteAdmin(admin.ModelAdmin):
             qs = qs.order_by(*ordering)
         return qs
 
-    def get_readonly_fields(self, request, obj=None):
+    def get_readonly_fields(
+        self, request: HttpRequest, obj: Model | None = None
+    ) -> list[str]:
         """Make `deleted_at` read only.
 
         Args:
@@ -47,7 +52,7 @@ class SoftDeleteAdmin(admin.ModelAdmin):
         """
         return [*super().get_readonly_fields(request, obj), "deleted_at"]
 
-    def has_restore_permission(self, request) -> bool:
+    def has_restore_permission(self, request: HttpRequest) -> bool:
         """Tell whether the user may restore deleted entries: superusers only.
 
         Args:
@@ -61,7 +66,7 @@ class SoftDeleteAdmin(admin.ModelAdmin):
     @admin.action(
         description=_("Restore the selected deleted entries"), permissions=["restore"]
     )
-    def restore(self, request, queryset):
+    def restore(self, request: HttpRequest, queryset: QuerySet) -> None:
         """Restore the selected deleted entries.
 
         An entry that would conflict with an existing one, by a constraint of its

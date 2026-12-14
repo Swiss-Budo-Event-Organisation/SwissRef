@@ -5,7 +5,7 @@ from helper.models import Address
 from helper.models import Location
 
 
-def public_address(address):
+def public_address(address: Address | None) -> Address | None:
     """Validate that the address is not a referee's personal address."""
     if address is not None and address.is_personal:
         raise serializers.ValidationError(_("This is a personal address."))

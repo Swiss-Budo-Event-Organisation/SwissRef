@@ -1,11 +1,18 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 from typing import Any
 
 from django.db import models
+from django.db.models import QuerySet
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+if TYPE_CHECKING:
+    from referee.models import Referee
 
-def _list_items_as_string(*args):
+
+def _list_items_as_string(*args: Any) -> list[str]:
     """
     Helper function returning a list of strings from *args
     """
@@ -15,7 +22,7 @@ def _list_items_as_string(*args):
 class NotDeletedManager(models.Manager):
     """The rows that are not soft-deleted."""
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
         """Leave out the soft-deleted rows."""
         return super().get_queryset().filter(deleted_at__isnull=True)
 
@@ -63,7 +70,7 @@ class SoftDeleteModel(models.Model):
 
 
 class AddressManager(models.Manager):
-    def delete_unused(self, pk) -> None:
+    def delete_unused(self, pk: int) -> None:
         """Delete the address unless something still uses it.
 
         An address may be unused e.g. after a referee moved (a former personal
@@ -109,7 +116,7 @@ class Address(models.Model):
         verbose_name_plural = _("Addresses")
         ordering = ["country", "city", "street", "house_number"]
 
-    def __str__(self):
+    def __str__(self) -> str:
         """
         return string of comma separated concatenation of fields
         """
@@ -127,7 +134,7 @@ class Address(models.Model):
         """Whether a referee lives here."""
         return self.domiciled.exists()
 
-    def is_used(self, except_referee=None) -> bool:
+    def is_used(self, except_referee: Referee | None = None) -> bool:
         """Tell whether something uses the address.
 
         Args:
@@ -166,13 +173,13 @@ class Location(models.Model):
         verbose_name_plural = _("Locations")
         ordering = ["name"]
 
-    def __str__(self):
+    def __str__(self) -> str:
         """
         return string representation as name
         """
         return self.name
 
-    def with_address(self):
+    def with_address(self) -> str:
         """
         return string representation including the address, separated by comma
         """

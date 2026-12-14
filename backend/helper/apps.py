@@ -5,7 +5,7 @@ class HelperConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "helper"
 
-    def ready(self):
+    def ready(self) -> None:
         """Register the models with the audit log."""
         from helper import auditing
 
