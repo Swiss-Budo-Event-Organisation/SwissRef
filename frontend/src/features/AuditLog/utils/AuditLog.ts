@@ -113,6 +113,7 @@ export const USER_LOG_TYPES: readonly AuditType[] = [
     "referee.examination",
     "helper.address",
 ];
+export const EXAMINATION_LOG_TYPES: readonly AuditType[] = ["referee.examination"];
 export const EVENT_LOG_TYPES: readonly AuditType[] = [
     "competition.event",
     "competition.competition",
