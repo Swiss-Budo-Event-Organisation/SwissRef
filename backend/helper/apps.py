@@ -6,6 +6,7 @@ class HelperConfig(AppConfig):
     name = "helper"
 
     def ready(self):
+        """Register the models with the audit log."""
         from helper import auditing
 
         auditing.register()

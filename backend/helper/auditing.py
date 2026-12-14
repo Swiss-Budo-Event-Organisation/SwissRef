@@ -18,6 +18,7 @@ def address_parent(address):
 
 
 def register() -> None:
+    """Register the models of helper with the audit log."""
     from helper.models import Address
     from helper.models import Location
 

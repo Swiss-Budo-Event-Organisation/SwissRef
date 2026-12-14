@@ -16,6 +16,7 @@ class NotDeletedManager(models.Manager):
     """The rows that are not soft-deleted."""
 
     def get_queryset(self):
+        """Leave out the soft-deleted rows."""
         return super().get_queryset().filter(deleted_at__isnull=True)
 
 
@@ -47,22 +48,29 @@ class SoftDeleteModel(models.Model):
 
     @property
     def deleted(self) -> bool:
+        """Tell whether the entry is soft-deleted."""
         return self.deleted_at is not None
 
     def soft_delete(self) -> None:
+        """Soft-delete the entry: set `deleted_at` to now and save it."""
         self.deleted_at = timezone.now()
         self.save(update_fields=["deleted_at"])
 
     def restore(self) -> None:
+        """Restore a soft-deleted entry by clearing `deleted_at`."""
         self.deleted_at = None
         self.save(update_fields=["deleted_at"])
 
 
 class AddressManager(models.Manager):
     def delete_unused(self, pk) -> None:
-        """
-        Delete the address unless something still uses it (see
-        Address.is_used), e.g. a former personal address.
+        """Delete the address unless something still uses it.
+
+        An address may be unused e.g. after a referee moved (a former personal
+        address). See Address.is_used.
+
+        Args:
+            pk: The id of the address.
         """
         address = self.filter(pk=pk).first()
         if address is not None and not address.is_used():
@@ -120,9 +128,14 @@ class Address(models.Model):
         return self.domiciled.exists()
 
     def is_used(self, except_referee=None) -> bool:
-        """
-        Whether a referee (other than except_referee), location,
-        accommodation or examination uses the address.
+        """Tell whether something uses the address.
+
+        Args:
+            except_referee: A referee to disregard.
+
+        Returns:
+            True if a referee (other than except_referee), location,
+            accommodation or examination uses the address.
         """
         referees = self.domiciled.all()
         if except_referee is not None:
@@ -184,21 +197,37 @@ class Category(models.Model):
         verbose_name_plural = _("Categories")
 
     def __str__(self) -> str:
+        """Return the name of the category."""
         return self.name
 
     def __lt__(self, other: Any) -> bool:
+        """Tell whether the category is a descendant of the other."""
         return self.is_child_of(other)
 
     def __gt__(self, other: Any) -> bool:
+        """Tell whether the category is an ancestor of the other."""
         return self.is_parent_of(other)
 
     def __le__(self, other: Any) -> bool:
+        """Tell whether the category is a descendant of the other or the same."""
         return self < other or self == other
 
     def __ge__(self, other: Any) -> bool:
+        """Tell whether the category is an ancestor of the other or the same."""
         return self > other or self == other
 
     def is_parent_of(self, other: Any) -> bool:
+        """Tell whether the category is an ancestor of the other.
+
+        Args:
+            other: The category to compare with.
+
+        Returns:
+            True if the category is the parent of the other or higher up.
+
+        Raises:
+            TypeError: If other is not a Category.
+        """
         if not isinstance(other, Category):
             raise TypeError(
                 f"{other} is of type {type(other)} which cannot be compared with "
@@ -211,6 +240,17 @@ class Category(models.Model):
         return self.is_parent_of(other.parent)
 
     def is_child_of(self, other: Any) -> bool:
+        """Tell whether the category is a descendant of the other.
+
+        Args:
+            other: The category to compare with.
+
+        Returns:
+            True if the category is a child of the other or lower down.
+
+        Raises:
+            TypeError: If other is not a Category.
+        """
         if not isinstance(other, Category):
             raise TypeError(
                 f"{other} is of type {type(other)} which cannot be compared with "
@@ -224,6 +264,7 @@ class Category(models.Model):
 
     @property
     def level(self) -> int:
+        """Give the depth of the category in the tree, 0 for a root."""
         value = 0
         obj = self
         while obj.parent is not None:
