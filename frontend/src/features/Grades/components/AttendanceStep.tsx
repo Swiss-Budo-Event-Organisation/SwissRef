@@ -85,7 +85,7 @@ function AttendanceContent({ data }: { data: AttendanceOverviewType }) {
 
     async function save(e: FormEvent) {
         e.preventDefault();
-        if (await persist()) setNext(true);
+        if ((await persist()) && data.can_enter_grades) setNext(true);
     }
 
     /** Save the attendance; tells whether it was saved. */
@@ -236,7 +236,7 @@ function AttendanceContent({ data }: { data: AttendanceOverviewType }) {
                 </Alert>
             )}
             <SubmitButton busy={busy} busyLabel={t("common:saving")}>
-                {t("attendanceStep.submit")}
+                {data.can_enter_grades ? t("attendanceStep.submit") : t("common:actions.save")}
             </SubmitButton>
         </Form>
     );

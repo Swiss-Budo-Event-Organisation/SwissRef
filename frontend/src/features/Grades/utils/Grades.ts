@@ -90,6 +90,8 @@ export type AttendanceOverviewType = {
     /** False for observers: they enter grades but don't confirm the attendance. */
     can_confirm_attendance: boolean;
     can_edit_admin_note: boolean;
+    /** False for head referees who aren't observers: they confirm the attendance but don't grade. */
+    can_enter_grades: boolean;
     /** The licenses whose exams the user may record: those of their examiner groups. */
     examinable_licenses: number[];
     /** In alphabetical order by surname. */
