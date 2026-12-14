@@ -1,11 +1,15 @@
+from typing import Any
+
 from django.apps import apps
+from django.contrib.contenttypes.models import ContentType
+from django.db.models import Model
 from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from audit.models import LogEntry
 
 
-def model_of(entry_type):
+def model_of(entry_type: ContentType | None) -> type[Model] | None:
     """Give the model of a content type.
 
     Args:
@@ -17,7 +21,7 @@ def model_of(entry_type):
     return entry_type.model_class() if entry_type is not None else None
 
 
-def _display(model, field_name, value):
+def _display(model: type[Model] | None, field_name: str | None, value: Any) -> Any:
     """A value as the reader sees it: choice labels are translated."""
     if isinstance(value, dict) and "repr" in value:
         return value["repr"] if value["repr"] is not None else str(value["pk"])
@@ -60,7 +64,7 @@ class LogEntrySerializer(serializers.ModelSerializer):
             "changes",
         ]
 
-    def get_target(self, obj):
+    def get_target(self, obj: LogEntry) -> dict:
         """Describe the target of the entry: type, label, id and name."""
         return {
             "type": _type_name(obj.target_type),
@@ -69,19 +73,19 @@ class LogEntrySerializer(serializers.ModelSerializer):
             "repr": obj.target_repr,
         }
 
-    def get_related(self, obj):
+    def get_related(self, obj: LogEntry) -> dict | None:
         """Describe the related object of the entry, None without one."""
         if obj.related_type_id is None:
             return None
         return {"type": _type_name(obj.related_type), "id": obj.related_id}
 
-    def get_actor(self, obj):
+    def get_actor(self, obj: LogEntry) -> dict | None:
         """Describe the user who made the change, None for the system."""
         if obj.actor_id is None and not obj.actor_repr:
             return None
         return {"id": obj.actor_id, "repr": obj.actor_repr}
 
-    def get_changes(self, obj):
+    def get_changes(self, obj: LogEntry) -> list[dict]:
         """Give the changes with their values as the reader sees them.
 
         Args:
@@ -101,13 +105,13 @@ class LogEntrySerializer(serializers.ModelSerializer):
         return out
 
 
-def _type_label(ctype) -> str:
+def _type_label(ctype: ContentType) -> str:
     """The kind of object as the reader sees it, e.g. "Event"."""
     model = ctype.model_class()
     return str(model._meta.verbose_name).capitalize() if model else ctype.model
 
 
-def _type_name(ctype) -> str:
+def _type_name(ctype: ContentType) -> str:
     """Give the name of a content type as app_label.model.
 
     Args:
@@ -119,7 +123,7 @@ def _type_name(ctype) -> str:
     return f"{ctype.app_label}.{ctype.model}"
 
 
-def target_content_type(name: str):
+def target_content_type(name: str) -> ContentType | None:
     """The content type for 'app_label.model', or None."""
     from django.contrib.contenttypes.models import ContentType
 

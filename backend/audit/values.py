@@ -4,11 +4,13 @@ import datetime
 import decimal
 import enum
 import uuid
+from typing import Any
 
 from django.core.exceptions import ObjectDoesNotExist
+from django.db.models import Field
 
 
-def serialise(field, value):
+def serialise(field: Field, value: Any) -> Any:
     """The value of a field as JSON. Foreign keys keep the key and a name."""
     if value is None:
         return None
@@ -20,7 +22,7 @@ def serialise(field, value):
     return plain(value)
 
 
-def plain(value):
+def plain(value: Any) -> Any:
     """Turn a value into one that can be stored as JSON.
 
     Args:
@@ -44,7 +46,7 @@ def plain(value):
     return str(value)
 
 
-def _repr_of(field, pk):
+def _repr_of(field: Field, pk: int) -> str | None:
     """Describe the object a foreign key points to.
 
     Args:

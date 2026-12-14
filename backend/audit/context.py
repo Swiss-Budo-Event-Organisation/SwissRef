@@ -7,11 +7,21 @@ thread or task. The middleware sets the request; the Celery hooks and
 All entries of one request, task or scope share a batch id.
 """
 
+from __future__ import annotations
+
 import uuid
+from collections.abc import Iterator
+from contextlib import AbstractContextManager
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from dataclasses import replace
+from typing import TYPE_CHECKING
+from typing import Any
+
+if TYPE_CHECKING:
+    from django.contrib.auth.models import User
+
 
 _UNSET = object()
 
@@ -45,13 +55,13 @@ def current() -> Context:
 @contextmanager
 def scope(
     *,
-    actor=_UNSET,
+    actor: object = _UNSET,
     source: str | None = None,
     task: str | None = None,
-    request=_UNSET,
+    request: object = _UNSET,
     suppressed: bool | None = None,
     new_batch: bool = True,
-):
+) -> Iterator[None]:
     """Run a block with its own actor, source and batch.
 
     Use it for a script or a management command:
@@ -90,12 +100,12 @@ def scope(
         var.reset(token)
 
 
-def suppressed():
+def suppressed() -> AbstractContextManager[None]:
     """Run a block without recording changes (e.g. when anonymising)."""
     return scope(suppressed=True, new_batch=False)
 
 
-def _request_user(request):
+def _request_user(request: object) -> User | None:
     """Give the user of the request.
 
     Args:
@@ -108,7 +118,7 @@ def _request_user(request):
     return user if user is not None and user.is_authenticated else None
 
 
-def current_actor():
+def current_actor() -> Any:
     """The user who makes the change, or None for the system."""
     ctx = current()
     if ctx.actor is not _UNSET:

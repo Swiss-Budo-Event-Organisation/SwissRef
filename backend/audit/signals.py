@@ -1,7 +1,14 @@
 """Recording changes of audited models, in the transaction of the change."""
 
-import logging
+from __future__ import annotations
 
+import logging
+from collections.abc import Iterable
+from typing import TYPE_CHECKING
+from typing import Any
+
+from django.db.models import Field
+from django.db.models import Model
 from django.db.models.signals import m2m_changed
 from django.db.models.signals import post_delete
 from django.db.models.signals import post_save
@@ -12,6 +19,9 @@ from audit import context
 from audit import registry
 from audit.models import LogEntry
 from audit.values import serialise
+
+if TYPE_CHECKING:
+    from audit.registry import Config
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +35,9 @@ def connect() -> None:
     m2m_changed.connect(on_m2m_changed, dispatch_uid="audit_m2m_changed")
 
 
-def _fields(config, instance, only=None):
+def _fields(
+    config: Config, instance: Model, only: Iterable[str] | None = None
+) -> list[Field]:
     """The audited fields that are loaded (and named in `only`, if given)."""
     deferred = instance.get_deferred_fields()
     fields = []
@@ -39,7 +51,9 @@ def _fields(config, instance, only=None):
     return fields
 
 
-def snapshot(config, instance, only=None) -> dict:
+def snapshot(
+    config: Config, instance: Model, only: Iterable[str] | None = None
+) -> dict:
     """The audited values of an instance: {field name: JSON value}."""
     return {
         f.name: serialise(f, getattr(instance, f.attname))
@@ -47,7 +61,9 @@ def snapshot(config, instance, only=None) -> dict:
     }
 
 
-def stored_snapshot(config, instance, names) -> dict | None:
+def stored_snapshot(
+    config: Config, instance: Model, names: Iterable[str]
+) -> dict | None:
     """The values in the database now, for the given field names."""
     fields = [instance._meta.get_field(n) for n in names]
     row = (
@@ -61,7 +77,7 @@ def stored_snapshot(config, instance, names) -> dict | None:
     return {f.name: serialise(f, row[f.attname]) for f in fields}
 
 
-def diff(config, instance, old: dict, new: dict) -> list[dict]:
+def diff(config: Config, instance: Model, old: dict, new: dict) -> list[dict]:
     """List the fields that changed.
 
     Args:
@@ -90,7 +106,7 @@ def diff(config, instance, old: dict, new: dict) -> list[dict]:
     return changes
 
 
-def related_of(config, instance):
+def related_of(config: Config, instance: Model) -> Model | None:
     """Find the object the entry also belongs to.
 
     Args:
@@ -116,7 +132,13 @@ def related_of(config, instance):
         return None
 
 
-def write(instance, action, changes, config=None, target_repr=None) -> LogEntry | None:
+def write(
+    instance: Model,
+    action: str,
+    changes: list[dict],
+    config: Config | None = None,
+    target_repr: str | None = None,
+) -> LogEntry | None:
     """Write an entry for the instance, as part of the current transaction."""
     from django.contrib.contenttypes.models import ContentType
 
@@ -143,7 +165,13 @@ def write(instance, action, changes, config=None, target_repr=None) -> LogEntry 
     )
 
 
-def on_pre_save(sender, instance, raw=False, update_fields=None, **kwargs):
+def on_pre_save(
+    sender: type[Model],
+    instance: Model,
+    raw: bool = False,
+    update_fields: Iterable[str] | None = None,
+    **kwargs: Any,
+) -> None:
     """Remember the stored values before an instance is saved.
 
     Args:
@@ -163,7 +191,14 @@ def on_pre_save(sender, instance, raw=False, update_fields=None, **kwargs):
     instance._audit_old = stored_snapshot(config, instance, names) if names else {}
 
 
-def on_post_save(sender, instance, created, raw=False, update_fields=None, **kwargs):
+def on_post_save(
+    sender: type[Model],
+    instance: Model,
+    created: bool,
+    raw: bool = False,
+    update_fields: Iterable[str] | None = None,
+    **kwargs: Any,
+) -> None:
     """Log the creation or the change of an instance.
 
     Nothing is logged if no logged field changed.
@@ -197,7 +232,7 @@ def on_post_save(sender, instance, created, raw=False, update_fields=None, **kwa
     write(instance, action, changes, config)
 
 
-def on_pre_delete(sender, instance, **kwargs):
+def on_pre_delete(sender: type[Model], instance: Model, **kwargs: Any) -> None:
     """Purge the log of objects whose log goes with them before they are deleted.
 
     It happens while the entries they made still name them (the foreign key
@@ -216,7 +251,7 @@ def on_pre_delete(sender, instance, **kwargs):
     purge(instance)
 
 
-def on_post_delete(sender, instance, **kwargs):
+def on_post_delete(sender: type[Model], instance: Model, **kwargs: Any) -> None:
     """Log the deletion of an instance, unless its log goes with it.
 
     Args:
@@ -234,7 +269,15 @@ def on_post_delete(sender, instance, **kwargs):
     write(instance, LogEntry.Action.DELETED, changes, config)
 
 
-def on_m2m_changed(sender, instance, action, reverse, model, pk_set, **kwargs):
+def on_m2m_changed(
+    sender: type[Model],
+    instance: Model,
+    action: str,
+    reverse: bool,
+    model: type[Model],
+    pk_set: set[int] | None,
+    **kwargs: Any,
+) -> None:
     """Log the members a many-to-many field gained or lost.
 
     Args:

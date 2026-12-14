@@ -10,10 +10,22 @@ Importing this package loads no models; the functions that need them import
 them when called.
 """
 
+from __future__ import annotations
+
+from collections.abc import Iterable
+from typing import TYPE_CHECKING
+from typing import Any
+
+from django.db.models import Model
+from django.db.models import QuerySet
+
 from audit.context import scope
 from audit.context import suppressed
 from audit.registry import audited
 from audit.registry import register
+
+if TYPE_CHECKING:
+    from audit.models import LogEntry
 
 __all__ = [
     "audited",
@@ -27,7 +39,7 @@ __all__ = [
 ]
 
 
-def bulk_update(queryset, **changes):
+def bulk_update(queryset: QuerySet, **changes: Any) -> int:
     """Update the queryset and log an entry for each changed object.
 
     Args:
@@ -42,7 +54,7 @@ def bulk_update(queryset, **changes):
     return bulk.bulk_update(queryset, **changes)
 
 
-def bulk_create(model, objs, **kwargs):
+def bulk_create(model: type[Model], objs: Iterable[Model], **kwargs: Any) -> list:
     """Create the objects and log an entry for each.
 
     Args:
@@ -58,7 +70,7 @@ def bulk_create(model, objs, **kwargs):
     return bulk.bulk_create(model, objs, **kwargs)
 
 
-def purge(*objects):
+def purge(*objects: Any) -> int:
     """Delete the log entries about the objects, see audit.anonymise.purge.
 
     Args:
@@ -72,7 +84,7 @@ def purge(*objects):
     return module.purge(*objects)
 
 
-def record_anonymised(obj, how=""):
+def record_anonymised(obj: Model, how: str = "") -> LogEntry | None:
     """Record that an object was anonymised, see audit.anonymise.
 
     Args:
@@ -80,7 +92,7 @@ def record_anonymised(obj, how=""):
         how: How the object was anonymised.
 
     Returns:
-        The log entry.
+        The log entry, None if changes are not recorded.
     """
     from audit import anonymise as module
 

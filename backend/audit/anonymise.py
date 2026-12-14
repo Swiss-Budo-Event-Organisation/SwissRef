@@ -6,10 +6,13 @@ but lose the name. This is the only way to delete or change entries; on
 PostgreSQL the trigger of migration 0002 allows it only inside this block.
 """
 
+from typing import Any
+
 from django.contrib.contenttypes.models import ContentType
 from django.db import connection
 from django.db import models
 from django.db import transaction
+from django.db.models import Model
 
 from audit import signals
 from audit.models import LogEntry
@@ -34,7 +37,7 @@ def _allow(on: bool) -> None:
 
 
 @transaction.atomic
-def purge(*objects) -> int:
+def purge(*objects: Any) -> int:
     """Delete the log entries about the objects.
 
     The entries about them as target or as parent are deleted, and the name
@@ -71,7 +74,7 @@ def purge(*objects) -> int:
     return deleted
 
 
-def record_anonymised(obj, how: str = "") -> LogEntry:
+def record_anonymised(obj: Model, how: str = "") -> LogEntry | None:
     """Record that an object was anonymised.
 
     The entry stays, and tells when and how, without details. It is not
@@ -82,7 +85,7 @@ def record_anonymised(obj, how: str = "") -> LogEntry:
         how: How the object was anonymised.
 
     Returns:
-        The log entry.
+        The log entry, None if changes are not recorded.
     """
     return signals.write(
         obj,

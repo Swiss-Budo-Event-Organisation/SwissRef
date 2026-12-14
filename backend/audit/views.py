@@ -2,8 +2,10 @@ from datetime import datetime
 
 from django.db import connection
 from django.db.models import Q
+from django.http import QueryDict
 from django.utils.dateparse import parse_datetime
 from rest_framework.exceptions import ValidationError
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -33,7 +35,7 @@ class LogView(APIView):
 
     permission_classes = [IsStaff]
 
-    def get(self, request):
+    def get(self, request: Request) -> Response:
         """List the log entries, newest first, with filters.
 
         Filters: `target` (app_label.model:id), `type`, `actor`, `field` and a
@@ -100,7 +102,7 @@ class LogView(APIView):
         )
 
 
-def _changed(name) -> Q:
+def _changed(name: str) -> Q:
     """Entries that changed the field."""
     if connection.vendor == "postgresql":
         return Q(changes__contains=[{"field": name}])
@@ -108,7 +110,7 @@ def _changed(name) -> Q:
     return Q(changes__icontains=f'"field": "{name}"')
 
 
-def _values(params, name) -> list[str]:
+def _values(params: QueryDict, name: str) -> list[str]:
     """Read a list from the query parameters.
 
     Args:
@@ -122,7 +124,7 @@ def _values(params, name) -> list[str]:
     return [v for raw in params.getlist(name) for v in raw.split(",") if v]
 
 
-def _limit(raw) -> int:
+def _limit(raw: str | None) -> int:
     """Read the page size from the query.
 
     Args:
@@ -141,7 +143,7 @@ def _limit(raw) -> int:
     return min(int(raw), MAX_LIMIT)
 
 
-def _moment(name, value):
+def _moment(name: str, value: str) -> datetime:
     """Parse a date or time given as a query parameter.
 
     Args:

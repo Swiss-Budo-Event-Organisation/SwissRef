@@ -10,8 +10,13 @@ Which models are logged, and which of their fields.
 attribute (dotted for a path) or a function of the instance.
 """
 
+from collections.abc import Callable
+from collections.abc import Iterable
 from dataclasses import dataclass
 from dataclasses import field
+from typing import Any
+
+from django.db.models import Model
 
 # Never logged, whatever the model says.
 ALWAYS_EXCLUDED = {"modified", "last_login"}
@@ -52,15 +57,15 @@ _registry: dict[type, Config] = {}
 
 
 def register(
-    model,
+    model: type[Model],
     *,
-    fields=None,
-    exclude=(),
-    related=None,
-    m2m=(),
-    action=None,
-    purge_on_delete=False,
-):
+    fields: Iterable[str] | None = None,
+    exclude: Iterable[str] = (),
+    related: str | Callable | None = None,
+    m2m: Iterable[str] = (),
+    action: Callable | None = None,
+    purge_on_delete: bool = False,
+) -> type[Model]:
     """Register a model with the audit log.
 
     Args:
@@ -91,7 +96,7 @@ def register(
     return model
 
 
-def audited(**options):
+def audited(**options: Any) -> Callable[[type[Model]], type[Model]]:
     """Make a decorator that registers a model.
 
     Args:
@@ -101,13 +106,13 @@ def audited(**options):
         The decorator.
     """
 
-    def decorator(model):
+    def decorator(model: type[Model]) -> type[Model]:
         return register(model, **options)
 
     return decorator
 
 
-def get(model) -> Config | None:
+def get(model: type[Model]) -> Config | None:
     """Look up the configuration of a model.
 
     Args:
@@ -119,7 +124,7 @@ def get(model) -> Config | None:
     return _registry.get(model._meta.concrete_model)
 
 
-def is_audited(model) -> bool:
+def is_audited(model: type[Model]) -> bool:
     """Tell whether the model is registered.
 
     Args:

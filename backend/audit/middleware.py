@@ -1,4 +1,8 @@
 import uuid
+from collections.abc import Callable
+
+from django.http import HttpRequest
+from django.http import HttpResponse
 
 from audit import context
 
@@ -9,7 +13,7 @@ class AuditMiddleware:
     is written, because the API authenticates inside the view.
     """
 
-    def __init__(self, get_response):
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
         """Set up the middleware.
 
         Args:
@@ -17,7 +21,7 @@ class AuditMiddleware:
         """
         self.get_response = get_response
 
-    def __call__(self, request):
+    def __call__(self, request: HttpRequest) -> HttpResponse:
         """Put each request into a scope of its own, with a batch of its own.
 
         Args:

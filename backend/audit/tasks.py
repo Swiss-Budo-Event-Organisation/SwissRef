@@ -1,5 +1,8 @@
 """Celery: changes made by a task are logged as the system's, in one batch."""
 
+from typing import Any
+
+from celery import Task
 from celery.signals import task_postrun
 from celery.signals import task_prerun
 
@@ -8,7 +11,7 @@ from audit import context
 _scopes: dict = {}
 
 
-def _start(task_id=None, task=None, **kwargs):
+def _start(task_id: str | None = None, task: Task = None, **kwargs: Any) -> None:
     """Open a scope for a Celery task that is about to run.
 
     Args:
@@ -21,7 +24,7 @@ def _start(task_id=None, task=None, **kwargs):
     _scopes[task_id] = scope
 
 
-def _stop(task_id=None, **kwargs):
+def _stop(task_id: str | None = None, **kwargs: Any) -> None:
     """Close the scope of a Celery task that ran.
 
     Args:
