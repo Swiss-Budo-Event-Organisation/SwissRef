@@ -22,7 +22,6 @@ SwissRef runs as one Docker Compose stack on the VPS, built from the release tag
 | `celerybeat` | Scheduled jobs |
 | `postgres` | Database (PostgreSQL 19), volume `postgres_data` |
 | `valkey` | Job queue and cache, volume `valkey_data` |
-| `flower` | Optional Celery monitor, only with `--profile flower`, only on 127.0.0.1:5555 |
 
 ## 1. Prerequisites
 
@@ -129,8 +128,6 @@ POSTGRES_PASSWORD=<token_urlsafe output>
 
 EMAIL=smtp+tls://<user>:<url-encoded password>@<smtp host>:587
 DEFAULT_FROM_EMAIL=SwissRef <noreply@example.org>
-
-FLOWER_BASIC_AUTH=admin:<password>
 ```
 
 What follows from these values without further settings:
@@ -245,16 +242,6 @@ docker compose --env-file .env.prod -f docker-compose.production.yml exec -T pos
 ```
 
 Use the `POSTGRES_USER` and `POSTGRES_DB` values from `.env.prod`. The `caddy_data` volume (certificates) needn't be backed up: Caddy gets new ones on its own.
-
-**Flower (optional).** Shows the Celery jobs, only reachable from the server itself:
-
-```sh
-docker compose --env-file .env.prod -f docker-compose.production.yml --profile flower up -d flower
-# on your own machine:
-ssh -L 5555:127.0.0.1:5555 <user>@<vps>
-```
-
-Then open `http://localhost:5555` and log in with `FLOWER_BASIC_AUTH`.
 
 ## 10. Updates
 

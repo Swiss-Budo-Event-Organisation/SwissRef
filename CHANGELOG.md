@@ -4,6 +4,10 @@ All notable changes to SwissRef are listed here. Versions follow [Semantic Versi
 
 ## Unreleased
 
+### Operations
+
+- **Production stack:** flower is removed from the production stack, together with `FLOWER_BASIC_AUTH`; the background worker is monitored in the app. The production containers rotate their logs, have healthchecks for the Celery worker and beat, run with a read-only root file system (Django) and no-new-privileges, and the Postgres and Valkey images are pinned by digest. The development stack publishes its web ports on 127.0.0.1 only and no longer sets fixed container names.
+
 ### Features
 
 - **Exams under the Admin menu:** a new Admin menu lists the examinations, the latest first, with the candidate, license, result, grade, chief examiner and event, and filters by name, license, result and date. Staff members see all exams, examiners those of their licenses (levels) and category admins those of their region (candidates in the category's member group, and exams taken at its competitions), read only. Examiners with the add permission record exams from a form, optionally with a grade and notes and the event it was taken at, whose address the exam takes. Those who record exams change them from the exam's page, at any time (the change log shows who changed what), including the grade and its notes: `PATCH /api/examinations/` with the exam's `id`. Each exam has a page with its change log for staff members, and a click on a row of the list opens it (#133).
