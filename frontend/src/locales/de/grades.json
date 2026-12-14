@@ -155,14 +155,14 @@
     "detailTitle": "Note von {{referee}}",
     "columns": {
       "date": "Datum",
-      "referee": "Schiedsrichter/in",
+      "referee": "Kampfrichter/in",
       "event": "Anlass oder Prüfung",
       "grade": "Note",
       "enteredBy": "Erfasst von"
     },
     "filter": {
       "title": "Noten filtern",
-      "search": "Schiedsrichter/in oder Anlass",
+      "search": "Kampfrichter/in oder Anlass",
       "searchPlaceholder": "Nach Namen suchen",
       "kind": "Für",
       "anyKind": "Anlässe und Prüfungen",

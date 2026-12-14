@@ -449,8 +449,8 @@ describe("InvitationView", () => {
                     return {
                         ...invitation,
                         roles: [
-                            { value: "head_referee", label: "Hauptschiedsrichter:in" },
-                            { value: "referee", label: "Schiedsrichter:in" },
+                            { value: "head_referee", label: "Hauptkampfrichter:in" },
+                            { value: "referee", label: "Kampfrichter:in" },
                         ],
                     };
                 }
@@ -467,7 +467,7 @@ describe("InvitationView", () => {
             expect(screen.getByRole("option", { name: "Referee" })).toBeInTheDocument();
 
             await i18n.changeLanguage("de");
-            expect(await screen.findByRole("option", { name: "Schiedsrichter:in" })).toBeInTheDocument();
+            expect(await screen.findByRole("option", { name: "Kampfrichter:in" })).toBeInTheDocument();
             expect(screen.getByRole("checkbox", { name: /Jane Roe/ })).toBeChecked();
         });
     });
