@@ -801,11 +801,12 @@ def received_invitation(invitation, application=None):
     }
 
 
-def referee_licenses() -> dict[int, dict]:
+def referee_licenses(referees: Iterable[int] | None = None) -> dict[int, dict]:
     """
     The highest license each referee holds, by referee id: its name and its
     level (the number of licenses above it), so that the page can sort by it.
-    Referees without a passed exam are left out.
+    Referees without a passed exam are left out. Only the given referees
+    (ids) are looked up if there are any, else all.
     """
     from referee.models import Examination
     from referee.models import highest_license
@@ -813,9 +814,10 @@ def referee_licenses() -> dict[int, dict]:
 
     linked = linked_licenses()
     held: dict[int, list] = {}
-    for referee, license in Examination.objects.filter(passed=True).values_list(
-        "candidate_id", "license_id"
-    ):
+    exams = Examination.objects.filter(passed=True)
+    if referees is not None:
+        exams = exams.filter(candidate__in=list(referees))
+    for referee, license in exams.values_list("candidate_id", "license_id"):
         held.setdefault(referee, []).append(linked[license])
     result = {}
     for referee, licenses in held.items():
@@ -824,11 +826,15 @@ def referee_licenses() -> dict[int, dict]:
     return result
 
 
-def referee_places() -> dict[int, str]:
-    """Postal code and city of the referees who have an address."""
-    rows = Referee.objects.filter(address__isnull=False).values_list(
-        "pk", "address__area_code", "address__city"
-    )
+def referee_places(referees: Iterable[int] | None = None) -> dict[int, str]:
+    """
+    Postal code and city of the referees who have an address. Only the given
+    referees (ids) are looked up if there are any, else all.
+    """
+    found = Referee.objects.filter(address__isnull=False)
+    if referees is not None:
+        found = found.filter(pk__in=list(referees))
+    rows = found.values_list("pk", "address__area_code", "address__city")
     return {pk: f"{code} {city}".strip() for pk, code, city in rows}
 
 

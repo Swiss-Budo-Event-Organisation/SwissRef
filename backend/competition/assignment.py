@@ -214,6 +214,7 @@ def _competition_stats(
     competitions: list[Competition],
     invitations: tuple[dict[int, Invitation], dict[int, Invitation]] | None = None,
     picks: dict[int, dict[int, str]] | None = None,
+    applied: dict[int, int] | None = None,
 ) -> dict[int, dict]:
     """
     Per competition id: the number of applications that are not cancelled
@@ -223,12 +224,13 @@ def _competition_stats(
     newest invitations and the picks are loaded unless they are given.
     """
     ids = [c.pk for c in competitions]
-    applied = dict(
-        Application.objects.filter(competition__in=ids)
-        .exclude(status=Status.CANCELLED)
-        .values_list("competition")
-        .annotate(n=Count("pk"))
-    )
+    if applied is None:
+        applied = dict(
+            Application.objects.filter(competition__in=ids)
+            .exclude(status=Status.CANCELLED)
+            .values_list("competition")
+            .annotate(n=Count("pk"))
+        )
     drafts, latest = invitations or _newest_invitations(ids)
     if picks is None:
         picks = _picks(ids, drafts, latest)
@@ -289,11 +291,11 @@ def competitions_to_choose(competitions: Iterable[Competition]) -> list[dict]:
 
 
 def competitions_overview(
-    competitions: Iterable[Competition], invitations=None, picks=None
+    competitions: Iterable[Competition], invitations=None, picks=None, applied=None
 ) -> list[dict]:
     """The competitions as the grid shows them, in a constant number of queries."""
     competitions = list(competitions)
-    stats = _competition_stats(competitions, invitations, picks)
+    stats = _competition_stats(competitions, invitations, picks, applied)
     return [_competition_data(c, stats[c.pk]) for c in competitions]
 
 
@@ -318,6 +320,12 @@ def assignment_overview(
         applications.setdefault(application.user_id, {})[application.competition_id] = (
             application
         )
+    # The applications that are not cancelled, counted per competition.
+    applied: dict[int, int] = {}
+    for by_competition in applications.values():
+        for competition, application in by_competition.items():
+            if application.status != Status.CANCELLED:
+                applied[competition] = applied.get(competition, 0) + 1
     sent_invited: dict[int, set[int]] = {}
     sent_by_invitation = {i.pk: pk for pk, i in invitations[1].items()}
     for invitation, user in InvitedReferee.objects.filter(
@@ -343,8 +351,8 @@ def assignment_overview(
     # Appointments in competitions outside the grid that overlap one in it.
     outside = appointments_outside(competitions, referees.values())
 
-    licenses = referee_licenses()
-    places = referee_places()
+    licenses = referee_licenses(referees)
+    places = referee_places(referees)
     rows = []
     for referee in sorted(referees.values(), key=lambda r: r.name.casefold()):
         own = applications.get(referee.pk, {})
@@ -373,7 +381,9 @@ def assignment_overview(
             }
         )
     return {
-        "competitions": competitions_overview(competitions, invitations, picks),
+        "competitions": competitions_overview(
+            competitions, invitations, picks, applied
+        ),
         "referees": rows,
     }
 

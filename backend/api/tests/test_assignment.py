@@ -81,7 +81,7 @@ class TestQueryCounts(AssignmentTestCase):
 
         self.assertEqual(len(response.data["competitions"]), 9)
         self.assertEqual(more, base)
-        self.assertLessEqual(more, 20)
+        self.assertLessEqual(more, 18)
 
     def test_the_options_take_a_constant_number_of_queries(self):
         url = reverse("competition-assignment-options")
@@ -98,6 +98,37 @@ class TestQueryCounts(AssignmentTestCase):
 
         self.assertEqual(count(), base)
         self.assertLessEqual(base, 6)
+
+
+class TestRowDetails(AssignmentTestCase):
+    def test_rows_have_the_licence_and_place_of_their_referee_only(self):
+        from helper.models import Address
+        from referee.models import Examination
+        from referee.models import RefereeLicense
+
+        regional = RefereeLicense.objects.get(name="Regional")
+        for referee in (self.anna, self.dan):
+            Examination.objects.create(
+                candidate=referee, license=regional, date="2030-01-01"
+            )
+        self.anna.address = Address.objects.create(
+            street="Main Street", area_code="3011", city="Bern"
+        )
+        self.anna.save()
+        Application.objects.create(user=self.anna, competition=self.second)
+
+        rows = {
+            r["referee"]: r for r in self.overview(self.competition).data["referees"]
+        }
+
+        self.assertEqual(rows[self.anna.pk]["license"]["name"], "Regional")
+        self.assertEqual(rows[self.anna.pk]["place"], "3011 Bern")
+        # Dan is no row until she is added, and then her licence is there.
+        self.assertNotIn(self.dan.pk, rows)
+        added = self.overview(self.competition, referees=[self.dan]).data["referees"]
+        cleo = next(r for r in added if r["referee"] == self.dan.pk)
+        self.assertEqual(cleo["license"]["name"], "Regional")
+        self.assertIsNone(cleo["place"])
 
 
 class TestAssignmentOverview(AssignmentTestCase):
