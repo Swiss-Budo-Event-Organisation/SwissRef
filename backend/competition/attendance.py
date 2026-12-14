@@ -13,7 +13,7 @@ in two steps.
    the head referee, a note; exam candidates also get an exam result,
    which links to their grade (see referee.models.Examination). Only
    examiners of the license may record exams (see _save_exam); the
-   license is the next higher one by default (see next_license).
+   license is the next higher one by default (see next_licenses).
 
 Both steps list the referees in alphabetical order by surname. Who may do
 what with grades and notes is in competition.grades.
@@ -37,6 +37,8 @@ from competition.grades import can_edit_admin_note
 from competition.grades import can_grade
 from competition.grades import grade_problem
 from competition.grades import is_locked
+from competition.grades import may_grade_event
+from competition.grades import with_user_roles
 from competition.invitations import head_referee
 from competition.invitations import latest_sent
 from competition.models import Application
@@ -46,6 +48,7 @@ from competition.models import InvitedReferee
 from referee.models import Examination
 from referee.models import Referee
 from referee.models import RefereeLicense
+from referee.models import highest_license
 from referee.permissions import can_examine
 from referee.permissions import examinable_licenses
 
@@ -329,21 +332,34 @@ def save_grades(competition: Competition, entries: list[dict], user: User) -> No
         raise AttendanceError(errors)
 
 
-def next_license(referee: Referee) -> RefereeLicense | None:
-    """Pick the license an exam candidate takes by default.
+def next_licenses(referees: Iterable[Referee]) -> dict[int, RefereeLicense | None]:
+    """Pick the license each exam candidate takes by default.
 
     Args:
-        referee: The candidate.
+        referees: The candidates.
 
     Returns:
-        The next higher license than the highest they passed, the lowest if
-        they have none, and their own if there is none higher.
+        By the candidates' ids the next higher license than the highest they
+        passed, the lowest if they have none, and their own if there is none
+        higher. It takes the same queries for any number of candidates.
     """
-    highest = referee.highest_license()
-    if highest is None:
-        # The lowest license is no other license's next higher one.
-        return RefereeLicense.objects.filter(child__isnull=True).order_by("pk").first()
-    return highest.parent or highest
+    referees = list(referees)
+    passed: dict[int, list[RefereeLicense]] = {}
+    for exam in Examination.objects.filter(
+        candidate__in=referees, passed=True
+    ).select_related("license__parent"):
+        passed.setdefault(exam.candidate_id, []).append(exam.license)
+    # The lowest license is no other license's next higher one.
+    lowest = None
+    if len(passed) < len({referee.pk for referee in referees}):
+        lowest = (
+            RefereeLicense.objects.filter(child__isnull=True).order_by("pk").first()
+        )
+    result: dict[int, RefereeLicense | None] = {}
+    for referee in referees:
+        highest = highest_license(passed.get(referee.pk, []))
+        result[referee.pk] = lowest if highest is None else highest.parent or highest
+    return result
 
 
 def _link_exam_grade(competition: Competition, referee: Referee) -> None:
@@ -527,11 +543,20 @@ def attendance_overview(competition: Competition, user: User) -> dict:
     event = competition.event
     rows = attendance_rows(competition)
     referee_ids = [row.referee.pk for row in rows]
+    licenses = next_licenses(
+        row.referee for row in rows if row.role == InvitedReferee.Role.EXAM_CANDIDATE
+    )
+    # The user's roles at the event are the same for every referee: they are
+    # looked up once here and on the grades (see with_user_roles).
+    may_grade = may_grade_event(user, event)
     event_grades = {
         g.referee_id: g
-        for g in Grade.objects.filter(event=event, referee__in=referee_ids)
-        .select_related("event", "referee__user", "entered_by")
-        .prefetch_related("examinations__license")
+        for g in with_user_roles(
+            Grade.objects.filter(event=event, referee__in=referee_ids)
+            .select_related("event", "referee__user", "entered_by")
+            .prefetch_related("examinations__license"),
+            user,
+        )
     }
     exams = {
         exam.candidate_id: exam
@@ -566,7 +591,8 @@ def attendance_overview(competition: Competition, user: User) -> dict:
                 "status_display": str(application.get_status_display()),
                 "attendance": row.attendance,
                 "attended_other_day": referee.pk in other_days,
-                "can_grade": can_grade(user, event, referee) and not locked,
+                # Nobody grades themselves (see can_grade).
+                "can_grade": may_grade and referee.user_id != user.pk and not locked,
                 # Recorded more than four weeks ago: read-only for the user.
                 "locked": locked,
                 "grade": (
@@ -577,8 +603,7 @@ def attendance_overview(competition: Competition, user: User) -> dict:
                 "exam": _exam_data(exam),
                 "next_license": (
                     license.pk
-                    if row.role == InvitedReferee.Role.EXAM_CANDIDATE
-                    and (license := next_license(referee)) is not None
+                    if (license := licenses.get(referee.pk)) is not None
                     else None
                 ),
             }
@@ -596,6 +621,8 @@ def attendance_overview(competition: Competition, user: User) -> dict:
         # Observers enter grades but don't confirm the attendance.
         "can_confirm_attendance": can_confirm_attendance(user, competition),
         "can_edit_admin_note": can_edit_admin_note(user, event),
+        # Head referees without the observer role only confirm the attendance.
+        "can_enter_grades": may_grade,
         # The licenses whose exams the user may record.
         "examinable_licenses": list(
             examinable_licenses(user).values_list("pk", flat=True)
