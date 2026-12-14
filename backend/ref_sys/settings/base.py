@@ -247,7 +247,18 @@ REST_FRAMEWORK = {
         "allauth.headless.contrib.rest_framework.authentication.JWTTokenAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
+    # JSON only: no browsable API with its HTML pages (local.py adds it).
+    "DEFAULT_RENDERER_CLASSES": ("rest_framework.renderers.JSONRenderer",),
+    # An Accept header asking for HTML does not change the answer.
+    "DEFAULT_CONTENT_NEGOTIATION_CLASS": "api.errors.JsonOnlyNegotiation",
+    # OPTIONS is refused: it would describe the fields of the serializers.
+    "DEFAULT_METADATA_CLASS": None,
+    # Errors never carry more than a generic message (api.errors).
+    "EXCEPTION_HANDLER": "api.errors.exception_handler",
 }
+
+# Error pages of the API are JSON (api.errors); the admin keeps Django's.
+CSRF_FAILURE_VIEW = "api.errors.csrf_failure"
 
 # How often one address may register (see accounts.views.RegisterView).
 REGISTRATION_THROTTLE_RATE = "5/hour"

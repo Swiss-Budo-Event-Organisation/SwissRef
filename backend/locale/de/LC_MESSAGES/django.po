@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: referee_system\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 18:17+0100\n"
+"POT-Creation-Date: 2026-12-14 20:51+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: de\n"
@@ -12,8 +12,20 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Restore the selected deleted accounts"
+msgstr "Ausgewählte gelöschte Konten wiederherstellen"
+
+#, python-format
+msgid "%(count)d account was restored."
+msgid_plural "%(count)d accounts were restored."
+msgstr[0] "%(count)d Konto wurde wiederhergestellt."
+msgstr[1] "%(count)d Konten wurden wiederhergestellt."
+
 msgid "Please confirm your registration"
 msgstr "Bitte bestätige deine Registrierung"
+
+msgid "You already have an account"
+msgstr "Du hast bereits ein Konto"
 
 msgid "Your account has been approved"
 msgstr "Dein Konto wurde freigegeben"
@@ -26,6 +38,12 @@ msgstr "Neues Passwort für SwissRef festlegen"
 
 msgid "Please confirm your e-mail address"
 msgstr "Bitte bestätige deine E-Mail-Adresse"
+
+msgid "Please confirm your new e-mail address"
+msgstr "Bitte bestätige deine neue E-Mail-Adresse"
+
+msgid "Your SwissRef account was deleted"
+msgstr "Dein SwissRef-Konto wurde gelöscht"
 
 msgid "Accounts awaiting approval"
 msgstr "Konten, die auf Freigabe warten"
@@ -44,8 +62,8 @@ msgstr ""
 "Dieses Formular ist abgelaufen. Lade die Seite neu und versuche es nochmals."
 
 msgid ""
-"Too many failed attempts. Wait for the automatic check to finish, then log in"
-" again."
+"Too many failed attempts. Wait for the automatic check to finish, then log "
+"in again."
 msgstr ""
 "Zu viele fehlgeschlagene Versuche. Warte, bis die automatische Prüfung "
 "abgeschlossen ist, und melde dich dann nochmals an."
@@ -86,6 +104,15 @@ msgstr "Ob die Person die Einführung abgeschlossen hat."
 msgid "Confirmed e-mail address"
 msgstr "Bestätigte E-Mail-Adresse"
 
+msgid "New e-mail address"
+msgstr "Neue E-Mail-Adresse"
+
+msgid "Replaces the confirmed address once it is confirmed."
+msgstr "Ersetzt die bestätigte Adresse, sobald sie bestätigt ist."
+
+msgid "Link to the new address sent"
+msgstr "Link an die neue Adresse gesendet"
+
 msgid "Password link sent"
 msgstr "Passwort-Link gesendet"
 
@@ -107,12 +134,35 @@ msgstr "Sprache"
 msgid "Of the interface and the e-mails. E-mails are English if unset."
 msgstr "Der Oberfläche und der E-Mails. Ohne Angabe sind die E-Mails englisch."
 
+msgid "Hidden"
+msgstr "Verborgen"
+
 msgid ""
 "Leaves the account out of the lists of users and referees in the app, e.g. a "
 "system account."
 msgstr ""
 "Blendet das Konto in den Listen der Benutzer und Kampfrichter in der App "
 "aus, z. B. ein Systemkonto."
+
+msgid "Deleted"
+msgstr "Gelöscht"
+
+msgid ""
+"Deleted accounts cannot log in and are left out of the user list and of new "
+"invitations. They are anonymised a year later."
+msgstr ""
+"Gelöschte Konten können sich nicht anmelden und erscheinen weder in der "
+"Benutzerliste noch in neuen Aufgeboten. Sie werden ein Jahr später "
+"anonymisiert."
+
+msgid "Deleted on"
+msgstr "Gelöscht am"
+
+msgid "Anonymised"
+msgstr "Anonymisiert"
+
+msgid "When the personal details of the deleted account were removed."
+msgstr "Wann die persönlichen Angaben des gelöschten Kontos entfernt wurden."
 
 msgid "Theme"
 msgstr "Design"
@@ -132,11 +182,11 @@ msgstr "Darf Konten freigeben"
 msgid "This username is already in use."
 msgstr "Dieser Benutzername wird bereits verwendet."
 
-msgid "This e-mail address is already in use."
-msgstr "Diese E-Mail-Adresse wird bereits verwendet."
-
 msgid "The passwords do not match."
 msgstr "Die Passwörter stimmen nicht überein."
+
+msgid "This e-mail address is already in use."
+msgstr "Diese E-Mail-Adresse wird bereits verwendet."
 
 #, python-format
 msgid "You may not record examinations for %(licenses)s."
@@ -145,9 +195,52 @@ msgstr "Du darfst keine Prüfungen für %(licenses)s erfassen."
 msgid "This link is invalid, has expired or was already used."
 msgstr "Dieser Link ist ungültig, abgelaufen oder wurde bereits verwendet."
 
+msgid "You cannot remove your e-mail address, only replace it."
+msgstr "Du kannst deine E-Mail-Adresse nicht entfernen, nur ersetzen."
+
+msgid "This field is required."
+msgstr "Dieses Feld ist erforderlich."
+
+msgid "Only those who may approve accounts get these e-mails."
+msgstr "Nur wer Konten freigeben darf, bekommt diese E-Mails."
+
+msgid "This address is used elsewhere."
+msgstr "Diese Adresse wird anderswo verwendet."
+
+msgid "You may not assign groups to this user."
+msgstr "Du darfst dieser Person keine Gruppen zuweisen."
+
 #, python-format
 msgid "Dear %(name)s"
 msgstr "Hallo %(name)s"
+
+msgid ""
+"Someone asked to reset the password of your account for SwissRef. Open this "
+"link to set a new password:"
+msgstr ""
+"Jemand hat verlangt, das Passwort deines Kontos für SwissRef zurückzusetzen. "
+"Öffne diesen Link, um ein neues Passwort festzulegen:"
+
+#, python-format
+msgid ""
+"Your username is %(username)s. Your current password keeps working until you "
+"set a new one."
+msgstr ""
+"Dein Benutzername ist %(username)s. Dein bisheriges Passwort funktioniert "
+"weiter, bis du ein neues festlegst."
+
+msgid ""
+"The link is valid for 24 hours and can be used once. If you did not ask for "
+"it, you can ignore this e-mail."
+msgstr ""
+"Der Link ist 24 Stunden gültig und kann einmal verwendet werden. Wenn du ihn "
+"nicht angefordert hast, kannst du diese E-Mail ignorieren."
+
+msgid "Reset your password for SwissRef"
+msgstr "Setze dein Passwort für SwissRef zurück"
+
+msgid "Sign In"
+msgstr "Anmelden"
 
 msgid ""
 "Your account has been approved. Please open this link to confirm your e-mail "
@@ -165,6 +258,46 @@ msgstr ""
 "Dein Konto wurde freigegeben. Du kannst dich jetzt anmelden und dein Profil "
 "vervollständigen:"
 
+#, python-format
+msgid "%(by)s deleted your SwissRef account."
+msgstr "%(by)s hat dein SwissRef-Konto gelöscht."
+
+msgid "You deleted your SwissRef account."
+msgstr "Du hast dein SwissRef-Konto gelöscht."
+
+msgid "You can no longer log in."
+msgstr "Du kannst dich nicht mehr anmelden."
+
+#, python-format
+msgid ""
+"Your name and personal details are removed %(days)s days after the deletion. "
+"Until then, contact the commission if the account should be restored."
+msgstr ""
+"Dein Name und deine persönlichen Angaben werden %(days)s Tage nach der "
+"Löschung entfernt. Melde dich bis dahin bei der Kommission, wenn das Konto "
+"wiederhergestellt werden soll."
+
+#, python-format
+msgid ""
+"Someone used this e-mail address to register on SwissRef, but it already "
+"belongs to an account, so no new one was created. Your username is "
+"%(username)s."
+msgstr ""
+"Jemand hat diese E-Mail-Adresse verwendet, um sich bei SwissRef zu "
+"registrieren, aber sie gehört bereits zu einem Konto, daher wurde kein neues "
+"erstellt. Dein Benutzername ist %(username)s."
+
+msgid ""
+"You can log in here; if you forgot your password, use the link for it on the "
+"login page:"
+msgstr ""
+"Hier kannst du dich anmelden; falls du dein Passwort vergessen hast, nutze "
+"den entsprechenden Link auf der Anmeldeseite:"
+
+msgid "If you did not try to register, you can ignore this e-mail."
+msgstr ""
+"Wenn du dich nicht registrieren wolltest, kannst du diese E-Mail ignorieren."
+
 msgid "Please open this link to confirm your e-mail address:"
 msgstr "Bitte öffne diesen Link, um deine E-Mail-Adresse zu bestätigen:"
 
@@ -174,6 +307,13 @@ msgid ""
 msgstr ""
 "Der Link ist eine Stunde gültig. Wenn du ihn nicht angefordert hast, kannst "
 "du diese E-Mail ignorieren."
+
+msgid "Please open this link to confirm your new e-mail address:"
+msgstr "Bitte öffne diesen Link, um deine neue E-Mail-Adresse zu bestätigen:"
+
+#, python-format
+msgid "Until then, your e-mails keep going to %(current)s."
+msgstr "Bis dahin gehen deine E-Mails weiterhin an %(current)s."
 
 msgid ""
 "Thank you for registering. Please open this link to confirm your e-mail "
@@ -185,10 +325,10 @@ msgstr ""
 #, python-format
 msgid ""
 "The link is valid for one hour; registrations that are not confirmed by then "
-"are deleted. Once you have confirmed your address, a member of the commission"
-" reviews your account. We will send you an e-mail as soon as it is approved; "
-"until then you cannot log in. Registrations that are not approved are deleted"
-" after %(days)s days."
+"are deleted. Once you have confirmed your address, a member of the "
+"commission reviews your account. We will send you an e-mail as soon as it is "
+"approved; until then you cannot log in. Registrations that are not approved "
+"are deleted after %(days)s days."
 msgstr ""
 "Der Link ist eine Stunde gültig; Registrierungen, die bis dann nicht "
 "bestätigt sind, werden gelöscht. Sobald du deine Adresse bestätigt hast, "
@@ -203,8 +343,8 @@ msgstr ""
 
 #, python-format
 msgid ""
-"%(inviter)s has created an account for you in SwissRef. Please open this link"
-" to set your password:"
+"%(inviter)s has created an account for you in SwissRef. Please open this "
+"link to set your password:"
 msgstr ""
 "%(inviter)s hat dir ein Konto in SwissRef erstellt. Bitte öffne diesen Link, "
 "um dein Passwort festzulegen:"
@@ -214,8 +354,8 @@ msgid ""
 "Your username is %(username)s. After setting your password you will be asked "
 "to complete your profile."
 msgstr ""
-"Dein Benutzername ist %(username)s. Nachdem du dein Passwort festgelegt hast,"
-" wirst du gebeten, dein Profil zu vervollständigen."
+"Dein Benutzername ist %(username)s. Nachdem du dein Passwort festgelegt "
+"hast, wirst du gebeten, dein Profil zu vervollständigen."
 
 msgid "The link is valid for 24 hours and can be used once."
 msgstr "Der Link ist 24 Stunden gültig und kann einmal verwendet werden."
@@ -225,14 +365,6 @@ msgid "%(sender)s sent you a link to set a new password for SwissRef:"
 msgstr ""
 "%(sender)s hat dir einen Link geschickt, um ein neues Passwort für SwissRef "
 "festzulegen:"
-
-#, python-format
-msgid ""
-"Your username is %(username)s. Your current password keeps working until you "
-"set a new one."
-msgstr ""
-"Dein Benutzername ist %(username)s. Dein bisheriges Passwort funktioniert "
-"weiter, bis du ein neues festlegst."
 
 msgid ""
 "The link is valid for 24 hours and can be used once. It no longer works once "
@@ -257,17 +389,14 @@ msgstr ""
 "Du erhältst diese E-Mail, weil du sie abonniert hast. Du kannst das auf der "
 "Seite oben ändern."
 
+msgid "Deleted user"
+msgstr "Gelöschter Benutzer"
+
 msgid "You may not see the accounts awaiting approval."
 msgstr "Du darfst die Konten zur Freigabe nicht sehen."
 
 msgid "You may not approve accounts."
 msgstr "Du darfst keine Konten freigeben."
-
-msgid "You may not assign groups."
-msgstr "Du darfst keine Gruppen zuweisen."
-
-msgid "You may not assign groups to this user."
-msgstr "Du darfst dieser Person keine Gruppen zuweisen."
 
 msgid "You may not create users."
 msgstr "Du darfst keine Benutzer erstellen."
@@ -275,10 +404,8 @@ msgstr "Du darfst keine Benutzer erstellen."
 msgid "Unknown form."
 msgstr "Unbekanntes Formular."
 
-msgid ""
-"Your registration has been received. Please confirm your e-mail address."
-msgstr ""
-"Deine Registrierung ist eingegangen. Bitte bestätige deine E-Mail-Adresse."
+msgid "Your registration has been received. Please check your e-mail."
+msgstr "Deine Registrierung ist eingegangen. Bitte prüfe dein E-Mail-Postfach."
 
 msgid "Please check your entries and submit again."
 msgstr "Bitte prüfe deine Angaben und sende das Formular nochmals ab."
@@ -290,6 +417,12 @@ msgstr ""
 
 msgid "The account has been approved."
 msgstr "Das Konto wurde freigegeben."
+
+msgid "You may not assign groups."
+msgstr "Du darfst keine Gruppen zuweisen."
+
+msgid "Your new e-mail address is confirmed and replaces the old one."
+msgstr "Deine neue E-Mail-Adresse ist bestätigt und ersetzt die bisherige."
 
 msgid "This link is invalid or has expired."
 msgstr "Dieser Link ist ungültig oder abgelaufen."
@@ -344,23 +477,20 @@ msgstr ""
 msgid "A link to set a new password was sent to %(email)s."
 msgstr "Ein Link zum Setzen eines neuen Passworts wurde an %(email)s gesendet."
 
-msgid "This field is required."
-msgstr "Dieses Feld ist erforderlich."
-
-msgid "Only those who may approve accounts get these e-mails."
-msgstr "Nur wer Konten freigeben darf, bekommt diese E-Mails."
-
-msgid "This address is used elsewhere."
-msgstr "Diese Adresse wird anderswo verwendet."
+msgid "You may only add days to events of categories you administer."
+msgstr ""
+"Du darfst Tage nur zu Anlässen der Kategorien hinzufügen, die du verwaltest."
 
 msgid "Choose at least one category."
 msgstr "Wähle mindestens eine Kategorie."
 
-msgid "You may only add days to events of categories you administer."
-msgstr "Du darfst Tage nur zu Anlässen der Kategorien hinzufügen, die du verwaltest."
-
 msgid "You may only assign categories you administer."
 msgstr "Du darfst nur Kategorien zuweisen, die du verwaltest."
+
+msgid "This event is archived and can't be changed. Set it to active first."
+msgstr ""
+"Dieser Anlass ist archiviert und kann nicht geändert werden. Setze ihn "
+"zuerst auf aktiv."
 
 msgid "This field cannot be changed."
 msgstr "Dieses Feld kann nicht geändert werden."
@@ -368,8 +498,19 @@ msgstr "Dieses Feld kann nicht geändert werden."
 msgid "You may not manage this user."
 msgstr "Du darfst diesen Benutzer nicht verwalten."
 
-msgid "You cannot delete your own account here."
-msgstr "Du kannst dein eigenes Konto hier nicht löschen."
+msgid "Delete your own account from your profile."
+msgstr "Lösche dein eigenes Konto in deinem Profil."
+
+#, python-format
+msgid "Type the name %(name)s to confirm."
+msgstr "Gib zur Bestätigung den Namen %(name)s ein."
+
+msgid "Only members of the commission may deactivate or reactivate users."
+msgstr ""
+"Nur Mitglieder der Kommission dürfen Benutzer deaktivieren oder reaktivieren."
+
+msgid "You cannot deactivate your own account."
+msgstr "Du kannst dein eigenes Konto nicht deaktivieren."
 
 #, python-format
 msgid ""
@@ -389,6 +530,12 @@ msgstr "Du musst Admin von mindestens einer der Kategorien sein."
 msgid "You may not edit this event."
 msgstr "Du darfst diesen Anlass nicht bearbeiten."
 
+msgid "You may not delete this event."
+msgstr "Du darfst diesen Anlass nicht löschen."
+
+msgid "You may not search the events."
+msgstr "Du darfst die Anlässe nicht durchsuchen."
+
 msgid "You may not view this event."
 msgstr "Du darfst diesen Anlass nicht ansehen."
 
@@ -399,25 +546,53 @@ msgstr ""
 "Nur Mitglieder der Kommission dürfen Anmeldungen löschen. Setze den Status "
 "stattdessen auf «Abgemeldet» oder «Abgelehnt»."
 
-msgid "You are not allowed to apply someone else."
-msgstr "Du darfst niemand anderen anmelden."
+msgid "This event was deleted."
+msgstr "Dieser Anlass wurde gelöscht."
 
-msgid "Only members of one of the competition's categories may apply."
-msgstr ""
-"Nur Mitglieder einer der Kategorien des Wettkampfs dürfen sich anmelden."
-
-msgid "Registration for this competition is closed."
-msgstr "Die Anmeldung für diesen Wettkampf ist geschlossen."
-
-#, python-format
-msgid "You need at least the %(level)s license to apply."
-msgstr "Für die Anmeldung brauchst du mindestens die Lizenz %(level)s."
+msgid "Choose one of the accommodations or none."
+msgstr "Wähle eine der Unterkünfte oder keine."
 
 msgid "You were not invited for this competition."
 msgstr "Du wurdest für diesen Wettkampf nicht aufgeboten."
 
+msgid ""
+"The invitation was already sent. Ask the invitor to cancel your application."
+msgstr ""
+"Das Aufgebot wurde bereits verschickt. Bitte die einladende Person, dich "
+"abzumelden."
+
 msgid "Only the invitor of the competition may invite referees."
 msgstr "Nur die einladende Person des Wettkampfs darf Kampfrichter aufbieten."
+
+msgid "Enter a date as YYYY-MM-DD."
+msgstr "Gib ein Datum im Format JJJJ-MM-TT ein."
+
+msgid "The end lies before the start."
+msgstr "Das Ende liegt vor dem Beginn."
+
+msgid "Enter a comma separated list of ids."
+msgstr "Gib eine durch Komma getrennte Liste von IDs ein."
+
+msgid "Too many competitions."
+msgstr "Zu viele Wettkämpfe."
+
+msgid "You were already invited. Ask the invitor to change your accommodation."
+msgstr ""
+"Du wurdest bereits aufgeboten. Bitte die einladende Person, deine Unterkunft "
+"zu ändern."
+
+msgid "You have no application for this event that needs it."
+msgstr ""
+"Du hast für diesen Anlass keine Anmeldung, die eine Unterkunft braucht."
+
+msgid "You already asked for accommodation."
+msgstr "Du hast bereits eine Unterkunft angefragt."
+
+msgid "You may not see the accommodation requests of this event."
+msgstr "Du darfst die Unterkunftswünsche dieses Anlasses nicht sehen."
+
+msgid "You may not download the expense form of this event."
+msgstr "Du darfst das Spesenformular dieses Anlasses nicht herunterladen."
 
 msgid "You may only create your personal address."
 msgstr "Du darfst nur deine persönliche Adresse erstellen."
@@ -434,29 +609,161 @@ msgstr "Persönliche Adressen können nicht gelöscht werden."
 msgid "This address is still in use."
 msgstr "Diese Adresse wird noch verwendet."
 
+msgid "You may not view examinations."
+msgstr "Du darfst keine Prüfungen einsehen."
+
+msgid "Send the id of the examination."
+msgstr "Sende die ID der Prüfung."
+
 msgid "You may not record examinations for this license."
 msgstr "Du darfst für diese Lizenz keine Prüfungen erfassen."
 
+msgid "You may not delete this examination."
+msgstr "Du darfst diese Prüfung nicht löschen."
+
+msgid "You may not change this examination."
+msgstr "Du darfst diese Prüfung nicht ändern."
+
 msgid ""
-"Only the admins and head referees of the event and members of the "
-"commission may confirm the attendance, once the competition has started."
+"Only the admins and head referees of the event and members of the commission "
+"may confirm the attendance, once the competition has started."
 msgstr ""
 "Nur die Admins und Hauptkampfrichter des Anlasses und Mitglieder der "
-"Kommission dürfen die Anwesenheit bestätigen, sobald der Wettkampf "
-"begonnen hat."
+"Kommission dürfen die Anwesenheit bestätigen, sobald der Wettkampf begonnen "
+"hat."
 
 msgid "You may not change this grade."
 msgstr "Du darfst diese Bewertung nicht ändern."
 
-msgid "Enter a date as YYYY-MM-DD."
-msgstr "Gib ein Datum im Format JJJJ-MM-TT ein."
+msgid "Only the personal note can be changed here."
+msgstr "Hier kann nur die persönliche Notiz geändert werden."
+
+msgid "Created"
+msgstr "Erstellt"
+
+msgid "Updated"
+msgstr "Aktualisiert"
+
+msgid "Archived"
+msgstr "Archiviert"
+
+msgid "Restored"
+msgstr "Wiederhergestellt"
+
+msgid "App"
+msgstr "App"
+
+msgid "Admin"
+msgstr "Admin"
+
+msgid "Background task"
+msgstr "Hintergrundaufgabe"
+
+msgid "System"
+msgstr "System"
+
+msgid "log entry"
+msgstr "Protokolleintrag"
+
+msgid "log entries"
+msgstr "Protokolleinträge"
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "No"
+msgstr "Nein"
+
+msgid "Calendar feeds"
+msgstr "Kalender-Feeds"
+
+msgid "Token"
+msgstr "Token"
+
+msgid "Enabled"
+msgstr "Aktiviert"
+
+msgid "Built"
+msgstr "Zuletzt erstellt"
+
+msgid "Rebuild due"
+msgstr "Neu erstellen um"
+
+msgid "Calendar feed"
+msgstr "Kalender-Feed"
+
+msgid "This accommodation is not offered at the event."
+msgstr "Diese Unterkunft wird am Anlass nicht angeboten."
+
+msgid "The departure must not be before the arrival."
+msgstr "Die Abreise darf nicht vor der Anreise liegen."
+
+msgid "The accommodation is not available on that day."
+msgstr "Die Unterkunft ist an diesem Tag nicht verfügbar."
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Accommodation"
+msgstr "Unterkunft"
+
+msgid "Room type"
+msgstr "Zimmertyp"
+
+msgid "Arrival day"
+msgstr "Anreisetag"
+
+msgid "Departure day"
+msgstr "Abreisetag"
+
+msgid "Remark"
+msgstr "Bemerkung"
+
+#, python-format
+msgid "Accommodation requests: %(event)s"
+msgstr "Unterkunftswünsche: %(event)s"
+
+msgid "Archive the selected events"
+msgstr "Ausgewählte Anlässe archivieren"
+
+msgid "Mark the selected events as deleted"
+msgstr "Ausgewählte Anlässe als gelöscht markieren"
+
+msgid "Restore the selected deleted events"
+msgstr "Ausgewählte gelöschte Anlässe wiederherstellen"
+
+#, python-format
+msgid "%(count)d event was restored."
+msgid_plural "%(count)d events were restored."
+msgstr[0] "%(count)d Anlass wurde wiederhergestellt."
+msgstr[1] "%(count)d Anlässe wurden wiederhergestellt."
 
 #, python-format
 msgid "Unknown status %(value)r."
 msgstr "Unbekannter Status %(value)r."
 
-msgid "The end lies before the start."
-msgstr "Das Ende liegt vor dem Beginn."
+msgid "You are not allowed to apply someone else."
+msgstr "Du darfst niemand anderen anmelden."
+
+msgid "Only members of one of the competition's categories may apply."
+msgstr ""
+"Nur Mitglieder einer der Kategorien des Wettkampfs dürfen sich anmelden."
+
+msgid "Registration for this competition is closed."
+msgstr "Die Anmeldung für diesen Wettkampf ist geschlossen."
+
+#, python-format
+msgid "You need at least the %(level)s license to apply."
+msgstr "Für die Anmeldung brauchst du mindestens die Lizenz %(level)s."
+
+#, python-format
+msgid "Unknown referees: %(ids)s."
+msgstr "Unbekannte Kampfrichter: %(ids)s."
+
+#, python-format
+msgid "The application of these referees cannot be changed: %(names)s."
+msgstr ""
+"Die Anmeldung dieser Kampfrichter kann nicht geändert werden: %(names)s."
 
 msgid "Attended"
 msgstr "Anwesend"
@@ -467,8 +774,29 @@ msgstr "Nicht erschienen"
 msgid "Cancelled"
 msgstr "Abgemeldet"
 
+msgid ""
+"The grade was recorded more than four weeks ago; only members of the "
+"commission may change it now."
+msgstr ""
+"Die Note wurde vor mehr als vier Wochen erfasst; nur Mitglieder der "
+"Kommission dürfen sie jetzt noch ändern."
+
+msgid ""
+"The exam was recorded more than four weeks ago; only members of the "
+"commission may change it now."
+msgstr ""
+"Die Prüfung wurde vor mehr als vier Wochen erfasst; nur Mitglieder der "
+"Kommission dürfen sie jetzt noch ändern."
+
 msgid "A referee is not on the attendance list."
 msgstr "Ein Kampfrichter steht nicht auf der Anwesenheitsliste."
+
+msgid ""
+"The grade or exam was recorded more than four weeks ago; only members of the "
+"commission may remove it now."
+msgstr ""
+"Die Note oder Prüfung wurde vor mehr als vier Wochen erfasst; nur Mitglieder "
+"der Kommission dürfen sie jetzt noch entfernen."
 
 msgid "Only exam candidates get an exam result."
 msgstr "Nur Prüfungskandidaten bekommen ein Prüfungsresultat."
@@ -485,6 +813,65 @@ msgstr "Du darfst diesen Kampfrichter nicht bewerten."
 
 msgid "You may not write the administrative note."
 msgstr "Du darfst die administrative Notiz nicht schreiben."
+
+msgid ""
+"Some referees already have an appointment at the same time. Confirm to go "
+"ahead anyway."
+msgstr ""
+"Einige Kampfrichter haben zur gleichen Zeit bereits einen Einsatz. "
+"Bestätige, um trotzdem fortzufahren."
+
+msgid "Event"
+msgstr "Anlass"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Location"
+msgstr "Ort"
+
+msgid "Travel"
+msgstr "Reise"
+
+msgid "Accommodation / meals"
+msgstr "Unterkunft / Verpflegung"
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "Bank details (IBAN)"
+msgstr "Bankverbindung (IBAN)"
+
+#, python-format
+msgid "Expense form: %(event)s"
+msgstr "Spesenformular: %(event)s"
+
+msgid "Referee expenses"
+msgstr "Kampfrichterspesen"
+
+msgid "Total"
+msgstr "Total"
+
+msgid "Signature"
+msgstr "Unterschrift"
+
+msgid "Expense form"
+msgstr "Spesenformular"
+
+msgid "Expenses"
+msgstr "Spesen"
+
+msgid "Use a date as YYYY-MM-DD."
+msgstr "Verwende ein Datum als JJJJ-MM-TT."
+
+msgid "Use ids."
+msgstr "Verwende IDs."
+
+msgid "Use event or exam."
+msgstr "Verwende «event» oder «exam»."
+
+msgid "Use yes or no."
+msgstr "Verwende «yes» oder «no»."
 
 msgid "Only referees who attended the event can get a grade."
 msgstr ""
@@ -527,14 +914,20 @@ msgstr "Wettkampfkategorie"
 msgid "Competition categories"
 msgstr "Wettkampfkategorien"
 
-msgid "Name"
-msgstr "Name"
+msgid "Active"
+msgstr "Aktiv"
+
+msgid "Preview"
+msgstr "Vorschau"
 
 msgid "Information"
 msgstr "Informationen"
 
-msgid "Event"
-msgstr "Anlass"
+msgid "Status"
+msgstr "Status"
+
+msgid "When the event was deleted."
+msgstr "Wann der Anlass gelöscht wurde."
 
 msgid "Events"
 msgstr "Anlässe"
@@ -596,14 +989,14 @@ msgstr "Früheste Ankunft"
 msgid "Latest check-out"
 msgstr "Späteste Abreise"
 
-msgid "Room type"
-msgstr "Zimmertyp"
-
-msgid "Accommodation"
-msgstr "Unterkunft"
-
 msgid "Accommodations"
 msgstr "Unterkünfte"
+
+msgid "Accommodation request"
+msgstr "Unterkunftswunsch"
+
+msgid "Accommodation requests"
+msgstr "Unterkunftswünsche"
 
 msgid "Declined"
 msgstr "Abgelehnt"
@@ -623,12 +1016,6 @@ msgstr "Aufgeboten"
 msgid "Participated"
 msgstr "Teilgenommen"
 
-msgid "Arrival day"
-msgstr "Anreisetag"
-
-msgid "Departure day"
-msgstr "Abreisetag"
-
 msgid "Application"
 msgstr "Anmeldung"
 
@@ -643,6 +1030,9 @@ msgstr "Weitere Empfänger (Benutzer)"
 
 msgid "Further recipients (e-mail addresses)"
 msgstr "Weitere Empfänger (E-Mail-Adressen)"
+
+msgid "Travel groups"
+msgstr "Fahrgemeinschaften"
 
 msgid "Sent by"
 msgstr "Gesendet von"
@@ -670,6 +1060,9 @@ msgstr "Aufgebot"
 
 msgid "Role"
 msgstr "Rolle"
+
+msgid "Travel group"
+msgstr "Fahrgemeinschaft"
 
 msgid "Invited referee"
 msgstr "Aufgebotener Kampfrichter"
@@ -724,6 +1117,12 @@ msgstr "Nur Mitglieder der Kommission dürfen die Anwesenheit aller sehen."
 msgid "The accommodation name must be unique for each event."
 msgstr "Der Name der Unterkunft muss pro Anlass eindeutig sein."
 
+msgid "The latest check-out must be after the earliest check-in."
+msgstr "Der späteste Check-out muss nach dem frühesten Check-in liegen."
+
+msgid "Choose at least one recipient."
+msgstr "Wähle mindestens eine Empfängerin oder einen Empfänger."
+
 msgid "There must not be more than one application for an event per referee."
 msgstr "Pro Kampfrichter darf es nur eine Anmeldung für einen Anlass geben."
 
@@ -733,6 +1132,9 @@ msgstr "Dieser Wettkampf gehört nicht zum Anlass."
 msgid "Slug must be unique for each calendar year."
 msgstr "Der Kurzname muss pro Kalenderjahr eindeutig sein."
 
+msgid "Each referee can be selected only once."
+msgstr "Jeder Kampfrichter kann nur einmal ausgewählt werden."
+
 #, python-format
 msgid ""
 "Only members of an observer group of the competition's categories can be "
@@ -741,8 +1143,11 @@ msgstr ""
 "Nur Mitglieder einer Beobachtergruppe der Kategorien des Wettkampfs können "
 "Beobachter sein: %(names)s."
 
-msgid "Each referee can be selected only once."
-msgstr "Jeder Kampfrichter kann nur einmal ausgewählt werden."
+#, python-format
+msgid "These referees are in a travel group that does not exist: %(names)s."
+msgstr ""
+"Diese Kampfrichter sind in einer Fahrgemeinschaft, die es nicht gibt: "
+"%(names)s."
 
 #, python-format
 msgid "These referees can't be invited: %(names)s."
@@ -753,13 +1158,6 @@ msgstr "Wähle mindestens einen Kampfrichter."
 
 msgid "Select the head referee."
 msgstr "Wähle den Hauptkampfrichter."
-
-msgid ""
-"Some referees already have an appointment at the same time. Confirm to go "
-"ahead anyway."
-msgstr ""
-"Einige Kampfrichter haben zur gleichen Zeit bereits einen Einsatz. "
-"Bestätige, um trotzdem fortzufahren."
 
 msgid "Registration must close after it opens."
 msgstr "Der Anmeldeschluss muss nach dem Anmeldebeginn liegen."
@@ -773,6 +1171,14 @@ msgstr "Die Dauer muss positiv sein."
 msgid "Choose an existing location or enter a new one."
 msgstr "Wähle einen bestehenden Ort oder gib einen neuen ein."
 
+msgid "An accommodation does not belong to this event."
+msgstr "Eine Unterkunft gehört nicht zu diesem Anlass."
+
+msgid "An accommodation that referees asked for cannot be removed."
+msgstr ""
+"Eine Unterkunft, die Kampfrichter gewünscht haben, kann nicht entfernt "
+"werden."
+
 msgid "A competition day does not belong to this event."
 msgstr "Ein Wettkampftag gehört nicht zu diesem Anlass."
 
@@ -782,9 +1188,33 @@ msgstr "Ein Wettkampftag mit Anmeldungen kann nicht entfernt werden."
 msgid "Each referee can be listed only once."
 msgstr "Jeder Kampfrichter kann nur einmal aufgeführt werden."
 
+msgid "The keys have to be competition ids."
+msgstr "Die Schlüssel müssen Wettkampf-IDs sein."
+
 #, python-format
 msgid "Dear %(recipient)s"
 msgstr "Hallo %(recipient)s"
+
+#, python-format
+msgid ""
+"%(sender)s sends you the accommodation requests of the referees invited to "
+"%(name)s."
+msgstr ""
+"%(sender)s schickt dir die Unterkunftswünsche der Kampfrichter, die für "
+"%(name)s aufgeboten sind."
+
+#, python-format
+msgid ""
+"Here are the accommodation requests of the referees invited to %(name)s."
+msgstr ""
+"Hier sind die Unterkunftswünsche der Kampfrichter, die für %(name)s "
+"aufgeboten sind."
+
+msgid "The list is also attached as a CSV file."
+msgstr "Die Liste ist auch als CSV-Datei angehängt."
+
+msgid "No invited referee asked for accommodation."
+msgstr "Keine aufgebotene Person hat eine Unterkunft gewünscht."
 
 msgid ""
 "This is an update of the invitation sent before. Only this invitation is "
@@ -793,11 +1223,35 @@ msgstr ""
 "Dies ist eine Aktualisierung des zuvor verschickten Aufgebots. Nur dieses "
 "Aufgebot ist gültig."
 
-msgid "Date"
-msgstr "Datum"
+msgid "Restore the selected deleted entries"
+msgstr "Ausgewählte gelöschte Einträge wiederherstellen"
 
-msgid "Location"
-msgstr "Ort"
+#, python-format
+msgid "%(count)d entry was restored."
+msgid_plural "%(count)d entries were restored."
+msgstr[0] "%(count)d Eintrag wurde wiederhergestellt."
+msgstr[1] "%(count)d Einträge wurden wiederhergestellt."
+
+#, python-format
+msgid ""
+"%(count)d entry was not restored, because it would conflict with an existing "
+"one."
+msgid_plural ""
+"%(count)d entries were not restored, because they would conflict with "
+"existing ones."
+msgstr[0] ""
+"%(count)d Eintrag wurde nicht wiederhergestellt, weil er mit einem "
+"bestehenden in Konflikt stünde."
+msgstr[1] ""
+"%(count)d Einträge wurden nicht wiederhergestellt, weil sie mit bestehenden "
+"in Konflikt stünden."
+
+msgid ""
+"Deleted entries are hidden. They can be restored, and are deleted for good a "
+"year later."
+msgstr ""
+"Gelöschte Einträge werden ausgeblendet. Sie können wiederhergestellt werden "
+"und werden ein Jahr später endgültig gelöscht."
 
 msgid "Street"
 msgstr "Strasse"
@@ -813,9 +1267,6 @@ msgstr "Ort"
 
 msgid "Country"
 msgstr "Land"
-
-msgid "Address"
-msgstr "Adresse"
 
 msgid "Addresses"
 msgstr "Adressen"
@@ -834,6 +1285,133 @@ msgstr "Kategorien"
 
 msgid "This is a personal address."
 msgstr "Dies ist eine persönliche Adresse."
+
+msgid "Push notifications"
+msgstr "Push-Benachrichtigungen"
+
+msgid "Endpoint"
+msgstr "Endpunkt"
+
+msgid "Public key"
+msgstr "Öffentlicher Schlüssel"
+
+msgid "Authentication secret"
+msgstr "Authentifizierungsgeheimnis"
+
+msgid "Browser"
+msgstr "Browser"
+
+msgid "Push subscription"
+msgstr "Push-Abonnement"
+
+msgid "Push subscriptions"
+msgstr "Push-Abonnemente"
+
+msgid "Push notification"
+msgstr "Push-Benachrichtigung"
+
+msgid "E-mail"
+msgstr "E-Mail"
+
+msgid "Key"
+msgstr "Schlüssel"
+
+msgid "Channel"
+msgstr "Kanal"
+
+msgid "Permission"
+msgstr "Berechtigung"
+
+msgid "Only users with this permission (app_label.codename) may get it."
+msgstr ""
+"Nur Personen mit dieser Berechtigung (app_label.codename) können sie "
+"erhalten."
+
+msgid "Subscribers"
+msgstr "Abonnierende"
+
+msgid "Notification"
+msgstr "Benachrichtigung"
+
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+msgid "New invitation"
+msgstr "Neues Aufgebot"
+
+#, python-format
+msgid "You are invited to %(event)s on %(date)s."
+msgstr "Du bist für %(event)s am %(date)s aufgeboten."
+
+msgid "Application updated"
+msgstr "Anmeldung aktualisiert"
+
+#, python-format
+msgid "%(event)s on %(date)s: %(status)s"
+msgstr "%(event)s am %(date)s: %(status)s"
+
+#, python-format
+msgid "%(count)d account awaits approval."
+msgid_plural "%(count)d accounts await approval."
+msgstr[0] "%(count)d Konto wartet auf Freigabe."
+msgstr[1] "%(count)d Konten warten auf Freigabe."
+
+msgid "Attendance still open"
+msgstr "Anwesenheit noch offen"
+
+#, python-format
+msgid "Please confirm the attendance at %(event)s on %(date)s."
+msgstr "Bitte bestätige die Anwesenheit an %(event)s am %(date)s."
+
+msgid "Your competitions this week"
+msgstr "Deine Wettkämpfe diese Woche"
+
+#, python-format
+msgid "You are invited to %(count)d competition this week:"
+msgid_plural "You are invited to %(count)d competitions this week:"
+msgstr[0] "Du bist diese Woche für %(count)d Wettkampf aufgeboten:"
+msgstr[1] "Du bist diese Woche für %(count)d Wettkämpfe aufgeboten:"
+
+#, python-format
+msgid "%(event)s on %(date)s"
+msgstr "%(event)s am %(date)s"
+
+msgid "Invitation not sent yet"
+msgstr "Aufgebot noch nicht verschickt"
+
+#, python-format
+msgid ""
+"%(event)s on %(date)s starts in %(days)d days, and its invitation is not "
+"sent yet."
+msgstr ""
+"%(event)s am %(date)s beginnt in %(days)d Tagen, und das Aufgebot ist noch "
+"nicht verschickt."
+
+msgid "Push services are reached over https."
+msgstr "Push-Dienste werden über https erreicht."
+
+#, python-format
+msgid ""
+"You get this e-mail because you subscribed to it. You can change this in "
+"your <a href=\"%(profile_url)s\">profile</a>."
+msgstr ""
+"Du erhältst diese E-Mail, weil du sie abonniert hast. Du kannst das in "
+"deinem <a href=\"%(profile_url)s\">Profil</a> ändern."
+
+#, python-format
+msgid ""
+"You get this e-mail because you subscribed to it. You can change this in "
+"your profile: %(profile_url)s"
+msgstr ""
+"Du erhältst diese E-Mail, weil du sie abonniert hast. Du kannst das in "
+"deinem Profil ändern: %(profile_url)s"
+
+msgid "Push notifications are not available."
+msgstr "Push-Benachrichtigungen sind nicht verfügbar."
+
+#, python-format
+msgid "These notifications can't be chosen: %(keys)s."
+msgstr "Diese Benachrichtigungen können nicht gewählt werden: %(keys)s."
 
 msgid "Next higher license"
 msgstr "nächsthöhere Lizenz"
@@ -916,531 +1494,17 @@ msgstr "Bestanden"
 msgid "Examinations"
 msgstr "Prüfungen"
 
-msgid "passed"
-msgstr "bestanden"
-
-msgid "failed"
-msgstr "nicht bestanden"
+msgid "Use passed or failed."
+msgstr "Verwende «passed» oder «failed»."
 
 msgid "The grade must belong to the candidate."
 msgstr "Die Bewertung muss zum Kandidaten gehören."
 
-msgid "Reset your password for SwissRef"
-msgstr "Setze dein Passwort für SwissRef zurück"
-
-msgid ""
-"Someone asked to reset the password of your account for SwissRef. Open this "
-"link to set a new password:"
-msgstr ""
-"Jemand hat verlangt, das Passwort deines Kontos für SwissRef zurückzusetzen. "
-"Öffne diesen Link, um ein neues Passwort festzulegen:"
-
-msgid ""
-"The link is valid for 24 hours and can be used once. If you did not ask for "
-"it, you can ignore this e-mail."
-msgstr ""
-"Der Link ist 24 Stunden gültig und kann einmal verwendet werden. Wenn du ihn "
-"nicht angefordert hast, kannst du diese E-Mail ignorieren."
-
-msgid ""
-"The invitation was already sent. Ask the invitor to cancel your application."
-msgstr ""
-"Das Aufgebot wurde bereits verschickt. Bitte die einladende Person, dich "
-"abzumelden."
-
-msgid "New e-mail address"
-msgstr "Neue E-Mail-Adresse"
-
-msgid "Replaces the confirmed address once it is confirmed."
-msgstr "Ersetzt die bestätigte Adresse, sobald sie bestätigt ist."
-
-msgid "Link to the new address sent"
-msgstr "Link an die neue Adresse gesendet"
-
-msgid "Please confirm your new e-mail address"
-msgstr "Bitte bestätige deine neue E-Mail-Adresse"
-
-msgid "Please open this link to confirm your new e-mail address:"
-msgstr "Bitte öffne diesen Link, um deine neue E-Mail-Adresse zu bestätigen:"
-
-#, python-format
-msgid "Until then, your e-mails keep going to %(current)s."
-msgstr "Bis dahin gehen deine E-Mails weiterhin an %(current)s."
-
-msgid "Your new e-mail address is confirmed and replaces the old one."
-msgstr "Deine neue E-Mail-Adresse ist bestätigt und ersetzt die bisherige."
-
-msgid "You cannot remove your e-mail address, only replace it."
-msgstr "Du kannst deine E-Mail-Adresse nicht entfernen, nur ersetzen."
-
-msgid "Notification"
-msgstr "Benachrichtigung"
-
-msgid "Notifications"
-msgstr "Benachrichtigungen"
-
-msgid "Key"
-msgstr "Schlüssel"
-
-msgid "Permission"
-msgstr "Berechtigung"
-
-msgid "Only users with this permission (app_label.codename) may get it."
-msgstr ""
-"Nur Personen mit dieser Berechtigung (app_label.codename) können sie "
-"erhalten."
-
-msgid "Subscribers"
-msgstr "Abonnierende"
-
-#, python-format
-msgid "These notifications can't be chosen: %(keys)s."
-msgstr "Diese Benachrichtigungen können nicht gewählt werden: %(keys)s."
-
-msgid "Push notifications"
-msgstr "Push-Benachrichtigungen"
-
-msgid "Push notification"
-msgstr "Push-Benachrichtigung"
-
-msgid "E-mail"
-msgstr "E-Mail"
-
-msgid "Channel"
-msgstr "Kanal"
-
-msgid "Your competitions this week"
-msgstr "Deine Wettkämpfe diese Woche"
-
-#, python-format
-msgid "You are invited to %(count)d competition this week:"
-msgid_plural "You are invited to %(count)d competitions this week:"
-msgstr[0] "Du bist diese Woche für %(count)d Wettkampf aufgeboten:"
-msgstr[1] "Du bist diese Woche für %(count)d Wettkämpfe aufgeboten:"
-
-#, python-format
-msgid "%(event)s on %(date)s"
-msgstr "%(event)s am %(date)s"
-
-msgid "Invitation not sent yet"
-msgstr "Aufgebot noch nicht verschickt"
-
-#, python-format
-msgid ""
-"%(event)s on %(date)s starts in %(days)d days, and its invitation is not sent"
-" yet."
-msgstr ""
-"%(event)s am %(date)s beginnt in %(days)d Tagen, und das Aufgebot ist noch "
-"nicht verschickt."
-
-#, python-format
-msgid ""
-"You get this e-mail because you subscribed to it. You can change this in your"
-" <a href=\"%(profile_url)s\">profile</a>."
-msgstr ""
-"Du erhältst diese E-Mail, weil du sie abonniert hast. Du kannst das in deinem"
-" <a href=\"%(profile_url)s\">Profil</a> ändern."
-
-#, python-format
-msgid ""
-"You get this e-mail because you subscribed to it. You can change this in your"
-" profile: %(profile_url)s"
-msgstr ""
-"Du erhältst diese E-Mail, weil du sie abonniert hast. Du kannst das in deinem"
-" Profil ändern: %(profile_url)s"
-
-msgid "Endpoint"
-msgstr "Endpunkt"
-
-msgid "Public key"
-msgstr "Öffentlicher Schlüssel"
-
-msgid "Authentication secret"
-msgstr "Authentifizierungsgeheimnis"
-
-msgid "Browser"
-msgstr "Browser"
-
-msgid "Created"
-msgstr "Erstellt"
-
-msgid "Push subscription"
-msgstr "Push-Abonnement"
-
-msgid "Push subscriptions"
-msgstr "Push-Abonnemente"
-
-msgid "Push services are reached over https."
-msgstr "Push-Dienste werden über https erreicht."
-
-msgid "Push notifications are not available."
-msgstr "Push-Benachrichtigungen sind nicht verfügbar."
-
-msgid "New invitation"
-msgstr "Neues Aufgebot"
-
-msgid "You are invited to %(event)s on %(date)s."
-msgstr "Du bist für %(event)s am %(date)s aufgeboten."
-
-msgid "Application updated"
-msgstr "Anmeldung aktualisiert"
-
-msgid "%(event)s on %(date)s: %(status)s"
-msgstr "%(event)s am %(date)s: %(status)s"
-
-msgid "%(count)d account awaits approval."
-msgid_plural "%(count)d accounts await approval."
-msgstr[0] "%(count)d Konto wartet auf Freigabe."
-msgstr[1] "%(count)d Konten warten auf Freigabe."
-
-msgid "Attendance still open"
-msgstr "Anwesenheit noch offen"
-
-#, python-format
-msgid "Please confirm the attendance at %(event)s on %(date)s."
-msgstr "Bitte bestätige die Anwesenheit an %(event)s am %(date)s."
-
-msgid "Deleted"
-msgstr "Gelöscht"
-
-msgid "Archived"
-msgstr "Archiviert"
-
-msgid "Active"
-msgstr "Aktiv"
-
-msgid "Hidden"
-msgstr "Verborgen"
-
-msgid "Preview"
-msgstr "Vorschau"
-
-msgid "Status"
-msgstr "Status"
-
-msgid "You may not delete this event."
-msgstr "Du darfst diesen Anlass nicht löschen."
-
-msgid "Archive the selected events"
-msgstr "Ausgewählte Anlässe archivieren"
-
-msgid "Mark the selected events as deleted"
-msgstr "Ausgewählte Anlässe als gelöscht markieren"
-
-msgid "This event is archived and can't be changed. Set it to active first."
-msgstr ""
-"Dieser Anlass ist archiviert und kann nicht geändert werden. Setze ihn zuerst"
-" auf aktiv."
-
-msgid "You may not search the events."
-msgstr "Du darfst die Anlässe nicht durchsuchen."
-
-msgid "This event was deleted."
-msgstr "Dieser Anlass wurde gelöscht."
-
-msgid "Restore the selected deleted accounts"
-msgstr "Ausgewählte gelöschte Konten wiederherstellen"
-
-#, python-format
-msgid "%(count)d account was restored."
-msgid_plural "%(count)d accounts were restored."
-msgstr[0] "%(count)d Konto wurde wiederhergestellt."
-msgstr[1] "%(count)d Konten wurden wiederhergestellt."
-
-msgid "Your SwissRef account was deleted"
-msgstr "Dein SwissRef-Konto wurde gelöscht"
-
-msgid "Deleted accounts cannot log in and are left out of the user list and of new invitations. They are anonymised a year later."
-msgstr "Gelöschte Konten können sich nicht anmelden und erscheinen weder in der Benutzerliste noch in neuen Aufgeboten. Sie werden ein Jahr später anonymisiert."
-
-msgid "Deleted on"
-msgstr "Gelöscht am"
-
-msgid "Anonymised"
-msgstr "Anonymisiert"
-
-msgid "When the personal details of the deleted account were removed."
-msgstr "Wann die persönlichen Angaben des gelöschten Kontos entfernt wurden."
-
-#, python-format
-msgid "%(by)s deleted your SwissRef account."
-msgstr "%(by)s hat dein SwissRef-Konto gelöscht."
-
-msgid "You deleted your SwissRef account."
-msgstr "Du hast dein SwissRef-Konto gelöscht."
-
-msgid "You can no longer log in."
-msgstr "Du kannst dich nicht mehr anmelden."
-
-#, python-format
-msgid "Your name and personal details are removed %(days)s days after the deletion. Until then, contact the commission if the account should be restored."
-msgstr "Dein Name und deine persönlichen Angaben werden %(days)s Tage nach der Löschung entfernt. Melde dich bis dahin bei der Kommission, wenn das Konto wiederhergestellt werden soll."
-
-msgid "Deleted user"
-msgstr "Gelöschter Benutzer"
-
-msgid "Only members of the commission may delete other users."
-msgstr "Nur Mitglieder der Kommission dürfen andere Benutzer löschen."
-
-msgid "Delete your own account from your profile."
-msgstr "Lösche dein eigenes Konto in deinem Profil."
-
-#, python-format
-msgid "Type the name %(name)s to confirm."
-msgstr "Gib zur Bestätigung den Namen %(name)s ein."
-
-msgid "Only members of the commission may deactivate or reactivate users."
-msgstr "Nur Mitglieder der Kommission dürfen Benutzer deaktivieren oder reaktivieren."
-
-msgid "You cannot deactivate your own account."
-msgstr "Du kannst dein eigenes Konto nicht deaktivieren."
-
-msgid "The grade was recorded more than four weeks ago; only members of the commission may change it now."
-msgstr "Die Note wurde vor mehr als vier Wochen erfasst; nur Mitglieder der Kommission dürfen sie jetzt noch ändern."
-
-msgid "The exam was recorded more than four weeks ago; only members of the commission may change it now."
-msgstr "Die Prüfung wurde vor mehr als vier Wochen erfasst; nur Mitglieder der Kommission dürfen sie jetzt noch ändern."
-
-msgid "The grade or exam was recorded more than four weeks ago; only members of the commission may remove it now."
-msgstr "Die Note oder Prüfung wurde vor mehr als vier Wochen erfasst; nur Mitglieder der Kommission dürfen sie jetzt noch entfernen."
-
-msgid "When the event was deleted."
-msgstr "Wann der Anlass gelöscht wurde."
-
-msgid "Restore the selected deleted events"
-msgstr "Ausgewählte gelöschte Anlässe wiederherstellen"
-
-#, python-format
-msgid "%(count)d event was restored."
-msgid_plural "%(count)d events were restored."
-msgstr[0] "%(count)d Anlass wurde wiederhergestellt."
-msgstr[1] "%(count)d Anlässe wurden wiederhergestellt."
-
-msgid "You may not delete this examination."
-msgstr "Du darfst diese Prüfung nicht löschen."
-
-msgid "Restore the selected deleted entries"
-msgstr "Ausgewählte gelöschte Einträge wiederherstellen"
-
-msgid "Deleted entries are hidden. They can be restored, and are deleted for good a year later."
-msgstr "Gelöschte Einträge werden ausgeblendet. Sie können wiederhergestellt werden und werden ein Jahr später endgültig gelöscht."
-
-#, python-format
-msgid "%(count)d entry was restored."
-msgid_plural "%(count)d entries were restored."
-msgstr[0] "%(count)d Eintrag wurde wiederhergestellt."
-msgstr[1] "%(count)d Einträge wurden wiederhergestellt."
-
-#, python-format
-msgid "%(count)d entry was not restored, because it would conflict with an existing one."
-msgid_plural "%(count)d entries were not restored, because they would conflict with existing ones."
-msgstr[0] "%(count)d Eintrag wurde nicht wiederhergestellt, weil er mit einem bestehenden in Konflikt stünde."
-msgstr[1] "%(count)d Einträge wurden nicht wiederhergestellt, weil sie mit bestehenden in Konflikt stünden."
-
-msgid "Calendar feeds"
-msgstr "Kalender-Feeds"
-
-msgid "Token"
-msgstr "Token"
-
-msgid "Enabled"
-msgstr "Aktiviert"
-
-msgid "Built"
-msgstr "Zuletzt erstellt"
-
-msgid "Rebuild due"
-msgstr "Neu erstellen um"
-
-msgid "Calendar feed"
-msgstr "Kalender-Feed"
-
-msgid "Choose one of the accommodations or none."
-msgstr "Wähle eine der Unterkünfte oder keine."
-
-msgid "You were already invited. Ask the invitor to change your accommodation."
-msgstr "Du wurdest bereits aufgeboten. Bitte die einladende Person, deine Unterkunft zu ändern."
-
-msgid "You may not see the accommodation requests of this event."
-msgstr "Du darfst die Unterkunftswünsche dieses Anlasses nicht sehen."
-
-msgid "This accommodation is not offered at the event."
-msgstr "Diese Unterkunft wird am Anlass nicht angeboten."
-
-msgid "The departure must not be before the arrival."
-msgstr "Die Abreise darf nicht vor der Anreise liegen."
-
-msgid "The accommodation is not available on that day."
-msgstr "Die Unterkunft ist an diesem Tag nicht verfügbar."
-
-msgid "Remark"
-msgstr "Bemerkung"
-
-#, python-format
-msgid "Accommodation requests: %(event)s"
-msgstr "Unterkunftswünsche: %(event)s"
-
-msgid "Accommodation request"
-msgstr "Unterkunftswunsch"
-
-msgid "Accommodation requests"
-msgstr "Unterkunftswünsche"
-
-msgid "The latest check-out must be after the earliest check-in."
-msgstr "Der späteste Check-out muss nach dem frühesten Check-in liegen."
-
-msgid "Choose at least one recipient."
-msgstr "Wähle mindestens eine Empfängerin oder einen Empfänger."
-
-msgid "An accommodation does not belong to this event."
-msgstr "Eine Unterkunft gehört nicht zu diesem Anlass."
-
-msgid "An accommodation that referees asked for cannot be removed."
-msgstr "Eine Unterkunft, die Kampfrichter gewünscht haben, kann nicht entfernt werden."
-
-#, python-format
-msgid "%(sender)s sends you the accommodation requests of the referees invited to %(name)s."
-msgstr "%(sender)s schickt dir die Unterkunftswünsche der Kampfrichter, die für %(name)s aufgeboten sind."
-
-#, python-format
-msgid "Here are the accommodation requests of the referees invited to %(name)s."
-msgstr "Hier sind die Unterkunftswünsche der Kampfrichter, die für %(name)s aufgeboten sind."
-
-msgid "The list is also attached as a CSV file."
-msgstr "Die Liste ist auch als CSV-Datei angehängt."
-
-msgid "No invited referee asked for accommodation."
-msgstr "Keine aufgebotene Person hat eine Unterkunft gewünscht."
-
-msgid "You have no application for this event that needs it."
-msgstr "Du hast für diesen Anlass keine Anmeldung, die eine Unterkunft braucht."
-
-msgid "You already asked for accommodation."
-msgstr "Du hast bereits eine Unterkunft angefragt."
-
-msgid "Travel"
-msgstr "Reise"
-
-
-msgid "Total"
-msgstr "Total"
-
-msgid "Signature"
-msgstr "Unterschrift"
-
-msgid "Expenses"
-msgstr "Spesen"
-
-msgid "Expense form"
-msgstr "Spesenformular"
-
-#, python-format
-msgid "Expense form: %(event)s"
-msgstr "Spesenformular: %(event)s"
-
-msgid "Bank details (IBAN)"
-msgstr "Bankverbindung (IBAN)"
-
-msgid "You may not download the expense form of this event."
-msgstr "Du darfst das Spesenformular dieses Anlasses nicht herunterladen."
-
-msgid "Accommodation / meals"
-msgstr "Unterkunft / Verpflegung"
-
-msgid "Referee expenses"
-msgstr "Kampfrichterspesen"
-
-msgid "Updated"
-msgstr "Aktualisiert"
-
-msgid "Restored"
-msgstr "Wiederhergestellt"
-
-msgid "App"
-msgstr "App"
-
-msgid "Admin"
-msgstr "Admin"
-
-msgid "Background task"
-msgstr "Hintergrundaufgabe"
-
-msgid "System"
-msgstr "System"
-
-msgid "log entry"
-msgstr "Protokolleintrag"
-
-msgid "log entries"
-msgstr "Protokolleinträge"
-
-msgid "Yes"
-msgstr "Ja"
-
-msgid "No"
-msgstr "Nein"
-
-msgid "Travel groups"
-msgstr "Fahrgemeinschaften"
-
-msgid "Travel group"
-msgstr "Fahrgemeinschaft"
-
-msgid "These referees are in a travel group that does not exist: %(names)s."
-msgstr "Diese Kampfrichter sind in einer Fahrgemeinschaft, die es nicht gibt: %(names)s."
-
-msgid "You may not view examinations."
-msgstr "Du darfst keine Prüfungen einsehen."
-
-msgid "You may not list all grades."
-msgstr "Du darfst nicht alle Noten auflisten."
-
-msgid "Use an id."
-msgstr "Gib eine ID an."
-
-msgid "Only the personal note can be changed here."
-msgstr "Hier kann nur die persönliche Notiz geändert werden."
-
-msgid "Use a date as YYYY-MM-DD."
-msgstr "Verwende ein Datum als JJJJ-MM-TT."
-
-msgid "Use ids."
-msgstr "Verwende IDs."
-
-msgid "Use passed or failed."
-msgstr "Verwende «passed» oder «failed»."
-
-msgid "Use event or exam."
-msgstr "Verwende «event» oder «exam»."
-
-msgid "Use yes or no."
-msgstr "Verwende «yes» oder «no»."
-
-msgid "Link an existing grade or enter a new one, not both."
-msgstr "Verknüpfe eine bestehende Note oder gib eine neue ein, nicht beides."
+msgid "The candidate of an examination cannot change."
+msgstr "Der Kandidat einer Prüfung kann nicht geändert werden."
 
 msgid "The competition belongs to another event."
 msgstr "Der Wettkampf gehört zu einem anderen Anlass."
 
-msgid "The candidate of an examination cannot change."
-msgstr "Der Kandidat einer Prüfung kann nicht geändert werden."
-
-msgid "Send the id of the examination."
-msgstr "Sende die ID der Prüfung."
-
-msgid "Enter a comma separated list of ids."
-msgstr "Gib eine durch Komma getrennte Liste von IDs ein."
-
-msgid "Too many competitions."
-msgstr "Zu viele Wettkämpfe."
-
-msgid "The keys have to be competition ids."
-msgstr "Die Schlüssel müssen Wettkampf-IDs sein."
-
-#, python-format
-msgid "Unknown referees: %(ids)s."
-msgstr "Unbekannte Kampfrichter: %(ids)s."
-
-#, python-format
-msgid "The application of these referees cannot be changed: %(names)s."
-msgstr "Die Anmeldung dieser Kampfrichter kann nicht geändert werden: %(names)s."
+msgid "Link an existing grade or enter a new one, not both."
+msgstr "Verknüpfe eine bestehende Note oder gib eine neue ein, nicht beides."

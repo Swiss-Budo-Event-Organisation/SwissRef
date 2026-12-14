@@ -114,7 +114,7 @@ describe("RegisterForm", () => {
         expect(await screen.findByText("Automatic check complete.")).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "Register" }));
 
-        expect(await screen.findByText("Please confirm your e-mail address")).toBeInTheDocument();
+        expect(await screen.findByText("Check your e-mail")).toBeInTheDocument();
         expect(screen.getByText(/within one hour/)).toBeInTheDocument();
         expect(api.get).toHaveBeenCalledWith("/api/user/form-guard/", { params: { purpose: "register" } });
         expect(api.post).toHaveBeenCalledWith("/api/user/register/", {
@@ -177,15 +177,15 @@ describe("RegisterForm", () => {
     });
 
     it("shows the errors of the server by field", async () => {
-        (api.post as Mock).mockRejectedValue(axiosError({ email: ["This e-mail address is already in use."] }));
+        (api.post as Mock).mockRejectedValue(axiosError({ username: ["This username is already in use."] }));
         const user = userEvent.setup();
         renderWith(<RegisterForm />);
         await fillRegistration(user);
         solveBotCheck();
         await user.click(screen.getByRole("button", { name: "Register" }));
 
-        expect(await screen.findByText("This e-mail address is already in use.")).toBeInTheDocument();
-        expect(screen.getByLabelText(/E-mail address/)).toHaveClass("is-invalid");
+        expect(await screen.findByText("This username is already in use.")).toBeInTheDocument();
+        expect(screen.getByLabelText(/Username/)).toHaveClass("is-invalid");
     });
 
     it("explains the password rules", () => {

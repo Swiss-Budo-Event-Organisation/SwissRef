@@ -45,6 +45,7 @@ class TestHtmlEmails(TestCase):
         cases = [
             (emails.confirm_registration, (self.user,), "confirm-email"),
             (emails.account_approved, (self.user,), "frontend.test"),
+            (emails.already_registered, (self.user,), "/login"),
             (emails.invitation, (self.user, self.staff), "set-password"),
             (emails.password_link, (self.user, self.staff), "set-password"),
             (emails.confirm_email, (self.user,), "confirm-email"),

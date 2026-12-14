@@ -58,3 +58,8 @@ if apps.is_installed("debug_toolbar"):
 
 if apps.is_installed("silk"):
     urlpatterns += [path("silk/", include("silk.urls", namespace="silk"))]
+
+handler400 = "api.errors.bad_request"
+handler403 = "api.errors.permission_denied"
+handler404 = "api.errors.not_found"
+handler500 = "api.errors.server_error"

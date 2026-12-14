@@ -1,6 +1,7 @@
 from .base import *  # noqa: F403
 from .base import INSTALLED_APPS
 from .base import MIDDLEWARE
+from .base import REST_FRAMEWORK
 from .base import database_config
 from .base import env
 
@@ -61,3 +62,17 @@ if env("USE_DOCKER", default="no") == "yes":
 
     hostname, _, ips = socket.gethostbyname_ex(socket.gethostname())
     INTERNAL_IPS += [".".join([*ip.split(".")[:-1], "1"]) for ip in ips]
+
+# REST API
+# ------------------------------------------------------------------------------
+# The browsable API, for development only. Production answers JSON alone.
+REST_FRAMEWORK = {
+    **REST_FRAMEWORK,
+    "DEFAULT_CONTENT_NEGOTIATION_CLASS": (
+        "rest_framework.negotiation.DefaultContentNegotiation"
+    ),
+    "DEFAULT_RENDERER_CLASSES": (
+        "rest_framework.renderers.JSONRenderer",
+        "rest_framework.renderers.BrowsableAPIRenderer",
+    ),
+}

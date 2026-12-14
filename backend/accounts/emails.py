@@ -75,6 +75,28 @@ def confirm_registration(user: User) -> None:
     )
 
 
+def already_registered(user: User) -> None:
+    """Tell the owner of an address that someone tried to register with it.
+
+    The registration form answers the same whether or not the address has an
+    account, so the owner is told here instead. A registration that still
+    waits for approval cannot log in and is not written to.
+
+    Args:
+        user: The user whose address was used.
+    """
+    if not user.is_active:
+        return
+    _queue(
+        "already_registered",
+        _("You already have an account"),
+        user,
+        name=_name(user),
+        username=user.username,
+        login_url=f"{settings.FRONTEND_URL}/login",
+    )
+
+
 def account_approved(user: User) -> None:
     """Tell the user that their account was approved.
 

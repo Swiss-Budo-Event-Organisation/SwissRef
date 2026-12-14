@@ -93,6 +93,41 @@ class TestRegister(APITestCase):
         self.assertTrue(link.startswith("http://frontend.test/confirm-email?token="))
         return link.split("token=", 1)[1]
 
+    def test_address_of_an_account_gets_the_same_answer(self):
+        make_user("jane", email="jane@example.com")
+        new = self.register()
+        mail.outbox.clear()
+
+        taken = self.register(username="other", email="Jane@Example.com")
+
+        self.assertEqual(taken.status_code, status.HTTP_201_CREATED, taken.data)
+        self.assertEqual(taken.data, new.data)
+        self.assertFalse(User.objects.filter(username="other").exists())
+
+    def test_owner_of_the_address_is_told_by_e_mail(self):
+        make_user("jane", email="jane@example.com")
+        mail.outbox.clear()
+
+        self.register(username="other", email="jane@example.com")
+
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, ["jane@example.com"])
+        self.assertIn("jane", message.body)
+        self.assertIn("http://frontend.test/login", message.body)
+        self.assertNotIn("confirm-email", message.body)
+
+    def test_pending_registration_is_not_written_to(self):
+        pending = make_user("pending", email="pending@example.com", is_active=False)
+        pending.account.confirmed_email = pending.email
+        pending.account.save()
+        mail.outbox.clear()
+
+        response = self.register(username="other", email="pending@example.com")
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(mail.outbox, [])
+
     def test_account_waits_for_confirmation(self):
         response = self.register()
 
@@ -210,11 +245,11 @@ class TestRegister(APITestCase):
                 self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
                 self.assertIn(field, response.data)
 
-    def test_email_must_be_unused(self):
+    def test_email_in_use_is_not_an_error(self):
         make_user("jane", email="Newbie@Example.com")
         response = self.register()
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("email", response.data)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertFalse(User.objects.filter(username="newbie").exists())
 
     def test_no_staff_fields(self):
         self.register(is_staff=True, is_active=True)

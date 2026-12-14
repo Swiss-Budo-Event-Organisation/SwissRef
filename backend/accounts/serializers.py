@@ -77,6 +77,10 @@ class RegistrationSerializer(serializers.ModelSerializer):
     Registrations whose address is not confirmed do not hold on to their
     username or address: registering again replaces them. So someone who
     lost the link, or whose address a bot registered, can register at once.
+
+    An address that belongs to an account is not reported as in use: that
+    would tell anyone which addresses are registered. The view answers as
+    for a new registration and writes to the address's owner instead.
     """
 
     email = serializers.EmailField()
@@ -125,24 +129,6 @@ class RegistrationSerializer(serializers.ModelSerializer):
         if self.others().filter(username__iexact=username).exists():
             raise serializers.ValidationError(_("This username is already in use."))
         return username
-
-    def validate_email(self, email: str) -> str:
-        """Check that the address is not in use.
-
-        Args:
-            email: The address.
-
-        Returns:
-            The address.
-
-        Raises:
-            ValidationError: If it is in use.
-        """
-        if self.others().filter(email__iexact=email).exists():
-            raise serializers.ValidationError(
-                _("This e-mail address is already in use.")
-            )
-        return email
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         """Check the passwords of the registration.
