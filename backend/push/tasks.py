@@ -17,9 +17,17 @@ GONE = {404, 410}
 
 @shared_task
 def send_push(subscriptions: list[int], payload: dict) -> int:
-    """
-    Send the notification to these subscriptions (see push.notify) and
-    delete those the push service no longer knows. Returns the number sent.
+    """Send the notification to the subscriptions.
+
+    Subscriptions the push service no longer knows are deleted (see
+    push.notify).
+
+    Args:
+        subscriptions: The ids of the subscriptions.
+        payload: The notification as the service worker gets it.
+
+    Returns:
+        How many notifications were sent.
     """
     from push.models import PushSubscription
 
@@ -62,10 +70,13 @@ def remind_open_attendance() -> int:
 
 @shared_task
 def notify_weekly_invitations() -> int:
-    """
-    Mondays, every 10 minutes from 8 to 10 o'clock: the competitions of the
-    week referees are invited to, for one batch of them each time (see
-    push.notify.WEEKLY_BATCHES).
+    """Notify the referees of their invitations of the week, one batch at a time.
+
+    Runs on Mondays, every 10 minutes from 8 to 10 o'clock, for the next
+    batch each time (see push.notify.WEEKLY_BATCHES).
+
+    Returns:
+        The number of referees notified.
     """
     from django.utils import timezone
 

@@ -114,13 +114,21 @@ def notify(
     key: str,
     message: Callable[[User], dict],
 ) -> int:
-    """
-    Queue a notification of the kind with this key to the given users who
-    subscribed to it (and may get it): by push to each of their devices, and
-    by e-mail to those who chose the e-mail version of the kind. `message`
-    returns the title, body and url of a user's notification, and may give
-    the body's `lines`; it is called in their language. Returns the number
-    of users notified.
+    """Queue a notification to the users who chose it.
+
+    The notification is of the kind with this key. It goes to the given users
+    who subscribed to it (and may get it): by push to each of their devices,
+    and by e-mail to those who chose the e-mail version of the kind.
+
+    Args:
+        users: The candidates. None entries are skipped.
+        key: The key of the kind of notification.
+        message: Function that returns the title, body and url of a user's
+            notification, and may give the body's `lines`. It is called in
+            the user's language.
+
+    Returns:
+        The number of users notified.
     """
     candidates = {user.pk: user for user in users if user is not None}
     notified = set()
@@ -156,6 +164,12 @@ def notify(
 
 
 def _queue_push(subscriptions: list[int], payload: dict) -> None:
+    """Queue the sending of a push notification once the transaction commits.
+
+    Args:
+        subscriptions: The ids of the subscriptions to send to.
+        payload: The notification as the service worker gets it.
+    """
     from push.tasks import send_push
 
     transaction.on_commit(lambda: send_push.delay(subscriptions, payload))
@@ -186,6 +200,14 @@ def _queue_email(user: User, message: Callable[[User], dict]) -> None:
 
 
 def _when(competition: Competition) -> str:
+    """Format the start of the competition as a short local date.
+
+    Args:
+        competition: The competition.
+
+    Returns:
+        The date in the active language.
+    """
     return formats.date_format(
         timezone.localtime(competition.start), "SHORT_DATE_FORMAT"
     )
@@ -215,9 +237,16 @@ def invited(applications: Iterable[Application]) -> int:
 
 
 def status_changed(application: Application, by: User | None = None) -> int:
-    """
-    Someone changed the status of the application. Referees are not told
-    about the changes they make themselves.
+    """Tell the referee that the status of their application changed.
+
+    Referees are not told about the changes they make themselves.
+
+    Args:
+        application: The application that changed.
+        by: The user who changed it.
+
+    Returns:
+        The number of users notified.
     """
     user = application.user.user
     if by is not None and by.pk == user.pk:
@@ -262,11 +291,17 @@ def accounts_pending() -> int:
 
 
 def attendance_open(today: date | None = None) -> int:
-    """
-    Remind the head referees of the competitions whose attendance is still
-    open ATTENDANCE_REMINDER_DAYS days after their event ended (today, in the
-    local time zone). Each is reminded once, on that day; an event without
-    an end ends on the day it starts. Returns the number of reminders.
+    """Remind head referees of competitions whose attendance is still open.
+
+    The competitions are those whose event ended ATTENDANCE_REMINDER_DAYS
+    days ago and whose attendance is still open. Each is reminded once, on
+    that day; an event without an end ends on the day it starts.
+
+    Args:
+        today: The date in the local time zone. Defaults to today.
+
+    Returns:
+        The number of reminders.
     """
     today = today or timezone.localdate()
     ended = today - timedelta(days=ATTENDANCE_REMINDER_DAYS)
@@ -292,6 +327,15 @@ def attendance_open(today: date | None = None) -> int:
             continue
 
         def message(_user, competition=competition):
+            """Build the reminder of a competition's open attendance.
+
+            Args:
+                _user: The user to write to, not needed.
+                competition: The competition.
+
+            Returns:
+                The notification.
+            """
             return {
                 "title": _("Attendance still open"),
                 "body": _("Please confirm the attendance at %(event)s on %(date)s.")
@@ -312,10 +356,17 @@ def _week(today: date) -> tuple:
 
 
 def weekly_invitations(today: date | None = None, part: int | None = None) -> int:
-    """
-    Tell referees which competitions of this week they are invited to, in
-    one notification each. With `part` only those in that batch (see
-    WEEKLY_BATCHES and batch). Returns the number of referees notified.
+    """Tell referees which competitions of this week they are invited to.
+
+    Each referee gets one notification.
+
+    Args:
+        today: The date in the local time zone. Defaults to today.
+        part: Only notify the referees of this batch (see WEEKLY_BATCHES and
+            batch). Defaults to all.
+
+    Returns:
+        The number of referees notified.
     """
     start, end = _week(today or timezone.localdate())
     applications = (
@@ -361,10 +412,15 @@ def weekly_invitations(today: date | None = None, part: int | None = None) -> in
 
 
 def invitations_due(today: date | None = None) -> int:
-    """
-    Remind invitors of the competitions that start in 14 or 7 days (see
-    INVITATION_REMINDER_DAYS) and whose invitation is not sent yet. Returns
-    the number of reminders.
+    """Remind invitors of competitions whose invitation is not sent yet.
+
+    The competitions start in 14 or 7 days (see INVITATION_REMINDER_DAYS).
+
+    Args:
+        today: The date in the local time zone. Defaults to today.
+
+    Returns:
+        The number of reminders.
     """
     today = today or timezone.localdate()
     sent = Invitation.objects.filter(competition=OuterRef("pk"), sent__isnull=False)
@@ -386,6 +442,16 @@ def invitations_due(today: date | None = None) -> int:
         for competition in competitions:
 
             def message(_user, competition=competition, days=days):
+                """Build the reminder of an invitation that is not sent yet.
+
+                Args:
+                    _user: The user to write to, not needed.
+                    competition: The competition.
+                    days: How many days until it starts.
+
+                Returns:
+                    The notification.
+                """
                 return {
                     "title": _("Invitation not sent yet"),
                     "body": _(

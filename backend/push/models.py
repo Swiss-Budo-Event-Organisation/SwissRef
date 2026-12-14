@@ -30,6 +30,7 @@ class PushSubscription(models.Model):
         verbose_name_plural = _("Push subscriptions")
 
     def __str__(self) -> str:
+        """Describe the subscription by user and device."""
         return f"{self.user} ({self.user_agent or self.endpoint[:50]})"
 
     @property
@@ -89,6 +90,7 @@ class Notification(models.Model):
         verbose_name_plural = _("Notifications")
 
     def __str__(self) -> str:
+        """Describe the notification by name and channel."""
         return f"{self.name} ({self.get_channel_display()})"
 
     def allowed(self, user: User) -> bool:

@@ -14,6 +14,17 @@ class PushSubscriptionSerializer(serializers.Serializer):
     keys = KeysSerializer()
 
     def validate_endpoint(self, endpoint: str) -> str:
+        """Check that the push service is reached over https.
+
+        Args:
+            endpoint: The endpoint of the subscription.
+
+        Returns:
+            The endpoint.
+
+        Raises:
+            ValidationError: If the endpoint is not an https URL.
+        """
         if not endpoint.startswith("https://"):
             raise serializers.ValidationError(
                 _("Push services are reached over https.")
