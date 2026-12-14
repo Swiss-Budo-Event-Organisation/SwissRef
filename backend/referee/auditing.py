@@ -11,6 +11,7 @@ from audit import actions
 
 
 def register() -> None:
+    """Register the models of referee with the audit log."""
     from referee.models import Examination
 
     audit.register(Examination, related="candidate.user", action=actions.soft_delete)

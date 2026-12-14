@@ -20,6 +20,17 @@ class ExamGradeMixin:
     """
 
     def validate(self, attrs):
+        """Check that the grade belongs to the candidate.
+
+        Args:
+            attrs: The validated fields.
+
+        Returns:
+            The fields.
+
+        Raises:
+            ValidationError: If the grade is of another referee.
+        """
         attrs = super().validate(attrs)
         grade = attrs.get("grade")
         candidate = attrs.get("candidate", getattr(self.instance, "candidate", None))
@@ -31,6 +42,16 @@ class ExamGradeMixin:
         return attrs
 
     def to_representation(self, instance):
+        """Add the grade's value, and its notes for those who may see them.
+
+        A deleted grade is hidden, but the link stays for a restore.
+
+        Args:
+            instance: The examination.
+
+        Returns:
+            The serialised examination.
+        """
         from competition import grades
 
         data = super().to_representation(instance)
@@ -89,9 +110,34 @@ class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
     )
 
     def validate_address(self, address):
+        """Check that the address is public, not a referee's personal address.
+
+        Args:
+            address: The address.
+
+        Returns:
+            The address.
+        """
         return public_address(address)
 
     def validate(self, attrs):
+        """Validate the examination as a whole.
+
+        The candidate cannot change. An event stands for one of its competitions:
+        the one on the day of the exam, else the first, and its location is the
+        default address. Linking an existing grade and entering a new one are
+        exclusive.
+
+        Args:
+            attrs: The validated fields.
+
+        Returns:
+            The fields, with `event` replaced by the competition.
+
+        Raises:
+            ValidationError: If the candidate changes, the competition belongs to
+                another event, or both a grade and a new one are sent.
+        """
         attrs = super().validate(attrs)
         if (
             self.instance is not None
@@ -131,6 +177,15 @@ class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
+        """Record an examination, with a new grade if one is sent.
+
+        Args:
+            validated_data: The validated fields, with the `new_*` fields of the
+                grade.
+
+        Returns:
+            The new examination.
+        """
         from competition.models import Grade
 
         number = validated_data.pop("new_grade", None)
@@ -150,10 +205,18 @@ class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
             return super().create(validated_data)
 
     def update(self, instance, validated_data):
-        """
-        Changes the examination. A new grade or notes change the grade it
-        holds, also that of an event (the change log shows who did it), or
-        create one if it has none.
+        """Change the examination.
+
+        A new grade or notes change the grade it holds, also that of an event
+        (the change log shows who did it), or create one if it has none.
+
+        Args:
+            instance: The examination.
+            validated_data: The validated fields, with the `new_*` fields of the
+                grade.
+
+        Returns:
+            The changed examination.
         """
         from competition.models import Grade
 
@@ -221,12 +284,15 @@ class ExaminationListSerializer(ExamGradeMixin, serializers.ModelSerializer):
     event_name = serializers.SerializerMethodField()
 
     def get_chief_examiner_name(self, exam) -> str | None:
+        """Give the name of the chief examiner, None without one."""
         return exam.chief_examiner.name if exam.chief_examiner else None
 
     def get_event(self, exam) -> int | None:
+        """Give the id of the competition's event, None without a competition."""
         return exam.competition.event_id if exam.competition else None
 
     def get_event_name(self, exam) -> str | None:
+        """Give the name of the competition's event, None without a competition."""
         return str(exam.competition.event) if exam.competition else None
 
     class Meta:
@@ -257,6 +323,7 @@ class ExaminationDetailSerializer(ExaminationListSerializer):
     can_edit = serializers.SerializerMethodField()
 
     def get_can_edit(self, exam) -> bool:
+        """Tell whether the requesting user may change the examination."""
         request = self.context.get("request")
         return can_edit_examination(request.user if request else None, exam)
 

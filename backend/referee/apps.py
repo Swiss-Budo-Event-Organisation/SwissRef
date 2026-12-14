@@ -6,6 +6,7 @@ class RefereeConfig(AppConfig):
     name = "referee"
 
     def ready(self):
+        """Connect the signals and register the models with the audit log."""
         import referee.signals  # noqa: F401
         from referee import auditing
 

@@ -15,12 +15,31 @@ class ExaminationAdmin(SoftDeleteAdmin):
     raw_id_fields = ["grade"]
 
     def get_queryset(self, request):
+        """Limit the examinations to those the user may see.
+
+        Args:
+            request: The current request.
+
+        Returns:
+            All examinations for those who see all, else those of the licenses the
+            user examines.
+        """
         qs = super().get_queryset(request)
         if sees_all_examinations(request.user):
             return qs
         return qs.filter(license__in=examinable_licenses(request.user))
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        """Offer only the licenses the user may examine.
+
+        Args:
+            db_field: The foreign key field.
+            request: The current request.
+            **kwargs: Arguments for the form field.
+
+        Returns:
+            The form field.
+        """
         if db_field.name == "license" and not request.user.is_superuser:
             kwargs["queryset"] = examinable_licenses(request.user)
         return super().formfield_for_foreignkey(db_field, request, **kwargs)

@@ -23,6 +23,18 @@ NAME_FIELDS = ("first_name", "last_name", "username")
 
 
 def _date(params, name: str):
+    """Read an optional date from the query parameters.
+
+    Args:
+        params: The query parameters.
+        name: The name of the parameter.
+
+    Returns:
+        The date, or None if the parameter is empty or missing.
+
+    Raises:
+        ValidationError: If the value is not a date as YYYY-MM-DD.
+    """
     value = params.get(name, "").strip()
     if not value:
         return None
@@ -33,6 +45,18 @@ def _date(params, name: str):
 
 
 def _ids(params, name: str) -> list[int]:
+    """Read a list of ids from the query parameters.
+
+    Args:
+        params: The query parameters.
+        name: The name of the parameter, which may be repeated.
+
+    Returns:
+        The ids.
+
+    Raises:
+        ValidationError: If a value is not a number.
+    """
     values = [value for value in params.getlist(name) if value.strip()]
     if not all(value.strip().isdigit() for value in values):
         raise ValidationError({name: [_("Use ids.")]})
@@ -40,6 +64,17 @@ def _ids(params, name: str) -> list[int]:
 
 
 def _every_word_in_a_name(search: str, prefix: str) -> Q:
+    """Make a filter that matches every word in a person's name.
+
+    Each word has to be in the first name, last name or username.
+
+    Args:
+        search: The words to look for.
+        prefix: The path to the referee, to which `__user__` is added.
+
+    Returns:
+        The filter.
+    """
     query = Q()
     for word in search.split():
         any_field = Q()
