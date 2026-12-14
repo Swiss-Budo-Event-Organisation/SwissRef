@@ -7,12 +7,12 @@ import { useAttendanceQuery } from "../hooks/useGradeQueries";
 import { Step, STEPS, stepPath } from "../utils/Attendance";
 import { AttendanceOverviewType } from "../utils/Grades";
 
-function Steps({ competition, current }: { competition: number; current: Step }) {
+function Steps({ competition, current, grades }: { competition: number; current: Step; grades: boolean }) {
     const { t } = useTranslation("grades");
     return (
         <nav aria-label={t("page.steps")} className="mb-3">
             <ol className="nav nav-pills gap-2 ps-0">
-                {STEPS.map(({ step, label }, index) => (
+                {STEPS.filter(({ step }) => grades || step !== "grades").map(({ step, label }, index) => (
                     <li key={step} className="nav-item">
                         <Link
                             to={stepPath(competition, step)}
@@ -58,9 +58,21 @@ function AttendancePage({ pk, step, children }: Props) {
                     <p className="mb-3">
                         {data.competition.event_name}, {extractDay(data.competition.start)}
                     </p>
-                    {data.can_confirm_attendance && <Steps competition={data.competition.id} current={step} />}
+                    {data.can_confirm_attendance && (
+                        <Steps competition={data.competition.id} current={step} grades={data.can_enter_grades} />
+                    )}
                     {/* Observers only enter grades. */}
-                    {data.can_confirm_attendance || step === "grades" ? (
+                    {step === "grades" && !data.can_enter_grades ? (
+                        // Not allowed to grade: back to the attendance, or the event for those who can't confirm it either.
+                        <Navigate
+                            to={
+                                data.can_confirm_attendance
+                                    ? stepPath(data.competition.id, "attendance")
+                                    : `/events/${data.competition.event}`
+                            }
+                            replace
+                        />
+                    ) : data.can_confirm_attendance || step === "grades" ? (
                         children(data)
                     ) : (
                         <Navigate to={stepPath(data.competition.id, "grades")} replace />

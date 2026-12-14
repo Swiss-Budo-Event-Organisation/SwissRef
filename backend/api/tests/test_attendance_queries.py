@@ -30,7 +30,9 @@ class TestCompetitionAttendanceQueries(QueryCountTestCase):
     def setUp(self):
         super().setUp()
         start = timezone.now() - timedelta(hours=1)
-        self.event = make_event("Swiss Open", start=start, end=start + timedelta(days=1))
+        self.event = make_event(
+            "Swiss Open", start=start, end=start + timedelta(days=1)
+        )
         self.competition = make_competition(self.event, self.invitor, start=start)
         self.invited = [(self.user.referee, Role.HEAD_REFEREE)]
         self.license = RefereeLicense.objects.get(name="Regional")

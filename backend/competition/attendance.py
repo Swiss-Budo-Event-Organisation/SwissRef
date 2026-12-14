@@ -621,6 +621,8 @@ def attendance_overview(competition: Competition, user: User) -> dict:
         # Observers enter grades but don't confirm the attendance.
         "can_confirm_attendance": can_confirm_attendance(user, competition),
         "can_edit_admin_note": can_edit_admin_note(user, event),
+        # Head referees without the observer role only confirm the attendance.
+        "can_enter_grades": may_grade,
         # The licenses whose exams the user may record.
         "examinable_licenses": list(
             examinable_licenses(user).values_list("pk", flat=True)
