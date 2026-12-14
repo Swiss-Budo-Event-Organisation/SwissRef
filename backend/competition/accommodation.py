@@ -42,6 +42,7 @@ from django.utils import timezone
 from django.utils import translation
 from django.utils.translation import gettext as _
 
+import audit
 from accounts.models import user_language
 from accounts.users import display_name
 from competition.models import AccommodationRequest
@@ -104,6 +105,36 @@ def link_request(
     if request is not None and application.accommodation_request_id != request.pk:
         application.accommodation_request = request
         application.save(update_fields=["accommodation_request", "modified"])
+
+
+def link_requests(applications: Iterable[Application]) -> None:
+    """Point the applications to the referees' requests for their events.
+
+    Like `link_request` for each application, with the same queries for any
+    number of them.
+
+    Args:
+        applications: The applications, with their competition's event loaded.
+    """
+    applications = list(applications)
+    requests: dict[tuple[int, int], AccommodationRequest] = {}
+    for request in (
+        AccommodationRequest.objects.filter(
+            referee__in={a.user_id for a in applications},
+            event__in={a.competition.event_id for a in applications},
+        )
+        .select_related("event", "referee__user")
+        .order_by("pk")
+    ):
+        requests.setdefault((request.referee_id, request.event_id), request)
+    changed = []
+    for application in applications:
+        request = requests.get((application.user_id, application.competition.event_id))
+        if request is not None and application.accommodation_request_id != request.pk:
+            application.accommodation_request = request
+            application.modified = timezone.now()
+            changed.append(application)
+    audit.bulk_save(changed, ["accommodation_request", "modified"])
 
 
 def active_applications(referee: Referee, event: Event) -> QuerySet[Application]:

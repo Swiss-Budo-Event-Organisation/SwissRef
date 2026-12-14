@@ -214,11 +214,16 @@ def _when(competition: Competition) -> str:
 
 
 def invited(applications: Iterable[Application]) -> int:
-    """The referees of these applications were sent an invitation."""
+    """The referees of these applications were sent an invitation.
 
-    def message(application: Application) -> Callable[[User], dict]:
-        competition = application.competition
+    The referees of a competition are notified together, so the queries do
+    not depend on their number.
+    """
+    by_competition: dict[int, list[Application]] = defaultdict(list)
+    for application in applications:
+        by_competition[application.competition_id].append(application)
 
+    def message(competition: Competition) -> Callable[[User], dict]:
         def build(_user: User) -> dict:
             return {
                 "title": _("New invitation"),
@@ -231,8 +236,12 @@ def invited(applications: Iterable[Application]) -> int:
         return build
 
     return sum(
-        notify([application.user.user], INVITATIONS, message(application))
-        for application in applications
+        notify(
+            [application.user.user for application in group],
+            INVITATIONS,
+            message(group[0].competition),
+        )
+        for group in by_competition.values()
     )
 
 
@@ -248,12 +257,15 @@ def status_changed(application: Application, by: User | None = None) -> int:
     Returns:
         The number of users notified.
     """
-    user = application.user.user
-    if by is not None and by.pk == user.pk:
-        return 0
-    competition = application.competition
+    return status_changed_all([application], by)
 
-    def message(_user: User) -> dict:
+
+def _status_message(by_user: dict[int, Application]) -> Callable[[User], dict]:
+    """Make the message that tells each user about their application."""
+
+    def message(user: User) -> dict:
+        application = by_user[user.pk]
+        competition = application.competition
         return {
             "title": _("Application updated"),
             "body": _("%(event)s on %(date)s: %(status)s")
@@ -266,7 +278,46 @@ def status_changed(application: Application, by: User | None = None) -> int:
             "tag": f"application-{application.pk}",
         }
 
-    return notify([user], APPLICATIONS, message)
+    return message
+
+
+def status_changed_all(
+    applications: Iterable[Application], by: User | None = None
+) -> int:
+    """Tell the referees that the status of their applications changed.
+
+    Like `status_changed` for each application, with the same queries for any
+    number of them.
+
+    Args:
+        applications: The applications that changed.
+        by: The user who changed them.
+
+    Returns:
+        The number of users notified.
+    """
+    notified = 0
+    # A referee with several changed applications is told about each in turn.
+    pending = list(applications)
+    while pending:
+        current: dict[int, Application] = {}
+        later = []
+        for application in pending:
+            user = application.user.user
+            if by is not None and by.pk == user.pk:
+                continue
+            if user.pk in current:
+                later.append(application)
+            else:
+                current[user.pk] = application
+        pending = later
+
+        notified += notify(
+            [application.user.user for application in current.values()],
+            APPLICATIONS,
+            _status_message(current),
+        )
+    return notified
 
 
 def accounts_pending() -> int:
