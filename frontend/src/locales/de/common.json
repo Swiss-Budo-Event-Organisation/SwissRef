@@ -66,6 +66,7 @@
     "newEvent": "Neu",
     "history": "Noten und Prüfungen",
     "admin": "Admin",
+    "grades": "Noten",
     "exams": "Prüfungen"
   },
   "titles": {
@@ -98,6 +99,8 @@
     "history": "Noten und Prüfungen",
     "exams": "Prüfungen",
     "exam": "Prüfung",
+    "grades": "Noten",
+    "grade": "Note",
     "newExam": "Neue Prüfung",
     "editExam": "Prüfung ändern"
   },
