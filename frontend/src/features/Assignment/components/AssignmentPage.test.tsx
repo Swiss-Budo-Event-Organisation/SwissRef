@@ -215,6 +215,50 @@ describe("CompetitionPicker", () => {
         expect(router.state.location.search).toBe("?competitions=1,2");
     });
 
+    it("asks for the days between a start and an end date", async () => {
+        const user = userEvent.setup();
+        renderWithProviders(
+            <main>
+                <CompetitionPicker />
+            </main>,
+            { path: "/assignment" },
+        );
+
+        await screen.findByRole("checkbox", { name: /Kata/ });
+        expect(getRequest).toHaveBeenCalledWith("/api/competition/assignment/competitions/", expect.anything());
+        await user.type(screen.getByLabelText("Start"), "2030-03-01");
+        await user.type(screen.getByLabelText("End"), "2030-03-31");
+
+        await waitFor(() =>
+            expect(getRequest).toHaveBeenCalledWith(
+                "/api/competition/assignment/competitions/?start=2030-03-01&end=2030-03-31",
+                expect.anything(),
+            ),
+        );
+        expect(screen.getByLabelText("Start")).toHaveValue("2030-03-01");
+    });
+
+    it("lets at most 10 competitions be chosen", async () => {
+        const user = userEvent.setup();
+        (getRequest as Mock).mockImplementation(async (url: string) => {
+            if (url.startsWith("/api/competition/assignment/competitions/"))
+                return Array.from({ length: 12 }, (_, i) => competition({ id: i + 1, categories: [`Class ${i + 1}`] }));
+            throw new Error(`Unexpected request ${url}`);
+        });
+        renderWithProviders(
+            <main>
+                <CompetitionPicker />
+            </main>,
+            { path: "/assignment" },
+        );
+
+        await user.click(await screen.findByRole("button", { name: "Choose all of this day" }));
+
+        expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(10);
+        expect(screen.getByRole("checkbox", { name: /Class 11/ })).toBeDisabled();
+        expect(screen.getByText("At most 10 competitions can be planned together.")).toBeInTheDocument();
+    });
+
     it("needs at least one competition", async () => {
         renderWithProviders(
             <main>

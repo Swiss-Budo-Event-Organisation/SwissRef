@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from rest_framework import status
 
@@ -379,6 +381,31 @@ class TestAssignmentWithInvitations(AssignmentTestCase):
         self.assertEqual(Invitation.objects.count(), 1)
 
 
+class TestGridSize(AssignmentTestCase):
+    def competitions(self, count):
+        return [
+            make_competition(
+                self.event,
+                self.invitor.referee,
+                start=self.competition.start + timedelta(minutes=index),
+            )
+            for index in range(count)
+        ]
+
+    def test_the_grid_shows_at_most_10_competitions(self):
+        self.assertEqual(self.overview(*self.competitions(10)).status_code, 200)
+        response = self.overview(*self.competitions(11))
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("competitions", response.data)
+
+    def test_saving_takes_at_most_10_competitions(self):
+        self.assertEqual(
+            self.pick({c: [] for c in self.competitions(11)}).status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+
+
 class TestAssignmentCompetitions(AssignmentTestCase):
     def setUp(self):
         super().setUp()
@@ -403,7 +430,102 @@ class TestAssignmentCompetitions(AssignmentTestCase):
         self.assertEqual(ids, [self.competition.pk, self.second.pk])
         self.assertNotIn(later.pk, ids)
         self.assertEqual(response.data[0]["event_name"], "Swiss Open")
-        self.assertEqual(response.data[0]["applied"], 3)
+        # Only the details and when the invitation went out: the counts of the
+        # grid wait until the competitions are chosen.
+        self.assertIsNone(response.data[0]["sent"])
+        for key in ("applied", "picked", "has_draft"):
+            self.assertNotIn(key, response.data[0])
+
+    def test_shows_when_the_invitation_went_out(self):
+        self.send(self.anna, head_referee=self.anna)
+        response = self.client.get(
+            self.assignment_url, {"date": self.day(self.competition)}
+        )
+
+        sent = {c["id"]: c["sent"] for c in response.data}
+        self.assertIsNotNone(sent[self.competition.pk])
+        self.assertIsNone(sent[self.second.pk])
+
+    def test_the_number_of_queries_does_not_grow_with_the_competitions(self):
+        from django.utils import timezone
+
+        day = self.day(self.competition)
+
+        def count():
+            with CaptureQueriesContext(connection) as queries:
+                response = self.client.get(self.assignment_url, {"date": day})
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            return len(queries), len(response.data)
+
+        # With an invitation already, so that the counts of its referees run.
+        self.send(self.anna, head_referee=self.anna)
+        base, listed = count()
+        for index in range(5):
+            extra = make_competition(
+                self.event,
+                self.invitor.referee,
+                start=self.competition.start + timedelta(minutes=10 + index),
+            )
+            Application.objects.create(user=self.anna, competition=extra)
+            Invitation.objects.create(competition=extra, sent=timezone.now())
+        more, listed_more = count()
+
+        self.assertEqual(listed_more, listed + 5)
+        self.assertEqual(more, base)
+        self.assertLessEqual(more, 12)
+
+    def test_without_dates_the_next_30_days_are_listed(self):
+        from django.utils import timezone
+
+        def make(days):
+            start = timezone.now() + timedelta(days=days)
+            return make_competition(
+                make_event(f"In {days}", start=start), self.invitor.referee, start=start
+            )
+
+        soon, far = make(10), make(45)
+        ids = [c["id"] for c in self.client.get(self.assignment_url).data]
+
+        self.assertIn(soon.pk, ids)
+        self.assertNotIn(far.pk, ids)
+
+    def test_start_and_end_narrow_the_days(self):
+        from django.utils import timezone
+
+        def make(days):
+            start = timezone.now() + timedelta(days=days)
+            return make_competition(
+                make_event(f"In {days}", start=start), self.invitor.referee, start=start
+            )
+
+        soon, far = make(10), make(45)
+
+        def listed(**params):
+            response = self.client.get(self.assignment_url, params)
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            return [c["id"] for c in response.data]
+
+        day = lambda c: self.day(c)  # noqa: E731
+        self.assertEqual(listed(start=day(far), end=day(far)), [far.pk])
+        # Without an end, 30 days from the start are listed.
+        self.assertIn(soon.pk, listed(start=day(soon)))
+        self.assertNotIn(far.pk, listed(start=day(soon)))
+        self.assertIn(far.pk, listed(start=day(soon), end=day(far)))
+        self.assertNotIn(soon.pk, listed(start=day(far)))
+
+    def test_an_end_before_the_start_is_refused(self):
+        response = self.client.get(
+            self.assignment_url, {"start": "2030-01-02", "end": "2030-01-01"}
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("end", response.data)
+
+    def test_a_malformed_start_is_refused(self):
+        response = self.client.get(self.assignment_url, {"start": "soon"})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("start", response.data)
 
     def test_only_the_users_own_competitions(self):
         other = make_competition(

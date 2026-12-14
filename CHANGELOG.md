@@ -26,6 +26,10 @@ All notable changes to SwissRef are listed here. Versions follow [Semantic Versi
 - **Worker page:** staff members find two pages in a new System menu: scheduled jobs and job history. The first shows the periodic tasks of the background worker with their schedule and last run, can switch them on or off and run one now, the second lists the runs of all tasks, filtered by state, task name and date, with the result or error of each (#142).
 - **Expense form:** the invitors, head referees and admins of an event download a form for the referees' costs as a PDF to print or an XLSX file to edit. It lists the referees by role with their address, columns for travel, accommodation and meals and for the referee expenses of each competition day (greyed out for days they are not invited to), a total and a signature, and optionally their bank details. Until the attendance is recorded it lists everyone invited; afterwards those who attended. It is on the details page of the event.
 
+### Fixes
+
+- **Assignment competitions:** `GET /api/competition/assignment/competitions/` loaded the whole referee grid and queried per competition, which took several seconds with many competitions. It now takes a constant number of queries, decides in the database which competitions the user may invite for, and lists by default only the competitions of the next 30 days; `?start=` and `?end=` (YYYY-MM-DD) narrow the days, and the competition picker has a start and an end date. The picker gets only the details of the competitions and when their invitation was sent; the counts of the grid are loaded for the chosen competitions only, at most 10 (`GET` and `PUT /api/competition/assignment/`).
+
 ## 0.4.0-alpha.1
 
 The third alpha release. SwissRef is still a work in progress: features, structure and setup can change without notice.

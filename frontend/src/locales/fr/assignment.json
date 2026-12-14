@@ -95,7 +95,10 @@
   "picker": {
     "loadFailed": "Les compétitions n'ont pas pu être chargées.",
     "intro": "Choisissez les compétitions qui ont lieu ensemble, même de différents événements. La page suivante montre qui s'est inscrit à quelle compétition.",
-    "none": "Vous n'avez aucune compétition à venir à attribuer.",
+    "none": "Vous n'avez aucune compétition à attribuer pour cette période.",
+    "start": "Du",
+    "end": "Au",
+    "range": "Sans dates, les compétitions des 30 prochains jours sont affichées. Sans date de fin, celles des 30 jours après le début.",
     "day": "Jour",
     "allDays": "Tous les jours",
     "selectDay": "Choisir tout ce jour",
@@ -103,12 +106,12 @@
     "continue_other": "Continuer avec {{count}} compétitions",
     "continue_many": "Continuer avec {{count}} compétitions",
     "choose": "Choisissez au moins une compétition.",
-    "appliedOnly": "{{applied}} inscrits",
-    "counts": "{{needed}} requis, {{applied}} inscrits",
     "sent": "convocation envoyée le {{date}}",
-    "picked_one": "{{count}} choisi",
-    "picked_other": "{{count}} choisis",
-    "picked_many": "{{count}} choisis"
+    "needed_one": "{{count}} recherché",
+    "needed_many": "{{count}} recherchés",
+    "needed_other": "{{count}} recherchés",
+    "notSent": "aucune convocation envoyée",
+    "limit": "Au maximum {{count}} compétitions peuvent être planifiées ensemble."
   },
   "toInvitations": "Vers les convocations",
   "overview": {

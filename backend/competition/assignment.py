@@ -15,11 +15,15 @@ travel groups of those who stay.
 """
 
 from collections.abc import Iterable
+from datetime import timedelta
 
 from django.contrib.auth.models import Group
 from django.db import transaction
 from django.db.models import Count
+from django.db.models import Max
+from django.db.models import OuterRef
 from django.db.models import Q
+from django.db.models import Subquery
 from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import ValidationError
 
@@ -36,8 +40,8 @@ from competition.invitations import save_invitation
 from competition.models import Application
 from competition.models import Competition
 from competition.models import Event
+from competition.models import Invitation
 from competition.models import InvitedReferee
-from competition.permissions import can_invite
 from referee.models import Referee
 
 Status = Application.Status
@@ -122,28 +126,102 @@ def group_members(groups: Iterable[int]) -> set[int]:
     )
 
 
-def assignable_competitions(user, day=None) -> list[Competition]:
+DEFAULT_DAYS = 30
+
+# The most competitions the grid shows at once.
+MAX_GRID_COMPETITIONS = 10
+
+
+def assignable_competitions(user, start=None, end=None) -> list[Competition]:
     """
-    The competitions the user may invite for, on the given day or, without
-    one, from today on, ordered by start.
+    The competitions the user may invite for that start from the day `start`
+    to the day `end`, both included, ordered by start. Without `start` it is
+    today, without `end` the competitions of the next DEFAULT_DAYS days
+    after `start` are listed.
     """
     from django.utils import timezone
 
-    competitions = Competition.objects.filter(
-        event__status__in=OPEN_EVENTS
-    ).select_related("event__location", "invitor__user")
-    if day is not None:
-        competitions = competitions.filter(start__date=day)
-    else:
-        competitions = competitions.filter(start__date__gte=timezone.localdate())
-    return [c for c in competitions.order_by("start", "pk") if can_invite(user, c)]
-
-
-def _competition_data(competition: Competition, picks: dict[int, str]) -> dict:
-    sent = latest_sent(competition)
-    counts = competition.applications.aggregate(
-        applied=Count("pk", filter=~Q(status=Status.CANCELLED)),
+    if start is None:
+        start = timezone.localdate()
+    if end is None:
+        end = start + timedelta(days=DEFAULT_DAYS)
+    competitions = (
+        Competition.objects.filter(
+            event__status__in=OPEN_EVENTS, start__date__gte=start, start__date__lte=end
+        )
+        .select_related("event__location", "invitor__user")
+        .prefetch_related("category")
     )
+    # The same rule as can_invite, decided by the database.
+    if not user.is_authenticated or not user.is_active:
+        return []
+    if not is_privileged(user):
+        competitions = competitions.filter(invitor__user=user)
+    return list(competitions.order_by("start", "pk"))
+
+
+def _competition_stats(competitions: list[Competition]) -> dict[int, dict]:
+    """
+    Per competition id: the number of applications that are not cancelled
+    (`applied`), the number of picked referees (`picked`, as current_picks
+    finds them), when the invitation went out last (`sent`) and whether a
+    draft exists (`has_draft`). It takes a constant number of queries.
+    """
+    ids = [c.pk for c in competitions]
+    applied = dict(
+        Application.objects.filter(competition__in=ids)
+        .exclude(status=Status.CANCELLED)
+        .values_list("competition")
+        .annotate(n=Count("pk"))
+    )
+    selected = dict(
+        Application.objects.filter(
+            competition__in=ids, status__in=(Status.SELECTED, Status.INVITED)
+        )
+        .values_list("competition")
+        .annotate(n=Count("pk"))
+    )
+    # Only the invitation sent last and the newest draft of each competition.
+    newest = Invitation.objects.filter(competition=OuterRef("competition"))
+    newest_sent = newest.filter(sent__isnull=False).order_by("-sent").values("pk")[:1]
+    newest_draft = (
+        newest.filter(sent__isnull=True).order_by("-created").values("pk")[:1]
+    )
+    latest: dict[int, Invitation] = {}
+    drafts: dict[int, Invitation] = {}
+    for invitation in Invitation.objects.filter(competition__in=ids).filter(
+        Q(sent__isnull=False, pk=Subquery(newest_sent))
+        | Q(sent__isnull=True, pk=Subquery(newest_draft))
+    ):
+        (drafts if invitation.sent is None else latest)[invitation.competition_id] = (
+            invitation
+        )
+    source = {pk: drafts.get(pk) or latest.get(pk) for pk in ids}
+    rows = dict(
+        InvitedReferee.objects.filter(
+            invitation__in=[i for i in source.values() if i is not None]
+        )
+        .values_list("invitation")
+        .annotate(n=Count("pk"))
+    )
+    stats = {}
+    for pk in ids:
+        invitation = source[pk]
+        sent = latest.get(pk)
+        stats[pk] = {
+            "applied": applied.get(pk, 0),
+            "picked": (
+                rows.get(invitation.pk, 0)
+                if invitation is not None
+                else selected.get(pk, 0)
+            ),
+            "sent": sent.sent if sent is not None else None,
+            "has_draft": pk in drafts,
+        }
+    return stats
+
+
+def _competition_details(competition: Competition) -> dict:
     event = competition.event
     return {
         "id": competition.pk,
@@ -155,13 +233,43 @@ def _competition_data(competition: Competition, picks: dict[int, str]) -> dict:
         "end": competition.start + competition.duration,
         "needed": competition.referees,
         "invitor": competition.invitor_id,
-        "applied": counts["applied"],
-        "picked": len(picks),
+    }
+
+
+def _competition_data(competition: Competition, stats: dict) -> dict:
+    return {
+        **_competition_details(competition),
+        "applied": stats["applied"],
+        "picked": stats["picked"],
         # When the invitation sent last went out, and whether changes wait in
         # a draft.
-        "sent": sent.sent if sent is not None else None,
-        "has_draft": draft(competition) is not None,
+        "sent": stats["sent"],
+        "has_draft": stats["has_draft"],
     }
+
+
+def competitions_to_choose(competitions: Iterable[Competition]) -> list[dict]:
+    """
+    The competitions to choose from: their details and when the invitation
+    went out last (`sent`). The counts of the grid are left for the
+    competitions that were chosen, see competitions_overview.
+    """
+    competitions = list(competitions)
+    sent = dict(
+        Invitation.objects.filter(
+            competition__in=[c.pk for c in competitions], sent__isnull=False
+        )
+        .values_list("competition")
+        .annotate(last=Max("sent"))
+    )
+    return [{**_competition_details(c), "sent": sent.get(c.pk)} for c in competitions]
+
+
+def competitions_overview(competitions: Iterable[Competition]) -> list[dict]:
+    """The competitions as the grid shows them, in a constant number of queries."""
+    competitions = list(competitions)
+    stats = _competition_stats(competitions)
+    return [_competition_data(c, stats[c.pk]) for c in competitions]
 
 
 def assignment_overview(
@@ -243,7 +351,7 @@ def assignment_overview(
             }
         )
     return {
-        "competitions": [_competition_data(c, picks[c.pk]) for c in competitions],
+        "competitions": competitions_overview(competitions),
         "referees": rows,
     }
 

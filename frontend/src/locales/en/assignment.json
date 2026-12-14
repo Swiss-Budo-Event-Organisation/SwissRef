@@ -86,18 +86,21 @@
   "picker": {
     "loadFailed": "The competitions could not be loaded.",
     "intro": "Choose the competitions that take place together, also from different events. The next page shows who applied for which one.",
-    "none": "You have no coming competitions to assign.",
+    "none": "You have no competitions to assign in this period.",
+    "start": "Start",
+    "end": "End",
+    "range": "Without dates, the competitions of the next 30 days are listed. Without an end date, those of the 30 days after the start.",
     "day": "Day",
     "allDays": "All days",
     "selectDay": "Choose all of this day",
     "continue_one": "Continue with {{count}} competition",
     "continue_other": "Continue with {{count}} competitions",
     "choose": "Choose at least one competition.",
-    "appliedOnly": "{{applied}} applied",
-    "counts": "{{needed}} needed, {{applied}} applied",
     "sent": "invitation sent {{date}}",
-    "picked_one": "{{count}} picked",
-    "picked_other": "{{count}} picked"
+    "needed_one": "{{count}} needed",
+    "needed_other": "{{count}} needed",
+    "notSent": "no invitation sent",
+    "limit": "At most {{count}} competitions can be planned together."
   },
   "toInvitations": "To the invitations",
   "overview": {

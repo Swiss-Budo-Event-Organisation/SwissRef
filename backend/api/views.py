@@ -1058,22 +1058,34 @@ class CompetitionInvitationConflictsView(CompetitionInvitationView):
 
 class AssignmentCompetitionsView(APIView):
     """
-    The competitions the user may invite for on a day (`?date=YYYY-MM-DD`)
-    or, without a date, from today on: what the assignment page offers.
+    The competitions the user may invite for, which the assignment page
+    offers. `?date=YYYY-MM-DD` lists one day. Otherwise `?start=` and `?end=`
+    (both included) narrow the days: without them the next 30 days from
+    today are listed, and without `end` the 30 days after `start`.
     """
 
     permission_classes = [IsAuthenticated]
 
+    @staticmethod
+    def _day(request, name):
+        if name not in request.query_params:
+            return None
+        day = parse_date(request.query_params[name])
+        if day is None:
+            raise ValidationError({name: [_("Enter a date as YYYY-MM-DD.")]})
+        return day
+
     def get(self, request, *args, **kwargs):
-        day = None
-        if "date" in request.query_params:
-            day = parse_date(request.query_params["date"])
-            if day is None:
-                raise ValidationError({"date": [_("Enter a date as YYYY-MM-DD.")]})
-        competitions = assignment.assignable_competitions(request.user, day)
-        return Response(
-            assignment.assignment_overview(competitions, ())["competitions"]
-        )
+        day = self._day(request, "date")
+        if day is not None:
+            start = end = day
+        else:
+            start = self._day(request, "start")
+            end = self._day(request, "end")
+            if start is not None and end is not None and end < start:
+                raise ValidationError({"end": [_("The end lies before the start.")]})
+        competitions = assignment.assignable_competitions(request.user, start, end)
+        return Response(assignment.competitions_to_choose(competitions))
 
 
 class AssignmentOptionsView(APIView):
@@ -1136,6 +1148,8 @@ class AssignmentView(APIView):
         ids = self._ids(request.query_params.get("competitions", ""), "competitions")
         if not ids:
             raise ValidationError({"competitions": [_("This field is required.")]})
+        if len(set(ids)) > assignment.MAX_GRID_COMPETITIONS:
+            raise ValidationError({"competitions": [_("Too many competitions.")]})
         extra = self._ids(request.query_params.get("referees", ""), "referees")
         groups = self._ids(request.query_params.get("groups", ""), "groups")
         if groups:
