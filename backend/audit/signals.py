@@ -14,6 +14,7 @@ from django.db.models.signals import post_delete
 from django.db.models.signals import post_save
 from django.db.models.signals import pre_delete
 from django.db.models.signals import pre_save
+from django.utils.text import capfirst
 
 from audit import context
 from audit import registry
@@ -98,7 +99,7 @@ def diff(config: Config, instance: Model, old: dict, new: dict) -> list[dict]:
         changes.append(
             {
                 "field": name,
-                "label": str(f.verbose_name).capitalize(),
+                "label": str(capfirst(f.verbose_name)),
                 "old": before,
                 "new": value,
             }
@@ -319,7 +320,7 @@ def on_m2m_changed(
         return
     change = {
         "field": field.name,
-        "label": str(field.verbose_name).capitalize(),
+        "label": str(capfirst(field.verbose_name)),
         "added": [],
         "removed": [],
     }

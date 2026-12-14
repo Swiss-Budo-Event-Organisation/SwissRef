@@ -371,3 +371,14 @@ class SerializerTests(AuditTestCase):
         entry = client.get("/api/log/").json()["results"][0]
         self.assertEqual(entry["target"]["label"], "Location")
         self.assertEqual(entry["target"]["type"], "helper.location")
+
+    def test_type_label_keeps_the_case_of_german_nouns(self):
+        from django.contrib.contenttypes.models import ContentType
+        from django.utils import translation
+
+        from audit.serializers import _type_label
+        from competition.models import InvitedReferee
+
+        ctype = ContentType.objects.get_for_model(InvitedReferee)
+        with translation.override("de"):
+            self.assertEqual(_type_label(ctype), "Aufgebotener Kampfrichter")

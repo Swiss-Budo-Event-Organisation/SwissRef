@@ -3,6 +3,7 @@ from typing import Any
 from django.apps import apps
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Model
+from django.utils.text import capfirst
 from django.utils.translation import gettext as _
 from rest_framework import serializers
 
@@ -108,7 +109,7 @@ class LogEntrySerializer(serializers.ModelSerializer):
 def _type_label(ctype: ContentType) -> str:
     """The kind of object as the reader sees it, e.g. "Event"."""
     model = ctype.model_class()
-    return str(model._meta.verbose_name).capitalize() if model else ctype.model
+    return str(capfirst(model._meta.verbose_name)) if model else ctype.model
 
 
 def _type_name(ctype: ContentType) -> str:
