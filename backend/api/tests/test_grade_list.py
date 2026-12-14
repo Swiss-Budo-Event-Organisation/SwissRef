@@ -128,12 +128,20 @@ class TestList(GradeListTestCase):
         self.bert_new.soft_delete()
         self.assertNotIn(self.bert_new.pk, self.ids(self.boss))
 
-    def test_pages_of_twenty(self):
-        for _ in range(25):
-            Grade.objects.create(referee=self.anna.referee, grade="6.00")
+    def test_pages_of_one_hundred_at_most(self):
+        Grade.objects.bulk_create(
+            Grade(referee=self.anna.referee, grade="6.00") for _ in range(105)
+        )
         response = self.get(self.boss)
-        self.assertEqual(response.data["count"], 28)
-        self.assertEqual(len(response.data["results"]), 20)
+        self.assertEqual(response.data["count"], 108)
+        self.assertEqual(len(response.data["results"]), 100)
+        self.assertIsNotNone(response.data["next"])
+        # A larger page is not possible.
+        response = self.get(self.boss, page_size=500)
+        self.assertEqual(len(response.data["results"]), 100)
+        response = self.get(self.boss, page=2)
+        self.assertEqual(len(response.data["results"]), 8)
+        self.assertIsNone(response.data["next"])
 
     def test_listing_does_not_query_per_grade(self):
         from django.db import connection
