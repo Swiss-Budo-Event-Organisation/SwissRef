@@ -154,7 +154,7 @@ describe("ExaminationModal", () => {
         await user.type(noteDialog.getByLabelText("Personal note"), ", too");
         await user.click(noteDialog.getByRole("button", { name: "Save" }));
 
-        expect(api.patch).toHaveBeenCalledWith("/api/grades/4/", { personal_note: "Watch the corners, too" });
+        expect(api.patch).toHaveBeenCalledWith("/api/grades/user/4/", { personal_note: "Watch the corners, too" });
         expect(await screen.findByRole("dialog", { name: "Regional" })).toBeInTheDocument();
     });
 });

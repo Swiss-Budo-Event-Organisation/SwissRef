@@ -31,6 +31,7 @@ function renderHeader(
     account?: object,
     isStaff = false,
     canViewExams = false,
+    canListGrades = false,
 ) {
     (getRequest as Mock).mockImplementation(async (url: string) => {
         if (url === "/api/user/7/")
@@ -38,6 +39,7 @@ function renderHeader(
         if (url === "/api/accounts/pending/") return pending;
         if (url === "/api/examinations/options/")
             return { can_view: canViewExams, can_add: false, examinable_licenses: [] };
+        if (url === "/api/grades/options/") return { can_list: canListGrades };
         throw new Error(`Unexpected request ${url}`);
     });
     return renderWithProviders(
@@ -166,15 +168,19 @@ describe("Header", () => {
         expect(menu.getByRole("link", { name: "Exams" })).toHaveAttribute("aria-current", "page");
     });
 
-    it("lists the grades in the admin menu for everyone, but not the exams", async () => {
-        renderHeader([], []);
+    it("lists the grades in the admin menu for those who may list them, but not the exams", async () => {
+        renderHeader([], [], "/", undefined, false, false, true);
         await userEvent.setup().click(await screen.findByRole("button", { name: "Admin" }));
-        await waitFor(() =>
-            expect(getRequest as Mock).toHaveBeenCalledWith("/api/examinations/options/", expect.anything()),
-        );
         const menu = within(document.getElementById("admin-menu")!.nextElementSibling as HTMLElement);
         expect(menu.getByRole("link", { name: "Grades" })).toHaveAttribute("href", "/grades");
         expect(menu.queryByRole("link", { name: "Exams" })).not.toBeInTheDocument();
+    });
+
+    it("hides the admin menu from those who may neither list grades nor see exams", async () => {
+        renderHeader([], []);
+        await screen.findByRole("button", { name: "Users" });
+        await waitFor(() => expect(getRequest as Mock).toHaveBeenCalledWith("/api/grades/options/", expect.anything()));
+        expect(screen.queryByRole("button", { name: "Admin" })).not.toBeInTheDocument();
     });
 
     it("hides the system menu from others", async () => {

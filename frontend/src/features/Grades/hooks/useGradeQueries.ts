@@ -11,7 +11,7 @@ import {
     GradeType,
 } from "../utils/Grades";
 import { queryKeys } from "../../../lib/queryKeys";
-import { getGrade, getGradePage, GradeFilter } from "../utils/GradeList";
+import { getGrade, getGradeOptions, getGradePage, GradeFilter } from "../utils/GradeList";
 
 /** All grades matching the filter, a page at a time, the latest first. */
 export function useGradePagesQuery(filter: GradeFilter) {
@@ -22,6 +22,16 @@ export function useGradePagesQuery(filter: GradeFilter) {
         retry: false,
         initialPageParam: 1,
         getNextPageParam: (last, pages) => (last.next ? pages.length + 1 : undefined),
+        ...REFETCH_ON_MOUNT,
+    });
+}
+
+/** Whether the user may list all grades; undefined while unknown. */
+export function useGradeOptionsQuery() {
+    return useQuery({
+        queryKey: queryKeys.gradeOptions(),
+        queryFn: (obj) => getGradeOptions(obj.signal),
+        retry: false,
         ...REFETCH_ON_MOUNT,
     });
 }
@@ -89,12 +99,17 @@ export function useSaveGradesMutation(competition: number, event: number) {
     return useSaveMutation<GradesPayload>(competition, event, `${attendanceUrl(competition)}grades/`);
 }
 
-/** Change the parts of a grade the user may change, such as a note. */
+/**
+ * Change the parts of a grade the user may change, such as a note. The
+ * graded referee changes their personal note through their own endpoint,
+ * the others through the admin endpoint.
+ */
 export function useUpdateGradeMutation() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async ({ id, data }: { id: number; data: Partial<GradeType> }) => {
-            const response = await api.patch<GradeType>(`/api/grades/${id}/`, data);
+            const own = Object.keys(data).every((field) => field === "personal_note");
+            const response = await api.patch<GradeType>(own ? `/api/grades/user/${id}/` : `/api/grades/${id}/`, data);
             return response.data;
         },
         onSuccess: (grade) => {

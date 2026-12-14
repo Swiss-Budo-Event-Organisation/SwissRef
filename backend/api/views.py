@@ -68,6 +68,7 @@ from competition.permissions import can_assign_categories
 from competition.permissions import can_create_event
 from competition.permissions import can_create_events
 from competition.permissions import can_invite
+from competition.permissions import can_list_grades
 from competition.permissions import can_manage_competition
 from competition.permissions import full_profile_users
 from competition.permissions import managed_applications
@@ -91,6 +92,7 @@ from competition.serializers import GradesFormSerializer
 from competition.serializers import InvitationFormSerializer
 from competition.serializers import OwnApplicationSerializer
 from competition.serializers import PastEventSerializer
+from competition.serializers import PublicGradeSerializer
 from competition.serializers import events_for_list
 from helper.models import Address
 from helper.models import Location
@@ -1587,31 +1589,70 @@ class CompetitionGradesView(CompetitionAttendanceView):
         return Response(attendance.attendance_overview(competition, request.user))
 
 
-class EventGradesView(generics.ListAPIView):
-    """The grades of an event, for every logged-in user (see GradeSerializer)."""
+class PublicGradePagination(PageNumberPagination):
+    page_size = 50
+    page_size_query_param = "page_size"
+    max_page_size = 200
 
-    serializer_class = GradeSerializer
+
+class PublicGradesView(generics.ListAPIView):
+    """
+    The grades with minimal information (no notes, no who entered it), for
+    every logged-in user. Filters: `event` and `referee`, each an id; more
+    will follow.
+    """
+
+    serializer_class = PublicGradeSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = None
+    pagination_class = PublicGradePagination
 
     def get_queryset(self):
-        event = get_object_or_404(Event, pk=self.kwargs["pk"])
-        return grades.visible_grades(self.request.user).filter(event=event)
+        params = self.request.query_params
+        found = (
+            Grade.objects.filter(grade__isnull=False)
+            .select_related("event", "referee__user")
+            .order_by("-event__start", "referee__user__last_name", "pk")
+        )
+        for name in ("event", "referee"):
+            value = params.get(name, "").strip()
+            if value:
+                if not value.isdigit():
+                    raise ValidationError({name: [_("Use an id.")]})
+                found = found.filter(**{name: int(value)})
+        return found
 
 
 class GradePagination(PageNumberPagination):
     page_size = 20
 
 
+class CanListGrades(BasePermission):
+    message = _("You may not list all grades.")
+
+    def has_permission(self, request, view):
+        return can_list_grades(request.user)
+
+
+class GradeOptionsView(APIView):
+    """What the grade pages may offer: whether to list all grades (`can_list`)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({"can_list": can_list_grades(request.user)})
+
+
 class ListGradesView(generics.ListAPIView):
     """
-    All grades, the latest first and in pages, for every logged-in user as
-    for the other ways to read a grade (see GradeSerializer for the notes
-    each one may read). Criteria: see competition.grade_search.
+    All grades, the latest first and in pages, for staff members and the
+    admins and observers of a category (see competition.permissions.
+    can_list_grades), because the list shows notes. Everyone may still read
+    a single grade (see GradeSerializer for the notes each one may read).
+    Criteria: see competition.grade_search.
     """
 
     serializer_class = GradeSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, CanListGrades]
     pagination_class = GradePagination
 
     def get_queryset(self):
@@ -1622,7 +1663,7 @@ class ListGradesView(generics.ListAPIView):
 
 
 class OwnGradesView(generics.ListAPIView):
-    """The logged-in referee's own grades, with their personal notes."""
+    """The logged-in referee's own grades, with all details and their personal notes."""
 
     serializer_class = GradeSerializer
     permission_classes = [IsAuthenticated]
@@ -1644,7 +1685,8 @@ GRADE_FIELD_RULES = {
 
 class GradePermission(BasePermission):
     """
-    Everyone logged in may read a grade. Changing it checks each field sent
+    The admin endpoint: only those who manage the grade (see
+    grades.can_manage_grade) may read it. Changing it checks each field sent
     against GRADE_FIELD_RULES; deleting it takes the delete permission.
     """
 
@@ -1652,6 +1694,8 @@ class GradePermission(BasePermission):
 
     def has_object_permission(self, request, view, obj):
         user = request.user
+        if not grades.can_manage_grade(user, obj):
+            return False
         if request.method in SAFE_METHODS:
             return True
         if request.method == "DELETE":
@@ -1659,6 +1703,26 @@ class GradePermission(BasePermission):
         fields = GRADE_FIELD_RULES.keys() & request.data.keys()
         allowed = {f for f, rule in GRADE_FIELD_RULES.items() if rule(user, obj)}
         return bool(allowed) and fields <= allowed
+
+
+class OwnGradeNoteView(generics.UpdateAPIView):
+    """The graded referee changes the personal note of their own grade."""
+
+    serializer_class = GradeSerializer
+    permission_classes = [IsAuthenticated]
+    http_method_names = ["patch", "options"]
+
+    def get_queryset(self):
+        return grades.visible_grades(self.request.user).filter(
+            referee__user=self.request.user
+        )
+
+    def perform_update(self, serializer):
+        if set(self.request.data.keys()) - {"personal_note"}:
+            raise ValidationError(
+                {"detail": [_("Only the personal note can be changed here.")]}
+            )
+        serializer.save()
 
 
 class GradeDetailView(generics.RetrieveUpdateDestroyAPIView):

@@ -500,21 +500,46 @@ class TestGradeVisibility(GradeTestCase):
         )
 
     def read(self, user):
+        """The grade through the admin endpoint, as those who manage it see it."""
         self.client.force_authenticate(user)
-        response = self.client.get(reverse("event-grades", args=[self.event.pk]))
+        response = self.client.get(reverse("grade-detail", args=[self.anna_grade.pk]))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        (grade,) = response.data
+        grade = response.data
         self.assertEqual(grade["grade"], "8.50")
         self.assertEqual(grade["entered_by_name"], "Hanna Head")
         return grade
 
-    def test_anyone_reads_the_grade_without_notes(self):
-        grade = self.read(self.cleo.user)
-        for note in ("admin_note", "feedback_note", "personal_note"):
-            self.assertNotIn(note, grade)
+    def test_anyone_reads_the_public_grade_without_notes(self):
+        self.client.force_authenticate(self.cleo.user)
+        response = self.client.get(reverse("grades-public"), {"event": self.event.pk})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        (grade,) = response.data["results"]
+        self.assertEqual(grade["grade"], "8.50")
+        self.assertEqual(grade["referee_name"], self.anna.name)
+        self.assertEqual(
+            set(grade),
+            {
+                "id",
+                "event",
+                "event_name",
+                "event_start",
+                "referee",
+                "referee_name",
+                "grade",
+            },
+        )
+
+    def test_others_may_not_open_the_grade_in_the_admin_endpoint(self):
+        for user in (self.cleo.user, self.anna.user):
+            self.client.force_authenticate(user)
+            response = self.client.get(
+                reverse("grade-detail", args=[self.anna_grade.pk])
+            )
+            self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_referee_sees_feedback_and_personal_note(self):
-        grade = self.read(self.anna.user)
+        self.client.force_authenticate(self.anna.user)
+        (grade,) = self.client.get(reverse("grades-user")).data
         self.assertEqual(grade["feedback_note"], "Feedback")
         self.assertEqual(grade["personal_note"], "Mine")
         self.assertNotIn("admin_note", grade)
@@ -553,8 +578,9 @@ class TestGradeVisibility(GradeTestCase):
 
     def test_requires_login(self):
         self.client.force_authenticate(None)
-        response = self.client.get(reverse("event-grades", args=[self.event.pk]))
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        for name in ("grades-public", "grades-user"):
+            response = self.client.get(reverse(name))
+            self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
 class TestChangeGrade(GradeTestCase):
@@ -573,8 +599,14 @@ class TestChangeGrade(GradeTestCase):
             reverse("grade-detail", args=[self.anna_grade.pk]), data, format="json"
         )
 
+    def patch_own(self, user, **data):
+        self.client.force_authenticate(user)
+        return self.client.patch(
+            reverse("grades-user-note", args=[self.anna_grade.pk]), data, format="json"
+        )
+
     def test_referee_edits_only_the_personal_note(self):
-        response = self.patch(self.anna.user, personal_note="Work on footwork")
+        response = self.patch_own(self.anna.user, personal_note="Work on footwork")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["personal_note"], "Work on footwork")
         for field, value in (
@@ -582,8 +614,15 @@ class TestChangeGrade(GradeTestCase):
             ("feedback_note", "x"),
             ("admin_note", "x"),
         ):
+            response = self.patch_own(self.anna.user, **{field: value})
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, field)
+            # The admin endpoint is not for the graded referee.
             response = self.patch(self.anna.user, **{field: value})
             self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN, field)
+
+    def test_others_cannot_use_the_own_endpoint(self):
+        response = self.patch_own(self.cleo.user, personal_note="x")
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_nobody_else_edits_the_personal_note(self):
         for user in (self.hanna.user, self.staff, self.category_admin):

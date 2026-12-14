@@ -95,3 +95,19 @@ describe("GradeDetail", () => {
         expect(await screen.findByText("This grade does not exist, or you may not see it.")).toBeInTheDocument();
     });
 });
+
+describe("GradeDetail deleting", () => {
+    it("deletes the grade after asking, for those who may", async () => {
+        const { api } = await import("../../../lib/api");
+        (getRequest as Mock).mockImplementation(async () => grade({ can_delete: true }));
+        (api.delete as Mock).mockResolvedValue({ data: null });
+        const user = userEvent.setup();
+        renderWithProviders(<GradeDetail pk={5} />, { toasts: true });
+
+        await user.click(await screen.findByRole("button", { name: "Delete Anna Arm" }));
+        const dialog = await screen.findByRole("dialog", { name: "Delete the grade of Anna Arm?" });
+        await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+        expect(api.delete).toHaveBeenCalledWith("/api/grades/5/");
+        expect(await screen.findByText("Grade deleted.")).toBeInTheDocument();
+    });
+});
