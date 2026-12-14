@@ -39,6 +39,14 @@ EXPIRES_AT = "refresh_token_expires_at"
 
 
 def _json(content: bytes) -> dict | None:
+    """Read a JSON object from bytes.
+
+    Args:
+        content: The bytes.
+
+    Returns:
+        The object, None if the content is no JSON object.
+    """
     try:
         data = json.loads(content or b"{}")
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
@@ -59,9 +67,25 @@ def _expires_at(token: str) -> int:
 
 class RefreshTokenCookieMiddleware:
     def __init__(self, get_response):
+        """Set up the middleware.
+
+        Args:
+            get_response: The next handler.
+        """
         self.get_response = get_response
 
     def __call__(self, request):
+        """Keep the refresh token in a cookie out of reach of scripts.
+
+        Responses of the token endpoints have it moved into the cookie, requests
+        to refresh get it back, and logging out deletes the cookie.
+
+        Args:
+            request: The request.
+
+        Returns:
+            The response.
+        """
         refresh_path = reverse("headless:app:tokens:refresh")
         logout_path = reverse("headless:app:account:current_session")
         is_refresh = request.path == refresh_path and request.method == "POST"
@@ -108,6 +132,16 @@ class RefreshTokenCookieMiddleware:
 
     @staticmethod
     def move_token_to_cookie(response, refresh_path: str, is_refresh: bool) -> None:
+        """Move the refresh token of a response into a cookie.
+
+        The token is replaced by its expiry time in the response body.
+
+        Args:
+            response: The response of allauth's view.
+            refresh_path: The path of the cookie.
+            is_refresh: Whether it answers a refresh, which holds the tokens in
+                `data` instead of `meta`.
+        """
         if "application/json" not in response.get("Content-Type", ""):
             return
         body = _json(response.content)

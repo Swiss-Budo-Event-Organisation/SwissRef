@@ -27,12 +27,28 @@ from django.utils import timezone
 
 class JWTTokenStrategy(Base):
     def create_access_token_payload(self, request):
+        """Create the tokens, and let the session last as long as the refresh token.
+
+        Args:
+            request: The current request.
+
+        Returns:
+            The tokens, None if there is none.
+        """
         payload = super().create_access_token_payload(request)
         if payload is not None:
             request.session.set_expiry(app_settings.JWT_REFRESH_TOKEN_EXPIRES_IN)
         return payload
 
     def refresh_token(self, refresh_token):
+        """Refresh the tokens and note when the session was last used.
+
+        Args:
+            refresh_token: The refresh token.
+
+        Returns:
+            The new tokens, None if the refresh token is not valid.
+        """
         result = super().refresh_token(refresh_token)
         if result is not None:
             _, next_refresh_token = result

@@ -75,6 +75,7 @@ def check_form(data, purpose: str) -> FormProblem | None:
 
 
 def _hmac_key() -> str:
+    """Give the key that signs the challenges."""
     return settings.ALTCHA_HMAC_KEY or f"altcha:{settings.SECRET_KEY}"
 
 
@@ -104,11 +105,18 @@ def _used_key(payload: str) -> str | None:
 
 
 def verify_challenge(payload, consume: bool = True) -> bool:
-    """
-    Whether the payload solves one of our challenges that was not used yet.
-    With consume, the challenge then counts as used. Without, use_challenge
-    has to follow once the form is accepted, so that a form sent back for
-    corrections can be sent again with the same solution.
+    """Check whether the payload solves one of our challenges.
+
+    Without consume, use_challenge has to follow once the form is accepted,
+    so that a form sent back for corrections can be sent again with the same
+    solution.
+
+    Args:
+        payload: The challenge and its solution, as sent with the form.
+        consume: Whether the challenge counts as used after this check.
+
+    Returns:
+        True if the challenge is one of ours and was not used yet.
     """
     if not payload or not isinstance(payload, str) or len(payload) > 4096:
         return False
@@ -127,9 +135,13 @@ def verify_challenge(payload, consume: bool = True) -> bool:
 
 
 def use_challenge(payload: str) -> bool:
-    """
-    Mark the payload's challenge as used until it expires anyway. False if
-    it already was (a replay).
+    """Mark the payload's challenge as used until it expires anyway.
+
+    Args:
+        payload: The challenge and its solution, as sent with the form.
+
+    Returns:
+        False if it was used already (a replay), True otherwise.
     """
     key = _used_key(payload)
     return key is not None and cache.add(key, True, CHALLENGE_SECONDS + 60)
@@ -139,6 +151,15 @@ def use_challenge(payload: str) -> bool:
 
 
 def _failure_keys(request, username: str) -> list[str]:
+    """Give the cache keys that count the failed logins.
+
+    Args:
+        request: The login request, for the client's IP address.
+        username: The address that tried to log in.
+
+    Returns:
+        One key for the IP address, and one for the username if given.
+    """
     ip = get_adapter().get_client_ip(request)
     keys = [f"login-failures:ip:{ip}"]
     if username:
@@ -148,6 +169,12 @@ def _failure_keys(request, username: str) -> list[str]:
 
 
 def record_login_failure(request, username: str) -> None:
+    """Count a failed login for the client and for the username.
+
+    Args:
+        request: The login request.
+        username: The address that tried to log in.
+    """
     for key in _failure_keys(request, username):
         cache.add(key, 0, FAILURE_SECONDS)
         try:
@@ -158,9 +185,14 @@ def record_login_failure(request, username: str) -> None:
 
 
 def clear_username_failures(request, username: str) -> None:
-    """
-    After a successful login. The count for the address stays, so an
-    attacker cannot reset it by logging in to an account of their own.
+    """Forget the failed logins of the client after a successful login.
+
+    The count for the address stays, so an attacker cannot reset it by
+    logging in to an account of their own.
+
+    Args:
+        request: The login request.
+        username: The address that logged in.
     """
     keys = _failure_keys(request, username)
     if len(keys) > 1:
@@ -168,5 +200,15 @@ def clear_username_failures(request, username: str) -> None:
 
 
 def login_needs_challenge(request, username: str) -> bool:
+    """Tell whether the login needs a solved challenge.
+
+    Args:
+        request: The login request.
+        username: The address that tries to log in.
+
+    Returns:
+        True once the failures of the client or the username reach
+        LOGIN_CHALLENGE_AFTER.
+    """
     counts = cache.get_many(_failure_keys(request, username)).values()
     return any(count >= settings.LOGIN_CHALLENGE_AFTER for count in counts)

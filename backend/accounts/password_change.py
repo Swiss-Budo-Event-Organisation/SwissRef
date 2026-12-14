@@ -26,9 +26,16 @@ allauth_change_password = ChangePasswordView.as_api_view(client=Client.APP)
 
 @receiver(password_changed)
 def issue_tokens_for_rotated_session(sender, request, user, **kwargs):
-    """
-    Runs inside allauth's view, while request.session is the user's
-    rotated session.
+    """Issue the tokens for the rotated session after a password change.
+
+    Runs inside allauth's view, while request.session is the user's rotated
+    session.
+
+    Args:
+        sender: The signal's sender.
+        request: The current request.
+        user: The user who changed their password.
+        **kwargs: Other arguments of the signal.
     """
     headless = getattr(getattr(request, "allauth", None), "headless", None)
     if headless is None or headless.client != Client.APP:

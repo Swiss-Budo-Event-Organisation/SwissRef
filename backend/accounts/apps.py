@@ -6,6 +6,7 @@ class AccountsConfig(AppConfig):
     name = "accounts"
 
     def ready(self):
+        """Load the checks and signals and register the models with the audit log."""
         import accounts.checks
         import accounts.password_change
         import accounts.signals  # noqa: F401

@@ -34,6 +34,12 @@ class AdminLoginForm(LoginForm):
     )
 
     def __init__(self, *args, **kwargs):
+        """Set up the form with a fresh form token.
+
+        Args:
+            *args: Positional arguments of the form.
+            **kwargs: Keyword arguments of the form.
+        """
         super().__init__(*args, **kwargs)
         assert HONEYPOT_FIELD == "website"  # nosec
         self.sent = {}
@@ -51,6 +57,16 @@ class AdminLoginForm(LoginForm):
             self.initial["form_token"] = guard.make_form_token(Purpose.LOGIN)
 
     def clean(self):
+        """Check the guard before allauth checks the password.
+
+        Failures are counted and a refused attempt is reported as a form error.
+
+        Returns:
+            The cleaned data.
+
+        Raises:
+            ValidationError: If the guard refuses the attempt or the login fails.
+        """
         username = str(self.data.get("login") or "").strip()
         refusal = check_attempt(self.request, self.sent, username)
         if refusal is not None:

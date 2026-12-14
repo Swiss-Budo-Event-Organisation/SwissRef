@@ -26,6 +26,12 @@ class AccountAdmin(admin.ModelAdmin):
 
     @admin.action(description=_("Restore the selected deleted accounts"))
     def restore(self, request, queryset):
+        """Restore the selected deleted accounts that are not anonymised yet.
+
+        Args:
+            request: The current request.
+            queryset: The selected accounts.
+        """
         restorable = queryset.filter(deleted=True, anonymised=None).select_related(
             "user"
         )

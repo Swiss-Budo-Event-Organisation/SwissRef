@@ -26,10 +26,26 @@ PASSWORD_MAX_AGE = timedelta(hours=24)
 
 
 def make_token(user: User) -> str:
+    """Make the token that confirms the user's current address.
+
+    Args:
+        user: The user.
+
+    Returns:
+        The signed token.
+    """
     return signing.dumps({"user": user.pk, "email": user.email.lower()}, salt=SALT)
 
 
 def confirmation_url(user: User) -> str:
+    """Give the link that confirms the user's address.
+
+    Args:
+        user: The user.
+
+    Returns:
+        The URL of the frontend.
+    """
     return f"{settings.FRONTEND_URL}/confirm-email?token={make_token(user)}"
 
 
@@ -105,6 +121,16 @@ PASSWORD_SALT = "accounts.set-password"
 
 
 def _password_fingerprint(user: User) -> str:
+    """Fingerprint the state a password link is valid for.
+
+    It changes when the password is set or a newer link is sent.
+
+    Args:
+        user: The user.
+
+    Returns:
+        A short hash.
+    """
     sent = user.account.password_link_sent
     value = f"{user.password}|{sent.isoformat() if sent else ''}"
     return salted_hmac(PASSWORD_SALT, value).hexdigest()[:20]
@@ -126,14 +152,26 @@ def make_password_token(user: User) -> str:
 
 
 def set_password_url(user: User) -> str:
+    """Give the link to set a password, and invalidate the older ones.
+
+    Args:
+        user: The user.
+
+    Returns:
+        The URL of the frontend.
+    """
     return f"{settings.FRONTEND_URL}/set-password?token={make_password_token(user)}"
 
 
 def check_password_token(token: str) -> User | None:
-    """
-    The active user the token lets set a password, else None: the link is
-    invalid, expired, for another address, the password was set since or a
-    newer link was sent.
+    """Find the user a password token lets set a password.
+
+    Args:
+        token: The token from the link.
+
+    Returns:
+        The active user, else None: the link is invalid, expired, for another
+        address, the password was set since or a newer link was sent.
     """
     try:
         data = signing.loads(token, salt=PASSWORD_SALT, max_age=PASSWORD_MAX_AGE)

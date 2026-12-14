@@ -25,6 +25,7 @@ def account_action(old: dict, new: dict, created: bool):
 
 
 def register() -> None:
+    """Register the models of accounts with the audit log."""
     from accounts.models import Account
     from referee.models import Referee
 

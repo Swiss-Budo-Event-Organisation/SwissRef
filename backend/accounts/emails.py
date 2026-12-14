@@ -27,9 +27,17 @@ from accounts.users import display_name
 
 
 def _queue(template: str, subject: str, to: User, address: str = "", **context) -> None:
-    """
-    Queues the e-mail to the user, at their address unless another is given:
-    the plain text, and the HTML version with the logo header.
+    """Queue an e-mail to the user.
+
+    It goes to the user's address unless another is given, as the plain text
+    and the HTML version with the logo header.
+
+    Args:
+        template: Name of the e-mail's templates.
+        subject: The subject line.
+        to: The user to write to.
+        address: Another address than the user's to send it to.
+        **context: The context to render the templates with.
     """
     from accounts.tasks import send_plain_mail
 
@@ -47,6 +55,7 @@ def _queue(template: str, subject: str, to: User, address: str = "", **context) 
 
 
 def _name(user: User) -> str:
+    """Give the name to greet the user by."""
     return display_name(user)
 
 
@@ -63,6 +72,14 @@ def confirm_registration(user: User) -> None:
 
 
 def account_approved(user: User) -> None:
+    """Tell the user that their account was approved.
+
+    Nothing is sent without an address. A user who did not confirm their
+    address yet gets the link to it.
+
+    Args:
+        user: The approved user.
+    """
     if user.email:
         _queue(
             "account_approved",
@@ -102,6 +119,13 @@ def password_link(user: User, sender: User) -> None:
 
 
 def confirm_email(user: User) -> None:
+    """Ask the user to confirm their address.
+
+    Nothing is sent without an address.
+
+    Args:
+        user: The user to write to.
+    """
     if user.email:
         _queue(
             "confirm_email",
@@ -140,10 +164,16 @@ def account_deleted(user: User, by: User | None = None) -> None:
 
 
 def notify_staff(frequency: str) -> int:
-    """
-    Tell the staff members subscribed to this frequency how many accounts
-    await approval. Nothing is sent while none do. Returns the number of
-    e-mails queued.
+    """Tell the staff how many accounts await approval.
+
+    Only the staff members subscribed to this frequency are told. Nothing is
+    sent while no account waits.
+
+    Args:
+        frequency: The notification frequency to send for.
+
+    Returns:
+        The number of e-mails queued.
     """
     count = pending_users().count()
     if count == 0:
@@ -161,4 +191,9 @@ def notify_staff(frequency: str) -> int:
 
 
 def notify_staff_now() -> int:
+    """Tell the staff who want it at once about accounts awaiting approval.
+
+    Returns:
+        The number of e-mails queued.
+    """
     return notify_staff(Account.Notifications.IMMEDIATE)

@@ -153,15 +153,18 @@ class Account(models.Model):
         permissions = [("approve_account", _("Can approve accounts"))]
 
     def __str__(self) -> str:
+        """Return the name of the account's user."""
         return str(self.user)
 
     @property
     def email_confirmed(self) -> bool:
+        """Tell whether the user's address is the confirmed one."""
         email = self.user.email.strip().lower()
         return bool(email) and email == self.confirmed_email.strip().lower()
 
     @property
     def is_pending(self) -> bool:
+        """Tell whether the registration still awaits approval."""
         return not self.user.is_active and self.approved is None
 
     @property
@@ -178,9 +181,14 @@ class Account(models.Model):
 
 
 def locale_of(language: str) -> str:
-    """
-    Django's language for one of Account.Language, e.g. "de-ch", and the
-    default language for an empty one.
+    """Translate one of Account.Language to Django's language code.
+
+    Args:
+        language: The account's language, possibly empty.
+
+    Returns:
+        Django's language, e.g. "de-ch", and the default language for an empty
+        one.
     """
     for code, _name in settings.LANGUAGES:
         if language and code.split("-")[0] == language:
@@ -195,9 +203,15 @@ def request_language() -> str:
 
 
 def user_language(user: User | None, default: str | None = None) -> str:
-    """
-    Django's language for e-mails to the user (see locale_of): their own, or
-    else the given default or LANGUAGE_CODE.
+    """Give the language for e-mails to the user (see locale_of).
+
+    Args:
+        user: The recipient.
+        default: The language to use if the user has none. Defaults to
+            LANGUAGE_CODE.
+
+    Returns:
+        The user's own language, or else the default.
     """
     account = getattr(user, "account", None) if user is not None else None
     if account is not None and account.language:
@@ -213,9 +227,12 @@ def registrations():
 
 
 def pending_users():
-    """
-    Users who registered, confirmed their address and are waiting for
-    approval, oldest first.
+    """List the users waiting for approval.
+
+    These registered and confirmed their address.
+
+    Returns:
+        The users, oldest first.
     """
     return (
         registrations()
@@ -231,9 +248,14 @@ def unconfirmed_registrations():
 
 
 def notified_approvers(frequency):
-    """
-    Users who may approve accounts (see accounts.permissions) and subscribed
-    to the given notification frequency.
+    """List the users to tell about accounts awaiting approval.
+
+    Args:
+        frequency: The notification frequency.
+
+    Returns:
+        The users who may approve accounts (see accounts.permissions) and
+        subscribed to the given frequency.
     """
     from accounts.permissions import approvers
 

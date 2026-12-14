@@ -10,10 +10,16 @@ from .models import Account
 
 @receiver(post_save, sender=User)
 def set_up_user(sender, instance, created, **kwargs):
-    """
-    Every user gets an account and a referee profile. Users created active
-    (by staff, in the admin or on the command line) count as approved and
-    onboarded; registrations start inactive.
+    """Give every new user an account and a referee profile.
+
+    Users created active (by staff, in the admin or on the command line)
+    count as approved and onboarded; registrations start inactive.
+
+    Args:
+        sender: The user model.
+        instance: The saved user.
+        created: Whether the user was just created.
+        **kwargs: Other arguments of the signal.
     """
     if created:
         Referee.objects.get_or_create(user=instance)

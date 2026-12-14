@@ -29,9 +29,16 @@ VIEW = "accounts.view_account"
 
 
 def is_privileged(user) -> bool:
-    """
-    Is the user an active member of the commission (a staff member) or a
-    superuser? They act in every category, beyond their groups.
+    """Tell whether the user acts in every category.
+
+    That is an active member of the commission (a staff member) or a
+    superuser. They act beyond their groups.
+
+    Args:
+        user: The user to check.
+
+    Returns:
+        True if the user is privileged.
     """
     return bool(
         user is not None
@@ -42,6 +49,14 @@ def is_privileged(user) -> bool:
 
 
 def can_approve(user) -> bool:
+    """Tell whether the user may approve registrations.
+
+    Args:
+        user: The user to check.
+
+    Returns:
+        True if the user holds the approve permission.
+    """
     return bool(user and user.is_authenticated and user.has_perm(APPROVE))
 
 
@@ -81,18 +96,33 @@ def _may_touch(user, other) -> bool:
 
 
 def can_change_user(user, other) -> bool:
-    """
-    Whether the user may edit another user's name, username and contact
-    details from the user list (the change_user permission).
+    """Tell whether the user may edit another user from the user list.
+
+    This covers the name, username and contact details (the change_user
+    permission).
+
+    Args:
+        user: The acting user.
+        other: The user to edit.
+
+    Returns:
+        True if the user may edit the other.
     """
     return _may_touch(user, other) and user.has_perm(CHANGE_USERS)
 
 
 def can_delete_user(user, other) -> bool:
-    """
-    Whether the user may delete another user (the delete_user permission).
-    Nobody deletes their own account this way: they do it from their
-    profile.
+    """Tell whether the user may delete another user.
+
+    This is the delete_user permission. Nobody deletes their own account this
+    way: they do it from their profile.
+
+    Args:
+        user: The acting user.
+        other: The user to delete.
+
+    Returns:
+        True if the user may delete the other.
     """
     return (
         _may_touch(user, other) and user.pk != other.pk and user.has_perm(DELETE_USERS)
@@ -100,17 +130,31 @@ def can_delete_user(user, other) -> bool:
 
 
 def can_set_active(user, other) -> bool:
-    """
-    Whether the user may deactivate or reactivate another user: staff
-    members, for others than themselves.
+    """Tell whether the user may deactivate or reactivate another user.
+
+    Staff members may, for others than themselves.
+
+    Args:
+        user: The acting user.
+        other: The user to deactivate or reactivate.
+
+    Returns:
+        True if the user may do it.
     """
     return _may_touch(user, other) and user.is_staff and user.pk != other.pk
 
 
 def can_add_users(user) -> bool:
-    """
-    Whether the user may create users (the add_user permission). They are
-    approved at once and invited to set a password.
+    """Tell whether the user may create users.
+
+    This is the add_user permission. The new users are approved at once and
+    invited to set a password.
+
+    Args:
+        user: The acting user.
+
+    Returns:
+        True if the user may create users.
     """
     return bool(
         user and user.is_authenticated and user.is_active and user.has_perm(ADD_USERS)
@@ -118,20 +162,36 @@ def can_add_users(user) -> bool:
 
 
 def can_reset_security(user, other) -> bool:
-    """
-    Whether the user may remove another user's second factors (authenticator
-    app, recovery codes and passkeys) and send them a link to set a new
-    password: staff members, for others than themselves, who change their
-    own in their account settings.
+    """Tell whether the user may reset another user's security settings.
+
+    That removes the other's second factors (authenticator app, recovery
+    codes and passkeys) and sends them a link to set a new password. Staff
+    members may, for others than themselves, who change their own in their
+    account settings.
+
+    Args:
+        user: The acting user.
+        other: The user whose security is reset.
+
+    Returns:
+        True if the user may do it.
     """
     return _may_touch(user, other) and user.is_staff and user.pk != other.pk
 
 
 def can_assign_groups(user, other) -> bool:
-    """
-    Whether the user may set another user's groups from the user list: staff
-    members with the change_user permission, for others than themselves, so
-    nobody raises their own permissions this way.
+    """Tell whether the user may set another user's groups.
+
+    Staff members with the change_user permission may, from the user list,
+    for others than themselves, so nobody raises their own permissions this
+    way.
+
+    Args:
+        user: The acting user.
+        other: The user whose groups are set.
+
+    Returns:
+        True if the user may do it.
     """
     return can_change_user(user, other) and user.is_staff and user.pk != other.pk
 
