@@ -280,7 +280,7 @@ describe("grades of applications", () => {
         await user.clear(note);
         await user.type(note, "Better timing");
         await user.click(edit.getByRole("button", { name: "Save" }));
-        expect(api.patch).toHaveBeenCalledWith("/api/grades/50/", { personal_note: "Better timing" });
+        expect(api.patch).toHaveBeenCalledWith("/api/grades/user/50/", { personal_note: "Better timing" });
     });
 
     it("leave the applications as they are if they can't be loaded", async () => {

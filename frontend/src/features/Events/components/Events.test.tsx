@@ -33,7 +33,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     responses = {
         "/api/events/1/": event,
-        "/api/events/1/grades/": [],
+        "/api/grades/public/?event=1&page_size=200": { results: [] },
         "/api/address/5/": {
             street: "Main Street",
             house_number: "1",
@@ -206,12 +206,12 @@ describe("EventDetail", () => {
     });
 
     it("says when the grades fail to load and offers to try again", async () => {
-        responses["/api/events/1/grades/"] = httpError(500);
+        responses["/api/grades/public/?event=1&page_size=200"] = httpError(500);
         const user = userEvent.setup();
         renderAt(<EventDetail pk={1} />, "/events/1");
 
         expect(await screen.findByText("The grades of the event could not be loaded.")).toBeInTheDocument();
-        responses["/api/events/1/grades/"] = [];
+        responses["/api/grades/public/?event=1&page_size=200"] = { results: [] };
         await user.click(screen.getByRole("button", { name: "Try again" }));
         await waitFor(() =>
             expect(screen.queryByText("The grades of the event could not be loaded.")).not.toBeInTheDocument(),

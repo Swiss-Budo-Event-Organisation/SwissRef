@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import { errorMessages, httpStatus } from "../../../lib/errors";
 import { useGradeQuery } from "../hooks/useGradeQueries";
+import DeleteGradeButton from "./DeleteGradeButton";
 import GradeSummary from "./GradeSummary";
 
 /**
@@ -44,6 +45,7 @@ function GradeDetail({ pk }: { pk: number }) {
                         grade={grade}
                         title={title}
                         showDate
+                        actions={grade.can_delete && <DeleteGradeButton grade={grade} />}
                         heading={
                             grade.event != null ? (
                                 <Link to={`/events/${grade.event}`}>{grade.event_name}</Link>

@@ -71,10 +71,13 @@ class TestList(GradeListTestCase):
         root = make_superuser("root")
         self.assertEqual(self.get(root).status_code, status.HTTP_200_OK)
 
-    def test_everyone_may_still_read_a_grade(self):
+    def test_everyone_reads_the_scores_publicly_but_not_in_the_admin_endpoint(self):
         self.client.force_authenticate(self.anna)
         url = reverse("grade-detail", args=[self.bert_new.pk])
-        self.assertEqual(self.client.get(url).status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_403_FORBIDDEN)
+        response = self.client.get(reverse("grades-public"))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn(self.bert_new.pk, [g["id"] for g in response.data["results"]])
 
     def test_options_tell_who_may_list(self):
         for user, expected in ((self.anna, False), (self.boss, True)):
@@ -97,11 +100,10 @@ class TestList(GradeListTestCase):
         watcher = User.objects.get(pk=watcher.pk)
         by_id = {g["id"]: g for g in self.get(watcher).data["results"]}
         row = by_id[self.anna_old.pk]
-        self.assertNotIn("admin_note", row)
         self.assertNotIn("personal_note", row)
         self.client.force_authenticate(self.anna)
-        url = reverse("grade-detail", args=[self.anna_old.pk])
-        self.assertEqual(self.client.get(url).data["personal_note"], "mine")
+        (own,) = self.client.get(reverse("grades-user")).data
+        self.assertEqual(own["personal_note"], "mine")
 
     def test_deleted_grades_are_left_out(self):
         self.bert_new.soft_delete()
