@@ -1,3 +1,7 @@
+from collections.abc import Iterable
+from typing import Any
+from typing import Self
+
 from django.contrib.auth.models import Group
 from django.contrib.auth.models import User
 from django.db import models
@@ -48,7 +52,7 @@ def linked_licenses() -> dict[int, RefereeLicense]:
     return licenses
 
 
-def highest_license(licenses) -> RefereeLicense | None:
+def highest_license(licenses: Iterable[RefereeLicense]) -> RefereeLicense | None:
     """The highest of the given licenses, None if there are none."""
     highest = None
     for license in licenses:
@@ -129,7 +133,7 @@ class Referee(models.Model):
         """Return the name of the license."""
         return self.name
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         """Save the referee and delete the previous address if nothing uses it now.
 
         Args:
@@ -292,7 +296,7 @@ class Examination(SoftDeleteModel):
         )
 
     @classmethod
-    def create(cls, candidate, **kwargs):
+    def create(cls, candidate: Referee | User, **kwargs: Any) -> Self:
         """Create an examination.
 
         Args:

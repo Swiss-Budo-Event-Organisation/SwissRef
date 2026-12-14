@@ -7,13 +7,21 @@ delete permission (referee.delete_examination) may delete one; deleting
 only marks it deleted (see helper.models.SoftDeleteModel).
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from django.contrib.auth.models import User
 from django.db.models import QuerySet
 
 from referee.models import Examination
 from referee.models import RefereeLicense
 
+if TYPE_CHECKING:
+    from competition.models import CompetitionCategory
 
-def examinable_licenses(user) -> QuerySet[RefereeLicense]:
+
+def examinable_licenses(user: User) -> QuerySet[RefereeLicense]:
     """List the licenses the user may examine.
 
     Args:
@@ -30,7 +38,7 @@ def examinable_licenses(user) -> QuerySet[RefereeLicense]:
     return RefereeLicense.objects.filter(examiners__in=user.groups.all())
 
 
-def can_examine(user, license: RefereeLicense) -> bool:
+def can_examine(user: User, license: RefereeLicense) -> bool:
     """Tell whether the user may record examinations for the license.
 
     Args:
@@ -43,7 +51,7 @@ def can_examine(user, license: RefereeLicense) -> bool:
     return examinable_licenses(user).filter(pk=license.pk).exists()
 
 
-def sees_all_examinations(user) -> bool:
+def sees_all_examinations(user: User) -> bool:
     """Tell whether the user may view every examination.
 
     That is the case with the view permission, directly or through a group
@@ -68,7 +76,7 @@ def sees_all_examinations(user) -> bool:
     ).exists()
 
 
-def can_delete_examination(user, exam=None) -> bool:
+def can_delete_examination(user: User, exam: Examination | None = None) -> bool:
     """Tell whether the user may delete examinations.
 
     Args:
@@ -86,14 +94,14 @@ def can_delete_examination(user, exam=None) -> bool:
     )
 
 
-def _administered_categories(user):
+def _administered_categories(user: User) -> QuerySet[CompetitionCategory]:
     """The competition categories the user administers through their groups."""
     from competition.models import CompetitionCategory
 
     return CompetitionCategory.objects.filter(admins__in=user.groups.all())
 
 
-def viewable_examinations(user) -> QuerySet:
+def viewable_examinations(user: User) -> QuerySet:
     """List the examinations the user may read, never to change them here.
 
     These are:
@@ -132,7 +140,7 @@ def viewable_examinations(user) -> QuerySet:
     ).distinct()
 
 
-def can_view_examinations(user) -> bool:
+def can_view_examinations(user: User) -> bool:
     """May the user open the list of examinations? It may be empty."""
     from accounts.permissions import is_privileged
 
@@ -145,7 +153,7 @@ def can_view_examinations(user) -> bool:
     )
 
 
-def can_edit_examination(user, exam) -> bool:
+def can_edit_examination(user: User, exam: Examination) -> bool:
     """Tell whether the user may change the examination.
 
     The same people who may record it (the add permission and the examiner
