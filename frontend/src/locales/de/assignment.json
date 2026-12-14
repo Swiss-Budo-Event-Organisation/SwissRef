@@ -96,11 +96,11 @@
     "continue_one": "Weiter mit {{count}} Wettkampf",
     "continue_other": "Weiter mit {{count}} Wettkämpfen",
     "choose": "Wähle mindestens einen Wettkampf.",
-    "appliedOnly": "{{applied}} angemeldet",
-    "counts": "{{needed}} gesucht, {{applied}} angemeldet",
     "sent": "Aufgebot versendet {{date}}",
-    "picked_one": "{{count}} gewählt",
-    "picked_other": "{{count}} gewählt"
+    "needed_one": "{{count}} gesucht",
+    "needed_other": "{{count}} gesucht",
+    "notSent": "keine Einladung versendet",
+    "limit": "Es können höchstens {{count}} Wettkämpfe zusammen geplant werden."
   },
   "toInvitations": "Zu den Aufgeboten",
   "overview": {

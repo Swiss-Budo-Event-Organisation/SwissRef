@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import QueryStatus from "../../../components/QueryStatus";
 import { extractDay, formatTimeRange } from "../../../lib/helper";
 import { useAssignmentCompetitionsQuery } from "../hooks/useAssignmentQueries";
-import { AssignmentCompetition, dayOf, groupBy } from "../utils/Assignment";
+import { AssignmentChoice, dayOf, groupBy, MAX_GRID_COMPETITIONS } from "../utils/Assignment";
 
 /** The competitions of the days from today on, by day and event, to tick the ones to plan together. */
 function CompetitionPicker() {
@@ -31,6 +31,7 @@ function CompetitionPicker() {
                         return next;
                     });
                 const chosen = competitions.filter((c) => selected.has(c.id));
+                const full = chosen.length >= MAX_GRID_COMPETITIONS;
                 return (
                     <>
                         <h1 className="mb-1">{title}</h1>
@@ -84,8 +85,16 @@ function CompetitionPicker() {
                                         competitions={list}
                                         selected={selected}
                                         onToggle={toggle}
+                                        full={full}
                                         onSelectAll={() =>
-                                            setSelected((current) => new Set([...current, ...list.map((c) => c.id)]))
+                                            setSelected((current) => {
+                                                const next = new Set(current);
+                                                for (const c of list) {
+                                                    if (next.size >= MAX_GRID_COMPETITIONS) break;
+                                                    next.add(c.id);
+                                                }
+                                                return next;
+                                            })
                                         }
                                     />
                                 ))}
@@ -102,7 +111,11 @@ function CompetitionPicker() {
                                         {t("picker.continue", { count: chosen.length })}
                                     </Button>
                                     <span className="text-body-secondary" aria-live="polite">
-                                        {chosen.length === 0 ? t("picker.choose") : ""}
+                                        {chosen.length === 0
+                                            ? t("picker.choose")
+                                            : full
+                                              ? t("picker.limit", { count: MAX_GRID_COMPETITIONS })
+                                              : ""}
                                     </span>
                                 </div>
                             </>
@@ -118,12 +131,15 @@ function DayGroup({
     date,
     competitions,
     selected,
+    full,
     onToggle,
     onSelectAll,
 }: {
     date: string;
-    competitions: AssignmentCompetition[];
+    competitions: AssignmentChoice[];
     selected: ReadonlySet<number>;
+    /** No more competitions can be chosen. */
+    full: boolean;
     onToggle: (id: number) => void;
     onSelectAll: () => void;
 }) {
@@ -144,6 +160,7 @@ function DayGroup({
                             id={`assignment-competition-${c.id}`}
                             type="checkbox"
                             checked={selected.has(c.id)}
+                            disabled={full && !selected.has(c.id)}
                             onChange={() => onToggle(c.id)}
                             label={
                                 <>
@@ -152,13 +169,8 @@ function DayGroup({
                                         {" · "}
                                         {c.location}, {formatTimeRange(c.start, c.end)}
                                         {" · "}
-                                        {c.needed === null
-                                            ? t("picker.appliedOnly", { applied: c.applied })
-                                            : t("picker.counts", { needed: c.needed, applied: c.applied })}
-                                        {" · "}
-                                        {c.sent
-                                            ? t("picker.sent", { date: extractDay(c.sent) })
-                                            : t("picker.picked", { count: c.picked })}
+                                        {c.needed !== null && `${t("picker.needed", { count: c.needed })} · `}
+                                        {c.sent ? t("picker.sent", { date: extractDay(c.sent) }) : t("picker.notSent")}
                                     </span>
                                 </>
                             }

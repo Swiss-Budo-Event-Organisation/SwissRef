@@ -106,12 +106,12 @@
     "continue_other": "Continuer avec {{count}} compétitions",
     "continue_many": "Continuer avec {{count}} compétitions",
     "choose": "Choisissez au moins une compétition.",
-    "appliedOnly": "{{applied}} inscrits",
-    "counts": "{{needed}} requis, {{applied}} inscrits",
     "sent": "convocation envoyée le {{date}}",
-    "picked_one": "{{count}} choisi",
-    "picked_other": "{{count}} choisis",
-    "picked_many": "{{count}} choisis"
+    "needed_one": "{{count}} recherché",
+    "needed_many": "{{count}} recherchés",
+    "needed_other": "{{count}} recherchés",
+    "notSent": "aucune convocation envoyée",
+    "limit": "Au maximum {{count}} compétitions peuvent être planifiées ensemble."
   },
   "toInvitations": "Vers les convocations",
   "overview": {

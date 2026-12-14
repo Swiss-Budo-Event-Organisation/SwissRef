@@ -2,7 +2,8 @@ import api, { getRequest } from "../../../lib/api";
 import { HeldLicense } from "../../Invitations/utils/Invitation";
 
 /** A competition as a column of the grid, or as an offer of the picker. */
-export type AssignmentCompetition = {
+/** What the picker lists: the details of a competition and when its invitation went out. */
+export type AssignmentChoice = {
     id: number;
     event: number;
     event_name: string;
@@ -13,15 +14,22 @@ export type AssignmentCompetition = {
     /** Number of referees needed, if known. */
     needed: number | null;
     invitor: number;
+    /** When the invitation sent last went out; null while none was sent. */
+    sent: string | null;
+};
+
+/** A competition of the grid, with the counts of its referees. */
+export type AssignmentCompetition = AssignmentChoice & {
     /** Applications that were not cancelled. */
     applied: number;
     /** Referees picked now: in the draft, the invitation sent last or selected. */
     picked: number;
-    /** When the invitation sent last went out; null while none was sent. */
-    sent: string | null;
     /** Whether changes after sending wait in a draft. */
     has_draft: boolean;
 };
+
+/** The most competitions the grid shows at once. */
+export const MAX_GRID_COMPETITIONS = 10;
 
 /** An appointment of a referee in a competition outside the grid. */
 export type OutsideAppointment = {
@@ -71,7 +79,7 @@ export type AssignmentRange = { start: string; end: string };
 export async function getAssignmentCompetitions(
     range: AssignmentRange,
     signal: AbortSignal,
-): Promise<AssignmentCompetition[]> {
+): Promise<AssignmentChoice[]> {
     const params = new URLSearchParams();
     if (range.start) params.set("start", range.start);
     if (range.end) params.set("end", range.end);

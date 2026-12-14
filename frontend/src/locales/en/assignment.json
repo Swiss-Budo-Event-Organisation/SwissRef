@@ -96,11 +96,11 @@
     "continue_one": "Continue with {{count}} competition",
     "continue_other": "Continue with {{count}} competitions",
     "choose": "Choose at least one competition.",
-    "appliedOnly": "{{applied}} applied",
-    "counts": "{{needed}} needed, {{applied}} applied",
     "sent": "invitation sent {{date}}",
-    "picked_one": "{{count}} picked",
-    "picked_other": "{{count}} picked"
+    "needed_one": "{{count}} needed",
+    "needed_other": "{{count}} needed",
+    "notSent": "no invitation sent",
+    "limit": "At most {{count}} competitions can be planned together."
   },
   "toInvitations": "To the invitations",
   "overview": {
