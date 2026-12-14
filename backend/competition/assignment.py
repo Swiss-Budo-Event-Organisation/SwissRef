@@ -37,7 +37,6 @@ from competition.models import Competition
 from competition.models import Event
 from competition.models import Invitation
 from competition.models import InvitedReferee
-from competition.permissions import can_invite
 from referee.models import Referee
 
 Status = Application.Status
@@ -138,7 +137,12 @@ def assignable_competitions(user, day=None) -> list[Competition]:
         competitions = competitions.filter(start__date=day)
     else:
         competitions = competitions.filter(start__date__gte=timezone.localdate())
-    return [c for c in competitions.order_by("start", "pk") if can_invite(user, c)]
+    # The same rule as can_invite, decided by the database.
+    if not user.is_authenticated or not user.is_active:
+        return []
+    if not is_privileged(user):
+        competitions = competitions.filter(invitor__user=user)
+    return list(competitions.order_by("start", "pk"))
 
 
 def _competition_stats(competitions: list[Competition]) -> dict[int, dict]:
