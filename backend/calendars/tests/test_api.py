@@ -69,6 +69,16 @@ class TestCalendarFeedApi(APITestCase):
         response = self.fetch(file_url("not-a-token"))
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
+    def test_error_is_plain_text_not_browsable_api(self):
+        url = self.enable().data["url"]
+        self.enable(False)
+        for accept in ("text/html", "application/json", "text/calendar"):
+            response = self.client.get(url, HTTP_ACCEPT=accept)
+            self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+            self.assertTrue(response["Content-Type"].startswith("text/plain"))
+            self.assertNotIn(b"<", response.content)
+            self.assertNotIn(b"Django REST", response.content)
+
     def test_deactivated_user(self):
         url = self.enable().data["url"]
         self.user.is_active = False
