@@ -86,10 +86,22 @@ def entries(user: User, now=None) -> QuerySet[Application]:
 
 
 def _domain() -> str:
+    """Give the domain the UIDs of the entries belong to."""
     return urlsplit(settings.FRONTEND_URL).hostname or "localhost"
 
 
 def _description(application: Application) -> str:
+    """Describe an application for the entry of the feed.
+
+    The description has the status, the role of an invited referee, the
+    competition's info and the invitation's message.
+
+    Args:
+        application: The application of the entry.
+
+    Returns:
+        The text of the description.
+    """
     competition = application.competition
     lines = [f"{_('Status')}: {application.get_status_display()}"]
     invitation = (
@@ -109,11 +121,28 @@ def _description(application: Application) -> str:
 
 
 def _location(application: Application) -> str:
+    """Give the location of the application's event, as name and address.
+
+    Args:
+        application: The application of the entry.
+
+    Returns:
+        The location as one line.
+    """
     location = application.competition.event.location
     return f"{location.name}, {location.address}"
 
 
 def _entry(application: Application, stamp) -> CalendarEvent:
+    """Make the calendar entry of an application.
+
+    Args:
+        application: The application to show.
+        stamp: The time the feed is built, for the entry's DTSTAMP.
+
+    Returns:
+        The calendar entry.
+    """
     competition = application.competition
     status, transparency, busy_status = PROPERTIES[AVAILABILITY[application.status]]
     entry = CalendarEvent()
@@ -159,10 +188,18 @@ def build(feed: CalendarFeed) -> CalendarFeed:
 
 
 def changed(feed: CalendarFeed, now=None) -> bool:
-    """
-    Whether the feed may differ from the one built last: never built, an
-    application, its competition, event or invitation changed since, or a
-    competition left the feed because it started more than PAST_DAYS ago.
+    """Tell whether the feed may differ from the one built last.
+
+    That is the case if it was never built, an application, its competition,
+    event or invitation changed since, or a competition left the feed because
+    it started more than PAST_DAYS ago.
+
+    Args:
+        feed: The feed to check.
+        now: The current time. Defaults to the actual time.
+
+    Returns:
+        True if the feed has to be rebuilt.
     """
     if feed.built is None:
         return True
@@ -181,10 +218,16 @@ def changed(feed: CalendarFeed, now=None) -> bool:
 
 
 def rebuild_changed(now=None) -> int:
-    """
-    Rebuild the enabled feeds that changed; returns how many. Rebuilds left
-    waiting longer than they should, e.g. because the worker was down, are
-    given up: this one covers them.
+    """Rebuild the enabled feeds that changed.
+
+    Rebuilds left waiting longer than they should, e.g. because the worker
+    was down, are given up: this one covers them.
+
+    Args:
+        now: The current time. Defaults to the actual time.
+
+    Returns:
+        How many feeds were rebuilt.
     """
     now = now or timezone.now()
     CalendarFeed.objects.filter(rebuild_due__lt=now - REBUILD_DELAY).update(
@@ -199,10 +242,14 @@ def rebuild_changed(now=None) -> int:
 
 
 def schedule_rebuild(user_ids) -> None:
-    """
-    Rebuild the enabled feeds of these users REBUILD_DELAY from now, once
-    the transaction is committed. A feed with a rebuild already waiting is
-    left to it, so that a run of invitations rebuilds each feed once.
+    """Schedule the rebuild of the users' enabled feeds.
+
+    The rebuild runs REBUILD_DELAY from now, once the transaction is
+    committed. A feed with a rebuild already waiting is left to it, so that a
+    run of invitations rebuilds each feed once.
+
+    Args:
+        user_ids: The ids of the users whose feeds to rebuild.
     """
     due = timezone.now() + REBUILD_DELAY
     CalendarFeed.objects.filter(
@@ -225,10 +272,16 @@ def schedule_rebuild(user_ids) -> None:
 
 
 def rebuild_due(feed_ids) -> int:
-    """
-    Rebuild the feeds a rebuild was scheduled for; returns how many. Each
-    is ready for the next scheduled rebuild before it is built, so that a
-    change meanwhile isn't missed.
+    """Rebuild the feeds a rebuild was scheduled for.
+
+    Each is ready for the next scheduled rebuild before it is built, so that
+    a change meanwhile isn't missed.
+
+    Args:
+        feed_ids: The ids of the feeds to rebuild.
+
+    Returns:
+        How many feeds were rebuilt.
     """
     count = 0
     for feed in CalendarFeed.objects.filter(

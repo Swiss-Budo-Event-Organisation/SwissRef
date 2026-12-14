@@ -15,6 +15,15 @@ from calendars.serializers import CalendarFeedSerializer
 
 
 def _feed_data(request, feed: CalendarFeed) -> dict:
+    """Describe a feed for the response.
+
+    Args:
+        request: The current request, to build the absolute URL.
+        feed: The user's feed.
+
+    Returns:
+        Whether the feed is enabled and, if so, the URL to subscribe to.
+    """
     url = None
     if feed.enabled:
         url = request.build_absolute_uri(
@@ -34,10 +43,28 @@ class CalendarFeedView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        """Show the user's feed: whether it is on, and its URL if so.
+
+        Args:
+            request: The current request.
+
+        Returns:
+            The state of the feed.
+        """
         feed, _created = CalendarFeed.objects.get_or_create(user=request.user)
         return Response(_feed_data(request, feed))
 
     def put(self, request):
+        """Switch the user's feed on or off.
+
+        Switching it on builds it right away.
+
+        Args:
+            request: The current request, with `enabled`.
+
+        Returns:
+            The new state of the feed.
+        """
         serializer = CalendarFeedSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         feed, _created = CalendarFeed.objects.get_or_create(user=request.user)
@@ -54,6 +81,14 @@ class CalendarFeedResetView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        """Replace the token of the user's feed, which invalidates the old URL.
+
+        Args:
+            request: The current request.
+
+        Returns:
+            The state of the feed with the new URL.
+        """
         feed, _created = CalendarFeed.objects.get_or_create(user=request.user)
         feed.token = new_token()
         feed.save(update_fields=["token"])
@@ -64,6 +99,7 @@ class CalendarFeedThrottle(AnonRateThrottle):
     scope = "calendar_feed"
 
     def get_rate(self):
+        """Give the throttle rate from CALENDAR_FEED_THROTTLE_RATE."""
         return settings.CALENDAR_FEED_THROTTLE_RATE
 
 
@@ -79,6 +115,20 @@ class CalendarFeedFileView(APIView):
     throttle_classes = [CalendarFeedThrottle]
 
     def get(self, request, token):
+        """Serve the feed of the token as an .ics file.
+
+        A feed that was never built is built first.
+
+        Args:
+            request: The current request.
+            token: The token from the URL.
+
+        Returns:
+            The calendar.
+
+        Raises:
+            Http404: If no enabled feed of an active user has the token.
+        """
         feed = (
             CalendarFeed.objects.filter(token=token, enabled=True, user__is_active=True)
             .select_related("user")

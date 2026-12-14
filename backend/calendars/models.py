@@ -46,4 +46,5 @@ class CalendarFeed(models.Model):
         verbose_name_plural = _("Calendar feeds")
 
     def __str__(self) -> str:
+        """Return the user the feed belongs to."""
         return str(self.user)
