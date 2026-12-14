@@ -132,15 +132,24 @@ class CompetitionPermission(DjangoModelPermissions):
     """
 
     def has_object_permission(self, request, view, obj):
+        """Allow reading to all, and changing to those who manage the competition."""
         if request.method in SAFE_METHODS or is_privileged(request.user):
             return True
         return can_manage_competition(request.user, obj)
 
 
 def _check_event(user, event):
-    """
+    """Check that the user may add a day to the event.
+
     A day may only be added to, or moved into, an event the user may change:
     as an admin of one of its categories, or as a staff member.
+
+    Args:
+        user: The acting user.
+        event: The event the day belongs to or moves into.
+
+    Raises:
+        PermissionDenied: If the user may not change the event.
     """
     if not user.has_perm("competition.change_event", event):
         raise PermissionDenied(
@@ -149,6 +158,20 @@ def _check_event(user, event):
 
 
 def _check_categories(user, categories, current=()):
+    """Check that the user may assign the categories.
+
+    Staff members must choose at least one. Others may only assign categories
+    they administer.
+
+    Args:
+        user: The acting user.
+        categories: The chosen categories, None if not sent.
+        current: The categories the object has already.
+
+    Raises:
+        ValidationError: If a staff member chose none.
+        PermissionDenied: If the user may not assign one of them.
+    """
     if categories is None:
         return
     if is_privileged(user):
@@ -170,15 +193,32 @@ class EventArchived(APIException):
 
 
 def ensure_not_archived(event):
-    """
-    Archived events are read only: only their status may be changed, so
-    they must be set to active before anything else can be changed.
+    """Check that the event is not archived.
+
+    Archived events are read only: only their status may be changed, so they
+    must be set to active before anything else can be changed.
+
+    Args:
+        event: The event to be changed.
+
+    Raises:
+        EventArchived: If the event is archived.
     """
     if event.status == Event.Status.ARCHIVED:
         raise EventArchived()
 
 
 def _keep_fixed_fields(serializer, instance, *fields):
+    """Check that the fields were not changed.
+
+    Args:
+        serializer: The validated serializer.
+        instance: The saved object.
+        *fields: The names of the fields that must stay.
+
+    Raises:
+        ValidationError: If one of them differs from the saved value.
+    """
     for field in fields:
         value = serializer.validated_data.get(field, getattr(instance, field))
         if value != getattr(instance, field):
@@ -186,9 +226,14 @@ def _keep_fixed_fields(serializer, instance, *fields):
 
 
 def _save_and_notify(serializer, user):
-    """
-    Save the changed application and tell the referee by push notification
-    if its status changed (see push.notify.status_changed).
+    """Save the changed application and notify the referee.
+
+    The referee gets a push notification if the status changed (see
+    push.notify.status_changed).
+
+    Args:
+        serializer: The validated serializer of the application.
+        user: The user who changes it.
     """
     before = serializer.instance.status
     application = serializer.save()
@@ -212,16 +257,23 @@ class DetailUserView(generics.RetrieveUpdateAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        """Give the users the requesting user may see in full, read only for reading."""
         return full_profile_users(
             self.request.user, read_only=self.request.method in SAFE_METHODS
         )
 
 
 def listed_users(requester):
-    """
-    The users of the user list: the active ones, and for staff members also
-    the deactivated ones. Deleted accounts and registrations awaiting
-    approval are never listed (see accounts.deletion).
+    """List the users of the user list.
+
+    Deleted accounts and registrations awaiting approval are never listed
+    (see accounts.deletion).
+
+    Args:
+        requester: The user who asks for the list.
+
+    Returns:
+        The active users, and for staff members also the deactivated ones.
     """
     users = User.objects.exclude(account__deleted=True)
     if is_privileged(requester):
@@ -234,6 +286,7 @@ class ProfileQuerysetMixin:
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        """Give the listed users with their referee profile and passed exams."""
         return (
             listed_users(self.request.user)
             .select_related("referee", "referee__address")
@@ -248,6 +301,7 @@ class ProfileQuerysetMixin:
         )
 
     def get_serializer_context(self):
+        """Add the licenses, linked to their parents, to the serializer's context."""
         return {**super().get_serializer_context(), "licenses": linked_licenses()}
 
 
@@ -258,6 +312,7 @@ class ListProfilesView(ProfileQuerysetMixin, generics.ListAPIView):
     """
 
     def get_queryset(self):
+        """Leave out the users who chose to be hidden."""
         return super().get_queryset().exclude(account__hidden=True)
 
 
@@ -273,10 +328,15 @@ class MayManageUser(BasePermission):
     message = _("You may not manage this user.")
 
     def has_permission(self, request, view):
+        """Allow those with the permission to delete or change users."""
         perm = DELETE_USERS if request.method == "DELETE" else CHANGE_USERS
         return request.user.has_perm(perm)
 
     def has_object_permission(self, request, view, obj):
+        """Allow what the user may do with this user.
+
+        Nobody deletes their own account here: they do it from their profile.
+        """
         if request.method == "DELETE":
             if obj.pk == request.user.pk:
                 self.message = _("Delete your own account from your profile.")
@@ -292,9 +352,20 @@ def managed_users():
 
 
 def _delete_account(user, request, by=None, notify=True):
-    """
-    Delete the account once the typed name confirms it (see
-    accounts.deletion), unless the user still invites open competitions.
+    """Delete the account once the typed name confirms it.
+
+    See accounts.deletion.
+
+    Args:
+        user: The account to delete.
+        request: The request with the confirmation.
+        by: The staff member who deletes it, None if the user does.
+        notify: Whether to tell the user by e-mail. A staff member decides this
+            in the request.
+
+    Raises:
+        ValidationError: If the typed name does not confirm the deletion.
+        UserInUse: If the user still invites open competitions.
     """
     serializer = DeleteAccountSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -331,6 +402,7 @@ class ManageUserView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsAuthenticated, MayManageUser]
 
     def destroy(self, request, *args, **kwargs):
+        """Delete the account of the user, as the staff member who asks."""
         _delete_account(self.get_object(), request, by=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -339,9 +411,11 @@ class MaySetActive(BasePermission):
     message = _("Only members of the commission may deactivate or reactivate users.")
 
     def has_permission(self, request, view):
+        """Allow staff members."""
         return bool(request.user and request.user.is_staff)
 
     def has_object_permission(self, request, view, obj):
+        """Allow deactivating others than oneself, as the permissions say."""
         if obj.pk == request.user.pk:
             self.message = _("You cannot deactivate your own account.")
         return can_set_active(request.user, obj)
@@ -357,6 +431,11 @@ class SetUserActiveView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated, MaySetActive]
 
     def post(self, request, *args, **kwargs):
+        """Deactivate or reactivate the user.
+
+        Returns:
+            The id and the new state of the user.
+        """
         user = self.get_object()
         serializer = SetActiveSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -373,6 +452,7 @@ class DeleteOwnAccountView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
+        """Delete the account of the requesting user."""
         _delete_account(request.user, request)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -381,6 +461,12 @@ class UserInUse(APIException):
     status_code = status.HTTP_409_CONFLICT
 
     def __init__(self, user, competitions):
+        """Describe the competitions that block the deletion of the user.
+
+        Args:
+            user: The user to be deleted.
+            competitions: The competitions the user invites.
+        """
         names = sorted({str(competition) for competition in competitions})
         super().__init__(
             gettext(
@@ -395,6 +481,7 @@ class CanCreateEvents(BasePermission):
     message = _("You may not create events.")
 
     def has_permission(self, request, view):
+        """Allow those who may create events."""
         return can_create_events(request.user)
 
 
@@ -411,6 +498,11 @@ class CreateEventWithCompetitionsView(generics.CreateAPIView):
     permission_classes = [IsAuthenticated, CanCreateEvents]
 
     def perform_create(self, serializer):
+        """Create the event as its creator.
+
+        Raises:
+            PermissionDenied: If the user administers none of the categories.
+        """
         if not can_create_event(self.request.user, _form_categories(serializer)):
             raise PermissionDenied(detail=NOT_CATEGORY_ADMIN)
         serializer.save(creator=self.request.user)
@@ -420,6 +512,14 @@ NOT_CATEGORY_ADMIN = _("You must be an admin of at least one of the categories."
 
 
 def _form_categories(serializer):
+    """Collect the categories of the form's competitions.
+
+    Args:
+        serializer: The validated serializer of the event.
+
+    Returns:
+        The categories of all competitions.
+    """
     return [
         category
         for competition in serializer.validated_data["competitions"]
@@ -433,6 +533,7 @@ class CanChangeEvent(BasePermission):
     message = _("You may not edit this event.")
 
     def has_object_permission(self, request, view, obj):
+        """Allow those who may change the event."""
         return request.user.has_perm("competition.change_event", obj)
 
 
@@ -442,6 +543,7 @@ class CanDeleteEvent(BasePermission):
     message = _("You may not delete this event.")
 
     def has_object_permission(self, request, view, obj):
+        """Allow those who may delete the event."""
         return request.user.has_perm("competition.delete_event", obj)
 
 
@@ -461,20 +563,28 @@ class EditEventWithCompetitionsView(generics.RetrieveUpdateDestroyAPIView):
     http_method_names = ["get", "put", "delete", "head", "options"]
 
     def get_permissions(self):
+        """Require the right to delete for DELETE and to change otherwise."""
         if self.request.method == "DELETE":
             return [IsAuthenticated(), CanDeleteEvent()]
         return [IsAuthenticated(), CanChangeEvent()]
 
     def update(self, request, *args, **kwargs):
+        """Change the event, unless it is archived."""
         ensure_not_archived(self.get_object())
         return super().update(request, *args, **kwargs)
 
     def perform_update(self, serializer):
+        """Save the changed event.
+
+        Raises:
+            PermissionDenied: If the user administers none of the categories.
+        """
         if not administers_any(self.request.user, _form_categories(serializer)):
             raise PermissionDenied(detail=NOT_CATEGORY_ADMIN)
         serializer.save()
 
     def perform_destroy(self, instance):
+        """Mark the event as deleted instead of removing it."""
         instance.mark_deleted()
 
 
@@ -492,6 +602,14 @@ class EventStatusView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
 
     def patch(self, request, *args, **kwargs):
+        """Change the status of the event.
+
+        The right to change is needed, and to delete when deleting or restoring
+        the event.
+
+        Raises:
+            PermissionDenied: If the user lacks the right.
+        """
         event = self.get_object()
         serializer = self.get_serializer(event, data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -509,6 +627,7 @@ class MayDeleteEvents(BasePermission):
     message = _("You may not search the events.")
 
     def has_permission(self, request, view):
+        """Allow those who may delete events."""
         return request.user.has_perm("competition.delete_event")
 
 
@@ -524,6 +643,7 @@ class SearchEventsView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
+        """Give the events that match the search."""
         return search_events(self.request.query_params)
 
 
@@ -539,6 +659,17 @@ class EventApplicationsView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_event(self):
+        """Find the event of the URL, and check that the user may use it.
+
+        Viewing needs the view permission, changing the change permission and an
+        event that is not archived.
+
+        Returns:
+            The event.
+
+        Raises:
+            PermissionDenied: If the user may not do it.
+        """
         event = get_object_or_404(Event, pk=self.kwargs["pk"])
         if self.request.method in SAFE_METHODS:
             if not self.request.user.has_perm("competition.view_event", event):
@@ -550,16 +681,19 @@ class EventApplicationsView(generics.ListCreateAPIView):
         return event
 
     def initial(self, request, *args, **kwargs):
+        """Look up the event of the URL before the request is handled."""
         super().initial(request, *args, **kwargs)
         self.event = self.get_event()
 
     def get_serializer_context(self):
+        """Add the event to the serializer's context."""
         context = super().get_serializer_context()
         if hasattr(self, "event"):
             context["event"] = self.event
         return context
 
     def perform_create(self, serializer):
+        """Create the application and link the referee's accommodation request."""
         # The referee's request for the event, if they made one already.
         request = accommodation.request_of(
             serializer.validated_data["user"], self.event
@@ -567,6 +701,7 @@ class EventApplicationsView(generics.ListCreateAPIView):
         serializer.save(accommodation_request=request)
 
     def get_queryset(self):
+        """Give the applications of the event, by start of the competition."""
         return (
             Application.objects.filter(competition__event=self.event)
             .select_related("user__user")
@@ -585,12 +720,19 @@ class EventApplicationDetailView(EventApplicationsView, generics.UpdateAPIView):
     http_method_names = ["patch", "delete", "options"]
 
     def get_object(self):
+        """Find the application of the URL among the event's."""
         return get_object_or_404(self.get_queryset(), pk=self.kwargs["application"])
 
     def perform_update(self, serializer):
+        """Save the application and notify the referee of a changed status."""
         _save_and_notify(serializer, self.request.user)
 
     def delete(self, request, *args, **kwargs):
+        """Delete the application, for members of the commission only.
+
+        Raises:
+            PermissionDenied: If the user is not a member of the commission.
+        """
         if not is_privileged(request.user):
             raise PermissionDenied(
                 detail=_(
@@ -609,6 +751,7 @@ class ListEventsView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        """Give the active events for the list."""
         events = Event.objects.filter(status=Event.Status.ACTIVE)
         return events_for_list(events, self.request.user)
 
@@ -618,6 +761,7 @@ class ListFutureEventsView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        """Give the active events that have not started."""
         # The time of the request, not the time the server started.
         events = Event.objects.filter(
             start__gte=timezone.now(), status=Event.Status.ACTIVE
@@ -642,9 +786,11 @@ class ListPastEventsView(generics.ListAPIView):
     pagination_class = PastEventPagination
 
     def get_queryset(self):
+        """Give the past events."""
         return past_events()
 
     def filter_queryset(self, queryset):
+        """Search the past events with the query parameters."""
         return search_past_events(
             queryset, self.request.user, self.request.query_params
         )
@@ -669,6 +815,12 @@ class CreateCompetitionView(generics.CreateAPIView):
     permission_classes = [CompetitionPermission]
 
     def perform_create(self, serializer):
+        """Create the competition.
+
+        Raises:
+            PermissionDenied: If the user may not change the event or assign the
+                categories.
+        """
         ensure_not_archived(serializer.validated_data["event"])
         _check_event(self.request.user, serializer.validated_data["event"])
         _check_categories(
@@ -682,11 +834,18 @@ class DetailCompetitionView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [CompetitionPermission]
 
     def get_serializer_class(self):
+        """Use the overview to read and the full serializer to write."""
         if self.request.method in SAFE_METHODS:
             return CompetitionOverviewSerializer
         return CompetitionSerializer
 
     def perform_update(self, serializer):
+        """Change the competition, and move it to another event if asked.
+
+        Raises:
+            PermissionDenied: If the user may not change the events or assign the
+                categories.
+        """
         ensure_not_archived(serializer.instance.event)
         event = serializer.validated_data.get("event")
         if event is not None and event != serializer.instance.event:
@@ -700,6 +859,7 @@ class DetailCompetitionView(generics.RetrieveUpdateDestroyAPIView):
         serializer.save()
 
     def perform_destroy(self, instance):
+        """Delete the competition, unless its event is archived."""
         ensure_not_archived(instance.event)
         instance.delete()
 
@@ -714,6 +874,7 @@ class CompetitionApplicationsView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        """Give the applications of a competition the user observes."""
         competition = get_object_or_404(
             observed_competitions(self.request.user), pk=self.kwargs["pk"]
         )
@@ -751,9 +912,14 @@ class OwnApplicationPagination(PageNumberPagination):
 
 
 def own_applications(user):
-    """
-    The user's own applications, leaving out those of deleted events, which
-    the user no longer sees.
+    """List the user's own applications.
+
+    Args:
+        user: The user.
+
+    Returns:
+        The applications, leaving out those of deleted events, which the user
+        no longer sees.
     """
     return Application.objects.filter(user__user=user).exclude(
         competition__event__status=Event.Status.DELETED
@@ -772,6 +938,7 @@ class CreateListApplicationView(generics.ListCreateAPIView):
     pagination_class = OwnApplicationPagination
 
     def get_queryset(self):
+        """Give the user's own applications, the latest competition first."""
         return with_has_invitation(
             own_applications(self.request.user)
             .select_related("competition__event__location")
@@ -779,10 +946,16 @@ class CreateListApplicationView(generics.ListCreateAPIView):
         )
 
     def filter_queryset(self, queryset):
+        """Search the applications with the query parameters."""
         return search_applications(queryset, self.request.query_params)
 
     @transaction.atomic
     def perform_create(self, serializer):
+        """Create the application.
+
+        Raises:
+            ValidationError: If the event was deleted.
+        """
         event = serializer.validated_data["competition"].event
         if event.status == Event.Status.DELETED:
             raise ValidationError({"competition": [_("This event was deleted.")]})
@@ -823,9 +996,11 @@ class DetailOwnApplicationView(generics.RetrieveUpdateAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        """Give the user's own applications."""
         return own_applications(self.request.user)
 
     def perform_update(self, serializer):
+        """Change the application, which stays with its user and competition."""
         ensure_not_archived(serializer.instance.competition.event)
         _keep_fixed_fields(serializer, serializer.instance, "user", "competition")
         serializer.save()
@@ -840,6 +1015,11 @@ class OwnApplicationInvitationView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, *args, **kwargs):
+        """Show the invitation of the user's application.
+
+        Raises:
+            NotFound: If the user was not invited.
+        """
         application = get_object_or_404(
             own_applications(request.user).select_related(
                 "competition__event__location__address"
@@ -861,6 +1041,7 @@ class DashboardView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, *args, **kwargs):
+        """Show the dashboard: invitations, last participation, actions, birthdays."""
         user = request.user
         birthdays = listed_users(user).exclude(account__hidden=True)
         return Response(
@@ -886,9 +1067,11 @@ class ManageApplicationView(generics.RetrieveUpdateAPIView):
     permission_classes = [DjangoModelPermissions]
 
     def get_queryset(self):
+        """Give the applications the user manages."""
         return managed_applications(self.request.user)
 
     def perform_update(self, serializer):
+        """Change the application, notify the referee, keep user and competition."""
         ensure_not_archived(serializer.instance.competition.event)
         _keep_fixed_fields(serializer, serializer.instance, "user", "competition")
         _save_and_notify(serializer, self.request.user)
@@ -903,6 +1086,11 @@ class CancelOwnApplicationView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
+        """Cancel the user's own application.
+
+        Raises:
+            ValidationError: If it can not be cancelled any more.
+        """
         application = get_object_or_404(
             own_applications(request.user), pk=self.kwargs["pk"]
         )
@@ -942,6 +1130,14 @@ class CompetitionInvitationView(APIView):
     send = False
 
     def get_competition(self):
+        """Find the competition of the URL, if the user may invite for it.
+
+        Returns:
+            The competition.
+
+        Raises:
+            PermissionDenied: If the user is not its invitor.
+        """
         competition = get_object_or_404(
             Competition.objects.select_related("event__location"), pk=self.kwargs["pk"]
         )
@@ -952,9 +1148,19 @@ class CompetitionInvitationView(APIView):
         return competition
 
     def get(self, request, *args, **kwargs):
+        """Show the invitation form of the competition."""
         return Response(invitation_overview(self.get_competition(), request.user))
 
     def save(self, request, competition):
+        """Validate and save the invitation form.
+
+        Args:
+            request: The current request, with the form.
+            competition: The competition to invite for.
+
+        Returns:
+            The saved invitation.
+        """
         ensure_not_archived(competition.event)
         serializer = InvitationFormSerializer(
             data=request.data,
@@ -969,6 +1175,7 @@ class CompetitionInvitationView(APIView):
         return save_invitation(competition, **serializer.validated_data)
 
     def put(self, request, *args, **kwargs):
+        """Save the invitation without sending it."""
         competition = self.get_competition()
         self.save(request, competition)
         return Response(invitation_overview(competition, request.user))
@@ -986,6 +1193,7 @@ class SendCompetitionInvitationView(CompetitionInvitationView):
 
     @transaction.atomic
     def post(self, request, *args, **kwargs):
+        """Save the invitation and send it, with the referees without an address."""
         competition = self.get_competition()
         invitation = send_invitation(self.save(request, competition), request.user)
         data = invitation_overview(competition, request.user)
@@ -1006,6 +1214,7 @@ class MarkCompetitionInvitationSentView(CompetitionInvitationView):
 
     @transaction.atomic
     def post(self, request, *args, **kwargs):
+        """Save the invitation as sent without e-mails, and give the text to send."""
         competition = self.get_competition()
         invitation = send_invitation(
             self.save(request, competition), request.user, email=False
@@ -1025,6 +1234,7 @@ class CompetitionInvitationEmailView(CompetitionInvitationView):
     http_method_names = ["post", "options"]
 
     def post(self, request, *args, **kwargs):
+        """Show the text of the invitation e-mail for the form."""
         competition = self.get_competition()
         serializer = InvitationFormSerializer(
             data=request.data,
@@ -1046,6 +1256,7 @@ class CompetitionInvitationConflictsView(CompetitionInvitationView):
     http_method_names = ["post", "options"]
 
     def post(self, request, *args, **kwargs):
+        """Check the invited referees for overlapping appointments."""
         competition = self.get_competition()
         serializer = InvitationFormSerializer(
             data=request.data,
@@ -1068,6 +1279,18 @@ class AssignmentCompetitionsView(APIView):
 
     @staticmethod
     def _day(request, name):
+        """Read a date from the query parameters.
+
+        Args:
+            request: The current request.
+            name: The name of the parameter.
+
+        Returns:
+            The date, None if the parameter is missing.
+
+        Raises:
+            ValidationError: If it is not a date as YYYY-MM-DD.
+        """
         if name not in request.query_params:
             return None
         day = parse_date(request.query_params[name])
@@ -1076,6 +1299,13 @@ class AssignmentCompetitionsView(APIView):
         return day
 
     def get(self, request, *args, **kwargs):
+        """List the competitions the user may assign referees to.
+
+        They are limited by `date`, or by `start` and `end`.
+
+        Raises:
+            ValidationError: If a date is invalid or the end lies before the start.
+        """
         day = self._day(request, "date")
         if day is not None:
             start = end = day
@@ -1098,6 +1328,7 @@ class AssignmentOptionsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, *args, **kwargs):
+        """Tell whether the user may assign referees, and the groups to pick from."""
         allowed = assignment.can_assign(request.user)
         return Response(
             {
@@ -1120,6 +1351,17 @@ class AssignmentView(APIView):
     permission_classes = [IsAuthenticated]
 
     def _competitions(self, ids):
+        """Load the competitions of the grid.
+
+        Args:
+            ids: The ids of the competitions.
+
+        Returns:
+            The competitions the user may assign to, by start.
+
+        Raises:
+            NotFound: If one does not exist.
+        """
         competitions = list(
             Competition.objects.filter(pk__in=ids)
             .select_related("event__location", "invitor__user")
@@ -1137,6 +1379,18 @@ class AssignmentView(APIView):
 
     @staticmethod
     def _ids(value, name):
+        """Read a comma-separated list of ids.
+
+        Args:
+            value: The text.
+            name: The name of the parameter, for the error.
+
+        Returns:
+            The ids.
+
+        Raises:
+            ValidationError: If the text is not a list of ids.
+        """
         try:
             return [int(part) for part in value.split(",") if part]
         except ValueError:
@@ -1145,6 +1399,11 @@ class AssignmentView(APIView):
             ) from None
 
     def get(self, request, *args, **kwargs):
+        """Show the assignment grid of the competitions.
+
+        Raises:
+            ValidationError: If no competitions or too many are given.
+        """
         ids = self._ids(request.query_params.get("competitions", ""), "competitions")
         if not ids:
             raise ValidationError({"competitions": [_("This field is required.")]})
@@ -1158,6 +1417,13 @@ class AssignmentView(APIView):
 
     @transaction.atomic
     def put(self, request, *args, **kwargs):
+        """Save the referees picked for each competition of the grid.
+
+        The invitations are prepared and nothing is sent.
+
+        Raises:
+            ValidationError: If the picks are invalid.
+        """
         serializer = AssignmentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         picks = serializer.validated_data["competitions"]
@@ -1190,11 +1456,17 @@ class OwnAccommodationRequestView(generics.RetrieveUpdateAPIView):
     http_method_names = ["get", "patch", "options"]
 
     def get_queryset(self):
+        """Give the user's own accommodation requests."""
         return AccommodationRequest.objects.filter(
             referee__user=self.request.user
         ).select_related("event", "accommodation")
 
     def perform_update(self, serializer):
+        """Change the accommodation request.
+
+        Raises:
+            ValidationError: If the user was invited already, which locks it.
+        """
         request = serializer.instance
         ensure_not_archived(request.event)
         if accommodation.is_locked(request):
@@ -1215,15 +1487,25 @@ class EventOwnAccommodationRequestView(generics.CreateAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_event(self):
+        """Find the event of the URL, unless it was deleted."""
         return get_object_or_404(
             Event.objects.exclude(status=Event.Status.DELETED), pk=self.kwargs["pk"]
         )
 
     def get_serializer_context(self):
+        """Add the event to the serializer's context."""
         return {**super().get_serializer_context(), "event": self.get_event()}
 
     @transaction.atomic
     def perform_create(self, serializer):
+        """Create the user's accommodation request for the event.
+
+        It is linked to the user's applications for it.
+
+        Raises:
+            ValidationError: If the user has no application that needs it, asked
+                already or was invited.
+        """
         event = serializer.context["event"]
         ensure_not_archived(event)
         referee = getattr(self.request.user, "referee", None)
@@ -1263,6 +1545,11 @@ class EventAccommodationRequestsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get_event(self):
+        """Find the event of the URL, if the user may see its requests.
+
+        Raises:
+            PermissionDenied: If the user may not manage the requests.
+        """
         event = get_object_or_404(
             Event.objects.exclude(status=Event.Status.DELETED), pk=self.kwargs["pk"]
         )
@@ -1273,6 +1560,7 @@ class EventAccommodationRequestsView(APIView):
         return event
 
     def get(self, request, *args, **kwargs):
+        """Show the accommodation requests of the event for the booking."""
         event = self.get_event()
         return Response(
             BookingRequestSerializer(
@@ -1283,6 +1571,7 @@ class EventAccommodationRequestsView(APIView):
 
 class EventAccommodationCsvView(EventAccommodationRequestsView):
     def get(self, request, *args, **kwargs):
+        """Download the accommodation requests of the event as CSV."""
         event = self.get_event()
         response = HttpResponse(
             accommodation.requests_csv(event), content_type="text/csv; charset=utf-8"
@@ -1296,6 +1585,7 @@ class EventAccommodationEmailView(EventAccommodationRequestsView):
     http_method_names = ["post", "options"]
 
     def post(self, request, *args, **kwargs):
+        """Forward the accommodation requests by e-mail to the recipients."""
         event = self.get_event()
         serializer = ForwardRequestsSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -1319,6 +1609,11 @@ class EventExpensesPdfView(APIView):
     extension = "pdf"
 
     def get_event(self):
+        """Find the event of the URL, if the user may download its expense form.
+
+        Raises:
+            PermissionDenied: If the user may not.
+        """
         event = get_object_or_404(
             Event.objects.exclude(status=Event.Status.DELETED).select_related(
                 "location__address"
@@ -1332,9 +1627,11 @@ class EventExpensesPdfView(APIView):
         return event
 
     def render(self, form):
+        """Render the expense form as a PDF."""
         return expenses.render_pdf(form)
 
     def get(self, request, *args, **kwargs):
+        """Download the expense form, with the IBAN if `iban` is true."""
         event = self.get_event()
         include_iban = request.query_params.get("iban") in ("1", "true")
         response = HttpResponse(
@@ -1353,6 +1650,7 @@ class EventExpensesXlsxView(EventExpensesPdfView):
     extension = "xlsx"
 
     def render(self, form):
+        """Render the expense form as a spreadsheet."""
         return expenses.render_xlsx(form)
 
 
@@ -1369,6 +1667,14 @@ class CreateAddressView(generics.CreateAPIView):
 
     @transaction.atomic
     def perform_create(self, serializer):
+        """Create the address.
+
+        A personal address becomes the user's address. Public ones need the
+        permission to add.
+
+        Raises:
+            PermissionDenied: If the user may not add public addresses.
+        """
         personal = serializer.validated_data.pop("personal")
         user = self.request.user
         if not personal and not may_manage_addresses(user, "add"):
@@ -1402,6 +1708,12 @@ class AddressView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_object(self):
+        """Find the address, checking the right to change public ones.
+
+        Raises:
+            PermissionDenied: If the user may not change or delete public
+                addresses.
+        """
         address = super().get_object()
         if not address.is_personal:
             if self.request.method in SAFE_METHODS:
@@ -1425,6 +1737,12 @@ class AddressView(generics.RetrieveUpdateDestroyAPIView):
         raise NotFound()
 
     def perform_destroy(self, instance):
+        """Delete the address.
+
+        Raises:
+            PermissionDenied: If it is a personal address.
+            ValidationError: If it is still in use.
+        """
         if instance.is_personal:
             raise PermissionDenied(_("Personal addresses can't be deleted."))
         if instance.is_used():
@@ -1465,6 +1783,7 @@ class CanViewExaminations(BasePermission):
     message = _("You may not view examinations.")
 
     def has_permission(self, request, view):
+        """Allow those who may open the list of examinations."""
         return can_view_examinations(request.user)
 
 
@@ -1488,6 +1807,7 @@ class ListCreateExaminationView(generics.ListCreateAPIView):
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def get_permissions(self):
+        """Pick the permission by method: view, edit for PATCH, model permissions."""
         if self.request.method in SAFE_METHODS:
             return [IsAuthenticated(), CanViewExaminations()]
         if self.request.method == "PATCH":
@@ -1495,15 +1815,30 @@ class ListCreateExaminationView(generics.ListCreateAPIView):
         return [DjangoModelPermissions()]
 
     def get_serializer_class(self):
+        """Use the list serializer to read and the full one to write."""
         if self.request.method in SAFE_METHODS:
             return ExaminationListSerializer
         return ExaminationSerializer
 
     def patch(self, request, *args, **kwargs):
-        """
-        Changes the examination with the `id` sent, with the same fields as
-        recording one (the candidate stays), as those who may record
-        examinations may (see referee.permissions.can_edit_examination).
+        """Change the examination with the `id` sent.
+
+        It takes the same fields as recording one (the candidate stays), and may
+        be done by those who may record examinations (see
+        referee.permissions.can_edit_examination).
+
+        Args:
+            request: The request with the id and the fields to change.
+            *args: Positional arguments of the view.
+            **kwargs: Keyword arguments of the view.
+
+        Returns:
+            The response with the changed examination.
+
+        Raises:
+            ValidationError: If no id is sent.
+            PermissionDenied: If the user may not record examinations for the
+                license.
         """
         pk = request.data.get("id")
         if not str(pk).isdigit():
@@ -1521,6 +1856,7 @@ class ListCreateExaminationView(generics.ListCreateAPIView):
         return Response(serializer.data)
 
     def get_queryset(self):
+        """Give the examinations the user may see, filtered by the search."""
         if self.request.method not in SAFE_METHODS:
             return super().get_queryset()
         exams = viewable_examinations(self.request.user)
@@ -1534,6 +1870,11 @@ class ListCreateExaminationView(generics.ListCreateAPIView):
         ).order_by("-date", "-id")
 
     def perform_create(self, serializer):
+        """Record the examination.
+
+        Raises:
+            PermissionDenied: If the user may not examine the license.
+        """
         if not can_examine(self.request.user, serializer.validated_data["license"]):
             raise PermissionDenied(
                 detail=_("You may not record examinations for this license.")
@@ -1551,6 +1892,7 @@ class ExaminationOptionsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        """Tell what the user may do with examinations, and for which licenses."""
         licenses = examinable_licenses(request.user)
         return Response(
             {
@@ -1566,6 +1908,7 @@ class CanDeleteExamination(BasePermission):
     message = _("You may not delete this examination.")
 
     def has_permission(self, request, view):
+        """Allow those who may delete examinations."""
         return can_delete_examination(request.user)
 
 
@@ -1573,9 +1916,11 @@ class CanEditExamination(BasePermission):
     message = _("You may not change this examination.")
 
     def has_permission(self, request, view):
+        """Allow those who may record examinations."""
         return request.user.has_perm("referee.add_examination")
 
     def has_object_permission(self, request, view, obj):
+        """Allow those who may change the examination."""
         return can_edit_examination(request.user, obj)
 
 
@@ -1589,6 +1934,7 @@ class ExaminationDetailView(generics.RetrieveDestroyAPIView):
     queryset = Examination.objects.all()
 
     def get_permissions(self):
+        """Require the right to view to read and to delete otherwise."""
         if self.request.method in SAFE_METHODS:
             return [IsAuthenticated(), CanViewExaminations()]
         return [IsAuthenticated(), CanDeleteExamination()]
@@ -1596,11 +1942,13 @@ class ExaminationDetailView(generics.RetrieveDestroyAPIView):
     serializer_class = ExaminationDetailSerializer
 
     def get_queryset(self):
+        """Give the examinations the user may read, all for other methods."""
         if self.request.method in SAFE_METHODS:
             return viewable_examinations(self.request.user)
         return super().get_queryset()
 
     def perform_destroy(self, instance):
+        """Delete the examination softly, so that it can be restored."""
         instance.soft_delete()
 
 
@@ -1613,6 +1961,7 @@ class ListExaminationsView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        """Give the user's own examinations with their grades."""
         user = self.request.user
         exam_grades = grades.with_user_roles(
             Grade.objects.select_related("referee", "event"), user
@@ -1636,6 +1985,7 @@ class CanConfirmAttendance(BasePermission):
     )
 
     def has_object_permission(self, request, view, obj):
+        """Allow opening the attendance to read and confirming it to change."""
         if request.method in SAFE_METHODS:
             return grades.can_open_attendance(request.user, obj)
         return grades.can_confirm_attendance(request.user, obj)
@@ -1655,6 +2005,11 @@ class CompetitionAttendanceView(APIView):
     http_method_names = ["get", "put", "options"]
 
     def get_competition(self):
+        """Find the competition of the URL, checking the permission.
+
+        Returns:
+            The competition.
+        """
         competition = get_object_or_404(
             Competition.objects.select_related("event"), pk=self.kwargs["pk"]
         )
@@ -1662,11 +2017,20 @@ class CompetitionAttendanceView(APIView):
         return competition
 
     def get(self, request, *args, **kwargs):
+        """Show the attendance of the competition."""
         return Response(
             attendance.attendance_overview(self.get_competition(), request.user)
         )
 
     def put(self, request, *args, **kwargs):
+        """Save the attendance of the competition.
+
+        Returns:
+            The attendance with the number of grades removed.
+
+        Raises:
+            ValidationError: If the attendance is invalid.
+        """
         competition = self.get_competition()
         ensure_not_archived(competition.event)
         serializer = AttendanceFormSerializer(data=request.data)
@@ -1697,6 +2061,7 @@ class GradeOptionsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        """Tell whether the user may list all grades."""
         return Response({"can_list": can_list_grades(request.user)})
 
 
@@ -1720,6 +2085,7 @@ class ListCreateGradesView(generics.ListCreateAPIView):
     http_method_names = ["get", "post", "head", "options"]
 
     def get_serializer_class(self):
+        """Pick the serializer: to create, the full one to list, else the public one."""
         if self.request.method == "POST":
             return CreateGradesSerializer
         if can_list_grades(self.request.user):
@@ -1727,6 +2093,7 @@ class ListCreateGradesView(generics.ListCreateAPIView):
         return PublicGradeSerializer
 
     def get_queryset(self):
+        """Give the visible grades that match the search, newest first."""
         found = search_grades(
             grades.visible_grades(self.request.user), self.request.query_params
         )
@@ -1735,6 +2102,12 @@ class ListCreateGradesView(generics.ListCreateAPIView):
         return found.order_by("-date", "-pk")
 
     def create(self, request, *args, **kwargs):
+        """Create the grades of the competition's referees.
+
+        Raises:
+            PermissionDenied: If the user may not open the attendance.
+            ValidationError: If the grades are invalid.
+        """
         serializer = CreateGradesSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         competition = serializer.validated_data["competition"]
@@ -1758,6 +2131,7 @@ class OwnGradesView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        """Give the user's own grades."""
         return grades.visible_grades(self.request.user).filter(
             referee__user=self.request.user
         )
@@ -1783,6 +2157,11 @@ class GradePermission(BasePermission):
     message = _("You may not change this grade.")
 
     def has_object_permission(self, request, view, obj):
+        """Allow reading to all and changing to those who manage the grade.
+
+        Changing a field needs the right to it; deleting needs the right to
+        delete.
+        """
         user = request.user
         if request.method in SAFE_METHODS:
             return True
@@ -1803,11 +2182,17 @@ class OwnGradeNoteView(generics.UpdateAPIView):
     http_method_names = ["patch", "options"]
 
     def get_queryset(self):
+        """Give the user's own grades."""
         return grades.visible_grades(self.request.user).filter(
             referee__user=self.request.user
         )
 
     def perform_update(self, serializer):
+        """Change the personal note.
+
+        Raises:
+            ValidationError: If other fields are sent.
+        """
         if set(self.request.data.keys()) - {"personal_note"}:
             raise ValidationError(
                 {"detail": [_("Only the personal note can be changed here.")]}
@@ -1829,9 +2214,17 @@ class GradeDetailView(generics.RetrieveUpdateDestroyAPIView):
     http_method_names = ["get", "patch", "delete", "options"]
 
     def get_queryset(self):
+        """Give the grades the user may see."""
         return grades.visible_grades(self.request.user)
 
     def get_object(self):
+        """Find the grade.
+
+        One without a value is hidden from those who may not manage it.
+
+        Raises:
+            Http404: If the grade is hidden from the user.
+        """
         grade = super().get_object()
         self.grade = grade
         if grade.grade is None and not grades.can_manage_grade(
@@ -1841,12 +2234,21 @@ class GradeDetailView(generics.RetrieveUpdateDestroyAPIView):
         return grade
 
     def get_serializer_class(self):
+        """Use the full serializer to manage the grade, else the public one."""
         grade = getattr(self, "grade", None)
         if grade is not None and grades.can_manage_grade(self.request.user, grade):
             return GradeSerializer
         return PublicGradeSerializer
 
     def perform_update(self, serializer):
+        """Change the grade.
+
+        Changing the value needs a problem-free grade of the event, and records
+        who entered it.
+
+        Raises:
+            ValidationError: If the event cannot be graded for the referee.
+        """
         grade = serializer.instance
         if grade.event is not None:
             ensure_not_archived(grade.event)
@@ -1860,6 +2262,7 @@ class GradeDetailView(generics.RetrieveUpdateDestroyAPIView):
             serializer.save()
 
     def perform_destroy(self, instance):
+        """Delete the grade softly, unless its event is archived."""
         if instance.event is not None:
             ensure_not_archived(instance.event)
         instance.soft_delete()

@@ -53,10 +53,21 @@ class InvitationTestCase(APITestCase):
         return reverse(name, args=[self.competition.pk])
 
     def data(self, referees, head_referee=None, roles=None, travel=None, **kwargs):
-        """
-        The payload: the head referee (added first if missing from the
-        referees) gets the role head referee, the others the role given in
-        `roles` or none at all, which means referee.
+        """Build the payload of an invitation.
+
+        The head referee (added first if missing from the referees) gets the role
+        head referee, the others the role given in `roles` or none at all, which
+        means referee.
+
+        Args:
+            referees: The invited referees.
+            head_referee: The head referee.
+            roles: The roles of the referees, if not the default.
+            travel: The travel groups.
+            **kwargs: More fields of the payload.
+
+        Returns:
+            The payload.
         """
         referees = list(referees)
         if head_referee is not None and head_referee not in referees:
