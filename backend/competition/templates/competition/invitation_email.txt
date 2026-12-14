@@ -10,5 +10,8 @@
 {{ competition.info }}{% endif %}
 {% for group in groups %}
 {{ group.label }} ({{ group.referees|length }}):
-{% for referee in group.referees %}- {{ referee.name }}
-{% endfor %}{% endfor %}{% endautoescape %}
+{% for referee in group.entries %}- {{ referee.text }}
+{% endfor %}{% endfor %}{% if travel_groups %}
+{% translate "Travel groups" %}:
+{% for group in travel_groups %}{{ group.label }}: {{ group.referees|join:", " }}
+{% endfor %}{% endif %}{% endautoescape %}

@@ -42,7 +42,10 @@
     "noAccommodation": "Keine Unterkunft nötig",
     "license": "Lizenz",
     "filter": "Nach Name oder Lizenz filtern",
-    "noMatch": "Kein Kampfrichter passt zum Filter."
+    "noMatch": "Kein Kampfrichter passt zum Filter.",
+    "travelGroup": "Fahrgemeinschaft",
+    "travelGroupOf": "Fahrgemeinschaft von {{name}}",
+    "place": "Ort"
   },
   "add": {
     "label": "Einen nicht angemeldeten Kampfrichter hinzufügen",
@@ -124,5 +127,9 @@
     "save": "Trotzdem speichern",
     "send": "Trotzdem verschicken",
     "mark": "Trotzdem als verschickt markieren"
+  },
+  "travel": {
+    "count": "Fahrgemeinschaften",
+    "help": "Anzahl Fahrgemeinschaften (G1, G2, …); weise unten jedem Kampfrichter eine zu."
   }
 }

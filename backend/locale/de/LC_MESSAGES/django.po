@@ -1380,6 +1380,15 @@ msgstr "Ja"
 msgid "No"
 msgstr "Nein"
 
+msgid "Travel groups"
+msgstr "Fahrgemeinschaften"
+
+msgid "Travel group"
+msgstr "Fahrgemeinschaft"
+
+msgid "These referees are in a travel group that does not exist: %(names)s."
+msgstr "Diese Kampfrichter sind in einer Fahrgemeinschaft, die es nicht gibt: %(names)s."
+
 msgid "You may not view examinations."
 msgstr "Du darfst keine Prüfungen einsehen."
 

@@ -401,6 +401,10 @@ class Application(models.Model):
         )
 
 
+# The most travel groups an invitation can have.
+MAX_TRAVEL_GROUPS = 20
+
+
 class Invitation(models.Model):
     """
     Invitation of referees to a competition, prepared and sent by its
@@ -443,6 +447,13 @@ class Invitation(models.Model):
     )
     subject = models.CharField(max_length=240)
     message = models.TextField(blank=True)
+    # The number of travel groups (carpools) the invitor set up: the invited
+    # referees can be assigned to group 1 to this number.
+    travel_groups = models.PositiveSmallIntegerField(
+        default=0,
+        validators=[MaxValueValidator(MAX_TRAVEL_GROUPS)],
+        verbose_name=_("Travel groups"),
+    )
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
     sent = models.DateTimeField(blank=True, null=True)
@@ -510,6 +521,13 @@ class InvitedReferee(models.Model):
         choices=Role,
         default=Role.REFEREE,
         verbose_name=_("Role"),
+    )
+    # Number of the travel group (carpool) of the referee, if they are in one.
+    travel_group = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(MAX_TRAVEL_GROUPS)],
+        verbose_name=_("Travel group"),
     )
 
     class Meta:
