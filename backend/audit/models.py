@@ -1,6 +1,11 @@
+from collections.abc import Iterable
+from typing import Any
+from typing import NoReturn
+
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
+from django.db.models import Model
 from django.utils.translation import gettext_lazy as _
 
 
@@ -11,16 +16,50 @@ class ImmutableError(Exception):
 class LogEntryQuerySet(models.QuerySet):
     """Entries can be added and read; changing them is refused."""
 
-    def update(self, **kwargs):
+    def update(self, **kwargs: Any) -> NoReturn:
+        """Refuse: log entries cannot be changed.
+
+        Raises:
+            ImmutableError: Always.
+        """
         raise ImmutableError("Log entries cannot be changed.")
 
-    def bulk_update(self, objs, fields, batch_size=None):
+    def bulk_update(
+        self,
+        objs: Iterable[Model],
+        fields: Iterable[str],
+        batch_size: int | None = None,
+    ) -> NoReturn:
+        """Refuse: log entries cannot be changed.
+
+        Args:
+            objs: Not used.
+            fields: Not used.
+            batch_size: Not used.
+
+        Raises:
+            ImmutableError: Always.
+        """
         raise ImmutableError("Log entries cannot be changed.")
 
-    def delete(self):
+    def delete(self) -> NoReturn:
+        """Refuse: log entries cannot be deleted.
+
+        Raises:
+            ImmutableError: Always.
+        """
         raise ImmutableError("Log entries cannot be deleted.")
 
-    def update_or_create(self, *args, **kwargs):
+    def update_or_create(self, *args: Any, **kwargs: Any) -> NoReturn:
+        """Refuse: log entries cannot be changed.
+
+        Args:
+            *args: Not used.
+            **kwargs: Not used.
+
+        Raises:
+            ImmutableError: Always.
+        """
         raise ImmutableError("Log entries cannot be changed.")
 
 
@@ -94,13 +133,32 @@ class LogEntry(models.Model):
             ),
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Describe the entry by action and target."""
         return f"{self.get_action_display()} {self.target_repr}"
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        """Save a new entry.
+
+        Args:
+            *args: Arguments of the save.
+            **kwargs: Keyword arguments of the save.
+
+        Raises:
+            ImmutableError: If the entry exists already.
+        """
         if not self._state.adding:
             raise ImmutableError("Log entries cannot be changed.")
         return super().save(*args, **kwargs)
 
-    def delete(self, *args, **kwargs):
+    def delete(self, *args: Any, **kwargs: Any) -> NoReturn:
+        """Refuse: log entries cannot be deleted.
+
+        Args:
+            *args: Not used.
+            **kwargs: Not used.
+
+        Raises:
+            ImmutableError: Always.
+        """
         raise ImmutableError("Log entries cannot be deleted.")

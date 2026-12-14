@@ -5,7 +5,7 @@ import os
 import sys
 
 
-def main():
+def main() -> None:
     """Run administrative tasks."""
     if sys.argv[1:2] == ["test"]:
         # Tests always use the test settings (SQLite, no real mail), even

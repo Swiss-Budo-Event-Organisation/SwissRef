@@ -14,8 +14,13 @@ as starting point: the pick changes the draft instead, with the roles and
 travel groups of those who stay.
 """
 
+from __future__ import annotations
+
 from collections.abc import Iterable
+from collections.abc import Mapping
+from datetime import date
 from datetime import timedelta
+from typing import TYPE_CHECKING
 
 from django.contrib.auth.models import Group
 from django.db import transaction
@@ -23,6 +28,7 @@ from django.db.models import Count
 from django.db.models import Max
 from django.db.models import OuterRef
 from django.db.models import Q
+from django.db.models import QuerySet
 from django.db.models import Subquery
 from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import ValidationError
@@ -44,6 +50,9 @@ from competition.models import Invitation
 from competition.models import InvitedReferee
 from referee.models import Referee
 
+if TYPE_CHECKING:
+    from django.contrib.auth.models import User
+
 Status = Application.Status
 Role = InvitedReferee.Role
 
@@ -52,16 +61,22 @@ Role = InvitedReferee.Role
 OPEN_EVENTS = (Event.Status.ACTIVE, Event.Status.HIDDEN, Event.Status.PREVIEW)
 
 
-def _source(competition: Competition):
+def _source(competition: Competition) -> Invitation | None:
     """The invitation the pick starts from: the draft, else the one sent last."""
     return draft(competition) or latest_sent(competition)
 
 
 def current_picks(competition: Competition) -> dict[int, str]:
-    """
-    The referees the invitor has picked for the competition, by referee id,
-    with their role: those of the draft or the invitation sent last, or,
+    """Find the referees the invitor picked for the competition.
+
+    These are the referees of the draft or the invitation sent last, or,
     while there is none, the selected and invited applications.
+
+    Args:
+        competition: The competition.
+
+    Returns:
+        The role of each referee, by referee id.
     """
     source = _source(competition)
     if source is not None:
@@ -77,10 +92,17 @@ def current_picks(competition: Competition) -> dict[int, str]:
     }
 
 
-def can_assign(user) -> bool:
-    """
-    May the user use the assignment page? Staff members may, and invitors
-    of a competition that has not taken place yet.
+def can_assign(user: User) -> bool:
+    """Tell whether the user may use the assignment page.
+
+    Staff members may, and invitors of a competition that has not taken
+    place yet.
+
+    Args:
+        user: The user.
+
+    Returns:
+        True if the user may.
     """
     from django.utils import timezone
 
@@ -95,7 +117,7 @@ def can_assign(user) -> bool:
     ).exists()
 
 
-def assignable_referees():
+def assignable_referees() -> QuerySet[Referee]:
     """The referees to offer for the grid: active, not hidden or deleted."""
     return (
         Referee.objects.filter(user__is_active=True)
@@ -134,12 +156,19 @@ DEFAULT_DAYS = 30
 MAX_GRID_COMPETITIONS = 10
 
 
-def assignable_competitions(user, start=None, end=None) -> list[Competition]:
-    """
-    The competitions the user may invite for that start from the day `start`
-    to the day `end`, both included, ordered by start. Without `start` it is
-    today, without `end` the competitions of the next DEFAULT_DAYS days
-    after `start` are listed.
+def assignable_competitions(
+    user: User, start: date | None = None, end: date | None = None
+) -> list[Competition]:
+    """List the competitions the user may invite for.
+
+    Args:
+        user: The user.
+        start: The first day. Defaults to today.
+        end: The last day, included. Defaults to the competitions of the next
+            DEFAULT_DAYS days after `start`.
+
+    Returns:
+        The competitions that start in the period, ordered by start.
     """
     from django.utils import timezone
 
@@ -165,9 +194,13 @@ def assignable_competitions(user, start=None, end=None) -> list[Competition]:
 def _newest_invitations(
     ids: list[int],
 ) -> tuple[dict[int, Invitation], dict[int, Invitation]]:
-    """
-    The newest draft and the invitation sent last of each competition, both
-    by competition id, in one query.
+    """Find the newest invitations of the competitions in one query.
+
+    Args:
+        ids: The ids of the competitions.
+
+    Returns:
+        The newest draft and the invitation sent last, both by competition id.
     """
     newest = Invitation.objects.filter(competition=OuterRef("competition"))
     newest_sent = newest.filter(sent__isnull=False).order_by("-sent").values("pk")[:1]
@@ -189,11 +222,20 @@ def _newest_invitations(
 def _picks(
     ids: list[int], drafts: dict[int, Invitation], latest: dict[int, Invitation]
 ) -> dict[int, dict[int, str]]:
-    """
-    What current_picks finds for each competition id, in two queries: the
-    referees of the draft or else of the invitation sent last with their
-    role, and while there is none, those with a selected or invited
-    application.
+    """Find what current_picks finds for each competition, in two queries.
+
+    These are the referees of the draft or else of the invitation sent last
+    with their role, and while there is none, those with a selected or
+    invited application.
+
+    Args:
+        ids: The ids of the competitions.
+        drafts: The newest drafts by competition id.
+        latest: The invitations sent last by competition id.
+
+    Returns:
+        The role of each picked referee, by referee id, for each competition
+        id.
     """
     source = {pk: drafts.get(pk) or latest.get(pk) for pk in ids}
     picks: dict[int, dict[int, str]] = {pk: {} for pk in ids}
@@ -216,12 +258,20 @@ def _competition_stats(
     picks: dict[int, dict[int, str]] | None = None,
     applied: dict[int, int] | None = None,
 ) -> dict[int, dict]:
-    """
-    Per competition id: the number of applications that are not cancelled
-    (`applied`), the number of picked referees (`picked`, as current_picks
-    finds them), when the invitation went out last (`sent`) and whether a
-    draft exists (`has_draft`). It takes a constant number of queries. The
-    newest invitations and the picks are loaded unless they are given.
+    """Count what the grid shows of each competition, in a constant number of queries.
+
+    Args:
+        competitions: The competitions.
+        invitations: The newest drafts and invitations. Loaded if not given.
+        picks: The picks of each competition. Loaded if not given.
+        applied: The number of applications of each competition. Loaded if
+            not given.
+
+    Returns:
+        For each competition id the number of applications that are not
+        cancelled (`applied`), the number of picked referees (`picked`), when
+        the invitation went out last (`sent`) and whether a draft exists
+        (`has_draft`).
     """
     ids = [c.pk for c in competitions]
     if applied is None:
@@ -247,6 +297,15 @@ def _competition_stats(
 
 
 def _competition_details(competition: Competition) -> dict:
+    """Describe a competition for the grid.
+
+    Args:
+        competition: The competition.
+
+    Returns:
+        Its id, event, location, categories, times, referees needed and
+        invitor.
+    """
     event = competition.event
     return {
         "id": competition.pk,
@@ -262,6 +321,15 @@ def _competition_details(competition: Competition) -> dict:
 
 
 def _competition_data(competition: Competition, stats: dict) -> dict:
+    """Describe a competition with its counts.
+
+    Args:
+        competition: The competition.
+        stats: Its numbers, see _competition_stats.
+
+    Returns:
+        The details and the counts.
+    """
     return {
         **_competition_details(competition),
         "applied": stats["applied"],
@@ -274,10 +342,16 @@ def _competition_data(competition: Competition, stats: dict) -> dict:
 
 
 def competitions_to_choose(competitions: Iterable[Competition]) -> list[dict]:
-    """
-    The competitions to choose from: their details and when the invitation
-    went out last (`sent`). The counts of the grid are left for the
-    competitions that were chosen, see competitions_overview.
+    """List the competitions to choose from.
+
+    The counts of the grid are left for the competitions that were chosen,
+    see assignment_overview.
+
+    Args:
+        competitions: The competitions.
+
+    Returns:
+        Their details and when the invitation went out last (`sent`).
     """
     competitions = list(competitions)
     sent = dict(
@@ -291,7 +365,10 @@ def competitions_to_choose(competitions: Iterable[Competition]) -> list[dict]:
 
 
 def competitions_overview(
-    competitions: Iterable[Competition], invitations=None, picks=None, applied=None
+    competitions: Iterable[Competition],
+    invitations: tuple[dict[int, Invitation], dict[int, Invitation]] | None = None,
+    picks: dict[int, dict[int, str]] | None = None,
+    applied: dict[int, int] | None = None,
 ) -> list[dict]:
     """The competitions as the grid shows them, in a constant number of queries."""
     competitions = list(competitions)
@@ -302,12 +379,20 @@ def competitions_overview(
 def assignment_overview(
     competitions: Iterable[Competition], extra_referees: Iterable[int] = ()
 ) -> dict:
-    """
-    What the grid shows: the competitions and one row per referee who has
-    an application for one of them (cancelled ones don't count), is picked
-    for one, or was added by the invitor (`extra_referees`). A row has the
-    referee's application per competition, the competitions picked and
-    invited, and the overlapping appointments outside the grid.
+    """Describe what the grid shows.
+
+    There is one row per referee who has an application for one of the
+    competitions (cancelled ones don't count), is picked for one, or was
+    added by the invitor. A row has the referee's application per
+    competition, the competitions picked and invited, and the overlapping
+    appointments outside the grid.
+
+    Args:
+        competitions: The competitions of the grid.
+        extra_referees: The ids of referees the invitor added.
+
+    Returns:
+        The competitions and the rows.
     """
     competitions = list(competitions)
     ids = {c.pk for c in competitions}
@@ -390,17 +475,23 @@ def assignment_overview(
 
 @transaction.atomic
 def save_assignment(
-    competitions: Iterable[Competition], picks: dict[int, Iterable[int]], user
+    competitions: Iterable[Competition], picks: dict[int, Iterable[int]], user: User
 ) -> None:
-    """
-    Pick the referees for each competition (`picks`: competition id to
-    referee ids). Referees who didn't apply get an application. Referees who
-    applied and are no longer picked are back to applied. Where an
-    invitation is a draft or was sent already, the change goes into the
-    draft, which keeps the roles and travel groups of those who stay.
+    """Pick the referees for each competition.
 
-    Raises ValidationError for referees that don't exist or whose
-    application the user may not change.
+    Referees who didn't apply get an application. Referees who applied and
+    are no longer picked are back to applied. Where an invitation is a draft
+    or was sent already, the change goes into the draft, which keeps the roles
+    and travel groups of those who stay.
+
+    Args:
+        competitions: The competitions of the grid.
+        picks: The ids of the referees for each competition id.
+        user: The invitor who picks.
+
+    Raises:
+        ValidationError: If referees don't exist or the user may not change
+            their application.
     """
     for competition in competitions:
         wanted = set(picks.get(competition.pk, ()))
@@ -454,7 +545,12 @@ def _select(competition: Competition, referees: list[Referee]) -> None:
     )
 
 
-def _change_draft(competition, source, referees, current) -> None:
+def _change_draft(
+    competition: Competition,
+    source: Invitation,
+    referees: Mapping[int, Referee],
+    current: dict[int, str],
+) -> None:
     """Save the draft with the picked referees, keeping the rest of `source`."""
     before = {a.pk: a.status for a in competition.applications.all()}
     travel = {

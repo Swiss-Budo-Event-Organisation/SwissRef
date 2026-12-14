@@ -15,6 +15,15 @@ ANONYMISED_PREFIX = "deleted:"
 
 
 def email_taken(email: str, exclude: User | None = None) -> bool:
+    """Tell whether another user has the address.
+
+    Args:
+        email: The address, compared without regard to case.
+        exclude: A user to disregard.
+
+    Returns:
+        True if the address is taken.
+    """
     users = User.objects.filter(email__iexact=email)
     if exclude is not None:
         users = users.exclude(pk=exclude.pk)
@@ -22,9 +31,16 @@ def email_taken(email: str, exclude: User | None = None) -> bool:
 
 
 def free_username(email: str) -> str:
-    """
-    A username taken from the e-mail address, e.g. "nina.newbie" for
-    nina.newbie@example.com, with a number added while it is taken.
+    """Make a free username from an e-mail address.
+
+    For nina.newbie@example.com that is "nina.newbie", with a number added
+    while it is taken.
+
+    Args:
+        email: The e-mail address.
+
+    Returns:
+        The username.
     """
     base = re.sub(r"[^\w.@+-]", "", email.split("@", 1)[0])[:140] or "user"
     username, number = base, 1
@@ -35,17 +51,28 @@ def free_username(email: str) -> str:
 
 
 def anonymised_username(user: User) -> str:
-    """
-    The username of an anonymised account. The colon is not allowed in
-    usernames, so no other account can have it.
+    """Give the username of an anonymised account.
+
+    The colon is not allowed in usernames, so no other account can have it.
+
+    Args:
+        user: The anonymised user.
+
+    Returns:
+        The username.
     """
     return f"{ANONYMISED_PREFIX}{user.pk}"
 
 
 def display_name(user: User) -> str:
-    """
-    The user's full name, or else their username; "Deleted user" once a
-    deleted account is anonymised (see accounts.deletion).
+    """Give the name to show for a user.
+
+    Args:
+        user: The user.
+
+    Returns:
+        The user's full name, or else their username; "Deleted user" once a
+        deleted account is anonymised (see accounts.deletion).
     """
     full = " ".join([user.first_name, user.last_name]).strip()
     if full:

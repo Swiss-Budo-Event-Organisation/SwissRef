@@ -65,6 +65,23 @@ The tests should pass after every commit. The PR is squashed in the end, but wor
 
 - **Tests:** every change in behaviour comes with tests, and every bug fix with a test that fails without it.
 - **Formatting and linting:** the pre-commit hooks take care of the backend and the repository files. The frontend is formatted with [Prettier](https://prettier.io) (`cd frontend && npm run format`) and linted with ESLint, including accessibility rules ([jsx-a11y-x](https://github.com/es-tooling/eslint-plugin-jsx-a11y-x)). [Checks](#checks) has the commands that check both.
+- **Docstrings:** backend functions and methods use [Google-style docstrings](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings): a one-line summary, then, where it helps, a longer description and the sections `Args:`, `Returns:`, `Yields:` and `Raises:`. Describe what the code does and why, not how; leave out the types, the annotations have them. A short function can do with the summary line alone. Ruff checks the sections.
+
+    ```python
+    def delete_registrations(users: QuerySet[User]) -> int:
+        """Delete registrations that were never approved, for good.
+
+        Args:
+            users: The registrations to delete.
+
+        Returns:
+            How many registrations were deleted.
+
+        Raises:
+            ValueError: If one of the users was approved.
+        """
+    ```
+
 - **Design:** follow the [design guideline](frontend/DESIGN.md): tokens, status colours, components, navigation within 5 clicks, Swiss conventions. Update it together with changes to the design.
 - **Accessibility:** the frontend tests run [axe](https://github.com/dequelabs/axe-core) on the main pages with `expectNoAxeViolations()` from `src/test/axe.ts`. Use it in tests of new pages. jsdom can't check colour contrast, so check new colours in both themes by hand.
 - **Texts and translations:** the interface is in English, German (Swiss spelling, "du") and French ("vous"). Content entered by users stays as written.

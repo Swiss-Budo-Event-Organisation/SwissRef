@@ -64,10 +64,15 @@ class QueryCountTestCase(APITestCase):
         return len(queries), len(self.rows(response))
 
     def assert_constant(self, url, add_row, existing=0):
-        """
-        add_row adds one row; one row and five take the same queries.
-        `existing` is the number of rows the list shows without them, such
-        as the licenses and categories the migrations create.
+        """Check that the number of queries does not depend on the number of rows.
+
+        One row and five take the same queries.
+
+        Args:
+            url: The list to request.
+            add_row: Function that adds one row.
+            existing: The number of rows the list shows without them, such as the
+                licenses and categories the migrations create.
         """
         add_row()
         queries, rows = self.count(url)

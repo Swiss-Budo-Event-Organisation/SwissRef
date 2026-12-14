@@ -9,10 +9,17 @@ from accounts.models import UNCONFIRMED_HOURS
 
 
 @shared_task
-def send_plain_mail(subject: str, body: str, to: list[str], html: str = ""):
-    """
-    One e-mail to each recipient: the plain text, with the HTML version as an
-    alternative if there is one. The name stays for the tasks queued before.
+def send_plain_mail(subject: str, body: str, to: list[str], html: str = "") -> None:
+    """Send one e-mail to each recipient.
+
+    It is the plain text, with the HTML version as an alternative if there is
+    one. The name stays for the tasks queued before.
+
+    Args:
+        subject: The subject line.
+        body: The plain text.
+        to: The recipients' addresses.
+        html: The HTML version, if any.
     """
     messages = []
     for address in to:
@@ -33,9 +40,12 @@ def send_pending_digest(frequency: str) -> int:
 
 @shared_task
 def delete_expired_email_changes() -> int:
-    """
-    Forget the new addresses not confirmed before their link expired; the
-    users keep their current address.
+    """Forget the new addresses not confirmed before their link expired.
+
+    The users keep their current address.
+
+    Returns:
+        How many addresses were forgotten.
     """
     import audit
     from accounts.models import Account
@@ -52,9 +62,13 @@ def delete_expired_email_changes() -> int:
 
 @shared_task
 def delete_expired_registrations() -> int:
-    """
-    Delete registrations not approved within PENDING_DAYS days, and those
-    whose address was not confirmed within UNCONFIRMED_HOURS hours.
+    """Delete the registrations that were not handled in time.
+
+    These are the registrations not approved within PENDING_DAYS days, and
+    those whose address was not confirmed within UNCONFIRMED_HOURS hours.
+
+    Returns:
+        How many registrations were deleted.
     """
     from accounts import deletion
     from accounts.models import registrations
@@ -73,9 +87,12 @@ def delete_expired_registrations() -> int:
 
 @shared_task
 def anonymise_deleted_accounts() -> int:
-    """
-    Monthly: remove the personal details of the accounts deleted a year ago
-    or earlier (see accounts.deletion).
+    """Anonymise the accounts deleted a year ago or earlier.
+
+    Runs monthly. See accounts.deletion for what is removed.
+
+    Returns:
+        How many accounts were anonymised.
     """
     from accounts.deletion import anonymise_deleted_accounts
 
@@ -84,9 +101,13 @@ def anonymise_deleted_accounts() -> int:
 
 @shared_task
 def clear_expired_sessions() -> int:
-    """
-    Delete the expired sessions, and allauth's records of them with the
-    address and browser they were used from. Returns how many records went.
+    """Delete the expired sessions.
+
+    Allauth's records of them, with the address and browser they were used
+    from, go too.
+
+    Returns:
+        How many records were deleted.
     """
     from importlib import import_module
 

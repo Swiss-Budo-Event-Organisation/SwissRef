@@ -15,9 +15,13 @@ The invitors of the event's competitions, their head referees and the admins
 of the event may download it (see `can_download`).
 """
 
+from __future__ import annotations
+
 import io
 from dataclasses import dataclass
 from dataclasses import field
+from datetime import datetime
+from typing import TYPE_CHECKING
 
 from django.utils import formats
 from django.utils import timezone
@@ -34,6 +38,11 @@ from competition.models import Event
 from competition.models import InvitedReferee
 from competition.permissions import can_invite
 from referee.models import Referee
+
+if TYPE_CHECKING:
+    from django.contrib.auth.models import User
+
+    from helper.models import Address
 
 Role = InvitedReferee.Role
 Status = Application.Status
@@ -52,11 +61,18 @@ ROLE_ORDER = [
 RECORDED = (Status.PARTICIPATED, Status.NOSHOW)
 
 
-def can_download(user, event: Event) -> bool:
-    """
-    May the user download the expense form of the event? Staff members and
-    the admins of the event, the invitors of its competitions and its head
-    referees may.
+def can_download(user: User, event: Event) -> bool:
+    """Tell whether the user may download the expense form of the event.
+
+    Staff members and the admins of the event, the invitors of its
+    competitions and its head referees may.
+
+    Args:
+        user: The user.
+        event: The event.
+
+    Returns:
+        True if the user may.
     """
     if not user.is_authenticated or not user.is_active:
         return False
@@ -89,14 +105,21 @@ class Form:
 
     @property
     def people(self) -> list[Person]:
+        """Give everybody on the form, section by section."""
         return [person for section in self.sections for person in section.people]
 
 
 def competition_people(competition: Competition) -> list[tuple[Referee, str]]:
-    """
-    The referees and their roles at the competition: those invited in the
-    invitation sent last, or once the attendance is recorded those who
-    attended.
+    """List the referees and their roles at the competition.
+
+    These are the referees invited in the invitation sent last, or once the
+    attendance is recorded those who attended.
+
+    Args:
+        competition: The competition.
+
+    Returns:
+        The referees with their roles.
     """
     rows = attendance_rows(competition)
     if any(row.application.status in RECORDED for row in rows):
@@ -129,19 +152,36 @@ def build_form(event: Event, include_iban: bool = False) -> Form:
 
 
 def filename(event: Event, extension: str) -> str:
-    """
-    The file name, starting with the event's start date so that downloads sort
-    by date, then the event's name: 2027-03-14_expenses-swiss-open-2027.pdf.
+    """Make the file name of the expense form.
+
+    It starts with the event's start date so that downloads sort by date,
+    then the event's name: 2027-03-14_expenses-swiss-open-2027.pdf.
+
+    Args:
+        event: The event.
+        extension: The file extension, without the dot.
+
+    Returns:
+        The file name.
     """
     name = slugify(event.name) or event.slug
     return f"{timezone.localtime(event.start):%Y-%m-%d}_expenses-{name}.{extension}"
 
 
-def _date(moment, pattern: str = "d.m.Y") -> str:
+def _date(moment: datetime | None, pattern: str = "d.m.Y") -> str:
+    """Format a moment in local time.
+
+    Args:
+        moment: The moment, if any.
+        pattern: The date format.
+
+    Returns:
+        The text, empty without a moment.
+    """
     return formats.date_format(timezone.localtime(moment), pattern) if moment else ""
 
 
-def _address(address) -> str:
+def _address(address: Address) -> str:
     """The address on one line, without the comma of a missing country."""
     return str(address).strip(", ") if address is not None else ""
 
@@ -163,6 +203,14 @@ def event_lines(event: Event) -> list[tuple[str, str]]:
 
 
 def day_label(competition: Competition) -> str:
+    """Make the label of a competition's day.
+
+    Args:
+        competition: The competition.
+
+    Returns:
+        Weekday, day and month of its start.
+    """
     return _date(competition.start, "D d.m.")
 
 
@@ -181,6 +229,14 @@ def person_cells(person: Person, include_iban: bool) -> list[str]:
 
 
 def fixed_headers(include_iban: bool) -> list[str]:
+    """Give the headings of the columns before the days.
+
+    Args:
+        include_iban: Whether the form has the bank details.
+
+    Returns:
+        The headings.
+    """
     headers = [_("Name"), _("Address")]
     if include_iban:
         headers.append(_("Bank details (IBAN)"))

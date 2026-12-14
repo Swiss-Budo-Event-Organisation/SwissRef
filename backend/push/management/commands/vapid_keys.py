@@ -1,4 +1,5 @@
 import base64
+from typing import Any
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -6,6 +7,7 @@ from django.core.management.base import BaseCommand
 
 
 def _b64(data: bytes) -> str:
+    """Encode bytes as base64url without padding."""
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 
 
@@ -25,7 +27,13 @@ class Command(BaseCommand):
         "into .env.prod. Changing the keys turns push off on every device."
     )
 
-    def handle(self, *args, **options):
+    def handle(self, *args: Any, **options: Any) -> None:
+        """Print a new VAPID key pair as settings for the environment.
+
+        Args:
+            *args: Positional arguments of the command.
+            **options: Options of the command.
+        """
         public, private = new_key_pair()
         self.stdout.write(f"VAPID_PUBLIC_KEY={public}")
         self.stdout.write(f"VAPID_PRIVATE_KEY={private}")

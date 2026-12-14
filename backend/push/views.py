@@ -1,8 +1,10 @@
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.utils.translation import gettext_lazy as _
 from rest_framework import status
 from rest_framework.exceptions import NotFound
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -22,7 +24,15 @@ class PushKeyView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    def get(self, request):
+    def get(self, request: Request) -> Response:
+        """Give the public key to subscribe with.
+
+        Args:
+            request: The current request.
+
+        Returns:
+            The key, empty if push notifications are not set up.
+        """
         return Response({"public_key": settings.VAPID_PUBLIC_KEY if enabled() else ""})
 
 
@@ -35,7 +45,16 @@ class PushSubscriptionView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    def post(self, request):
+    def post(self, request: Request) -> Response:
+        """Save the browser's push subscription for the user.
+
+        Args:
+            request: The current request, with the endpoint and keys.
+
+        Returns:
+            201 for a new subscription, 200 for a known one, 400 if push
+            notifications are not set up.
+        """
         if not enabled():
             return Response(
                 {"detail": _("Push notifications are not available.")},
@@ -57,7 +76,15 @@ class PushSubscriptionView(APIView):
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK
         )
 
-    def delete(self, request):
+    def delete(self, request: Request) -> Response:
+        """Delete the user's subscription of the endpoint.
+
+        Args:
+            request: The current request, with the endpoint.
+
+        Returns:
+            204, also if there was none.
+        """
         PushSubscription.objects.filter(
             user=request.user, endpoint=str(request.data.get("endpoint", ""))
         ).delete()
@@ -75,13 +102,29 @@ class NotificationsView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    def channel(self):
+    def channel(self) -> str:
+        """Read the channel from the URL.
+
+        Returns:
+            The channel.
+
+        Raises:
+            NotFound: If it is not a channel of notifications.
+        """
         channel = self.kwargs["channel"]
         if channel not in Notification.Channel.values:
             raise NotFound()
         return channel
 
-    def listing(self, user):
+    def listing(self, user: User) -> list[dict]:
+        """List the notifications the user may choose on the channel.
+
+        Args:
+            user: The user.
+
+        Returns:
+            The kinds, each with whether the user subscribed.
+        """
         chosen = set(user.notifications.values_list("pk", flat=True))
         return NotificationSerializer(
             [
@@ -96,10 +139,30 @@ class NotificationsView(APIView):
             many=True,
         ).data
 
-    def get(self, request, channel):
+    def get(self, request: Request, channel: str) -> Response:
+        """Show the notifications of the channel and the user's choice.
+
+        Args:
+            request: The current request.
+            channel: The channel from the URL.
+
+        Returns:
+            The listing.
+        """
         return Response(self.listing(request.user))
 
-    def put(self, request, channel):
+    def put(self, request: Request, channel: str) -> Response:
+        """Set the notifications the user chooses on the channel.
+
+        The others of the channel are switched off.
+
+        Args:
+            request: The current request, with the keys of the chosen ones.
+            channel: The channel from the URL.
+
+        Returns:
+            The listing after the change, or 400 for keys that cannot be chosen.
+        """
         serializer = ChosenNotificationsSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         keys = set(serializer.validated_data["subscribed"])

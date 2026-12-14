@@ -63,9 +63,15 @@ indent-width = 4
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "DJ", "UP", "RUF"]
 ignore = ["RUF012"]
+# Docstrings are Google style, see CONTRIBUTING.md. Only the rules for their
+# sections are on: a missing docstring or summary line is not an error.
+extend-select = ["D214", "D215", "D405", "D406", "D407", "D410", "D411", "D412", "D414", "D416", "D417"]
 fixable = ["ALL"]
 isort.force-single-line = true
 dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
 
 [tool.ruff.format]
 quote-style = "double"

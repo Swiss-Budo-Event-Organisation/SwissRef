@@ -27,9 +27,12 @@ cookie: the app moves it into the cookie with its next refresh.
 
 import json
 import time
+from collections.abc import Callable
 
 import jwt
 from django.conf import settings
+from django.http import HttpRequest
+from django.http import HttpResponse
 from django.http import JsonResponse
 from django.urls import reverse
 
@@ -39,6 +42,14 @@ EXPIRES_AT = "refresh_token_expires_at"
 
 
 def _json(content: bytes) -> dict | None:
+    """Read a JSON object from bytes.
+
+    Args:
+        content: The bytes.
+
+    Returns:
+        The object, None if the content is no JSON object.
+    """
     try:
         data = json.loads(content or b"{}")
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
@@ -58,10 +69,26 @@ def _expires_at(token: str) -> int:
 
 
 class RefreshTokenCookieMiddleware:
-    def __init__(self, get_response):
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
+        """Set up the middleware.
+
+        Args:
+            get_response: The next handler.
+        """
         self.get_response = get_response
 
-    def __call__(self, request):
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        """Keep the refresh token in a cookie out of reach of scripts.
+
+        Responses of the token endpoints have it moved into the cookie, requests
+        to refresh get it back, and logging out deletes the cookie.
+
+        Args:
+            request: The request.
+
+        Returns:
+            The response.
+        """
         refresh_path = reverse("headless:app:tokens:refresh")
         logout_path = reverse("headless:app:account:current_session")
         is_refresh = request.path == refresh_path and request.method == "POST"
@@ -80,7 +107,7 @@ class RefreshTokenCookieMiddleware:
         return response
 
     @staticmethod
-    def add_cookie_token(request) -> JsonResponse | None:
+    def add_cookie_token(request: HttpRequest) -> JsonResponse | None:
         """Puts the cookie's token into a refresh request without one."""
         data = _json(request.body)
         if data is not None and data.get("refresh_token"):
@@ -107,7 +134,19 @@ class RefreshTokenCookieMiddleware:
         return None
 
     @staticmethod
-    def move_token_to_cookie(response, refresh_path: str, is_refresh: bool) -> None:
+    def move_token_to_cookie(
+        response: HttpResponse, refresh_path: str, is_refresh: bool
+    ) -> None:
+        """Move the refresh token of a response into a cookie.
+
+        The token is replaced by its expiry time in the response body.
+
+        Args:
+            response: The response of allauth's view.
+            refresh_path: The path of the cookie.
+            is_refresh: Whether it answers a refresh, which holds the tokens in
+                `data` instead of `meta`.
+        """
         if "application/json" not in response.get("Content-Type", ""):
             return
         body = _json(response.content)

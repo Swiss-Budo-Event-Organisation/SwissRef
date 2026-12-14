@@ -3,8 +3,11 @@ The historic search of a referee's own applications. Every criterion is
 optional, and an application has to meet all that are given.
 """
 
+from datetime import date
+
 from django.db.models import Q
 from django.db.models import QuerySet
+from django.http import QueryDict
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
 from rest_framework.exceptions import ValidationError
@@ -44,7 +47,19 @@ def _every_word_somewhere(term: str, fields: list[str]) -> Q:
     return condition
 
 
-def _date(params, name):
+def _date(params: QueryDict, name: str) -> date | None:
+    """Read an optional date from the query parameters.
+
+    Args:
+        params: The query parameters.
+        name: The name of the parameter.
+
+    Returns:
+        The date, None if it is missing or empty.
+
+    Raises:
+        ValidationError: If it is not a date as YYYY-MM-DD.
+    """
     value = params.get(name, "").strip()
     if not value:
         return None
@@ -54,7 +69,18 @@ def _date(params, name):
     return date
 
 
-def _statuses(params) -> list[int]:
+def _statuses(params: QueryDict) -> list[int]:
+    """Read the statuses from the query parameters.
+
+    Args:
+        params: The query parameters, where `status` may be repeated.
+
+    Returns:
+        The statuses.
+
+    Raises:
+        ValidationError: If one is not a status.
+    """
     statuses = []
     for value in params.getlist("status"):
         try:
@@ -69,9 +95,10 @@ def _statuses(params) -> list[int]:
     return statuses
 
 
-def search_applications(applications: QuerySet, params) -> QuerySet:
-    """
-    The applications matching the query parameters:
+def search_applications(applications: QuerySet, params: QueryDict) -> QuerySet:
+    """Filter the applications by the query parameters.
+
+    The parameters are:
 
     - `start_after`, `start_before`: the competition starts on or after,
       and on or before, the date (YYYY-MM-DD).
@@ -80,6 +107,16 @@ def search_applications(applications: QuerySet, params) -> QuerySet:
     - `status`: one of the statuses, the parameter may be repeated.
     - `search`: every word appears in the application, its competition,
       event or location.
+
+    Args:
+        applications: The applications to search.
+        params: The query parameters.
+
+    Returns:
+        The matching applications.
+
+    Raises:
+        ValidationError: If a parameter is invalid.
     """
     start_after = _date(params, "start_after")
     start_before = _date(params, "start_before")

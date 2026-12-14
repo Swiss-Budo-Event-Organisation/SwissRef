@@ -18,9 +18,12 @@ endpoints and stay as they are.
 import json
 from dataclasses import dataclass
 from functools import wraps
+from typing import Any
 
 from allauth.headless.account.views import LoginView
 from allauth.headless.constants import Client
+from django.http import HttpRequest
+from django.http import HttpResponse
 from django.http import JsonResponse
 from django.utils.translation import gettext_lazy as _
 
@@ -47,11 +50,21 @@ class Refusal:
     challenge_required: bool = False
 
 
-def check_attempt(request, data, username: str) -> Refusal | None:
-    """
-    Whether the sent login form may be checked at all: it needs a valid form
-    token and an empty honeypot, and after too many failures a solved
-    challenge. None if it may.
+def check_attempt(
+    request: HttpRequest, data: dict[str, Any], username: str
+) -> Refusal | None:
+    """Check whether the sent login form may be checked at all.
+
+    It needs a valid form token and an empty honeypot, and after too many
+    failures a solved challenge.
+
+    Args:
+        request: The login request.
+        data: The sent form data.
+        username: The address that tries to log in.
+
+    Returns:
+        None if the form may be checked, else the reason for the refusal.
     """
     problem = guard.check_form(data, Purpose.LOGIN)
     if problem in (FormProblem.MISSING, FormProblem.EXPIRED):
@@ -72,7 +85,7 @@ def check_attempt(request, data, username: str) -> Refusal | None:
     return None
 
 
-def record_result(request, username: str, password_correct: bool) -> None:
+def record_result(request: HttpRequest, username: str, password_correct: bool) -> None:
     """Count a failed attempt, or forget the username's failures."""
     if password_correct:
         guard.clear_username_failures(request, username)
@@ -80,14 +93,32 @@ def record_result(request, username: str, password_correct: bool) -> None:
         guard.record_login_failure(request, username)
 
 
-def error(code: str, message: str, challenge_required: bool = False):
+def error(code: str, message: str, challenge_required: bool = False) -> JsonResponse:
+    """Build the error response of a refused login in allauth's format.
+
+    Args:
+        code: The code the frontend reacts to.
+        message: The message for the user.
+        challenge_required: Whether to tell the frontend to show a challenge.
+
+    Returns:
+        The response with status 400.
+    """
     body = {"status": 400, "errors": [{"code": code, "message": message}]}
     if challenge_required:
         body["meta"] = {"challenge_required": True}
     return JsonResponse(body, status=400)
 
 
-def _body(request) -> dict:
+def _body(request: HttpRequest) -> dict:
+    """Read the JSON body of the request.
+
+    Args:
+        request: The request.
+
+    Returns:
+        The body, empty if it is not a JSON object.
+    """
     try:
         data = json.loads(request.body or b"{}")
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
@@ -96,7 +127,21 @@ def _body(request) -> dict:
 
 
 @wraps(allauth_login)
-def login(request, *args, **kwargs):
+def login(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+    """Log in with allauth, guarded against bots and guessing.
+
+    Only POST requests are guarded: the attempt is checked first, and the
+    failures are counted. After too many the response tells the frontend to
+    show a challenge.
+
+    Args:
+        request: The request.
+        *args: Positional arguments of allauth's view.
+        **kwargs: Keyword arguments of allauth's view.
+
+    Returns:
+        The response.
+    """
     if request.method != "POST":
         return allauth_login(request, *args, **kwargs)
     data = _body(request)

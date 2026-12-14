@@ -19,9 +19,16 @@ def second_factors(user: User) -> dict:
 
 
 def remove_second_factors(user: User) -> int:
-    """
-    Remove the authenticator app, the recovery codes and the passkeys, so
-    the user logs in with the password alone. Returns how many were removed.
+    """Remove the user's second factors.
+
+    The authenticator app, the recovery codes and the passkeys go, so the
+    user logs in with the password alone.
+
+    Args:
+        user: The user whose second factors are removed.
+
+    Returns:
+        How many were removed.
     """
     removed, _ = Authenticator.objects.filter(user=user).delete()
     return removed

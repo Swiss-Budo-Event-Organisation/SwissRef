@@ -10,8 +10,13 @@ Which models are logged, and which of their fields.
 attribute (dotted for a path) or a function of the instance.
 """
 
+from collections.abc import Callable
+from collections.abc import Iterable
 from dataclasses import dataclass
 from dataclasses import field
+from typing import Any
+
+from django.db.models import Model
 
 # Never logged, whatever the model says.
 ALWAYS_EXCLUDED = {"modified", "last_login"}
@@ -52,15 +57,32 @@ _registry: dict[type, Config] = {}
 
 
 def register(
-    model,
+    model: type[Model],
     *,
-    fields=None,
-    exclude=(),
-    related=None,
-    m2m=(),
-    action=None,
-    purge_on_delete=False,
-):
+    fields: Iterable[str] | None = None,
+    exclude: Iterable[str] = (),
+    related: str | Callable | None = None,
+    m2m: Iterable[str] = (),
+    action: Callable | None = None,
+    purge_on_delete: bool = False,
+) -> type[Model]:
+    """Register a model with the audit log.
+
+    Args:
+        model: The model to log.
+        fields: The names of the fields to log. Defaults to all editable ones.
+        exclude: The names of fields to leave out.
+        related: The object the entries belong to as well: a dotted path of
+            attributes, or a function of the instance.
+        m2m: The names of many-to-many fields to log.
+        action: Function that classifies a change as an action of its own,
+            e.g. audit.actions.status.
+        purge_on_delete: Whether the log goes with the object when it is
+            deleted.
+
+    Returns:
+        The model, so that it works as a decorator.
+    """
     config = Config(
         model=model,
         fields=tuple(fields) if fields is not None else None,
@@ -74,18 +96,43 @@ def register(
     return model
 
 
-def audited(**options):
-    def decorator(model):
+def audited(**options: Any) -> Callable[[type[Model]], type[Model]]:
+    """Make a decorator that registers a model.
+
+    Args:
+        **options: The arguments of register.
+
+    Returns:
+        The decorator.
+    """
+
+    def decorator(model: type[Model]) -> type[Model]:
         return register(model, **options)
 
     return decorator
 
 
-def get(model) -> Config | None:
+def get(model: type[Model]) -> Config | None:
+    """Look up the configuration of a model.
+
+    Args:
+        model: The model.
+
+    Returns:
+        Its configuration, None if it is not registered.
+    """
     return _registry.get(model._meta.concrete_model)
 
 
-def is_audited(model) -> bool:
+def is_audited(model: type[Model]) -> bool:
+    """Tell whether the model is registered.
+
+    Args:
+        model: The model.
+
+    Returns:
+        True if it is logged.
+    """
     return get(model) is not None
 
 

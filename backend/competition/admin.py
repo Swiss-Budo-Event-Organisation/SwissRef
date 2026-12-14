@@ -1,6 +1,12 @@
+from typing import Any
+
 from django import forms
 from django.contrib import admin
 from django.contrib import messages
+from django.db.models import ForeignKey
+from django.db.models import Model
+from django.db.models import QuerySet
+from django.http import HttpRequest
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
@@ -44,7 +50,15 @@ class CompetitionAdminForm(forms.ModelForm):
             "application_close",
         ]
 
-    def clean_category(self):
+    def clean_category(self) -> QuerySet[CompetitionCategory]:
+        """Check that the user may assign the categories.
+
+        Returns:
+            The categories.
+
+        Raises:
+            ValidationError: If the user may not assign one of them.
+        """
         categories = self.cleaned_data["category"]
         current = self.instance.category.all() if self.instance.pk else []
         if not can_assign_categories(self.user, categories, current):
@@ -60,22 +74,36 @@ class CompetitionAdmin(admin.ModelAdmin):
     list_display = ["__str__", "start"]
     list_filter = ["category"]
 
-    def get_form(self, request, obj=None, change=False, **kwargs):
+    def get_form(
+        self,
+        request: HttpRequest,
+        obj: Model | None = None,
+        change: bool = False,
+        **kwargs: Any,
+    ) -> Any:
+        """Give the form the user who edits, for its checks."""
         form = super().get_form(request, obj, change, **kwargs)
         form.user = request.user
         return form
 
-    def get_queryset(self, request):
+    def get_queryset(self, request: HttpRequest) -> QuerySet:
+        """Show the competitions the user observes."""
         qs = super().get_queryset(request)
         return qs.filter(pk__in=observed_competitions(request.user))
 
-    def has_change_permission(self, request, obj=None):
+    def has_change_permission(
+        self, request: HttpRequest, obj: Model | None = None
+    ) -> bool:
+        """Allow changing the competitions the user manages."""
         allowed = super().has_change_permission(request, obj)
         if obj is None:
             return allowed
         return allowed and can_manage_competition(request.user, obj)
 
-    def has_delete_permission(self, request, obj=None):
+    def has_delete_permission(
+        self, request: HttpRequest, obj: Model | None = None
+    ) -> bool:
+        """Allow deleting the competitions the user manages."""
         allowed = super().has_delete_permission(request, obj)
         if obj is None:
             return allowed
@@ -88,27 +116,46 @@ class CompetitionScopedAdmin(admin.ModelAdmin):
     competition's categories, editable by its admins.
     """
 
-    def get_queryset(self, request):
+    def get_queryset(self, request: HttpRequest) -> QuerySet:
+        """Show the entries of the competitions the user observes."""
         qs = super().get_queryset(request)
         return qs.filter(competition__in=observed_competitions(request.user))
 
-    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+    def formfield_for_foreignkey(
+        self, db_field: ForeignKey, request: HttpRequest, **kwargs: Any
+    ) -> Any:
+        """Offer only the competitions the user manages."""
         if db_field.name == "competition":
             kwargs["queryset"] = managed_competitions(request.user)
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
-    def _manages(self, request, obj):
+    def _manages(self, request: HttpRequest, obj: Model) -> bool:
+        """Tell whether the user manages the competition of the entry.
+
+        Args:
+            request: The current request.
+            obj: The entry.
+
+        Returns:
+            True if it has a competition the user manages.
+        """
         return obj.competition is not None and can_manage_competition(
             request.user, obj.competition
         )
 
-    def has_change_permission(self, request, obj=None):
+    def has_change_permission(
+        self, request: HttpRequest, obj: Model | None = None
+    ) -> bool:
+        """Allow changing the entries of the competitions the user manages."""
         allowed = super().has_change_permission(request, obj)
         if obj is None:
             return allowed
         return allowed and self._manages(request, obj)
 
-    def has_delete_permission(self, request, obj=None):
+    def has_delete_permission(
+        self, request: HttpRequest, obj: Model | None = None
+    ) -> bool:
+        """Allow deleting the entries of the competitions the user manages."""
         allowed = super().has_delete_permission(request, obj)
         if obj is None:
             return allowed
@@ -142,7 +189,8 @@ class InvitedRefereeAdmin(CompetitionScopedAdmin):
     list_filter = ["role"]
     raw_id_fields = ["invitation", "application"]
 
-    def get_queryset(self, request):
+    def get_queryset(self, request: HttpRequest) -> QuerySet:
+        """Show the entries of the invitations of the competitions the user observes."""
         qs = super(CompetitionScopedAdmin, self).get_queryset(request)
         return qs.filter(
             invitation__competition__in=observed_competitions(request.user)
@@ -158,7 +206,13 @@ class EventAdmin(admin.ModelAdmin):
     actions = ["archive", "mark_deleted", "restore"]
 
     @admin.action(description=_("Archive the selected events"))
-    def archive(self, request, queryset):
+    def archive(self, request: HttpRequest, queryset: QuerySet) -> None:
+        """Archive the selected events.
+
+        Args:
+            request: The current request.
+            queryset: The selected events.
+        """
         audit.bulk_update(
             queryset,
             status=Event.Status.ARCHIVED,
@@ -167,7 +221,13 @@ class EventAdmin(admin.ModelAdmin):
         )
 
     @admin.action(description=_("Mark the selected events as deleted"))
-    def mark_deleted(self, request, queryset):
+    def mark_deleted(self, request: HttpRequest, queryset: QuerySet) -> None:
+        """Mark the selected events as deleted.
+
+        Args:
+            request: The current request.
+            queryset: The selected events.
+        """
         now = timezone.now()
         audit.bulk_update(
             queryset.exclude(status=Event.Status.DELETED),
@@ -176,13 +236,20 @@ class EventAdmin(admin.ModelAdmin):
             modified=now,
         )
 
-    def has_restore_permission(self, request) -> bool:
+    def has_restore_permission(self, request: HttpRequest) -> bool:
+        """Allow superusers to restore events."""
         return request.user.is_superuser
 
     @admin.action(
         description=_("Restore the selected deleted events"), permissions=["restore"]
     )
-    def restore(self, request, queryset):
+    def restore(self, request: HttpRequest, queryset: QuerySet) -> None:
+        """Restore the selected deleted events as active.
+
+        Args:
+            request: The current request.
+            queryset: The selected events.
+        """
         count = audit.bulk_update(
             queryset.filter(status=Event.Status.DELETED),
             status=Event.Status.ACTIVE,

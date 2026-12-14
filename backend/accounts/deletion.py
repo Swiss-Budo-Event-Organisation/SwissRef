@@ -16,12 +16,17 @@ earlier invitations show them as "Deleted user". Deactivated accounts are
 never anonymised.
 """
 
+from __future__ import annotations
+
+from collections.abc import Iterable
 from datetime import timedelta
+from typing import TYPE_CHECKING
 
 from allauth.account.models import EmailAddress
 from allauth.mfa.models import Authenticator
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.db.models import QuerySet
 from django.utils import timezone
 
 import audit
@@ -30,11 +35,21 @@ from accounts.models import Account
 from accounts.users import anonymised_username
 from accounts.users import display_name
 
+if TYPE_CHECKING:
+    from referee.models import Referee
+
 
 def open_invited_competitions(user: User) -> list:
-    """
-    The competitions the user invites whose event is neither archived nor
-    deleted: someone else has to invite them before the user is deleted.
+    """List the competitions the user invites that block their deletion.
+
+    These are the competitions whose event is neither archived nor deleted:
+    someone else has to invite them before the user is deleted.
+
+    Args:
+        user: The user to be deleted.
+
+    Returns:
+        The competitions the user invites.
     """
     from competition.models import Competition
     from competition.models import Event
@@ -60,10 +75,13 @@ def set_active(user: User, active: bool) -> None:
 
 @transaction.atomic
 def delete_account(user: User, by: User | None = None, notify: bool = True) -> None:
-    """
-    Mark the account deleted and deactivate it. The user is told by e-mail
-    unless notify is false; `by` is the staff member who deleted it, None if
-    they deleted it themselves.
+    """Mark the account deleted and deactivate it.
+
+    Args:
+        user: The account to delete.
+        by: The staff member who deleted it, None if the user deleted it
+            themselves.
+        notify: Whether to tell the user by e-mail.
     """
     from accounts import emails
 
@@ -94,13 +112,16 @@ def restore_account(user: User) -> None:
 
 @transaction.atomic
 def anonymise(user: User) -> None:
-    """
-    Remove the personal details of a deleted account: the name, the contact
-    details, the address, the date of birth and the IBAN. The username
-    becomes "deleted:<id>", and the user can never log in again. Their grades are
-    deleted, and only the exam of their highest license stays, reduced to
-    its license, date, place, competition and chief examiner. Their applications and
-    invitations stay.
+    """Remove the personal details of a deleted account.
+
+    This clears the name, the contact details, the address, the date of birth
+    and the IBAN. The username becomes "deleted:<id>", and the user can never
+    log in again. Their grades are deleted, and only the exam of their
+    highest license stays, reduced to its license, date, place, competition
+    and chief examiner. Their applications and invitations stay.
+
+    Args:
+        user: The deleted account to anonymise.
     """
     from referee.models import Referee
 
@@ -117,12 +138,19 @@ def anonymise(user: User) -> None:
     audit.record_anonymised(user, "Anonymised after deletion")
 
 
-def _referee_objects(referee) -> list:
-    """
-    What to purge from the log with the referee: the profile, and what names
-    them in the log of other objects. Their invitations and applications stay,
-    but not the log of how they were invited and what they applied for, and
-    accommodation requests name them too.
+def _referee_objects(referee: Referee) -> list:
+    """List what to purge from the log with the referee.
+
+    These are the profile, and what names them in the log of other objects.
+    Their invitations and applications stay, but not the log of how they were
+    invited and what they applied for, and accommodation requests name them
+    too.
+
+    Args:
+        referee: The referee profile of the deleted account.
+
+    Returns:
+        The objects whose log is purged.
     """
     if referee is None:
         return []
@@ -138,7 +166,14 @@ def _referee_objects(referee) -> list:
     ]
 
 
-def _remove_details(user, account, referee) -> None:
+def _remove_details(user: User, account: Account, referee: Referee) -> None:
+    """Remove the personal details of the account, its user and referee.
+
+    Args:
+        user: The deleted user.
+        account: The user's account.
+        referee: The user's referee profile, if any.
+    """
     from competition.models import Grade
     from helper.models import Address
 
@@ -177,12 +212,16 @@ def _remove_details(user, account, referee) -> None:
     account.save()
 
 
-def _reduce_examinations(referee) -> None:
-    """
-    Keep only the exam of the highest license the referee passed (the latest
+def _reduce_examinations(referee: Referee) -> None:
+    """Reduce the referee's exams to the one of their highest license.
+
+    Only the exam of the highest license the referee passed stays (the latest
     one if they passed it more than once), with nothing but the license, the
     date, the place, the competition and the chief examiner. The other exams
     are deleted, and so are the grades and notes (see anonymise).
+
+    Args:
+        referee: The referee profile of the deleted account.
     """
     from helper.models import Address
     from referee.models import highest_license
@@ -207,7 +246,7 @@ def _reduce_examinations(referee) -> None:
         Address.objects.delete_unused(address)
 
 
-def due_for_anonymisation():
+def due_for_anonymisation() -> QuerySet[User]:
     """Deleted accounts not anonymised yet, deleted ANONYMISE_AFTER_DAYS ago or more."""
     return User.objects.filter(
         account__deleted=True,
@@ -224,10 +263,16 @@ def anonymise_deleted_accounts() -> int:
     return len(users)
 
 
-def delete_registrations(users) -> int:
-    """
-    Delete registrations that were never approved, for good. Deleting a user
-    for good removes their log (see accounts.auditing). Returns how many.
+def delete_registrations(users: Iterable[User]) -> int:
+    """Delete registrations that were never approved, for good.
+
+    Deleting a user for good removes their log (see accounts.auditing).
+
+    Args:
+        users: The registrations to delete.
+
+    Returns:
+        How many users were deleted.
     """
     users = list(users)
     with transaction.atomic():

@@ -1,5 +1,7 @@
 """Forms of allauth's server-rendered pages, which only the admin uses."""
 
+from typing import Any
+
 from allauth.account.forms import LoginForm
 from django import forms
 from django.core.exceptions import ValidationError
@@ -33,7 +35,13 @@ class AdminLoginForm(LoginForm):
         widget=forms.TextInput(attrs={"autocomplete": "off", "tabindex": "-1"}),
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        """Set up the form with a fresh form token.
+
+        Args:
+            *args: Positional arguments of the form.
+            **kwargs: Keyword arguments of the form.
+        """
         super().__init__(*args, **kwargs)
         assert HONEYPOT_FIELD == "website"  # nosec
         self.sent = {}
@@ -50,7 +58,17 @@ class AdminLoginForm(LoginForm):
         else:
             self.initial["form_token"] = guard.make_form_token(Purpose.LOGIN)
 
-    def clean(self):
+    def clean(self) -> dict[str, Any]:
+        """Check the guard before allauth checks the password.
+
+        Failures are counted and a refused attempt is reported as a form error.
+
+        Returns:
+            The cleaned data.
+
+        Raises:
+            ValidationError: If the guard refuses the attempt or the login fails.
+        """
         username = str(self.data.get("login") or "").strip()
         refusal = check_attempt(self.request, self.sent, username)
         if refusal is not None:

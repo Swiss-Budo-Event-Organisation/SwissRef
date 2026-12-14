@@ -2,8 +2,10 @@ from datetime import datetime
 
 from django.db import connection
 from django.db.models import Q
+from django.http import QueryDict
 from django.utils.dateparse import parse_datetime
 from rest_framework.exceptions import ValidationError
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -33,7 +35,21 @@ class LogView(APIView):
 
     permission_classes = [IsStaff]
 
-    def get(self, request):
+    def get(self, request: Request) -> Response:
+        """List the log entries, newest first, with filters.
+
+        Filters: `target` (app_label.model:id), `type`, `actor`, `field` and a
+        period. Paging: see the class.
+
+        Args:
+            request: The current request.
+
+        Returns:
+            The entries of one page and `next_before` if there are more.
+
+        Raises:
+            ValidationError: If a parameter is malformed.
+        """
         params = request.query_params
         entries = LogEntry.objects.select_related("target_type", "related_type")
 
@@ -86,7 +102,7 @@ class LogView(APIView):
         )
 
 
-def _changed(name) -> Q:
+def _changed(name: str) -> Q:
     """Entries that changed the field."""
     if connection.vendor == "postgresql":
         return Q(changes__contains=[{"field": name}])
@@ -94,11 +110,32 @@ def _changed(name) -> Q:
     return Q(changes__icontains=f'"field": "{name}"')
 
 
-def _values(params, name) -> list[str]:
+def _values(params: QueryDict, name: str) -> list[str]:
+    """Read a list from the query parameters.
+
+    Args:
+        params: The query parameters.
+        name: The name of the parameter, which may be repeated or
+            comma-separated.
+
+    Returns:
+        The values.
+    """
     return [v for raw in params.getlist(name) for v in raw.split(",") if v]
 
 
-def _limit(raw) -> int:
+def _limit(raw: str | None) -> int:
+    """Read the page size from the query.
+
+    Args:
+        raw: The value of `limit`, if sent.
+
+    Returns:
+        The page size, at most MAX_LIMIT.
+
+    Raises:
+        ValidationError: If it is not a positive number.
+    """
     if raw is None:
         return DEFAULT_LIMIT
     if not raw.isdigit() or int(raw) < 1:
@@ -106,7 +143,19 @@ def _limit(raw) -> int:
     return min(int(raw), MAX_LIMIT)
 
 
-def _moment(name, value):
+def _moment(name: str, value: str) -> datetime:
+    """Parse a date or time given as a query parameter.
+
+    Args:
+        name: The name of the parameter, for the error.
+        value: The ISO date or time.
+
+    Returns:
+        The time, made aware of the time zone if it was naive.
+
+    Raises:
+        ValidationError: If the value is no ISO date or time.
+    """
     from django.utils import timezone
 
     parsed = parse_datetime(value)

@@ -13,8 +13,11 @@ Query parameters, all optional and combined with "and":
   before, the date (YYYY-MM-DD).
 """
 
+from datetime import date
+
 from django.db.models import Q
 from django.db.models import QuerySet
+from django.http import QueryDict
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
 from rest_framework.exceptions import ValidationError
@@ -22,7 +25,19 @@ from rest_framework.exceptions import ValidationError
 NAME_FIELDS = ("first_name", "last_name", "username")
 
 
-def _date(params, name: str):
+def _date(params: QueryDict, name: str) -> date | None:
+    """Read an optional date from the query parameters.
+
+    Args:
+        params: The query parameters.
+        name: The name of the parameter.
+
+    Returns:
+        The date, or None if the parameter is empty or missing.
+
+    Raises:
+        ValidationError: If the value is not a date as YYYY-MM-DD.
+    """
     value = params.get(name, "").strip()
     if not value:
         return None
@@ -32,7 +47,19 @@ def _date(params, name: str):
     return parsed
 
 
-def _ids(params, name: str) -> list[int]:
+def _ids(params: QueryDict, name: str) -> list[int]:
+    """Read a list of ids from the query parameters.
+
+    Args:
+        params: The query parameters.
+        name: The name of the parameter, which may be repeated.
+
+    Returns:
+        The ids.
+
+    Raises:
+        ValidationError: If a value is not a number.
+    """
     values = [value for value in params.getlist(name) if value.strip()]
     if not all(value.strip().isdigit() for value in values):
         raise ValidationError({name: [_("Use ids.")]})
@@ -40,6 +67,17 @@ def _ids(params, name: str) -> list[int]:
 
 
 def _every_word_in_a_name(search: str, prefix: str) -> Q:
+    """Make a filter that matches every word in a person's name.
+
+    Each word has to be in the first name, last name or username.
+
+    Args:
+        search: The words to look for.
+        prefix: The path to the referee, to which `__user__` is added.
+
+    Returns:
+        The filter.
+    """
     query = Q()
     for word in search.split():
         any_field = Q()
@@ -49,7 +87,7 @@ def _every_word_in_a_name(search: str, prefix: str) -> Q:
     return query
 
 
-def search_examinations(exams: QuerySet, params) -> QuerySet:
+def search_examinations(exams: QuerySet, params: QueryDict) -> QuerySet:
     """The examinations matching the query parameters, see the module docstring."""
     search = params.get("search", "").strip()
     if search:

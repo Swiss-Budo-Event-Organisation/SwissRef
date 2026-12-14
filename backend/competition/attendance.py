@@ -19,7 +19,12 @@ Both steps list the referees in alphabetical order by surname. Who may do
 what with grades and notes is in competition.grades.
 """
 
+from __future__ import annotations
+
+from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+from typing import Any
 
 from django.db import transaction
 from django.utils import timezone
@@ -43,6 +48,11 @@ from referee.models import Referee
 from referee.models import RefereeLicense
 from referee.permissions import can_examine
 from referee.permissions import examinable_licenses
+
+if TYPE_CHECKING:
+    from django.contrib.auth.models import User
+
+    from competition.models import Event
 
 Status = Application.Status
 Role = InvitedReferee.Role
@@ -80,7 +90,12 @@ LOCKED_EXAM = gettext_lazy(
 class AttendanceError(Exception):
     """The attendance or grades can't be saved; `errors` says why."""
 
-    def __init__(self, errors: list[str]):
+    def __init__(self, errors: list[str]) -> None:
+        """Collect the problems of saving the attendance or the grades.
+
+        Args:
+            errors: The messages, one for each problem.
+        """
         super().__init__("; ".join(errors))
         self.errors = errors
 
@@ -95,18 +110,21 @@ class Row:
 
     @property
     def referee(self) -> Referee:
+        """Give the referee of the row."""
         return self.application.user
 
     @property
     def attendance(self) -> str | None:
+        """Give the attendance of the row, derived from the application's status."""
         return ATTENDANCE_OF.get(self.application.status)
 
     @property
     def role_display(self) -> str:
+        """Give the role of the row as the text to show."""
         return str(Role(self.role).label)
 
 
-def name_key(referee: Referee):
+def name_key(referee: Referee) -> tuple[str, str, str]:
     """Alphabetical order by surname, then first name."""
     user = referee.user
     return (
@@ -117,9 +135,16 @@ def name_key(referee: Referee):
 
 
 def attendance_rows(competition: Competition) -> list[Row]:
-    """
-    The referees invited in the invitation sent last and those added to
-    the attendance, by surname.
+    """List the referees on the attendance list.
+
+    These are the referees invited in the invitation sent last and those
+    added to the attendance.
+
+    Args:
+        competition: The competition.
+
+    Returns:
+        The rows, by surname.
     """
     rows = []
     invitation = latest_sent(competition)
@@ -139,7 +164,16 @@ def attendance_rows(competition: Competition) -> list[Row]:
     return sorted(rows, key=lambda row: name_key(row.referee))
 
 
-def competition_exam(competition: Competition, referee: Referee):
+def competition_exam(competition: Competition, referee: Referee) -> Examination | None:
+    """Find the exam the referee took at the competition.
+
+    Args:
+        competition: The competition.
+        referee: The candidate.
+
+    Returns:
+        The examination, None if there is none.
+    """
     return Examination.objects.filter(
         competition=competition, candidate=referee
     ).first()
@@ -150,15 +184,28 @@ def save_attendance(
     competition: Competition,
     entries: list[dict],
     added: list[Referee],
-    user=None,
+    user: User | None = None,
 ) -> list[str]:
-    """
-    Step 1: save the attendance of the listed referees (`application` and
-    `attendance`, one of CHOICES; those left out stay as they are) and add
-    the referees in `added` as attended. Returns the names of the referees
-    whose grade or exam was removed because they no longer attended. A
-    grade or exam the user may no longer change (see is_locked) is not
-    removed: the attendance is not saved then.
+    """Save step 1 of the attendance: who attended.
+
+    The attendance of the listed referees is saved (`application` and
+    `attendance`, one of CHOICES; those left out stay as they are) and the
+    referees in `added` are added as attended. A grade or exam the user may
+    no longer change (see is_locked) is not removed: the attendance is not
+    saved then.
+
+    Args:
+        competition: The competition.
+        entries: The attendance of the referees on the list.
+        added: The referees to add as attended.
+        user: The user who saves it.
+
+    Returns:
+        The names of the referees whose grade or exam was removed because
+        they no longer attended.
+
+    Raises:
+        AttendanceError: If the attendance cannot be saved.
     """
     rows = {row.application.pk: row for row in attendance_rows(competition)}
     errors = []
@@ -190,7 +237,25 @@ def save_attendance(
     return _remove_grades_of_absent(competition, rows.values(), user)
 
 
-def _remove_grades_of_absent(competition, rows, user=None) -> list[str]:
+def _remove_grades_of_absent(
+    competition: Competition, rows: Iterable[Row], user: User | None = None
+) -> list[str]:
+    """Delete the grades and exams of referees who did not attend.
+
+    Nothing is deleted if one of the entries is locked for the user.
+
+    Args:
+        competition: The competition.
+        rows: The rows of the attendance list.
+        user: The user who saves the attendance. Locks are not checked
+            without one.
+
+    Returns:
+        The names of the referees whose grade or exam was removed.
+
+    Raises:
+        AttendanceError: If an entry is locked, after rolling back.
+    """
     event = competition.event
     removed = []
     errors = []
@@ -223,12 +288,21 @@ def _remove_grades_of_absent(competition, rows, user=None) -> list[str]:
 
 
 @transaction.atomic
-def save_grades(competition: Competition, entries: list[dict], user) -> None:
-    """
-    Step 2: save the grades of the referees who attended and the exam
-    results of the exam candidates, all or nothing. Each entry has the
-    `application` and may have the `grade` (None removes it), the notes and
-    the `exam` (None removes it). Keys left out stay as they are.
+def save_grades(competition: Competition, entries: list[dict], user: User) -> None:
+    """Save step 2 of the attendance: grades and exams.
+
+    The grades of the referees who attended and the exam results of the exam
+    candidates are saved, all or nothing. Each entry has the `application`
+    and may have the `grade` (None removes it), the notes and the `exam`
+    (None removes it). Keys left out stay as they are.
+
+    Args:
+        competition: The competition.
+        entries: The grades and exams of the referees.
+        user: The user who saves them.
+
+    Raises:
+        AttendanceError: If one of them cannot be saved.
     """
     event = competition.event
     rows = {row.application.pk: row for row in attendance_rows(competition)}
@@ -256,10 +330,14 @@ def save_grades(competition: Competition, entries: list[dict], user) -> None:
 
 
 def next_license(referee: Referee) -> RefereeLicense | None:
-    """
-    The license an exam candidate takes by default: the next higher one
-    than the highest license they passed, the lowest license if they have
-    none, and their own if there is none higher.
+    """Pick the license an exam candidate takes by default.
+
+    Args:
+        referee: The candidate.
+
+    Returns:
+        The next higher license than the highest they passed, the lowest if
+        they have none, and their own if there is none higher.
     """
     highest = referee.highest_license()
     if highest is None:
@@ -268,7 +346,7 @@ def next_license(referee: Referee) -> RefereeLicense | None:
     return highest.parent or highest
 
 
-def _link_exam_grade(competition, referee) -> None:
+def _link_exam_grade(competition: Competition, referee: Referee) -> None:
     """Link the exam recorded for the competition to the current grade."""
     exam = competition_exam(competition, referee)
     if exam is None:
@@ -279,17 +357,37 @@ def _link_exam_grade(competition, referee) -> None:
         exam.save(update_fields=["grade"])
 
 
-def _unchanged(exam, data) -> bool:
+def _unchanged(exam: Examination, data: dict[str, Any]) -> bool:
+    """Tell whether the exam data repeats the saved exam.
+
+    Args:
+        exam: The saved exam, if any.
+        data: The sent exam.
+
+    Returns:
+        True if license and result are the same.
+    """
     if exam is None or exam.license_id != data["license"].pk:
         return False
     return exam.passed == data["passed"]
 
 
-def _save_exam(competition, row, data, user) -> str | None:
-    """
-    Save the exam result of an exam candidate. Only examiners of the
-    license may record, change or remove it, and nobody their own exam.
-    Sending the exam unchanged is always fine.
+def _save_exam(
+    competition: Competition, row: Row, data: dict[str, Any] | None, user: User
+) -> str | None:
+    """Save the exam result of an exam candidate.
+
+    Only examiners of the license may record, change or remove it, and
+    nobody their own exam. Sending the exam unchanged is always fine.
+
+    Args:
+        competition: The competition.
+        row: The row of the candidate.
+        data: The exam, None to remove it.
+        user: The user who saves it.
+
+    Returns:
+        What is wrong, None if the exam was saved.
     """
     referee = row.referee
     exam = competition_exam(competition, referee)
@@ -324,11 +422,23 @@ def _save_exam(competition, row, data, user) -> str | None:
     return None
 
 
-def save_grade(event, referee, entry, user, may_admin) -> str | None:
-    """
-    Save the grade of one entry. Returns what's wrong, if anything. A grade
-    without a value holds only notes; one without notes either is removed,
-    unless the referee wrote a personal note on it.
+def save_grade(
+    event: Event, referee: Referee, entry: dict[str, Any], user: User, may_admin: bool
+) -> str | None:
+    """Save the grade of one entry.
+
+    A grade without a value holds only notes; one without notes either is
+    removed, unless the referee wrote a personal note on it.
+
+    Args:
+        event: The event.
+        referee: The graded referee.
+        entry: The sent grade and notes.
+        user: The user who saves it.
+        may_admin: Whether the user may write the admin note.
+
+    Returns:
+        What is wrong, None if the grade was saved.
     """
     if not {"grade", "feedback_note", "admin_note"} & entry.keys():
         return None
@@ -378,7 +488,15 @@ def save_grade(event, referee, entry, user, may_admin) -> str | None:
     return None
 
 
-def _exam_data(exam):
+def _exam_data(exam: Examination | None) -> dict | None:
+    """Describe an exam for the attendance page.
+
+    Args:
+        exam: The exam, if any.
+
+    Returns:
+        Its id, license, license name and result, None without an exam.
+    """
     if exam is None:
         return None
     return {
@@ -389,12 +507,19 @@ def _exam_data(exam):
     }
 
 
-def attendance_overview(competition, user):
-    """
-    What both steps of the attendance show: the competition and the
-    referees on the attendance list by surname (see
-    competition.attendance), with their attendance, their grade for the
+def attendance_overview(competition: Competition, user: User) -> dict:
+    """Describe what both steps of the attendance show.
+
+    That is the competition and the referees on the attendance list by
+    surname (see attendance_rows), with their attendance, their grade for the
     event, the exam recorded for the competition and what the user may do.
+
+    Args:
+        competition: The competition.
+        user: The user who looks at it.
+
+    Returns:
+        The competition and the referees.
     """
     # Imported here: competition.serializers imports this module.
     from competition.serializers import GradeSerializer

@@ -1,8 +1,15 @@
+from collections.abc import Iterable
+from datetime import datetime
+from typing import Any
+
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import Exists
+from django.db.models import Model
 from django.db.models import OuterRef
 from django.db.models import Prefetch
+from django.db.models import QuerySet
+from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 from rest_framework.validators import UniqueTogetherValidator
@@ -54,7 +61,15 @@ class AccommodationSerializer(serializers.ModelSerializer):
             )
         ]
 
-    def validate_address(self, address):
+    def validate_address(self, address: Address) -> Address | None:
+        """Check that the address is public.
+
+        Args:
+            address: The address.
+
+        Returns:
+            The address.
+        """
         return public_address(address)
 
 
@@ -89,7 +104,19 @@ class NestedAccommodationSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "start", "end", "type", "info", "address"]
         extra_kwargs = {"info": {"required": False, "allow_blank": True}}
 
-    def validate(self, attrs):
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Check that the stay does not end before it starts.
+
+        Args:
+            attrs: The validated fields.
+
+        Returns:
+            The fields.
+
+        Raises:
+            ValidationError: If the latest check-out is before the earliest
+                check-in.
+        """
         attrs = super().validate(attrs)
         start, end = attrs.get("start"), attrs.get("end")
         if start is not None and end is not None and end < start:
@@ -129,10 +156,19 @@ class AccommodationRequestSerializer(serializers.ModelSerializer):
         read_only_fields = ["event"]
         extra_kwargs = {"remark": {"required": False, "allow_blank": True}}
 
-    def get_can_edit(self, request) -> bool:
+    def get_can_edit(self, request: HttpRequest) -> bool:
+        """Tell whether the request can still be changed."""
         return not accommodation_requests.is_locked(request)
 
-    def validate(self, attrs):
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Check the request against the event's offers.
+
+        Args:
+            attrs: The validated fields.
+
+        Returns:
+            The fields.
+        """
         attrs = super().validate(attrs)
         event = self.instance.event if self.instance else self.context.get("event")
         if event is not None:
@@ -140,13 +176,26 @@ class AccommodationRequestSerializer(serializers.ModelSerializer):
         return attrs
 
 
-def check_request(event, attrs, instance=None, field=None):
-    """
-    Raise the errors of the request (see competition.accommodation), under
-    the given field when it is nested in another form.
+def check_request(
+    event: Event,
+    attrs: dict[str, Any],
+    instance: Model | None = None,
+    field: str | None = None,
+) -> None:
+    """Check an accommodation request (see competition.accommodation).
+
+    Args:
+        event: The event.
+        attrs: The request's fields, or the request itself.
+        instance: The saved request, if it is changed.
+        field: The field to put the errors under when the request is nested in
+            another form.
+
+    Raises:
+        ValidationError: With the errors of the request.
     """
 
-    def value(name):
+    def value(name: str) -> Any:
         return attrs.get(name, getattr(instance, name, None))
 
     errors = accommodation_requests.request_errors(
@@ -217,7 +266,18 @@ class ForwardRequestsSerializer(serializers.Serializer):
     )
     message = serializers.CharField(allow_blank=True, required=False, default="")
 
-    def validate(self, attrs):
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Check that there is at least one recipient.
+
+        Args:
+            attrs: The validated fields.
+
+        Returns:
+            The fields.
+
+        Raises:
+            ValidationError: If no user and no address is given.
+        """
         attrs = super().validate(attrs)
         if not attrs["users"] and not attrs["emails"]:
             raise serializers.ValidationError(
@@ -281,16 +341,29 @@ class OwnApplicationSerializer(ApplicationSerializer):
             "status",
         ]
 
-    def get_has_invitation(self, application) -> bool:
+    def get_has_invitation(self, application: Application) -> bool:
+        """Tell whether an invitation invites the application.
+
+        Lists annotate it (see competition.invitations.with_has_invitation).
+        """
         if hasattr(application, "has_invitation"):
             # Annotated by competition.invitations.with_has_invitation.
             return application.has_invitation
         return current_invitation(application) is not None
 
-    def get_competition_overview(self, application) -> dict:
+    def get_competition_overview(self, application: Application) -> dict:
+        """Describe the application's competition for the list."""
         return CompetitionOverviewSerializer(application.competition).data
 
-    def validate(self, attrs):
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Check the accommodation request against the competition's event.
+
+        Args:
+            attrs: The validated fields.
+
+        Returns:
+            The fields.
+        """
         attrs = super().validate(attrs)
         request = attrs.get("accommodation_request")
         competition = attrs.get("competition")
@@ -298,7 +371,16 @@ class OwnApplicationSerializer(ApplicationSerializer):
             check_request(competition.event, request, field="accommodation_request")
         return attrs
 
-    def update(self, instance, validated_data):
+    def update(self, instance: Model, validated_data: dict[str, Any]) -> Application:
+        """Change the application, but not its accommodation request.
+
+        Args:
+            instance: The application.
+            validated_data: The validated fields.
+
+        Returns:
+            The changed application.
+        """
         # The request is changed on its own (see api.views).
         validated_data.pop("accommodation_request", None)
         return super().update(instance, validated_data)
@@ -327,7 +409,18 @@ class EventApplicationSerializer(ApplicationSerializer):
         ]
         read_only_fields = ["created", "status"]
 
-    def validate_competition(self, competition):
+    def validate_competition(self, competition: Competition) -> Competition:
+        """Check that the competition belongs to the event.
+
+        Args:
+            competition: The competition.
+
+        Returns:
+            The competition.
+
+        Raises:
+            ValidationError: If it belongs to another event.
+        """
         event = self.context["event"]
         if competition.event_id != event.pk:
             raise serializers.ValidationError(
@@ -352,7 +445,15 @@ class EventApplicationStatusSerializer(serializers.ModelSerializer):
         model = Application
         fields = ["status"]
 
-    def to_representation(self, instance):
+    def to_representation(self, instance: Model) -> dict[str, Any]:
+        """Show the saved application as the event's applications list does.
+
+        Args:
+            instance: The application.
+
+        Returns:
+            The serialised application.
+        """
         return EventApplicationSerializer(instance, context=self.context).data
 
 
@@ -391,47 +492,51 @@ class CompetitionSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["created", "modified"]
 
-    def get_can_invite(self, competition) -> bool:
+    def get_can_invite(self, competition: Competition) -> bool:
         """Whether the requesting user may prepare the invitation."""
         request = self.context.get("request")
         return request is not None and can_invite(request.user, competition)
 
-    def get_can_confirm_attendance(self, competition) -> bool:
-        """
-        Whether the requesting user may confirm the attendance (the admins
-        and head referees of the event and staff members, once it has
-        started).
+    def get_can_confirm_attendance(self, competition: Competition) -> bool:
+        """Tell whether the requesting user may confirm the attendance.
+
+        That is the admins and head referees of the event and staff members, once
+        it has started.
         """
         request = self.context.get("request")
         return request is not None and grades.can_confirm_attendance(
             request.user, competition
         )
 
-    def get_can_enter_grades(self, competition) -> bool:
-        """
-        Whether the requesting user may open the attendance to enter grades
-        (see competition.grades.may_grade_event), once it has started.
+    def get_can_enter_grades(self, competition: Competition) -> bool:
+        """Tell whether the requesting user may open the attendance to enter grades.
+
+        See competition.grades.may_grade_event. It is possible once the
+        competition has started.
         """
         request = self.context.get("request")
         return request is not None and grades.can_open_attendance(
             request.user, competition
         )
 
-    def get_invitation_sent(self, competition) -> bool:
-        """
-        Whether an invitation was sent. Observers are checked against the
-        categories only when an invitation is saved, so the event form warns
-        when the categories of such a day change. Lists annotate it (see
-        events_for_list).
+    def get_invitation_sent(self, competition: Competition) -> bool:
+        """Tell whether an invitation was sent.
+
+        Observers are checked against the categories only when an invitation is
+        saved, so the event form warns when the categories of such a day change.
+        Lists annotate it (see events_for_list).
         """
         if hasattr(competition, "has_sent_invitation"):
             return competition.has_sent_invitation
         return competition.invitations.filter(sent__isnull=False).exists()
 
-    def get_own_application(self, competition) -> dict | None:
-        """
-        The requesting user's application for the competition, if any. Lists
-        prefetch it as `own_applications` (see events_for_list).
+    def get_own_application(self, competition: Competition) -> dict | None:
+        """Give the requesting user's application for the competition.
+
+        Lists prefetch it as `own_applications` (see events_for_list).
+
+        Returns:
+            The application, None if there is none.
         """
         request = self.context.get("request")
         if request is None or not request.user.is_authenticated:
@@ -465,7 +570,8 @@ class OpenAttendanceSerializer(serializers.ModelSerializer):
         model = Competition
         fields = ["id", "start", "info", "open_attendance", "head_referee"]
 
-    def get_head_referee(self, competition) -> str | None:
+    def get_head_referee(self, competition: Competition) -> str | None:
+        """Give the name of the competition's head referee, None without one."""
         if competition.head_referee_user is None:
             return None
         name = " ".join(
@@ -551,24 +657,34 @@ class EventSerializer(serializers.ModelSerializer):
         # partial updates, so uniqueness is checked in validate() instead.
         validators = []
 
-    def _user_may(self, perm, event) -> bool:
+    def _user_may(self, perm: str, event: Event) -> bool:
+        """Tell whether the requesting user holds the permission for the event.
+
+        Args:
+            perm: The permission.
+            event: The event.
+
+        Returns:
+            True if the user does, False without a request.
+        """
         request = self.context.get("request")
         if request is None:
             return False
         return has_event_perm(request.user, perm, event)
 
-    def get_can_edit(self, event) -> bool:
+    def get_can_edit(self, event: Event) -> bool:
         """Whether the requesting user may edit the event."""
         return self._user_may("competition.change_event", event)
 
-    def get_can_view_details(self, event) -> bool:
-        """
-        Whether the requesting user may see all details of the event,
-        including its applications (observers, admins and staff).
+    def get_can_view_details(self, event: Event) -> bool:
+        """Tell whether the requesting user may see all details of the event.
+
+        That includes its applications (observers, admins and staff).
         """
         return self._user_may("competition.view_event", event)
 
-    def get_own_accommodation_request(self, event) -> dict | None:
+    def get_own_accommodation_request(self, event: Event) -> dict | None:
+        """Give the requesting user's accommodation request for the event, if any."""
         if hasattr(event, "own_accommodation_requests"):
             # Prefetched by events_for_list.
             requests = event.own_accommodation_requests
@@ -583,10 +699,10 @@ class EventSerializer(serializers.ModelSerializer):
             return None
         return AccommodationRequestSerializer(request, context=self.context).data
 
-    def get_can_manage_accommodation(self, event) -> bool:
-        """
-        Whether the requesting user may see and forward the accommodation
-        requests: those who may edit the event and its invitors.
+    def get_can_manage_accommodation(self, event: Event) -> bool:
+        """Tell whether the requesting user may see and forward the requests.
+
+        That is those who may edit the event and its invitors.
         """
         request = self.context.get("request")
         if request is None or not event.accommodations.all():
@@ -595,17 +711,28 @@ class EventSerializer(serializers.ModelSerializer):
             return True
         return accommodation_requests.can_manage_requests(request.user, event)
 
-    def get_can_download_expenses(self, event) -> bool:
-        """
-        Whether the requesting user may download the expense form: the
-        admins of the event, its invitors and head referees.
+    def get_can_download_expenses(self, event: Event) -> bool:
+        """Tell whether the requesting user may download the expense form.
+
+        That is the admins of the event, its invitors and head referees.
         """
         request = self.context.get("request")
         if request is None:
             return False
         return expenses.can_download(request.user, event)
 
-    def validate(self, attrs):
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Check that the slug is free in the event's year.
+
+        Args:
+            attrs: The validated fields.
+
+        Returns:
+            The fields.
+
+        Raises:
+            ValidationError: If another event has the slug in that year.
+        """
         attrs = super().validate(attrs)
         slug = attrs.get("slug", getattr(self.instance, "slug", None))
         start = attrs.get("start", getattr(self.instance, "start", None))
@@ -655,7 +782,8 @@ class EventSearchSerializer(serializers.ModelSerializer):
             "can_delete",
         ]
 
-    def get_categories(self, event) -> list[str]:
+    def get_categories(self, event: Event) -> list[str]:
+        """Give the names of the categories of the event's competitions, sorted."""
         names = {
             category.name
             for competition in event.competitions.all()
@@ -663,13 +791,24 @@ class EventSearchSerializer(serializers.ModelSerializer):
         }
         return sorted(names)
 
-    def _user_may(self, perm, event) -> bool:
+    def _user_may(self, perm: str, event: Event) -> bool:
+        """Tell whether the requesting user holds the permission for the event.
+
+        Args:
+            perm: The permission.
+            event: The event.
+
+        Returns:
+            True if the user does.
+        """
         return self.context["request"].user.has_perm(perm, event)
 
-    def get_can_edit(self, event) -> bool:
+    def get_can_edit(self, event: Event) -> bool:
+        """Tell whether the requesting user may change the event."""
         return self._user_may("competition.change_event", event)
 
-    def get_can_delete(self, event) -> bool:
+    def get_can_delete(self, event: Event) -> bool:
+        """Tell whether the requesting user may delete the event."""
         return self._user_may("competition.delete_event", event)
 
 
@@ -747,7 +886,19 @@ class InvitationFormSerializer(serializers.Serializer):
     )
     acknowledge_conflicts = serializers.BooleanField(required=False, default=False)
 
-    def validate_referees(self, entries):
+    def validate_referees(self, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Check the referees of the invitation.
+
+        Args:
+            entries: The referees with their roles.
+
+        Returns:
+            The entries.
+
+        Raises:
+            ValidationError: If a referee is listed twice, there is more than one
+                head referee, or an observer is not allowed.
+        """
         referees = [entry["referee"] for entry in entries]
         if len(set(referees)) != len(referees):
             raise serializers.ValidationError(
@@ -763,11 +914,18 @@ class InvitationFormSerializer(serializers.Serializer):
         )
         return entries
 
-    def _check_observers(self, referees):
-        """
-        Only members of the observer group of one of the competition's
-        categories may be observers. They may grade as long as the
-        invitation sent last names them, also if they leave the group.
+    def _check_observers(self, referees: Iterable[Referee]) -> None:
+        """Check that the referees may be observers.
+
+        Only members of the observer group of one of the competition's categories
+        may be observers. They may grade as long as the invitation sent last
+        names them, also if they leave the group.
+
+        Args:
+            referees: The referees who are to be observers.
+
+        Raises:
+            ValidationError: If one is not a member of such a group.
         """
         if not referees:
             return
@@ -786,7 +944,22 @@ class InvitationFormSerializer(serializers.Serializer):
                 % {"names": ", ".join(sorted(r.name for r in refused))}
             )
 
-    def validate(self, attrs):
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Check the invitation as a whole.
+
+        Args:
+            attrs: The validated fields.
+
+        Returns:
+            The fields, with the referees as pairs of referee and role and the
+            travel groups by referee.
+
+        Raises:
+            ValidationError: If a travel group does not exist, referees
+                can't be invited, or sending lacks referees or a head referee.
+            InvitationConflicts: If referees have overlapping appointments
+                that were not acknowledged.
+        """
         attrs = super().validate(attrs)
         competition = self.context["competition"]
         # Split the entries into (referee, role) and the travel groups.
@@ -873,17 +1046,20 @@ class InvitationApplicationSerializer(serializers.ModelSerializer):
             "accommodation_request",
         ]
 
-    def get_has_email(self, application) -> bool:
+    def get_has_email(self, application: Application) -> bool:
+        """Tell whether the applicant has an e-mail address."""
         return bool(application.user.user.email)
 
-    def get_account(self, application) -> str:
+    def get_account(self, application: Application) -> str:
+        """Give the state of the applicant's account: active, inactive or deleted."""
         user = application.user.user
         account = getattr(user, "account", None)
         if account is not None and account.deleted:
             return "deleted"
         return "active" if user.is_active else "inactive"
 
-    def get_selectable(self, application) -> bool:
+    def get_selectable(self, application: Application) -> bool:
+        """Tell whether the application may be selected, by its status."""
         return application.status in self.context["invitable"]
 
 
@@ -918,7 +1094,19 @@ class NestedCompetitionSerializer(serializers.ModelSerializer):
             "application_close",
         ]
 
-    def validate(self, attrs):
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Check the registration period and the duration.
+
+        Args:
+            attrs: The validated fields.
+
+        Returns:
+            The fields.
+
+        Raises:
+            ValidationError: If the registration closes before it opens or after
+                the start, or the duration is not positive.
+        """
         attrs = super().validate(attrs)
         opens = attrs.get("application_open")
         closes = attrs.get("application_close")
@@ -989,7 +1177,22 @@ class EventFormSerializer(serializers.ModelSerializer):
         # The slug is derived from the name and made unique in Event.create.
         validators = []
 
-    def validate(self, attrs):
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Check the event as a whole.
+
+        It needs an existing or a new location, and when editing the days and
+        accommodations have to match the event's. Accommodations need unique
+        names.
+
+        Args:
+            attrs: The validated fields.
+
+        Returns:
+            The fields.
+
+        Raises:
+            ValidationError: If a rule is broken.
+        """
         attrs = super().validate(attrs)
         has_existing = attrs.get("location") is not None
         has_new = attrs.get("new_location") is not None
@@ -1012,10 +1215,17 @@ class EventFormSerializer(serializers.ModelSerializer):
             )
         return attrs
 
-    def _validate_accommodations(self, accommodations):
-        """
-        When editing, the accommodations sent with an id must be offers of
-        this event, each once, and those left out must not be requested.
+    def _validate_accommodations(self, accommodations: list[dict[str, Any]]) -> None:
+        """Check the accommodations sent when editing.
+
+        Those sent with an id must be offers of this event, each once, and those
+        left out must not be requested.
+
+        Args:
+            accommodations: The accommodations of the form.
+
+        Raises:
+            ValidationError: If a rule is broken.
         """
         existing = {a.pk: a for a in self.instance.accommodations.all()}
         ids = [a.get("id") for a in accommodations if a.get("id") is not None]
@@ -1037,10 +1247,17 @@ class EventFormSerializer(serializers.ModelSerializer):
                 }
             )
 
-    def _validate_days(self, competitions):
-        """
-        When editing, the days sent with an id must be days of this event,
-        each once, and the days left out must have no applications.
+    def _validate_days(self, competitions: Iterable[Competition]) -> None:
+        """Check the days sent when editing.
+
+        Those sent with an id must be days of this event, each once, and the days
+        left out must have no applications.
+
+        Args:
+            competitions: The days of the form.
+
+        Raises:
+            ValidationError: If a rule is broken.
         """
         existing = {c.pk: c for c in self.instance.competitions.all()}
         ids = [c.get("id") for c in competitions if c.get("id") is not None]
@@ -1063,7 +1280,12 @@ class EventFormSerializer(serializers.ModelSerializer):
             )
 
     @staticmethod
-    def _location(validated_data):
+    def _location(validated_data: dict[str, Any]) -> None:
+        """Create the new location, if one is sent, and use it.
+
+        Args:
+            validated_data: The validated fields, changed in place.
+        """
         new_location = validated_data.pop("new_location", None)
         if new_location is not None:
             address = Address.objects.create(**new_location.pop("address"))
@@ -1072,17 +1294,31 @@ class EventFormSerializer(serializers.ModelSerializer):
             )
 
     @staticmethod
-    def _period(competitions):
+    def _period(competitions: Iterable[Competition]) -> tuple[datetime, datetime]:
+        """Work out the period the days cover.
+
+        Args:
+            competitions: The days of the form.
+
+        Returns:
+            The earliest start and the latest end.
+        """
         start = min(c["start"] for c in competitions)
         end = max(c["start"] + c["duration"] for c in competitions)
         return start, end
 
     @staticmethod
-    def _save_accommodations(event, accommodations):
-        """
-        Create, change and delete the event's accommodations as sent. A
-        changed address is saved as a new one; the old one goes unless
+    def _save_accommodations(
+        event: Event, accommodations: list[dict[str, Any]]
+    ) -> None:
+        """Create, change and delete the event's accommodations as sent.
+
+        A changed address is saved as a new one; the old one goes unless
         something else still uses it.
+
+        Args:
+            event: The event.
+            accommodations: The accommodations of the form.
         """
         existing = {a.pk: a for a in event.accommodations.select_related("address")}
         ids = {a.get("id") for a in accommodations}
@@ -1112,7 +1348,15 @@ class EventFormSerializer(serializers.ModelSerializer):
                 Address.objects.delete_unused(old_address.pk)
 
     @transaction.atomic
-    def create(self, validated_data):
+    def create(self, validated_data: dict[str, Any]) -> Event:
+        """Create the event with its days and accommodations.
+
+        Args:
+            validated_data: The validated fields.
+
+        Returns:
+            The new event.
+        """
         competitions = validated_data.pop("competitions")
         accommodations = validated_data.pop("accommodations", [])
         self._location(validated_data)
@@ -1127,7 +1371,19 @@ class EventFormSerializer(serializers.ModelSerializer):
         return event
 
     @transaction.atomic
-    def update(self, instance, validated_data):
+    def update(self, instance: Model, validated_data: dict[str, Any]) -> Event:
+        """Change the event, its days and accommodations.
+
+        Days left out are deleted. The slug stays, so links to the event keep
+        working.
+
+        Args:
+            instance: The event.
+            validated_data: The validated fields.
+
+        Returns:
+            The changed event.
+        """
         competitions = validated_data.pop("competitions")
         accommodations = validated_data.pop("accommodations", None)
         self._location(validated_data)
@@ -1160,7 +1416,8 @@ class EventFormSerializer(serializers.ModelSerializer):
             competition.category.set(categories)
         return instance
 
-    def to_representation(self, instance):
+    def to_representation(self, instance: Model) -> dict[str, Any]:
+        """Add the event's days and accommodations to the representation."""
         data = super().to_representation(instance)
         # With the context, or the fields that depend on the user are empty.
         data["competitions"] = CompetitionSerializer(
@@ -1221,21 +1478,24 @@ class GradeSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["event", "referee", "entered_by", "created", "modified"]
 
-    def _user(self):
+    def _user(self) -> User | None:
+        """Give the user the grade is shown to, from the context."""
         if "user" in self.context:
             return self.context["user"]
         request = self.context.get("request")
         return request.user if request is not None else None
 
-    def get_event_name(self, grade) -> str | None:
+    def get_event_name(self, grade: Grade) -> str | None:
+        """Give the name of the grade's event, None for an exam without one."""
         return grade.event.name if grade.event is not None else None
 
-    def get_event_start(self, grade) -> str | None:
+    def get_event_start(self, grade: Grade) -> str | None:
+        """Give the start of the grade's event, None for an exam without one."""
         if grade.event is None:
             return None
         return serializers.DateTimeField().to_representation(grade.event.start)
 
-    def get_examinations(self, grade) -> list[dict]:
+    def get_examinations(self, grade: Grade) -> list[dict]:
         """The exams this grade counts for."""
         return [
             {
@@ -1248,25 +1508,38 @@ class GradeSerializer(serializers.ModelSerializer):
             for exam in grade.examinations.all()
         ]
 
-    def get_entered_by_name(self, grade) -> str | None:
+    def get_entered_by_name(self, grade: Grade) -> str | None:
+        """Give the name of the user who entered the grade, if any."""
         user = grade.entered_by
         if user is None:
             return None
         return display_name(user)
 
-    def get_can_edit_grade(self, grade) -> bool:
+    def get_can_edit_grade(self, grade: Grade) -> bool:
+        """Tell whether the user may change the grade."""
         return grades.can_change_grade(self._user(), grade)
 
-    def get_can_edit_admin_note(self, grade) -> bool:
+    def get_can_edit_admin_note(self, grade: Grade) -> bool:
+        """Tell whether the user may change the admin note."""
         return grades.can_change_admin_note(self._user(), grade)
 
-    def get_can_edit_personal_note(self, grade) -> bool:
+    def get_can_edit_personal_note(self, grade: Grade) -> bool:
+        """Tell whether the user may edit the personal note."""
         return grades.can_edit_personal_note(self._user(), grade)
 
-    def get_can_delete(self, grade) -> bool:
+    def get_can_delete(self, grade: Grade) -> bool:
+        """Tell whether the user may delete the grade."""
         return grades.can_delete_grade(self._user(), grade)
 
-    def to_representation(self, instance):
+    def to_representation(self, instance: Model) -> dict[str, Any]:
+        """Leave out the notes the user may not see.
+
+        Args:
+            instance: The grade.
+
+        Returns:
+            The serialised grade.
+        """
         data = super().to_representation(instance)
         user = self._user()
         if not grades.can_see_admin_note(user, instance):
@@ -1306,7 +1579,18 @@ class AttendanceEntrySerializer(serializers.Serializer):
     attendance = serializers.ChoiceField(choices=attendance.CHOICES)
 
 
-def _unique_applications(entries):
+def _unique_applications(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Check that every application is listed once.
+
+    Args:
+        entries: The entries with an `application`.
+
+    Returns:
+        The entries.
+
+    Raises:
+        ValidationError: If an application is listed twice.
+    """
     ids = [entry["application"] for entry in entries]
     if len(set(ids)) != len(ids):
         raise serializers.ValidationError(_("Each referee can be listed only once."))
@@ -1324,7 +1608,8 @@ class AttendanceFormSerializer(serializers.Serializer):
         default=list,
     )
 
-    def validate_referees(self, entries):
+    def validate_referees(self, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Check that every referee is listed once."""
         return _unique_applications(entries)
 
 
@@ -1363,7 +1648,8 @@ class GradeEntrySerializer(serializers.Serializer):
 class GradesFormSerializer(serializers.Serializer):
     referees = GradeEntrySerializer(many=True)
 
-    def validate_referees(self, entries):
+    def validate_referees(self, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Check that every referee is listed once."""
         return _unique_applications(entries)
 
 
@@ -1375,12 +1661,20 @@ class CreateGradesSerializer(GradesFormSerializer):
     )
 
 
-def events_for_list(events, user):
-    """
-    The events with what EventSerializer shows of them loaded in a few
-    queries, whatever their number: the location, the accommodations, the
-    user's permissions from the categories and the competitions with their
-    categories, invitor, head referee and the user's own application.
+def events_for_list(events: QuerySet[Event], user: User) -> QuerySet[Event]:
+    """Load what EventSerializer shows of the events in a few queries.
+
+    The number of events does not matter. It loads the location, the
+    accommodations, the user's permissions from the categories and the
+    competitions with their categories, invitor, head referee and the user's
+    own application.
+
+    Args:
+        events: The events.
+        user: The requesting user.
+
+    Returns:
+        The events with everything loaded.
     """
     competitions = with_head_referee_user(
         Competition.objects.select_related("invitor")
@@ -1422,7 +1716,21 @@ class AssignmentSerializer(serializers.Serializer):
         allow_empty=False,
     )
 
-    def validate_competitions(self, value):
+    def validate_competitions(
+        self, value: dict[str, list[int]]
+    ) -> dict[int, list[int]]:
+        """Check the picks of the grid.
+
+        Args:
+            value: The referee ids by competition id.
+
+        Returns:
+            The picks with integer keys and sorted, unique ids.
+
+        Raises:
+            ValidationError: If there are too many competitions or a key is not
+                an id.
+        """
         if len(value) > MAX_GRID_COMPETITIONS:
             raise serializers.ValidationError(_("Too many competitions."))
         try:

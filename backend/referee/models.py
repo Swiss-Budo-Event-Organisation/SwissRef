@@ -1,3 +1,7 @@
+from collections.abc import Iterable
+from typing import Any
+from typing import Self
+
 from django.contrib.auth.models import Group
 from django.contrib.auth.models import User
 from django.db import models
@@ -35,9 +39,12 @@ class RefereeLicense(Category):
 
 
 def linked_licenses() -> dict[int, RefereeLicense]:
-    """
-    All licenses by id, each linked to its parent in memory, so that
-    comparing them takes no further queries.
+    """Load all licenses, each linked to its parent in memory.
+
+    Comparing them then takes no further queries.
+
+    Returns:
+        The licenses by id.
     """
     licenses = {license.pk: license for license in RefereeLicense.objects.all()}
     for license in licenses.values():
@@ -45,7 +52,7 @@ def linked_licenses() -> dict[int, RefereeLicense]:
     return licenses
 
 
-def highest_license(licenses) -> RefereeLicense | None:
+def highest_license(licenses: Iterable[RefereeLicense]) -> RefereeLicense | None:
     """The highest of the given licenses, None if there are none."""
     highest = None
     for license in licenses:
@@ -123,9 +130,16 @@ class Referee(models.Model):
         order_with_respect_to = "user"
 
     def __str__(self) -> str:
+        """Return the name of the license."""
         return self.name
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        """Save the referee and delete the previous address if nothing uses it now.
+
+        Args:
+            *args: Arguments for the save.
+            **kwargs: Keyword arguments for the save.
+        """
         previous = None
         if self.pk is not None:
             previous = (
@@ -139,10 +153,12 @@ class Referee(models.Model):
 
     @property
     def passed_exams(self) -> models.QuerySet:
+        """Give the exams the referee passed."""
         return self.exams.filter(passed=True)
 
     @property
     def licenses(self) -> models.QuerySet:
+        """Give the names of the licenses the referee passed."""
         return self.passed_exams.values_list("license__name", flat=True)
 
     @property
@@ -159,11 +175,30 @@ class Referee(models.Model):
         )
 
     def licenses_below(self, child_of: RefereeLicense) -> list[RefereeLicense]:
+        """List the passed licenses below another one.
+
+        Args:
+            child_of: The license to compare with.
+
+        Returns:
+            The licenses the referee passed that are lower than child_of.
+
+        Raises:
+            TypeError: If child_of is not a RefereeLicense.
+        """
         if not isinstance(child_of, RefereeLicense):
             raise TypeError(f"{child_of} must be of type {type(self)}.")
         return [license for license in self.licenses if license < child_of]
 
     def is_qualified(self, qualification: RefereeLicense) -> bool:
+        """Tell whether the referee holds the license or a higher one.
+
+        Args:
+            qualification: The license required.
+
+        Returns:
+            True if one of the referee's licenses is at least the qualification.
+        """
         for license in self.licenses:
             if RefereeLicense.objects.get(name=license) >= qualification:
                 return True
@@ -254,13 +289,23 @@ class Examination(SoftDeleteModel):
         ordering = ["-date"]
 
     def __str__(self) -> str:
+        """Describe the exam by license, candidate and result."""
         return (
             f"{self.license}: {self.candidate.name} "
             f"({_('passed') if self.passed else _('failed')})"
         )
 
     @classmethod
-    def create(cls, candidate, **kwargs):
+    def create(cls, candidate: Referee | User, **kwargs: Any) -> Self:
+        """Create an examination.
+
+        Args:
+            candidate: The referee, or the user of the referee.
+            **kwargs: The other fields of the examination.
+
+        Returns:
+            The new examination.
+        """
         if isinstance(candidate, User):
             candidate = candidate.referee
         return Examination.objects.create(candidate=candidate, **kwargs)

@@ -1,7 +1,10 @@
+from typing import Any
+
 from django.conf import settings
 from django.contrib.auth.models import Group
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.db.models import QuerySet
 from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext_lazy as _
 from rest_framework import generics
@@ -9,7 +12,9 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.permissions import BasePermission
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.serializers import BaseSerializer
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
@@ -43,33 +48,38 @@ from referee.permissions import examinable_licenses
 class MayViewPendingAccounts(BasePermission):
     message = _("You may not see the accounts awaiting approval.")
 
-    def has_permission(self, request, view):
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        """Allow those who may see the registrations awaiting approval."""
         return can_view_pending(request.user)
 
 
 class MayApproveAccounts(BasePermission):
     message = _("You may not approve accounts.")
 
-    def has_permission(self, request, view):
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        """Allow those who may approve registrations."""
         return can_approve(request.user)
 
 
 class MayAddUsers(BasePermission):
     message = _("You may not create users.")
 
-    def has_permission(self, request, view):
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        """Allow those who may create users."""
         return can_add_users(request.user)
 
 
 class RegistrationThrottle(AnonRateThrottle):
-    def get_rate(self):
+    def get_rate(self) -> str:
+        """Give the throttle rate from REGISTRATION_THROTTLE_RATE."""
         return settings.REGISTRATION_THROTTLE_RATE
 
 
 class FormGuardThrottle(AnonRateThrottle):
     scope = "form_guard"
 
-    def get_rate(self):
+    def get_rate(self) -> str:
+        """Give the throttle rate from FORM_GUARD_THROTTLE_RATE."""
         return settings.FORM_GUARD_THROTTLE_RATE
 
 
@@ -83,7 +93,15 @@ class FormGuardView(APIView):
     authentication_classes = []
     throttle_classes = [FormGuardThrottle]
 
-    def get(self, request):
+    def get(self, request: Request) -> Response:
+        """Issue a form token for a form.
+
+        Args:
+            request: The current request, with the `purpose` of the form.
+
+        Returns:
+            The token, or 400 for an unknown form.
+        """
         try:
             purpose = Purpose(request.query_params.get("purpose", ""))
         except ValueError:
@@ -100,7 +118,15 @@ class ChallengeView(APIView):
     authentication_classes = []
     throttle_classes = [FormGuardThrottle]
 
-    def get(self, request):
+    def get(self, request: Request) -> Response:
+        """Issue a challenge for the widget.
+
+        Args:
+            request: The current request.
+
+        Returns:
+            The signed challenge.
+        """
         return Response(guard.new_challenge())
 
 
@@ -124,7 +150,16 @@ CHALLENGE_UNSOLVED = _(
 )
 
 
-def guard_error(code, message):
+def guard_error(code: str, message: str) -> Response:
+    """Build the response for a refused form.
+
+    Args:
+        code: The code the form reacts to.
+        message: The message for the user.
+
+    Returns:
+        The response with status 400.
+    """
     return Response(
         {"detail": message, "code": code}, status=status.HTTP_400_BAD_REQUEST
     )
@@ -147,7 +182,20 @@ class RegisterView(generics.CreateAPIView):
     throttle_classes = [RegistrationThrottle]
 
     @transaction.atomic
-    def create(self, request, *args, **kwargs):
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Register a user.
+
+        The form is checked first. A bot's form gets the same answer as a real
+        one, without a registration. A confirmation link is sent to the address.
+
+        Args:
+            request: The current request.
+            *args: Positional arguments of the view.
+            **kwargs: Keyword arguments of the view.
+
+        Returns:
+            The response: 201 when registered, else 400.
+        """
         problem = guard.check_form(request.data, Purpose.REGISTER)
         if problem == FormProblem.HONEYPOT:
             return Response({"detail": REGISTERED}, status=status.HTTP_201_CREATED)
@@ -171,7 +219,8 @@ class PendingAccountsView(generics.ListAPIView):
     serializer_class = PendingAccountSerializer
     permission_classes = [MayViewPendingAccounts]
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet[User]:
+        """List the registrations awaiting approval, with their accounts."""
         return pending_users().select_related("account")
 
 
@@ -180,7 +229,8 @@ class PendingAccountDetailView(generics.DestroyAPIView):
 
     permission_classes = [MayApproveAccounts]
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet[User]:
+        """Give the registrations awaiting approval."""
         return pending_users()
 
 
@@ -194,7 +244,16 @@ class ApproveAccountView(APIView):
     permission_classes = [MayApproveAccounts]
 
     @transaction.atomic
-    def post(self, request, pk):
+    def post(self, request: Request, pk: int) -> Response:
+        """Approve a registration and tell the user.
+
+        Args:
+            request: The current request, with the groups and examinations.
+            pk: The id of the registration.
+
+        Returns:
+            The confirmation.
+        """
         user = get_object_or_404(pending_users(), pk=pk)
         serializer = ApprovalSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -206,7 +265,8 @@ class ApproveAccountView(APIView):
 class MayListGroups(BasePermission):
     message = _("You may not assign groups.")
 
-    def has_permission(self, request, view):
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        """Allow those who may see the groups."""
         return can_list_groups(request.user)
 
 
@@ -228,7 +288,17 @@ class ConfirmEmailView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
 
-    def post(self, request):
+    def post(self, request: Request) -> Response:
+        """Confirm an address with the token of a link.
+
+        The token confirms a new address, a registration or the current address.
+
+        Args:
+            request: The current request, with the token.
+
+        Returns:
+            The confirmation, or 400 for an address in use or a bad token.
+        """
         serializer = TokenSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         token = serializer.validated_data["token"]
@@ -281,7 +351,15 @@ class SendConfirmationView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    def post(self, request):
+    def post(self, request: Request) -> Response:
+        """Send the user a link to confirm their address.
+
+        Args:
+            request: The current request.
+
+        Returns:
+            The confirmation, or 400 if the user has no address.
+        """
         user = request.user
         if not user.email:
             return Response(
@@ -307,7 +385,15 @@ class CreateUserView(generics.CreateAPIView):
     serializer_class = CreateUserSerializer
     permission_classes = [MayAddUsers]
 
-    def get(self, request):
+    def get(self, request: Request) -> Response:
+        """List the licenses the user may record examinations for.
+
+        Args:
+            request: The current request.
+
+        Returns:
+            The ids of the licenses.
+        """
         user = request.user
         licenses = (
             RefereeLicense.objects.all()
@@ -319,7 +405,12 @@ class CreateUserView(generics.CreateAPIView):
         )
 
     @transaction.atomic
-    def perform_create(self, serializer):
+    def perform_create(self, serializer: BaseSerializer) -> None:
+        """Create the user and invite them to set a password.
+
+        Args:
+            serializer: The validated serializer of the user.
+        """
         user = serializer.save()
         emails.invitation(user, self.request.user)
 
@@ -335,7 +426,15 @@ class SetPasswordView(APIView):
     authentication_classes = []
     throttle_classes = [RegistrationThrottle]
 
-    def post(self, request):
+    def post(self, request: Request) -> Response:
+        """Set the password with the token of a link.
+
+        Args:
+            request: The current request, with the token and the password.
+
+        Returns:
+            The confirmation with the username and whether they are onboarded.
+        """
         serializer = SetPasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
@@ -353,10 +452,21 @@ class MayResetSecurity(BasePermission):
         "Only members of the commission may reset the login security of other users."
     )
 
-    def has_permission(self, request, view):
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        """Allow staff members."""
         return bool(request.user and request.user.is_staff)
 
-    def has_object_permission(self, request, view, obj):
+    def has_object_permission(self, request: Request, view: APIView, obj: User) -> bool:
+        """Allow those who may reset the user's security.
+
+        Args:
+            request: The current request.
+            view: The view.
+            obj: The user whose security is reset.
+
+        Returns:
+            True if the request is allowed.
+        """
         if obj.pk == request.user.pk:
             self.message = _("Change your own login security in your account settings.")
         return can_reset_security(request.user, obj)
@@ -374,7 +484,16 @@ class RemoveSecondFactorsView(SecurityView):
     password alone and may set up a second factor again.
     """
 
-    def post(self, request, pk):
+    def post(self, request: Request, pk: int) -> Response:
+        """Remove the user's second factors.
+
+        Args:
+            request: The current request.
+            pk: The id of the user.
+
+        Returns:
+            How many second factors were removed.
+        """
         user = self.get_object()
         removed = remove_second_factors(user)
         if not removed:
@@ -400,7 +519,16 @@ class SendPasswordLinkView(SecurityView):
     """
 
     @transaction.atomic
-    def post(self, request, pk):
+    def post(self, request: Request, pk: int) -> Response:
+        """Send the user a link to set a new password.
+
+        Args:
+            request: The current request.
+            pk: The id of the user.
+
+        Returns:
+            The confirmation, or 400 if the user has no address.
+        """
         user = self.get_object()
         if not user.email:
             return Response(

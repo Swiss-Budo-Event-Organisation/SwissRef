@@ -1,9 +1,13 @@
+from collections.abc import Iterable
+from typing import Any
+
 from django.contrib.auth import password_validation
 from django.contrib.auth.models import Group
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Q
+from django.db.models import QuerySet
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
@@ -97,10 +101,22 @@ class RegistrationSerializer(serializers.ModelSerializer):
         extra_kwargs = {"username": {"validators": []}}
 
     @staticmethod
-    def others():
+    def others() -> QuerySet[User]:
+        """Give the users that do not block a new registration."""
         return User.objects.exclude(pk__in=unconfirmed_registrations().values("pk"))
 
-    def validate_username(self, username):
+    def validate_username(self, username: str) -> str:
+        """Check that the username is valid and not in use.
+
+        Args:
+            username: The username.
+
+        Returns:
+            The username.
+
+        Raises:
+            ValidationError: If it is invalid or in use.
+        """
         for validator in User._meta.get_field("username").validators:
             try:
                 validator(username)
@@ -110,14 +126,36 @@ class RegistrationSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(_("This username is already in use."))
         return username
 
-    def validate_email(self, email):
+    def validate_email(self, email: str) -> str:
+        """Check that the address is not in use.
+
+        Args:
+            email: The address.
+
+        Returns:
+            The address.
+
+        Raises:
+            ValidationError: If it is in use.
+        """
         if self.others().filter(email__iexact=email).exists():
             raise serializers.ValidationError(
                 _("This e-mail address is already in use.")
             )
         return email
 
-    def validate(self, attrs):
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Check the passwords of the registration.
+
+        Args:
+            attrs: The validated fields.
+
+        Returns:
+            The fields without the repeated password.
+
+        Raises:
+            ValidationError: If the passwords differ or the password is too weak.
+        """
         if attrs["password"] != attrs.pop("password_repeat"):
             raise serializers.ValidationError(
                 {"password_repeat": [_("The passwords do not match.")]}
@@ -136,7 +174,18 @@ class RegistrationSerializer(serializers.ModelSerializer):
             ) from error
         return attrs
 
-    def create(self, validated_data):
+    def create(self, validated_data: dict[str, Any]) -> User:
+        """Create the inactive user of a registration.
+
+        An earlier registration with the same username or address that was never
+        confirmed is deleted first.
+
+        Args:
+            validated_data: The validated fields.
+
+        Returns:
+            The new user.
+        """
         deletion.delete_registrations(
             unconfirmed_registrations().filter(
                 Q(username__iexact=validated_data["username"])
@@ -193,6 +242,18 @@ class ApprovalSerializer(serializers.Serializer):
 
     @transaction.atomic
     def approve(self, user: User, approver: User) -> User:
+        """Approve a registration.
+
+        The user becomes active, gets the groups and the examinations of the
+        approval.
+
+        Args:
+            user: The registration to approve.
+            approver: The user who approves it.
+
+        Returns:
+            The approved user.
+        """
         user.is_active = True
         user.save(update_fields=["is_active"])
         account = user.account
@@ -257,14 +318,36 @@ class CreateUserSerializer(serializers.ModelSerializer):
         # The username is checked below, so that it may be left empty.
         extra_kwargs = {"username": {"validators": []}}
 
-    def validate_email(self, email):
+    def validate_email(self, email: str) -> str:
+        """Check that the address is not in use.
+
+        Args:
+            email: The address.
+
+        Returns:
+            The address.
+
+        Raises:
+            ValidationError: If it is in use.
+        """
         if email_taken(email):
             raise serializers.ValidationError(
                 _("This e-mail address is already in use.")
             )
         return email
 
-    def validate_username(self, username):
+    def validate_username(self, username: str) -> str:
+        """Check that the username is valid and not in use.
+
+        Args:
+            username: The username. An empty one is replaced when creating.
+
+        Returns:
+            The username.
+
+        Raises:
+            ValidationError: If it is invalid or in use.
+        """
         username = username.strip()
         if not username:
             return username
@@ -277,7 +360,20 @@ class CreateUserSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(_("This username is already in use."))
         return username
 
-    def validate_examinations(self, examinations):
+    def validate_examinations(
+        self, examinations: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        """Check that the creator may record the examinations.
+
+        Args:
+            examinations: The examinations to record for the new user.
+
+        Returns:
+            The examinations.
+
+        Raises:
+            ValidationError: If a license is not one the creator may examine.
+        """
         creator = self.context["request"].user
         if can_approve(creator):
             return examinations
@@ -296,7 +392,18 @@ class CreateUserSerializer(serializers.ModelSerializer):
         return examinations
 
     @transaction.atomic
-    def create(self, validated_data):
+    def create(self, validated_data: dict[str, Any]) -> User:
+        """Create a user without a password, and record their examinations.
+
+        The creator approves the user. A username is made from the address if
+        none is given. The user still has to set a password and be onboarded.
+
+        Args:
+            validated_data: The validated fields.
+
+        Returns:
+            The new user.
+        """
         creator = self.context["request"].user
         examinations = validated_data.pop("examinations", [])
         language = validated_data.pop("language", None) or request_language()
@@ -327,7 +434,19 @@ class SetPasswordSerializer(serializers.Serializer):
         write_only=True, style={"input_type": "password"}
     )
 
-    def validate(self, attrs):
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Check the token and the new password.
+
+        Args:
+            attrs: The validated fields.
+
+        Returns:
+            The fields, with the user of the token.
+
+        Raises:
+            ValidationError: If the token is invalid, the passwords differ or the
+                password is too weak.
+        """
         user = check_password_token(attrs["token"])
         if user is None:
             raise serializers.ValidationError(
@@ -347,7 +466,15 @@ class SetPasswordSerializer(serializers.Serializer):
         return attrs
 
     @transaction.atomic
-    def save(self, **kwargs):
+    def save(self, **kwargs: Any) -> User:
+        """Set the password and count the address as confirmed.
+
+        Args:
+            **kwargs: Not used.
+
+        Returns:
+            The user.
+        """
         user = self.validated_data["user"]
         user.set_password(self.validated_data["password"])
         user.save(update_fields=["password"])
@@ -387,10 +514,22 @@ class UserSerializer(serializers.ModelSerializer):
         }
 
     def _own_profile(self) -> bool:
+        """Tell whether the requesting user is the one being edited."""
         request = self.context.get("request")
         return request is not None and request.user == self.instance
 
-    def validate_email(self, email):
+    def validate_email(self, email: str) -> str:
+        """Check that the address is not in use and not removed.
+
+        Args:
+            email: The address.
+
+        Returns:
+            The address.
+
+        Raises:
+            ValidationError: If it is in use, or users remove their own.
+        """
         if email and email_taken(email, exclude=self.instance):
             raise serializers.ValidationError(
                 _("This e-mail address is already in use.")
@@ -401,12 +540,32 @@ class UserSerializer(serializers.ModelSerializer):
             )
         return email
 
-    def _value(self, attrs, field):
+    def _value(self, attrs: dict[str, Any], field: str) -> Any:
+        """Read a field of the new data, else of the saved user.
+
+        Args:
+            attrs: The validated fields.
+            field: The name of the field.
+
+        Returns:
+            The value, empty if there is none.
+        """
         if field in attrs:
             return attrs[field]
         return getattr(self.instance, field, "")
 
-    def _validate_account(self, attrs):
+    def _validate_account(self, attrs: dict[str, Any]) -> None:
+        """Validate the account settings.
+
+        Onboarding needs a first and last name, and only those who approve can
+        choose to be notified of registrations.
+
+        Args:
+            attrs: The validated fields.
+
+        Raises:
+            ValidationError: If a rule is broken.
+        """
         account = attrs.get("account", {})
         if account.get("onboarded"):
             missing = {
@@ -431,7 +590,20 @@ class UserSerializer(serializers.ModelSerializer):
                 }
             )
 
-    def validate(self, attrs):
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Validate the user as a whole.
+
+        A referee's address is personal: nothing else may use it.
+
+        Args:
+            attrs: The validated fields.
+
+        Returns:
+            The fields.
+
+        Raises:
+            ValidationError: If the account settings or the address are invalid.
+        """
         self._validate_account(attrs)
         # A referee's address is personal: nothing else may use it.
         address = attrs.get("referee", {}).get("address")
@@ -442,12 +614,18 @@ class UserSerializer(serializers.ModelSerializer):
             )
         return attrs
 
-    def get_permissions(self, user) -> list[str]:
+    def get_permissions(self, user: User) -> list[str]:
         """Model permissions, e.g. "competition.add_event", for the frontend."""
         return sorted(user.get_all_permissions())
 
     @staticmethod
-    def _update_referee(user, referee_data):
+    def _update_referee(user: User, referee_data: dict[str, Any]) -> None:
+        """Save the fields of the user's referee profile.
+
+        Args:
+            user: The user.
+            referee_data: The fields to change.
+        """
         # The referee profile is created with the user (referee.signals).
         referee = user.referee
         for field, value in referee_data.items():
@@ -455,7 +633,15 @@ class UserSerializer(serializers.ModelSerializer):
         referee.save()
 
     @transaction.atomic
-    def create(self, validated_data):
+    def create(self, validated_data: dict[str, Any]) -> User:
+        """Create a user and set their referee profile.
+
+        Args:
+            validated_data: The validated fields.
+
+        Returns:
+            The new user.
+        """
         validated_data.pop("account", None)
         referee_data = validated_data.pop("referee", None)
         user = User.objects.create_user(**validated_data)
@@ -464,7 +650,19 @@ class UserSerializer(serializers.ModelSerializer):
         return user
 
     @transaction.atomic
-    def update(self, instance, validated_data):
+    def update(self, instance: User, validated_data: dict[str, Any]) -> User:
+        """Change the user, their referee profile and account.
+
+        A new address of the user themselves has to be confirmed first (see
+        accounts.email_change).
+
+        Args:
+            instance: The user.
+            validated_data: The validated fields.
+
+        Returns:
+            The changed user.
+        """
         referee_data = validated_data.pop("referee", None)
         account_data = validated_data.pop("account", None)
         password = validated_data.pop("password", None)
@@ -536,57 +734,76 @@ class ProfileSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
-    def _requester(self):
+    def _requester(self) -> User | None:
+        """Give the user who makes the request, None without a request."""
         request = self.context.get("request")
         return request.user if request is not None else None
 
-    def get_can_change(self, user) -> bool:
+    def get_can_change(self, user: User) -> bool:
+        """Tell whether the requesting user may edit the user."""
         return can_change_user(self._requester(), user)
 
-    def get_can_delete(self, user) -> bool:
+    def get_can_delete(self, user: User) -> bool:
+        """Tell whether the requesting user may delete the user."""
         return can_delete_user(self._requester(), user)
 
-    def get_can_set_active(self, user) -> bool:
+    def get_can_set_active(self, user: User) -> bool:
+        """Tell whether the requesting user may deactivate or reactivate the user."""
         return can_set_active(self._requester(), user)
 
     @staticmethod
-    def _referee(user):
+    def _referee(user: User) -> Referee | None:
+        """Give the user's referee profile, None if there is none."""
         return getattr(user, "referee", None)
 
-    def _shared(self, user, flag):
+    def _shared(self, user: User, flag: str) -> Referee | None:
         """The referee profile if it shares the given flag, else None."""
         referee = self._referee(user)
         if referee is not None and getattr(referee, flag):
             return referee
         return None
 
-    def get_name(self, user) -> str:
+    def get_name(self, user: User) -> str:
+        """Give the name to show for the user."""
         return display_name(user)
 
-    def get_email(self, user) -> str | None:
+    def get_email(self, user: User) -> str | None:
+        """Give the address if the user shares it, else None."""
         return user.email if self._shared(user, "share_email") else None
 
-    def get_phone(self, user) -> str | None:
+    def get_phone(self, user: User) -> str | None:
+        """Give the phone number if the user shares it, else None."""
         referee = self._shared(user, "share_phone")
         return referee.phone if referee else None
 
-    def get_mobile(self, user) -> str | None:
+    def get_mobile(self, user: User) -> str | None:
+        """Give the mobile number if the user shares it, else None."""
         referee = self._shared(user, "share_mobile")
         return referee.mobile if referee else None
 
-    def get_dob(self, user) -> str | None:
+    def get_dob(self, user: User) -> str | None:
+        """Give the date of birth if the user shares it, else None."""
         referee = self._shared(user, "share_dob")
         if referee is None or referee.dob is None:
             return None
         return referee.dob.isoformat()
 
-    def get_address(self, user) -> dict | None:
+    def get_address(self, user: User) -> dict | None:
+        """Give the postal address if the user shares it, else None."""
         referee = self._shared(user, "share_address")
         if referee is None or referee.address is None:
             return None
         return AddressSerializer(referee.address).data
 
-    def get_highest_license(self, user) -> dict | None:
+    def get_highest_license(self, user: User) -> dict | None:
+        """Give the highest license the user passed.
+
+        Args:
+            user: The user.
+
+        Returns:
+            The id and name of the license, None if there is none.
+        """
         referee = self._referee(user)
         if referee is None:
             return None
@@ -650,28 +867,67 @@ class ManagedUserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id"]
 
-    def _may_assign_groups(self, obj) -> bool:
+    def _may_assign_groups(self, obj: User) -> bool:
+        """Tell whether the requesting user may set the user's groups."""
         request = self.context.get("request")
         return request is not None and can_assign_groups(request.user, obj)
 
-    def to_representation(self, instance):
+    def to_representation(self, instance: User) -> dict[str, Any]:
+        """Hide the groups from those who may not set them.
+
+        Args:
+            instance: The user.
+
+        Returns:
+            The serialised user.
+        """
         data = super().to_representation(instance)
         if not self._may_assign_groups(instance):
             data["groups"] = None
         return data
 
-    def validate_groups(self, groups):
+    def validate_groups(self, groups: Iterable[Group]) -> Iterable[Group]:
+        """Check that the requesting user may set the groups.
+
+        Args:
+            groups: The groups.
+
+        Returns:
+            The groups.
+
+        Raises:
+            PermissionDenied: If the user may not assign groups to this user.
+        """
         if self.instance is None or not self._may_assign_groups(self.instance):
             raise PermissionDenied(_("You may not assign groups to this user."))
         return groups
 
-    def get_security(self, obj):
+    def get_security(self, obj: User) -> dict | None:
+        """Show the user's second factors to those who may reset them.
+
+        Args:
+            obj: The user.
+
+        Returns:
+            What the user has set up, None for others.
+        """
         request = self.context.get("request")
         if request is None or not can_reset_security(request.user, obj):
             return None
         return second_factors(obj)
 
-    def validate_email(self, email):
+    def validate_email(self, email: str) -> str:
+        """Check that the address is not in use.
+
+        Args:
+            email: The address.
+
+        Returns:
+            The address.
+
+        Raises:
+            ValidationError: If it is in use.
+        """
         if email and email_taken(email, exclude=self.instance):
             raise serializers.ValidationError(
                 _("This e-mail address is already in use.")
@@ -679,7 +935,16 @@ class ManagedUserSerializer(serializers.ModelSerializer):
         return email
 
     @transaction.atomic
-    def update(self, instance, validated_data):
+    def update(self, instance: User, validated_data: dict[str, Any]) -> User:
+        """Change the user, their groups, referee profile and language.
+
+        Args:
+            instance: The user.
+            validated_data: The validated fields.
+
+        Returns:
+            The changed user.
+        """
         referee_data = validated_data.pop("referee", {})
         account_data = validated_data.pop("account", {})
         groups = validated_data.pop("groups", None)

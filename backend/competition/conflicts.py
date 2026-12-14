@@ -34,6 +34,14 @@ CONFLICTING = (Status.SELECTED, Status.INVITED, Status.PARTICIPATED)
 
 
 def _appointment(application: Application) -> dict:
+    """Describe the appointment of an application.
+
+    Args:
+        application: The application of another competition.
+
+    Returns:
+        The competition, event, times and status.
+    """
     other = application.competition
     return {
         "competition": other.pk,
@@ -67,9 +75,15 @@ def _appointments(referees: Iterable[Referee]) -> QuerySet[Application]:
 def overlapping_appointments(
     competition: Competition, referees: Iterable[Referee]
 ) -> list[dict]:
-    """
-    The referees with another appointment at the time of the competition,
-    by name, each with their overlapping appointments by start.
+    """Find the referees who have another appointment at the competition's time.
+
+    Args:
+        competition: The competition.
+        referees: The referees to check.
+
+    Returns:
+        The referees with another appointment, by name, each with the
+        overlapping appointments by start.
     """
     referees = list(referees)
     if not referees:
@@ -98,10 +112,18 @@ def overlapping_appointments(
 def appointments_outside(
     competitions: Iterable[Competition], referees: Iterable[Referee]
 ) -> dict[int, dict[int, dict]]:
-    """
-    The appointments in competitions outside the given ones that overlap one
-    of them, by referee id and then competition id. It takes one query for
-    all competitions, where overlapping_appointments takes one for each.
+    """Find the appointments that overlap competitions, outside them.
+
+    It takes one query for all competitions, where overlapping_appointments
+    takes one for each.
+
+    Args:
+        competitions: The competitions to check.
+        referees: The referees to check.
+
+    Returns:
+        The appointments in other competitions, by referee id and then
+        competition id.
     """
     competitions = list(competitions)
     referees = list(referees)
@@ -140,7 +162,12 @@ class InvitationConflicts(APIException):
     )
     default_code = "invitation_conflicts"
 
-    def __init__(self, conflicts: list[dict]):
+    def __init__(self, conflicts: list[dict]) -> None:
+        """Keep the conflicts in the error's detail.
+
+        Args:
+            conflicts: The overlapping appointments to report.
+        """
         super().__init__()
         # Kept as they are, so the frontend gets numbers and dates.
         self.detail = {

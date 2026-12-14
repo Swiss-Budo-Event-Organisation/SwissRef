@@ -60,6 +60,14 @@ def _competition(competition: Competition) -> dict:
 
 
 def _own_applications(user: User) -> QuerySet[Application]:
+    """Give the applications of the user's referee profile, without deleted events.
+
+    Args:
+        user: The user.
+
+    Returns:
+        The applications.
+    """
     return Application.objects.filter(user__user=user).exclude(
         competition__event__status=Event.Status.DELETED
     )
@@ -93,10 +101,16 @@ def last_participation(user: User) -> dict | None:
 
 
 def invitations_to_send(user: User) -> QuerySet[Competition]:
-    """
-    The competitions still to come that the user invites and whose
-    invitation is due but not sent yet: registration has closed or the
-    competition starts within INVITATION_DUE_DAYS.
+    """List the competitions whose invitation is due but not sent.
+
+    They are still to come and invited by the user: registration has closed
+    or the competition starts within INVITATION_DUE_DAYS.
+
+    Args:
+        user: The invitor.
+
+    Returns:
+        The competitions.
     """
     now = timezone.now()
     sent = Invitation.objects.filter(competition=OuterRef("pk"), sent__isnull=False)
@@ -130,9 +144,16 @@ def due_actions(user: User) -> dict:
 
 
 def next_birthday(dob: date, today: date) -> date:
-    """
-    The next birthday on or after today; 29 February counts as 28 February
-    in other years.
+    """Find the next birthday.
+
+    The birthday on 29 February counts as 28 February in other years.
+
+    Args:
+        dob: The date of birth.
+        today: The current date.
+
+    Returns:
+        The next birthday on or after today.
     """
     for year in (today.year, today.year + 1):
         try:
@@ -145,9 +166,17 @@ def next_birthday(dob: date, today: date) -> date:
 
 
 def upcoming_birthdays(users: QuerySet[User], today: date) -> list[dict]:
-    """
-    The birthdays within BIRTHDAY_DAYS of the given users who share their
-    date of birth, the soonest first. Only the day is shown, not the age.
+    """List the coming birthdays.
+
+    Only users who share their date of birth are listed, and only the day is
+    shown, not the age.
+
+    Args:
+        users: The users to look at.
+        today: The current date.
+
+    Returns:
+        The birthdays within BIRTHDAY_DAYS, the soonest first.
     """
     shared = users.filter(
         referee__share_dob=True, referee__dob__isnull=False
@@ -164,10 +193,17 @@ def upcoming_birthdays(users: QuerySet[User], today: date) -> list[dict]:
 
 
 def missing_referees(user: User) -> list[dict]:
-    """
-    The competitions still to come of active events that have fewer
-    applications in the running (applied, selected or invited) than
-    referees they need, the soonest first, with whether the user applied.
+    """List the competitions that still need referees.
+
+    These are the competitions still to come of active events that have fewer
+    applications in the running (applied, selected or invited) than referees
+    they need.
+
+    Args:
+        user: The user, to tell whether they applied.
+
+    Returns:
+        The competitions, the soonest first, with whether the user applied.
     """
     competitions = (
         Competition.objects.filter(

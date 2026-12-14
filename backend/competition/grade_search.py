@@ -14,6 +14,8 @@ Query parameters, all optional and combined with "and":
   on or after, and on or before, the date (YYYY-MM-DD).
 """
 
+from datetime import date
+
 from django.db.models import DateField
 from django.db.models import OuterRef
 from django.db.models import Q
@@ -21,6 +23,7 @@ from django.db.models import QuerySet
 from django.db.models import Subquery
 from django.db.models.functions import Coalesce
 from django.db.models.functions import TruncDate
+from django.http import QueryDict
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
 from rest_framework.exceptions import ValidationError
@@ -30,7 +33,19 @@ from referee.models import Examination
 NAME_FIELDS = ("first_name", "last_name", "username")
 
 
-def _date(params, name: str):
+def _date(params: QueryDict, name: str) -> date | None:
+    """Read an optional date from the query parameters.
+
+    Args:
+        params: The query parameters.
+        name: The name of the parameter.
+
+    Returns:
+        The date, None if it is missing or empty.
+
+    Raises:
+        ValidationError: If it is not a date as YYYY-MM-DD.
+    """
     value = params.get(name, "").strip()
     if not value:
         return None
@@ -40,7 +55,19 @@ def _date(params, name: str):
     return parsed
 
 
-def _ids(params, name: str) -> list[int]:
+def _ids(params: QueryDict, name: str) -> list[int]:
+    """Read a list of ids from the query parameters.
+
+    Args:
+        params: The query parameters.
+        name: The name of the parameter, which may be repeated.
+
+    Returns:
+        The ids.
+
+    Raises:
+        ValidationError: If a value is not a number.
+    """
     values = [value for value in params.getlist(name) if value.strip()]
     if not all(value.strip().isdigit() for value in values):
         raise ValidationError({name: [_("Use ids.")]})
@@ -48,9 +75,14 @@ def _ids(params, name: str) -> list[int]:
 
 
 def with_date(grades: QuerySet) -> QuerySet:
-    """
-    Annotate `date`: the day of the grade's event, or the date of the exam
-    for a grade of an exam held outside an event.
+    """Annotate the date of each grade as `date`.
+
+    Args:
+        grades: The grades.
+
+    Returns:
+        The grades, with the day of the grade's event, or the date of the exam
+        for a grade of an exam held outside an event.
     """
     exam_date = Examination.objects.filter(grade=OuterRef("pk")).values("date")[:1]
     return grades.annotate(
@@ -60,7 +92,7 @@ def with_date(grades: QuerySet) -> QuerySet:
     )
 
 
-def search_grades(grades: QuerySet, params) -> QuerySet:
+def search_grades(grades: QuerySet, params: QueryDict) -> QuerySet:
     """The grades matching the query parameters, see the module docstring."""
     grades = with_date(grades)
     for word in params.get("search", "").split():

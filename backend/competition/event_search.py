@@ -15,6 +15,7 @@ ignored, so without any all events are found.
 
 from django.db.models import QuerySet
 from django.db.models.functions import Coalesce
+from django.http import QueryDict
 from django.utils.translation import gettext as _
 from rest_framework.exceptions import ValidationError
 
@@ -26,7 +27,18 @@ from competition.past_events import _date
 from competition.past_events import _every_word_somewhere
 
 
-def _statuses(params) -> list[int]:
+def _statuses(params: QueryDict) -> list[int]:
+    """Read the statuses from the query parameters.
+
+    Args:
+        params: The query parameters, where `status` may be repeated.
+
+    Returns:
+        The statuses.
+
+    Raises:
+        ValidationError: If one is not a status.
+    """
     statuses = []
     for value in params.getlist("status"):
         try:
@@ -38,7 +50,7 @@ def _statuses(params) -> list[int]:
     return statuses
 
 
-def search_events(params) -> QuerySet[Event]:
+def search_events(params: QueryDict) -> QuerySet[Event]:
     """The events matching the query parameters, see the module docstring."""
     events = Event.objects.all()
     start_after = _date(params, "start_after")

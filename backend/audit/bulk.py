@@ -5,7 +5,12 @@ Changes that skip the signals, logged by hand.
 on audited models. They write one entry per object.
 """
 
+from collections.abc import Iterable
+from typing import Any
+
 from django.db import transaction
+from django.db.models import Model
+from django.db.models import QuerySet
 
 from audit import context
 from audit import registry
@@ -14,7 +19,7 @@ from audit.models import LogEntry
 
 
 @transaction.atomic
-def bulk_update(queryset, **changes) -> int:
+def bulk_update(queryset: QuerySet, **changes: Any) -> int:
     """`queryset.update(**changes)`, with an entry for each changed object."""
     config = registry.get(queryset.model)
     if config is None or context.current().suppressed:
@@ -38,7 +43,7 @@ def bulk_update(queryset, **changes) -> int:
 
 
 @transaction.atomic
-def bulk_create(model, objs, **kwargs) -> list:
+def bulk_create(model: type[Model], objs: Iterable[Model], **kwargs: Any) -> list:
     """`model.objects.bulk_create(objs)`, with an entry for each object."""
     created = model._base_manager.bulk_create(objs, **kwargs)
     config = registry.get(model)

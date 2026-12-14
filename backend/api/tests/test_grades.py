@@ -80,9 +80,16 @@ class GradeTestCase(APITestCase):
         return reverse(step, args=[competition.pk])
 
     def entry(self, referee, attended=True, competition=None, **kwargs):
-        """
-        An entry for `put`: whether the referee attended (True, False or
-        None) and what to save in the grades step.
+        """Build an entry for `put`.
+
+        Args:
+            referee: The referee the entry is about.
+            attended: Whether the referee attended (True, False or None).
+            competition: The competition of the entry.
+            **kwargs: What to save in the grades step.
+
+        Returns:
+            The entry.
         """
         return {
             "application": self.application(referee, competition).pk,
@@ -114,9 +121,17 @@ class GradeTestCase(APITestCase):
         )
 
     def put(self, *entries, competition=None):
-        """
-        Both steps in a row: the attendance of the entries, then the grades
-        of those with a grade or notes. Returns the last response.
+        """Send both steps in a row.
+
+        First the attendance of the entries, then the grades of those with a
+        grade or notes.
+
+        Args:
+            competition: The competition to send to.
+            *entries: The entries, as built by `entry`.
+
+        Returns:
+            The last response.
         """
         choices = {True: "attended", False: "no_show", None: None}
         attendance = [
