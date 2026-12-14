@@ -28,13 +28,15 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
 
-from competition.attendance import attendance_rows
+from competition.attendance import ADDED_STATUSES
+from competition.attendance import Row
 from competition.attendance import name_key
 from competition.grades import is_event_admin
 from competition.grades import is_head_referee_of_event
 from competition.models import Application
 from competition.models import Competition
 from competition.models import Event
+from competition.models import Invitation
 from competition.models import InvitedReferee
 from competition.permissions import can_invite
 from referee.models import Referee
@@ -109,22 +111,60 @@ class Form:
         return [person for section in self.sections for person in section.people]
 
 
-def competition_people(competition: Competition) -> list[tuple[Referee, str]]:
-    """List the referees and their roles at the competition.
+def people_by_competition(
+    competitions: list[Competition],
+) -> dict[int, list[tuple[Referee, str]]]:
+    """List the referees and their roles at each of the competitions.
 
     These are the referees invited in the invitation sent last, or once the
-    attendance is recorded those who attended.
+    attendance is recorded those who attended. It reads all competitions at
+    once, so the number of queries doesn't depend on their number (see
+    attendance.attendance_rows for a single competition).
 
     Args:
-        competition: The competition.
+        competitions: The competitions.
 
     Returns:
-        The referees with their roles.
+        The referees with their roles, by the id of the competition.
     """
-    rows = attendance_rows(competition)
-    if any(row.application.status in RECORDED for row in rows):
-        rows = [row for row in rows if row.application.status == Status.PARTICIPATED]
-    return [(row.referee, row.role) for row in rows]
+    latest: dict[int, int] = {}
+    # The invitation sent last comes first for each competition.
+    for pk, competition_id in (
+        Invitation.objects.filter(competition__in=competitions, sent__isnull=False)
+        .order_by("-sent")
+        .values_list("pk", "competition_id")
+    ):
+        latest.setdefault(competition_id, pk)
+    competition_of = {pk: competition_id for competition_id, pk in latest.items()}
+
+    rows: dict[int, list[Row]] = {competition.pk: [] for competition in competitions}
+    invited_ids = set()
+    for invited in InvitedReferee.objects.filter(
+        invitation__in=latest.values()
+    ).select_related("application__user__user", "application__user__address"):
+        competition_id = competition_of[invited.invitation_id]
+        rows[competition_id].append(Row(invited.application, invited.role, True))
+        invited_ids.add(invited.application_id)
+    added = (
+        Application.objects.filter(
+            competition__in=competitions, status__in=ADDED_STATUSES
+        )
+        .exclude(pk__in=invited_ids)
+        .select_related("user__user", "user__address")
+    )
+    for application in added:
+        rows[application.competition_id].append(Row(application, Role.REFEREE, False))
+
+    people = {}
+    for competition_id, competition_rows in rows.items():
+        if any(row.application.status in RECORDED for row in competition_rows):
+            competition_rows = [
+                row
+                for row in competition_rows
+                if row.application.status == Status.PARTICIPATED
+            ]
+        people[competition_id] = [(row.referee, row.role) for row in competition_rows]
+    return people
 
 
 def build_form(event: Event, include_iban: bool = False) -> Form:
@@ -133,8 +173,9 @@ def build_form(event: Event, include_iban: bool = False) -> Form:
         event.competitions.select_related("event").order_by("start", "pk")
     )
     people: dict[int, Person] = {}
+    in_competition = people_by_competition(competitions)
     for competition in competitions:
-        for referee, role in competition_people(competition):
+        for referee, role in in_competition[competition.pk]:
             person = people.setdefault(referee.pk, Person(referee, role))
             # A referee with several roles is listed under the first one.
             if ROLE_ORDER.index(role) < ROLE_ORDER.index(person.role):
