@@ -26,6 +26,7 @@ TEXT_LIMIT = 4000
 
 
 def _clip(text):
+    """Shorten a text to TEXT_LIMIT characters, marking the cut with an ellipsis."""
     text = text or ""
     return text if len(text) <= TEXT_LIMIT else text[:TEXT_LIMIT] + "…"
 
@@ -50,9 +51,11 @@ class TaskRunSerializer(serializers.ModelSerializer):
         ]
 
     def get_result(self, obj):
+        """Give the task run's result, clipped to TEXT_LIMIT characters."""
         return _clip(obj.result)
 
     def get_traceback(self, obj):
+        """Give the task run's traceback, clipped to TEXT_LIMIT characters."""
         return _clip(obj.traceback)
 
 
@@ -73,10 +76,15 @@ class PeriodicTaskSerializer(serializers.ModelSerializer):
         ]
 
     def get_schedule(self, obj):
+        """Give the schedule of the periodic task as text, empty if it has none."""
         return str(obj.scheduler) if obj.scheduler else ""
 
 
 def _periodic_tasks():
+    """Give the periodic tasks that staff may see and run.
+
+    The scheduler's own housekeeping task is left out.
+    """
     # The scheduler's own housekeeping task is not for staff to touch.
     return PeriodicTask.objects.exclude(name="celery.backend_cleanup")
 
@@ -96,6 +104,22 @@ class RunsView(APIView):
     permission_classes = [IsStaff]
 
     def get(self, request):
+        """List the task runs, newest first, with filters.
+
+        The query parameters `status` (comma-separated or repeated), `task`,
+        `search`, `since` and `until` narrow the list. The list is paged by id:
+        `limit` sets the page size, and `next_before` of one page is the `before`
+        of the next.
+
+        Args:
+            request: The current request.
+
+        Returns:
+            The runs of one page and the id to continue from, if there are more.
+
+        Raises:
+            ValidationError: If a parameter is malformed.
+        """
         params = request.query_params
         runs = TaskResult.objects.all()
         statuses = [v for raw in params.getlist("status") for v in raw.split(",") if v]
@@ -138,6 +162,14 @@ class SchedulesView(APIView):
     permission_classes = [IsStaff]
 
     def get(self, request):
+        """List the periodic tasks by name.
+
+        Args:
+            request: The current request.
+
+        Returns:
+            The periodic tasks.
+        """
         tasks = _periodic_tasks().order_by("name")
         return Response(PeriodicTaskSerializer(tasks, many=True).data)
 
@@ -148,6 +180,18 @@ class ScheduleView(APIView):
     permission_classes = [IsStaff]
 
     def patch(self, request, pk):
+        """Enable or disable a periodic task.
+
+        Args:
+            request: The current request, with `enabled` as true or false.
+            pk: The id of the periodic task.
+
+        Returns:
+            The changed task.
+
+        Raises:
+            ValidationError: If `enabled` is not a boolean.
+        """
         task = get_object_or_404(_periodic_tasks(), pk=pk)
         enabled = request.data.get("enabled")
         if not isinstance(enabled, bool):
@@ -164,6 +208,15 @@ class RunScheduleView(APIView):
     permission_classes = [IsStaff]
 
     def post(self, request, pk):
+        """Run a periodic task now, in addition to its schedule.
+
+        Args:
+            request: The current request.
+            pk: The id of the periodic task.
+
+        Returns:
+            The id of the queued task, with status 202.
+        """
         task = get_object_or_404(_periodic_tasks(), pk=pk)
         result = current_app.send_task(
             task.task,
@@ -174,10 +227,23 @@ class RunScheduleView(APIView):
 
 
 def _loads(text):
+    """Parse the JSON of a periodic task's arguments."""
     return json.loads(text)
 
 
 def _moment(name, value):
+    """Parse a date or time given as a query parameter.
+
+    Args:
+        name: The name of the parameter, for the error.
+        value: The ISO date or time.
+
+    Returns:
+        The time, made aware of the time zone if it was naive.
+
+    Raises:
+        ValidationError: If the value is no ISO date or time.
+    """
     parsed = parse_datetime(value)
     if parsed is None:
         try:
