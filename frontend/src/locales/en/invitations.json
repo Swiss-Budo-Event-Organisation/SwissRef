@@ -42,7 +42,10 @@
     "noAccommodation": "No accommodation needed",
     "license": "License",
     "filter": "Filter by name or license",
-    "noMatch": "No referee matches the filter."
+    "noMatch": "No referee matches the filter.",
+    "travelGroup": "Travel group",
+    "travelGroupOf": "Travel group of {{name}}",
+    "place": "City"
   },
   "add": {
     "label": "Add a referee who did not apply",
@@ -124,5 +127,9 @@
     "save": "Save anyway",
     "send": "Send anyway",
     "mark": "Mark as sent anyway"
+  },
+  "travel": {
+    "count": "Travel groups",
+    "help": "Number of carpools (G1, G2, …); assign each referee below."
   }
 }

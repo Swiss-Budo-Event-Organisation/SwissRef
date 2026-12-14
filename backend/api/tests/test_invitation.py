@@ -8,6 +8,7 @@ from competition.models import Application
 from competition.models import CompetitionCategory
 from competition.models import Invitation
 from competition.models import InvitedReferee
+from helper.models import Address
 from ref_sys.tests.factories import make_competition
 from ref_sys.tests.factories import make_event
 from ref_sys.tests.factories import make_user
@@ -51,7 +52,7 @@ class InvitationTestCase(APITestCase):
         name = "competition-invitation-send" if send else "competition-invitation"
         return reverse(name, args=[self.competition.pk])
 
-    def data(self, referees, head_referee=None, roles=None, **kwargs):
+    def data(self, referees, head_referee=None, roles=None, travel=None, **kwargs):
         """
         The payload: the head referee (added first if missing from the
         referees) gets the role head referee, the others the role given in
@@ -61,9 +62,12 @@ class InvitationTestCase(APITestCase):
         if head_referee is not None and head_referee not in referees:
             referees.insert(0, head_referee)
         roles = roles or {}
+        travel = travel or {}
         entries = []
         for referee in referees:
             entry = {"referee": referee.pk}
+            if referee in travel:
+                entry["travel_group"] = travel[referee]
             if referee == head_referee:
                 entry["role"] = Role.HEAD_REFEREE
             elif referee in roles:
@@ -156,8 +160,8 @@ class TestInvitationAccess(InvitationTestCase):
         self.assertCountEqual(
             data["referees"],
             [
-                {"referee": self.anna.pk, "role": "referee"},
-                {"referee": self.ben.pk, "role": "referee"},
+                {"referee": self.anna.pk, "role": "referee", "travel_group": None},
+                {"referee": self.ben.pk, "role": "referee", "travel_group": None},
             ],
         )
 
@@ -199,8 +203,8 @@ class TestSaveInvitation(InvitationTestCase):
         self.assertCountEqual(
             response.data["invitation"]["referees"],
             [
-                {"referee": self.anna.pk, "role": "referee"},
-                {"referee": self.dan.pk, "role": "referee"},
+                {"referee": self.anna.pk, "role": "referee", "travel_group": None},
+                {"referee": self.dan.pk, "role": "referee", "travel_group": None},
             ],
         )
 
@@ -221,10 +225,14 @@ class TestSaveInvitation(InvitationTestCase):
         self.assertEqual(
             response.data["invitation"]["referees"],
             [
-                {"referee": self.anna.pk, "role": "head_referee"},
-                {"referee": self.ben.pk, "role": "observer"},
-                {"referee": self.cleo.pk, "role": "candidate"},
-                {"referee": self.dan.pk, "role": "exam_candidate"},
+                {"referee": self.anna.pk, "role": "head_referee", "travel_group": None},
+                {"referee": self.ben.pk, "role": "observer", "travel_group": None},
+                {"referee": self.cleo.pk, "role": "candidate", "travel_group": None},
+                {
+                    "referee": self.dan.pk,
+                    "role": "exam_candidate",
+                    "travel_group": None,
+                },
             ],
         )
         invitation = Invitation.objects.get()
@@ -416,8 +424,8 @@ class TestUpdateInvitation(InvitationTestCase):
         self.assertEqual(
             data["invitation"]["referees"],
             [
-                {"referee": self.anna.pk, "role": "head_referee"},
-                {"referee": self.ben.pk, "role": "referee"},
+                {"referee": self.anna.pk, "role": "head_referee", "travel_group": None},
+                {"referee": self.ben.pk, "role": "referee", "travel_group": None},
             ],
         )
         self.assertEqual(data["last_sent"]["referees"], data["invitation"]["referees"])
@@ -430,15 +438,15 @@ class TestUpdateInvitation(InvitationTestCase):
         self.assertEqual(
             data["last_sent"]["referees"],
             [
-                {"referee": self.anna.pk, "role": "head_referee"},
-                {"referee": self.ben.pk, "role": "referee"},
+                {"referee": self.anna.pk, "role": "head_referee", "travel_group": None},
+                {"referee": self.ben.pk, "role": "referee", "travel_group": None},
             ],
         )
         self.assertCountEqual(
             data["invitation"]["referees"],
             [
-                {"referee": self.ben.pk, "role": "head_referee"},
-                {"referee": self.anna.pk, "role": "observer"},
+                {"referee": self.ben.pk, "role": "head_referee", "travel_group": None},
+                {"referee": self.anna.pk, "role": "observer", "travel_group": None},
             ],
         )
         self.assertEqual(competition_head_referee(self.competition), self.anna)
@@ -957,3 +965,89 @@ class TestInvitationEmailed(InvitationTestCase):
         data = self.client.get(self.url()).data
         self.assertTrue(data["invitation"]["emailed"])
         self.assertIsNone(data["last_sent"])
+
+
+class TestTravelGroups(InvitationTestCase):
+    """Referees can be put into numbered travel groups (carpools)."""
+
+    def setUp(self):
+        super().setUp()
+        address = Address.objects.create(
+            street="Mattenweg", house_number="1", area_code="8000", city="Zürich"
+        )
+        self.anna.address = address
+        self.anna.save()
+
+    def groups(self):
+        return {
+            r["referee"]: r["travel_group"]
+            for r in self.client.get(self.url()).data["invitation"]["referees"]
+        }
+
+    def test_saves_the_groups(self):
+        response = self.save(
+            self.anna,
+            self.ben,
+            self.cleo,
+            head_referee=self.anna,
+            travel={self.anna: 1, self.ben: 1, self.cleo: 2},
+            travel_groups=2,
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(response.data["invitation"]["travel_groups"], 2)
+        self.assertEqual(
+            self.groups(), {self.anna.pk: 1, self.ben.pk: 1, self.cleo.pk: 2}
+        )
+
+    def test_changes_and_removes_groups(self):
+        self.save(self.anna, self.ben, travel={self.anna: 1}, travel_groups=1)
+        self.save(self.anna, self.ben, travel={self.ben: 2}, travel_groups=2)
+        self.assertEqual(self.groups(), {self.anna.pk: None, self.ben.pk: 2})
+
+    def test_refuses_a_group_that_does_not_exist(self):
+        response = self.save(self.anna, travel={self.anna: 3}, travel_groups=2)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("Anna Arm", str(response.data["referees"]))
+
+    def test_refuses_too_many_groups(self):
+        response = self.save(self.anna, travel_groups=21)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_email_lists_groups_but_no_address(self):
+        body = self.client.post(
+            reverse("competition-invitation-email", args=[self.competition.pk]),
+            self.data(
+                [self.anna, self.ben, self.cleo],
+                head_referee=self.anna,
+                travel={self.anna: 1, self.ben: 1},
+                travel_groups=2,
+            ),
+            format="json",
+        ).data["body"]
+        self.assertIn("- Anna Arm (G1)\n", body)
+        self.assertNotIn("Zürich", body)
+        self.assertIn("- Ben Bein (G1)", body)
+        self.assertIn("- Cleo Clinch\n", body)
+        self.assertIn("Travel groups:\nG1: Anna Arm, Ben Bein\n", body)
+        self.assertNotIn("G2", body)
+
+    def test_email_without_groups_has_no_travel_section(self):
+        body = self.client.post(
+            reverse("competition-invitation-email", args=[self.competition.pk]),
+            self.data([self.ben], head_referee=self.ben),
+            format="json",
+        ).data["body"]
+        self.assertNotIn("Travel groups", body)
+        self.assertIn("- Ben Bein\n", body)
+
+    def test_sent_email_has_the_groups(self):
+        self.send(
+            self.anna,
+            self.ben,
+            head_referee=self.anna,
+            travel={self.anna: 1, self.ben: 1},
+            travel_groups=1,
+        )
+        body = mail.outbox[0].body
+        self.assertIn("Travel groups", body)
+        self.assertIn("G1: Anna Arm, Ben Bein", body)

@@ -286,12 +286,17 @@ def _with_roles(
     return roles
 
 
-def _set_invited(invitation: Invitation, wanted: dict) -> None:
+def _set_invited(
+    invitation: Invitation, wanted: dict, travel: dict[int, int] | None = None
+) -> None:
     """
     Make the invitation invite the applications in `wanted` ({application:
-    role}). Only what changed is touched, so the audit log shows who was
-    added, removed or got another role, not a delete and create per referee.
+    role}), those in `travel` ({referee id: travel group}) in their group.
+    Only what changed is touched, so the audit log shows who was added,
+    removed or got another role or group, not a delete and create per
+    referee.
     """
+    travel = travel or {}
     existing = {row.application_id: row for row in invitation.invited_referees.all()}
     keep = {application.pk for application in wanted}
     for application_id, row in existing.items():
@@ -299,17 +304,27 @@ def _set_invited(invitation: Invitation, wanted: dict) -> None:
             row.delete()
     # The head referee last: there is only one per invitation.
     changed = [
-        (existing[application.pk], role)
+        (existing[application.pk], role, travel.get(application.user_id))
         for application, role in wanted.items()
-        if application.pk in existing and existing[application.pk].role != role
+        if application.pk in existing
+        and (
+            existing[application.pk].role != role
+            or existing[application.pk].travel_group != travel.get(application.user_id)
+        )
     ]
-    for row, role in sorted(changed, key=lambda c: c[1] == Role.HEAD_REFEREE):
+    for row, role, group in sorted(changed, key=lambda c: c[1] == Role.HEAD_REFEREE):
         row.role = role
+        row.travel_group = group
         row.save()
     audit.bulk_create(
         InvitedReferee,
         [
-            InvitedReferee(invitation=invitation, application=application, role=role)
+            InvitedReferee(
+                invitation=invitation,
+                application=application,
+                role=role,
+                travel_group=travel.get(application.user_id),
+            )
             for application, role in wanted.items()
             if application.pk not in existing
         ],
@@ -324,13 +339,16 @@ def save_invitation(
     message: str = "",
     copy_users: Iterable[User] = (),
     copy_emails: Iterable[str] = (),
+    travel_groups: int = 0,
+    travel_group_of: dict[Referee, int] | None = None,
 ) -> Invitation:
     """
     Save the draft of the invitation. The referees are given on their own or
     together with their role (`referee` if left out). Selected applications
     become selected, the others not selected. Referees who were already
     invited stay invited until the changed invitation is sent. The further
-    recipients get a copy of the e-mail.
+    recipients get a copy of the e-mail. `travel_groups` is the number of
+    travel groups; `travel_group_of` puts referees into one of them.
     """
     roles = _with_roles(referees)
 
@@ -342,11 +360,13 @@ def save_invitation(
     invitation.subject = subject
     invitation.message = message
     invitation.copy_emails = _unique_emails(copy_emails)
+    invitation.travel_groups = travel_groups
     invitation.save()
     invitation.send_copy.set(copy_users)
 
     invited = _applications(competition, roles)
-    _set_invited(invitation, dict(zip(invited, roles.values(), strict=True)))
+    travel = {r.pk: group for r, group in (travel_group_of or {}).items()}
+    _set_invited(invitation, dict(zip(invited, roles.values(), strict=True)), travel)
     _update_statuses(
         competition,
         invited,
@@ -440,28 +460,86 @@ def _invited_with_roles(invitation: Invitation) -> list[tuple[Referee, str]]:
     return [(row.application.user, row.role) for row in rows.order_by()]
 
 
-def grouped_referees(invitation: Invitation) -> list[dict]:
+def _travel_of(invitation: Invitation) -> dict[Referee, int]:
+    """The travel group of the invited referees who are in one."""
+    rows = invitation.invited_referees.filter(travel_group__isnull=False)
+    return {
+        row.application.user: row.travel_group
+        for row in rows.select_related("application__user").order_by()
+    }
+
+
+def _entry(referee: Referee, travel: dict[Referee, int]) -> dict:
+    """
+    A referee as listed in the e-mail: name and travel group. The address
+    stays out: users may hide it, so it is looked up in the referee list.
+    """
+    group = travel.get(referee)
+    label = f"G{group}" if group else ""
+    return {
+        "referee": referee,
+        "name": referee.name,
+        "travel_group": label,
+        "text": f"{referee.name} ({label})" if label else referee.name,
+    }
+
+
+def grouped_referees(
+    invitation: Invitation, travel: dict[Referee, int] | None = None
+) -> list[dict]:
     """
     The invited referees grouped by role, in the order of ROLE_ORDER and by
     name within each group. Roles nobody has are left out.
     """
-    return _grouped(_invited_with_roles(invitation))
+    if travel is None:
+        travel = _travel_of(invitation)
+    return _grouped(_invited_with_roles(invitation), travel)
 
 
-def _grouped(referees: Iterable[tuple[Referee, str]]) -> list[dict]:
-    """The referees with their roles grouped as in `grouped_referees`."""
+def _grouped(
+    referees: Iterable[tuple[Referee, str]], travel: dict[Referee, int] | None = None
+) -> list[dict]:
+    """
+    The referees with their roles grouped as in `grouped_referees`. Each
+    group lists its `entries` (see `_entry`) in the order of its referees.
+    """
+    travel = travel or {}
     by_role: dict[str, list[Referee]] = {}
     for referee, role in referees:
         by_role.setdefault(role, []).append(referee)
-    return [
-        {
-            "role": role.value,
-            "label": ROLE_GROUP_LABELS[role],
-            "referees": sorted(by_role[role], key=_name_key),
-        }
-        for role in ROLE_ORDER
-        if by_role.get(role)
-    ]
+    groups = []
+    for role in ROLE_ORDER:
+        if not by_role.get(role):
+            continue
+        members = sorted(by_role[role], key=_name_key)
+        groups.append(
+            {
+                "role": role.value,
+                "label": ROLE_GROUP_LABELS[role],
+                "referees": members,
+                "entries": [_entry(r, travel) for r in members],
+            }
+        )
+    return groups
+
+
+def travel_group_lists(groups: list[dict], count: int) -> list[dict]:
+    """
+    The members of each travel group G1 to Gcount that has any, from the
+    entries of `_grouped`, in the order of the role groups.
+    """
+    lists = []
+    for number in range(1, count + 1):
+        label = f"G{number}"
+        names = [
+            entry["name"]
+            for group in groups
+            for entry in group["entries"]
+            if entry["travel_group"] == label
+        ]
+        if names:
+            lists.append({"label": label, "referees": names})
+    return lists
 
 
 def invited_referees(invitation: Invitation) -> list[Referee]:
@@ -536,6 +614,7 @@ def _context(
     groups: list[dict],
     is_update: bool,
     recipient: str | None,
+    travel_groups: int = 0,
 ) -> dict:
     return {
         "recipient": recipient,
@@ -544,6 +623,7 @@ def _context(
         "competition": competition,
         "end": competition.start + competition.duration,
         "groups": groups,
+        "travel_groups": travel_group_lists(groups, travel_groups),
         "is_update": is_update,
         # For the header of the HTML e-mail, see helper/templates/email/base.html.
         "frontend_url": settings.FRONTEND_URL,
@@ -557,6 +637,7 @@ def _invitation_context(invitation: Invitation, recipient: str | None) -> dict:
         grouped_referees(invitation),
         invitation.previous_invitation_id is not None,
         recipient,
+        invitation.travel_groups,
     )
 
 
@@ -609,6 +690,8 @@ def email_text(
     copy_emails: Iterable[str] = (),
     sender: User | None = None,
     is_update: bool | None = None,
+    travel_groups: int = 0,
+    travel_group_of: dict[Referee, int] | None = None,
 ) -> dict:
     """
     The e-mail of an invitation to send from one's own mail program, for
@@ -621,9 +704,9 @@ def email_text(
     if is_update is None:
         is_update = latest_sent(competition) is not None
     copy_users = list(copy_users)
-    groups = _grouped(_with_roles(referees).items())
+    groups = _grouped(_with_roles(referees).items(), travel_group_of)
     referees_in_order = _in_order(groups)
-    context = _context(competition, message, groups, is_update, None)
+    context = _context(competition, message, groups, is_update, None, travel_groups)
     recipients = _recipients(
         referees_in_order, sender, copy_users, _unique_emails(copy_emails)
     )
@@ -646,6 +729,8 @@ def invitation_email_text(invitation: Invitation) -> dict:
         invitation.copy_emails,
         sender=invitation.sender,
         is_update=invitation.previous_invitation_id is not None,
+        travel_groups=invitation.travel_groups,
+        travel_group_of=_travel_of(invitation),
     )
 
 
@@ -657,13 +742,18 @@ def _invitation_data(invitation):
         "subject": invitation.subject,
         "message": invitation.message,
         "referees": [
-            {"referee": row.application.user_id, "role": row.role}
+            {
+                "referee": row.application.user_id,
+                "role": row.role,
+                "travel_group": row.travel_group,
+            }
             for row in invitation.invited_referees.select_related(
                 "application"
             ).order_by("pk")
         ],
         "copy_users": [u.pk for u in invitation.send_copy.all()],
         "copy_emails": invitation.copy_emails,
+        "travel_groups": invitation.travel_groups,
         "created": invitation.created,
         "modified": invitation.modified,
         "sent": invitation.sent,
@@ -684,6 +774,7 @@ def received_invitation(invitation, application=None):
     if application is not None:
         row = invitation.invited_referees.filter(application=application).first()
         role = row.role if row is not None else None
+    grouped = grouped_referees(invitation)
     return {
         "subject": invitation.subject,
         "message": invitation.message,
@@ -702,10 +793,11 @@ def received_invitation(invitation, application=None):
             {
                 "role": group["role"],
                 "label": str(group["label"]),
-                "referees": [r.name for r in group["referees"]],
+                "referees": [e["text"] for e in group["entries"]],
             }
-            for group in grouped_referees(invitation)
+            for group in grouped
         ],
+        "travel_groups": travel_group_lists(grouped, invitation.travel_groups),
     }
 
 
@@ -730,6 +822,14 @@ def referee_licenses() -> dict[int, dict]:
         best = highest_license(licenses)
         result[referee] = {"name": best.name, "level": best.level}
     return result
+
+
+def referee_places() -> dict[int, str]:
+    """Postal code and city of the referees who have an address."""
+    rows = Referee.objects.filter(address__isnull=False).values_list(
+        "pk", "address__area_code", "address__city"
+    )
+    return {pk: f"{code} {city}".strip() for pk, code, city in rows}
 
 
 def invitation_overview(competition, user=None):
@@ -761,12 +861,17 @@ def invitation_overview(competition, user=None):
             "subject": default_subject(competition),
             "message": "",
             "referees": [
-                {"referee": a.user_id, "role": InvitedReferee.Role.REFEREE.value}
+                {
+                    "referee": a.user_id,
+                    "role": InvitedReferee.Role.REFEREE.value,
+                    "travel_group": None,
+                }
                 for a in applications
                 if a.status in (Application.Status.SELECTED, Application.Status.INVITED)
             ],
             "copy_users": [],
             "copy_emails": [],
+            "travel_groups": 0,
             "created": None,
             "modified": None,
             "sent": None,
@@ -792,6 +897,8 @@ def invitation_overview(competition, user=None):
         },
         # The highest license of each referee, by referee id.
         "licenses": referee_licenses(),
+        # Postal code and city of each referee with an address, by referee id.
+        "places": referee_places(),
         "roles": [
             {"value": role.value, "label": str(role.label)} for role in ROLE_ORDER
         ],

@@ -6,6 +6,7 @@ All notable changes to SwissRef are listed here. Versions follow [Semantic Versi
 
 ### Features
 
+- **Travel groups in invitations:** the invitor can set up travel groups (carpools, G1 to Gn) and put the invited referees into them. The e-mail marks each referee with their group and lists the members of each group. The referee table shows each referee's postal code and city on larger screens and can be sorted by every column. The e-mail leaves out addresses, since users may hide them (#129).
 - **Audit log (backend foundation):** an `audit` app records changes to chosen models with the user, the time, the source and the changed values, in the same transaction as the change. Entries are immutable (on PostgreSQL the database enforces it) and can be read by staff members at `/api/log/` with filters. No model is logged yet; the entity groups follow in separate changes (#143 to #147), the interface last. See `docs/audit-log.md`.
 - **Audit log for users:** changes to users (including their groups), referee profiles and accounts are recorded. Deleting and restoring an account show as such. Anonymising an account removes its log entries and leaves one entry saying when it happened; registrations that expire or are replaced leave nothing in the log (#143).
 - **Audit log for events:** changes to events and competitions are recorded, including archiving, deleting and restoring an event, and the categories of a competition. Competitions also show on their event (#144).

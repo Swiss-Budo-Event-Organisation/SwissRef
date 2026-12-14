@@ -42,7 +42,10 @@
     "noAccommodation": "Pas besoin d'hébergement",
     "license": "Licence",
     "filter": "Filtrer par nom ou licence",
-    "noMatch": "Aucun arbitre ne correspond au filtre."
+    "noMatch": "Aucun arbitre ne correspond au filtre.",
+    "travelGroup": "Covoiturage",
+    "travelGroupOf": "Groupe de covoiturage de {{name}}",
+    "place": "Localité"
   },
   "add": {
     "label": "Ajouter un arbitre sans candidature",
@@ -127,5 +130,9 @@
     "save": "Enregistrer quand même",
     "send": "Envoyer quand même",
     "mark": "Marquer comme envoyée quand même"
+  },
+  "travel": {
+    "count": "Groupes de covoiturage",
+    "help": "Nombre de groupes de covoiturage (G1, G2, …) ; attribuez-en un à chaque arbitre ci-dessous."
   }
 }

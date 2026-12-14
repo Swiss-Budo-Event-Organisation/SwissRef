@@ -1386,3 +1386,12 @@ msgstr "Oui"
 
 msgid "No"
 msgstr "Non"
+
+msgid "Travel groups"
+msgstr "Groupes de covoiturage"
+
+msgid "Travel group"
+msgstr "Groupe de covoiturage"
+
+msgid "These referees are in a travel group that does not exist: %(names)s."
+msgstr "Ces arbitres sont dans un groupe de covoiturage qui n'existe pas : %(names)s."

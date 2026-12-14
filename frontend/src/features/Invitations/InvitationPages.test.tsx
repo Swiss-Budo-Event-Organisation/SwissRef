@@ -41,6 +41,7 @@ describe("the invitation page", () => {
             referees: [] as { referee: number; role: string }[],
             copy_users: [],
             copy_emails: [],
+            travel_groups: 0,
             created: null,
             modified: null,
             sent: null,
@@ -162,6 +163,7 @@ describe("the invitation page", () => {
                 message: "See you there.",
                 copy_users: [],
                 copy_emails: [],
+                travel_groups: 0,
             });
             expect(await screen.findByText("The invitation was saved.")).toBeInTheDocument();
         } finally {
@@ -298,6 +300,7 @@ describe("the invitation page", () => {
                 message: "See you there.",
                 copy_users: [],
                 copy_emails: [],
+                travel_groups: 0,
             });
             expect(dialog.getByRole("textbox", { name: "Recipients" })).toHaveValue(
                 "john@example.ch, office@example.ch",

@@ -11,7 +11,10 @@ import {
     RoleOption,
     rolesFor,
     setRole,
+    setTravelGroup,
+    setTravelGroups,
     toggleReferee,
+    travelGroupOf,
 } from "./Invitation";
 
 const form: InvitationForm = {
@@ -23,6 +26,7 @@ const form: InvitationForm = {
     message: "Hi",
     copyUsers: [],
     copyEmails: [],
+    travelGroups: 0,
 };
 
 describe("invitation form", () => {
@@ -78,6 +82,7 @@ describe("invitation form", () => {
             message: "Hi",
             copy_users: [],
             copy_emails: [],
+            travel_groups: 0,
         });
     });
 
@@ -163,5 +168,33 @@ describe("invitation conflicts", () => {
     it("leaves the acknowledgement out of the snapshot", () => {
         const payload = invitationPayload(form);
         expect(payloadSnapshot({ ...payload, acknowledge_conflicts: true })).toBe(payloadSnapshot(payload));
+    });
+});
+
+describe("travel groups", () => {
+    it("puts referees into groups and sends them", () => {
+        const grouped = setTravelGroup(setTravelGroups(form, 2), 1, 2);
+        expect(travelGroupOf(grouped, 1)).toBe(2);
+        expect(travelGroupOf(grouped, 2)).toBeNull();
+        expect(invitationPayload(grouped)).toMatchObject({
+            referees: [
+                { referee: 1, role: "referee", travel_group: 2 },
+                { referee: 2, role: "referee" },
+            ],
+            travel_groups: 2,
+        });
+    });
+
+    it("takes referees out of groups that no longer exist", () => {
+        const grouped = setTravelGroup(setTravelGroups(form, 3), 1, 3);
+        const fewer = setTravelGroups(grouped, 2);
+        expect(travelGroupOf(fewer, 1)).toBeNull();
+        expect(setTravelGroups(form, 99).travelGroups).toBe(20);
+        expect(setTravelGroups(form, -1).travelGroups).toBe(0);
+    });
+
+    it("keeps the group when the role changes", () => {
+        const grouped = setTravelGroup(setTravelGroups(form, 1), 1, 1);
+        expect(travelGroupOf(setRole(grouped, 1, "observer"), 1)).toBe(1);
     });
 });

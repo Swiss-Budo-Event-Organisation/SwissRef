@@ -20,6 +20,7 @@ from competition.invitations import current_invitation
 from competition.invitations import locked_referees
 from competition.invitations import observer_referees
 from competition.invitations import with_head_referee_user
+from competition.models import MAX_TRAVEL_GROUPS
 from competition.models import Accommodation
 from competition.models import AccommodationRequest
 from competition.models import Application
@@ -710,6 +711,9 @@ class InvitedRefereeFormSerializer(serializers.Serializer):
         required=False,
         default=InvitedReferee.Role.REFEREE,
     )
+    travel_group = serializers.IntegerField(
+        min_value=1, max_value=MAX_TRAVEL_GROUPS, required=False, allow_null=True
+    )
 
 
 class InvitationFormSerializer(serializers.Serializer):
@@ -737,6 +741,9 @@ class InvitationFormSerializer(serializers.Serializer):
         default=list,
         max_length=MAX_COPY_EMAILS,
     )
+    travel_groups = serializers.IntegerField(
+        min_value=0, max_value=MAX_TRAVEL_GROUPS, required=False, default=0
+    )
     acknowledge_conflicts = serializers.BooleanField(required=False, default=False)
 
     def validate_referees(self, entries):
@@ -753,7 +760,7 @@ class InvitationFormSerializer(serializers.Serializer):
         self._check_observers(
             [e["referee"] for e in entries if e["role"] == InvitedReferee.Role.OBSERVER]
         )
-        return [(entry["referee"], entry["role"]) for entry in entries]
+        return entries
 
     def _check_observers(self, referees):
         """
@@ -781,7 +788,29 @@ class InvitationFormSerializer(serializers.Serializer):
     def validate(self, attrs):
         attrs = super().validate(attrs)
         competition = self.context["competition"]
-        referees = attrs["referees"]
+        # Split the entries into (referee, role) and the travel groups.
+        entries = attrs["referees"]
+        referees = [(e["referee"], e["role"]) for e in entries]
+        travel = {
+            e["referee"]: e["travel_group"] for e in entries if e.get("travel_group")
+        }
+        too_high = sorted(
+            r.name for r, n in travel.items() if n > attrs["travel_groups"]
+        )
+        if too_high:
+            raise serializers.ValidationError(
+                {
+                    "referees": [
+                        _(
+                            "These referees are in a travel group that does not "
+                            "exist: %(names)s."
+                        )
+                        % {"names": ", ".join(too_high)}
+                    ]
+                }
+            )
+        attrs["referees"] = referees
+        attrs["travel_group_of"] = travel
         locked = locked_referees(
             competition, [r for r, _ in referees], self.context.get("user")
         )

@@ -14,9 +14,17 @@
   {% for group in groups %}
   <h3 style="font-size: 1em; margin-bottom: 0.3em;">{{ group.label }} ({{ group.referees|length }})</h3>
   <ul>
-    {% for referee in group.referees %}
-    <li>{{ referee.name }}</li>
+    {% for referee in group.entries %}
+    <li>{{ referee.text }}</li>
     {% endfor %}
   </ul>
   {% endfor %}
+  {% if travel_groups %}
+  <h3 style="font-size: 1em; margin-bottom: 0.3em;">{% translate "Travel groups" %}</h3>
+  <ul>
+    {% for group in travel_groups %}
+    <li>{{ group.label }}: {{ group.referees|join:", " }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
 {% endblock %}

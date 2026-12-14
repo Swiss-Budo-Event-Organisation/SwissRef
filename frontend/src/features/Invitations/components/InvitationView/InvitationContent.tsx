@@ -24,6 +24,8 @@ import {
     invitationPayload,
     isInvited,
     payloadSnapshot,
+    MAX_TRAVEL_GROUPS,
+    setTravelGroups,
     toggleReferee,
 } from "../../utils/Invitation";
 import { errorMessages } from "../../../../lib/errors";
@@ -63,11 +65,23 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
         form.referees.map((r) => r.referee).filter((r) => !applied.has(r)),
     );
     const licenses = data.licenses ?? {};
+    const places = data.places ?? {};
     const rows: TableRow[] = [
-        ...data.applications.map((a) => ({ referee: a.user, name: a.name, license: licenses[a.user], application: a })),
+        ...data.applications.map((a) => ({
+            referee: a.user,
+            name: a.name,
+            license: licenses[a.user],
+            place: places[a.user],
+            application: a,
+        })),
         ...added
             .filter((r) => !applied.has(r))
-            .map((r) => ({ referee: r, name: names.get(r) ?? t("unknownReferee"), license: licenses[r] })),
+            .map((r) => ({
+                referee: r,
+                name: names.get(r) ?? t("unknownReferee"),
+                license: licenses[r],
+                place: places[r],
+            })),
     ];
     const listed = new Set(rows.map((r) => r.referee));
     // The license is part of the label, so that the search finds referees by it too.
@@ -228,6 +242,20 @@ function InvitationContent({ data, referees, onCopyEmail, onShowEmail }: Content
                             </span>
                         </Card.Header>
                         <Card.Body>
+                            <Form.Group className="d-flex align-items-center gap-2 mb-3" controlId="travel-groups">
+                                <Form.Label className="mb-0">{t("travel.count")}</Form.Label>
+                                <Form.Control
+                                    type="number"
+                                    size="sm"
+                                    className="w-auto"
+                                    min={0}
+                                    max={MAX_TRAVEL_GROUPS}
+                                    value={form.travelGroups}
+                                    disabled={disabled}
+                                    onChange={(e) => setForm(setTravelGroups(form, Number(e.target.value)))}
+                                />
+                                <Form.Text>{t("travel.help")}</Form.Text>
+                            </Form.Group>
                             <RefereeTable
                                 rows={rows}
                                 roles={data.roles}
