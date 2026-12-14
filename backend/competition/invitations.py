@@ -465,7 +465,7 @@ def _set_invited(
     )
 
 
-@transaction.atomic
+@transaction.atomic(savepoint=False)
 def save_invitation(
     competition: Competition,
     referees: Iterable[Referee | tuple[Referee, str]],
@@ -475,6 +475,7 @@ def save_invitation(
     copy_emails: Iterable[str] = (),
     travel_groups: int = 0,
     travel_group_of: dict[Referee, int] | None = None,
+    update_statuses: bool = True,
 ) -> Invitation:
     """Save the draft of the invitation.
 
@@ -492,6 +493,9 @@ def save_invitation(
         copy_emails: Addresses that get a copy.
         travel_groups: The number of travel groups.
         travel_group_of: The travel group of each referee.
+        update_statuses: Whether to mark the applications as selected or not
+            selected. Left out when the draft is sent right away, which
+            gives them their final status.
 
     Returns:
         The draft.
@@ -513,6 +517,8 @@ def save_invitation(
     invited = _applications(competition, roles)
     travel = {r.pk: group for r, group in (travel_group_of or {}).items()}
     _set_invited(invitation, dict(zip(invited, roles.values(), strict=True)), travel)
+    if not update_statuses:
+        return invitation
     _update_statuses(
         competition,
         invited,
@@ -525,7 +531,7 @@ def save_invitation(
     return invitation
 
 
-@transaction.atomic
+@transaction.atomic(savepoint=False)
 def send_invitation(
     invitation: Invitation, sender: User | None = None, email: bool = True
 ) -> Invitation:
@@ -554,7 +560,13 @@ def send_invitation(
     invitation.emailed = email
     invitation.save(update_fields=["sent", "sender", "emailed", "modified"])
 
-    invited = list(invitation.invited.all())
+    invited = list(
+        invitation.invited.select_related("user__user__account", "competition__event")
+    )
+    # Those that can be invited are invited now (see _update_statuses).
+    newly_invited = [
+        a for a in invited if a.status in STAFF_MANAGED or a.status == Status.INVITED
+    ]
     declined = _update_statuses(
         competition,
         invited,
@@ -570,11 +582,7 @@ def send_invitation(
     # Push notifications go out either way: the statuses changed.
     from push import notify
 
-    notify.invited(
-        competition.applications.filter(
-            pk__in=[a.pk for a in invited], status=Status.INVITED
-        ).select_related("user__user__account", "competition__event")
-    )
+    notify.invited(newly_invited)
     notify.status_changed_all(declined, by=sender)
     # The calendar feeds of the referees whose status changed.
     from calendars.feed import schedule_rebuild

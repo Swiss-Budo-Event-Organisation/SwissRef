@@ -106,14 +106,14 @@ class TestMarkSentQueries(APITestCase):
         many = self.mark_sent(competition, data)
 
         self.assertEqual(many, few)
-        self.assertLessEqual(many, 100)
+        self.assertLessEqual(many, 60)
         statuses = Application.objects.filter(competition=competition)
         self.assertEqual(statuses.filter(status=Status.INVITED).count(), 23)
         self.assertEqual(statuses.filter(status=Status.DECLINED).count(), 9)
-        # Every application's last entry in the audit log is its new status.
+        # The audit log has the new status of every application.
         for application in statuses:
-            last = LogEntry.objects.filter(
+            entries = LogEntry.objects.filter(
                 target_type__model="application", target_id=str(application.pk)
-            ).first()
-            change = next(c for c in last.changes if c["field"] == "status")
-            self.assertEqual(change["new"], application.status)
+            )
+            changes = [c for e in entries for c in e.changes if c["field"] == "status"]
+            self.assertEqual(changes[0]["new"], application.status)

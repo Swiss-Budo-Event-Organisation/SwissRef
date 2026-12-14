@@ -18,7 +18,7 @@ from audit import signals
 from audit.models import LogEntry
 
 
-@transaction.atomic
+@transaction.atomic(savepoint=False)
 def bulk_update(
     queryset: QuerySet, select_related: Iterable[str] = (), **changes: Any
 ) -> int:
@@ -43,9 +43,16 @@ def bulk_update(
     count = queryset.model._base_manager.filter(pk__in=[o.pk for o in objects]).update(
         **changes
     )
+    if any(hasattr(value, "resolve_expression") for value in changes.values()):
+        # The new values are computed by the database.
+        changed = queryset.model._base_manager.select_related(*select_related)
+        objects = list(changed.filter(pk__in=before))
+    else:
+        for obj in objects:
+            for name, value in changes.items():
+                setattr(obj, name, value)
     entries = []
-    changed = queryset.model._base_manager.select_related(*select_related)
-    for obj in changed.filter(pk__in=before):
+    for obj in objects:
         new = signals.snapshot(config, obj)
         old = before[obj.pk]
         diffs = signals.diff(config, obj, old, new)
@@ -59,7 +66,7 @@ def bulk_update(
     return count
 
 
-@transaction.atomic
+@transaction.atomic(savepoint=False)
 def bulk_create(model: type[Model], objs: Iterable[Model], **kwargs: Any) -> list:
     """`model.objects.bulk_create(objs)`, with an entry for each object."""
     created = model._base_manager.bulk_create(objs, **kwargs)
@@ -80,7 +87,7 @@ def bulk_create(model: type[Model], objs: Iterable[Model], **kwargs: Any) -> lis
     return created
 
 
-@transaction.atomic
+@transaction.atomic(savepoint=False)
 def bulk_save(objs: Iterable[Model], fields: Iterable[str]) -> int:
     """`Model.objects.bulk_update(objs, fields)`, with an entry for each change.
 
