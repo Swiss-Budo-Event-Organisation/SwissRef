@@ -16,6 +16,7 @@ took place (participated, no show), are left alone. Only staff members and
 superusers may invite cancelled applications again.
 """
 
+from collections import defaultdict
 from collections.abc import Callable
 from collections.abc import Iterable
 
@@ -24,6 +25,7 @@ from django.contrib.auth.models import User
 from django.core import mail
 from django.core.mail import EmailMessage
 from django.db import transaction
+from django.db.models import Count
 from django.db.models import Exists
 from django.db.models import OuterRef
 from django.db.models import QuerySet
@@ -37,6 +39,7 @@ import audit
 from accounts.models import user_language
 from accounts.permissions import is_privileged
 from accounts.users import display_name
+from competition.models import AccommodationRequest
 from competition.models import Application
 from competition.models import Competition
 from competition.models import Invitation
@@ -44,6 +47,13 @@ from competition.models import InvitedReferee
 from referee.models import Referee
 
 Status = Application.Status
+# What the log entries of an application describe it with.
+_AUDIT_RELATED = (
+    "competition__event",
+    "user__user",
+    "accommodation_request__event",
+    "accommodation_request__referee__user",
+)
 Role = InvitedReferee.Role
 
 # The order in which the roles are listed, with the heading of each group.
@@ -291,28 +301,72 @@ def locked_referees(
 def _applications(
     competition: Competition, referees: Iterable[Referee]
 ) -> list[Application]:
-    """The application of every referee, created for those who didn't apply."""
+    """The application of every referee, created for those who didn't apply.
+
+    The missing applications are created together, with the accommodation
+    request the referee made for the event, if any.
+    """
     existing = {
         a.user_id: a for a in competition.applications.select_related("user__user")
     }
-    requests = {
-        r.referee_id: r
-        for r in competition.event.accommodation_requests.select_related(
-            "referee__user"
+    missing = [r for r in referees if r.pk not in existing]
+    if missing:
+        requests: dict[int, AccommodationRequest] = {}
+        for request in (
+            competition.event.accommodation_requests.filter(referee__in=missing)
+            .select_related("event", "referee__user")
+            .order_by("pk")
+        ):
+            requests.setdefault(request.referee_id, request)
+        # Saving puts an application behind the referee's others, which
+        # creating them together skips.
+        placed = dict(
+            Application.objects.filter(user__in=missing)
+            .values_list("user")
+            .annotate(Count("pk"))
         )
-    }
-    applications = []
-    for referee in referees:
-        application = existing.get(referee.pk)
-        if application is None:
-            application = Application.objects.create(
-                user=referee,
-                competition=competition,
-                status=Status.SELECTED,
-                accommodation_request=requests.get(referee.pk),
+        existing.update(
+            (application.user_id, application)
+            for application in audit.bulk_create(
+                Application,
+                [
+                    Application(
+                        user=referee,
+                        competition=competition,
+                        status=Status.SELECTED,
+                        accommodation_request=requests.get(referee.pk),
+                        _order=placed.get(referee.pk, 0),
+                    )
+                    for referee in missing
+                ],
             )
-        applications.append(application)
-    return applications
+        )
+    return [existing[referee.pk] for referee in referees]
+
+
+def _set_statuses(
+    applications: Iterable[Application], status_of: Callable[[Application], int]
+) -> None:
+    """Give the applications their status, with one change for each status.
+
+    Args:
+        applications: The applications, which get the new status.
+        status_of: Function that gives the status of an application.
+    """
+    groups: dict[int, list[Application]] = defaultdict(list)
+    for application in applications:
+        status = status_of(application)
+        if application.status != status:
+            groups[status].append(application)
+        application.status = status
+    now = timezone.now()
+    for status, group in groups.items():
+        audit.bulk_update(
+            Application.objects.filter(pk__in=[a.pk for a in group]),
+            select_related=_AUDIT_RELATED,
+            status=status,
+            modified=now,
+        )
 
 
 def _update_statuses(
@@ -335,44 +389,19 @@ def _update_statuses(
     Returns:
         The applications that were not invited and changed to other_status.
     """
-    from competition.accommodation import link_request
+    from competition.accommodation import link_requests
 
     # Who may invite which application is checked before.
     invited_pks = [a.pk for a in invited]
     applications = competition.applications.select_related("user__user")
-    requests = {
-        r.referee_id: r
-        for r in competition.event.accommodation_requests.select_related(
-            "referee__user"
-        )
-    }
-    now = timezone.now()
-    new_status: dict[int, list[Application]] = {}
-    for application in applications.filter(
-        pk__in=invited_pks, status__in=STAFF_MANAGED
-    ):
-        status = selected_status(application)
-        if application.status != status:
-            new_status.setdefault(status, []).append(application)
-        link_request(application, requests)
-    changed = []
-    for application in applications.exclude(pk__in=invited_pks).filter(
-        status__in=others
-    ):
-        if application.status != other_status:
-            changed.append(application)
-    if changed:
-        new_status.setdefault(other_status, []).extend(changed)
-    # One update per status instead of one per application.
-    for status, group in new_status.items():
-        audit.bulk_update(
-            Application.objects.filter(pk__in=[a.pk for a in group]),
-            status=status,
-            modified=now,
-        )
-        for application in group:
-            application.status = status
-            application.modified = now
+    selected = list(applications.filter(pk__in=invited_pks, status__in=STAFF_MANAGED))
+    _set_statuses(selected, selected_status)
+    link_requests(selected)
+    unselected = list(
+        applications.exclude(pk__in=invited_pks).filter(status__in=others)
+    )
+    changed = [a for a in unselected if a.status != other_status]
+    _set_statuses(unselected, lambda _application: other_status)
     return changed
 
 
@@ -546,8 +575,7 @@ def send_invitation(
             pk__in=[a.pk for a in invited], status=Status.INVITED
         ).select_related("user__user__account", "competition__event")
     )
-    for application in declined:
-        notify.status_changed(application, by=sender)
+    notify.status_changed_all(declined, by=sender)
     # The calendar feeds of the referees whose status changed.
     from calendars.feed import schedule_rebuild
 
