@@ -3,8 +3,11 @@ The historic search of a referee's own applications. Every criterion is
 optional, and an application has to meet all that are given.
 """
 
+from datetime import date
+
 from django.db.models import Q
 from django.db.models import QuerySet
+from django.http import QueryDict
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
 from rest_framework.exceptions import ValidationError
@@ -44,7 +47,7 @@ def _every_word_somewhere(term: str, fields: list[str]) -> Q:
     return condition
 
 
-def _date(params, name):
+def _date(params: QueryDict, name: str) -> date | None:
     """Read an optional date from the query parameters.
 
     Args:
@@ -66,7 +69,7 @@ def _date(params, name):
     return date
 
 
-def _statuses(params) -> list[int]:
+def _statuses(params: QueryDict) -> list[int]:
     """Read the statuses from the query parameters.
 
     Args:
@@ -92,7 +95,7 @@ def _statuses(params) -> list[int]:
     return statuses
 
 
-def search_applications(applications: QuerySet, params) -> QuerySet:
+def search_applications(applications: QuerySet, params: QueryDict) -> QuerySet:
     """Filter the applications by the query parameters.
 
     The parameters are:

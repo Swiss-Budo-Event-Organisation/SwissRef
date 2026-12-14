@@ -1,4 +1,6 @@
 from datetime import datetime
+from typing import Any
+from typing import Self
 
 from django.contrib.auth.models import Group
 from django.contrib.auth.models import User
@@ -115,7 +117,7 @@ class Event(models.Model):
         """
         return f"{self.name}"
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         """Save the event, keeping `deleted_at` in step with the status.
 
         Args:
@@ -130,14 +132,14 @@ class Event(models.Model):
                 kwargs["update_fields"] = {*update_fields, "deleted_at"}
         super().save(*args, **kwargs)
 
-    def get_absolute_url(self):
+    def get_absolute_url(self) -> str:
         """Give the URL of the event's page."""
         return reverse(
             "event-detail", kwargs={"year": self.start.year, "slug": self.slug}
         )
 
     @classmethod
-    def create(cls, name: str, start: datetime, **kwargs):
+    def create(cls, name: str, start: datetime, **kwargs: Any) -> Self:
         """Create an event with a slug that is free for its year.
 
         Args:
@@ -417,7 +419,7 @@ class Application(models.Model):
         verbose_name = _("Application")
         verbose_name_plural = _("Applications")
 
-    def __str__(self):
+    def __str__(self) -> str:
         """Describe the application by event, date and referee."""
         return (
             f"Application: {self.competition.event.name} "
@@ -592,7 +594,7 @@ class InvitedReferee(models.Model):
         return f"{self.application.user.name} ({self.get_role_display()})"
 
     @property
-    def competition(self):
+    def competition(self) -> Competition:
         """Give the competition of the invitation."""
         return self.invitation.competition
 

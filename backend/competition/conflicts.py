@@ -162,7 +162,7 @@ class InvitationConflicts(APIException):
     )
     default_code = "invitation_conflicts"
 
-    def __init__(self, conflicts: list[dict]):
+    def __init__(self, conflicts: list[dict]) -> None:
         """Keep the conflicts in the error's detail.
 
         Args:

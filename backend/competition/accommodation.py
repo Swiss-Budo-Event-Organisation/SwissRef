@@ -21,9 +21,14 @@ that ask for one of the offers, as a CSV file or by e-mail to users and
 further addresses (see `request_mails`). The e-mail is not saved.
 """
 
+from __future__ import annotations
+
 import csv
 import io
 from collections.abc import Iterable
+from datetime import date
+from datetime import datetime
+from typing import TYPE_CHECKING
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -43,6 +48,9 @@ from competition.models import Application
 from competition.models import Event
 from competition.permissions import can_invite
 from referee.models import Referee
+
+if TYPE_CHECKING:
+    from competition.models import Accommodation
 
 Status = Application.Status
 
@@ -134,7 +142,12 @@ def drop_if_unused(referee: Referee, event: Event) -> None:
         request.delete()
 
 
-def request_errors(event: Event, accommodation, arrival, departure) -> dict:
+def request_errors(
+    event: Event,
+    accommodation: Accommodation | None,
+    arrival: date | None,
+    departure: date | None,
+) -> dict:
     """Find what is wrong with an accommodation request.
 
     The accommodation must be one of the event's offers, and the stay must
@@ -170,12 +183,12 @@ def request_errors(event: Event, accommodation, arrival, departure) -> dict:
     return errors
 
 
-def _day(moment):
+def _day(moment: datetime | None) -> date | None:
     """The local day of a time, or None."""
     return timezone.localdate(moment) if moment is not None else None
 
 
-def can_manage_requests(user, event: Event) -> bool:
+def can_manage_requests(user: User, event: Event) -> bool:
     """Tell whether the user may see and forward the requests.
 
     Those who may edit the event and the invitors of its competitions may.
@@ -222,7 +235,7 @@ def booking_requests(event: Event) -> QuerySet[AccommodationRequest]:
     )
 
 
-def _date(value) -> str:
+def _date(value: date | None) -> str:
     """Format a date as day.month.year.
 
     Args:
@@ -268,7 +281,9 @@ def _header() -> list[str]:
     ]
 
 
-def requests_csv(event: Event, requests=None) -> str:
+def requests_csv(
+    event: Event, requests: Iterable[AccommodationRequest] | None = None
+) -> str:
     """The booking list as CSV, in the active language."""
     if requests is None:
         requests = booking_requests(event)
@@ -373,12 +388,20 @@ def request_mails(
     return messages
 
 
-def recipient_addresses(sender, users=(), emails=()) -> list[str]:
+def recipient_addresses(
+    sender: User | None, users: Iterable[User] = (), emails: Iterable[str] = ()
+) -> list[str]:
     """The addresses the booking list goes to, as `request_mails` sends it."""
     return [email for _name, email, _language in _recipients(sender, users, emails)]
 
 
-def send_request_mails(event, sender, users=(), emails=(), message="") -> list[str]:
+def send_request_mails(
+    event: Event,
+    sender: User | None,
+    users: Iterable[User] = (),
+    emails: Iterable[str] = (),
+    message: str = "",
+) -> list[str]:
     """Send the booking list in the background.
 
     The sending is queued (see competition.tasks.send_accommodation_mails)

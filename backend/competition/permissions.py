@@ -20,7 +20,7 @@ from competition.models import Competition
 from competition.models import CompetitionCategory
 
 
-def administered_categories(user) -> QuerySet[CompetitionCategory]:
+def administered_categories(user: User) -> QuerySet[CompetitionCategory]:
     """List the categories the user administers.
 
     Args:
@@ -37,7 +37,7 @@ def administered_categories(user) -> QuerySet[CompetitionCategory]:
     return CompetitionCategory.objects.filter(admins__in=user.groups.all())
 
 
-def observed_categories(user) -> QuerySet[CompetitionCategory]:
+def observed_categories(user: User) -> QuerySet[CompetitionCategory]:
     """List the categories the user observes or administers.
 
     Args:
@@ -57,7 +57,7 @@ def observed_categories(user) -> QuerySet[CompetitionCategory]:
     ).distinct()
 
 
-def can_list_grades(user) -> bool:
+def can_list_grades(user: User) -> bool:
     """Tell whether the user may open the list of all grades.
 
     The list shows the notes the user may read. Staff members, superusers,
@@ -73,7 +73,7 @@ def can_list_grades(user) -> bool:
     return observed_categories(user).exists()
 
 
-def managed_competitions(user) -> QuerySet[Competition]:
+def managed_competitions(user: User) -> QuerySet[Competition]:
     """List the competitions the user may manage.
 
     Args:
@@ -89,7 +89,7 @@ def managed_competitions(user) -> QuerySet[Competition]:
     ).distinct()
 
 
-def observed_competitions(user) -> QuerySet[Competition]:
+def observed_competitions(user: User) -> QuerySet[Competition]:
     """List the competitions the user may observe.
 
     Args:
@@ -103,7 +103,7 @@ def observed_competitions(user) -> QuerySet[Competition]:
     return Competition.objects.filter(category__in=observed_categories(user)).distinct()
 
 
-def can_manage_competition(user, competition: Competition) -> bool:
+def can_manage_competition(user: User, competition: Competition) -> bool:
     """Tell whether the user may manage the competition.
 
     Args:
@@ -117,7 +117,7 @@ def can_manage_competition(user, competition: Competition) -> bool:
 
 
 def can_assign_categories(
-    user,
+    user: User,
     categories: Iterable[CompetitionCategory],
     current: Iterable[CompetitionCategory] = (),
 ) -> bool:
@@ -142,7 +142,7 @@ def can_assign_categories(
     return changed <= allowed
 
 
-def managed_applications(user) -> QuerySet[Application]:
+def managed_applications(user: User) -> QuerySet[Application]:
     """List the applications the user may manage.
 
     Args:
@@ -154,7 +154,7 @@ def managed_applications(user) -> QuerySet[Application]:
     return Application.objects.filter(competition__in=managed_competitions(user))
 
 
-def can_create_events(user) -> bool:
+def can_create_events(user: User) -> bool:
     """Tell whether the user may open the event creation page at all.
 
     Staff members and users whose groups grant the permission to add events
@@ -169,7 +169,7 @@ def can_create_events(user) -> bool:
     return user.is_authenticated and user.has_perm("competition.add_event")
 
 
-def can_create_event(user, categories: Iterable[CompetitionCategory]) -> bool:
+def can_create_event(user: User, categories: Iterable[CompetitionCategory]) -> bool:
     """Tell whether the user may create an event with these categories.
 
     Staff members may; others need the permission to add events and must be
@@ -185,7 +185,7 @@ def can_create_event(user, categories: Iterable[CompetitionCategory]) -> bool:
     return can_create_events(user) and administers_any(user, categories)
 
 
-def administers_any(user, categories: Iterable[CompetitionCategory]) -> bool:
+def administers_any(user: User, categories: Iterable[CompetitionCategory]) -> bool:
     """Is the user staff or in the admin group of one of the categories?"""
     if is_privileged(user):
         return True
@@ -193,7 +193,7 @@ def administers_any(user, categories: Iterable[CompetitionCategory]) -> bool:
     return administered_categories(user).filter(pk__in=pks).exists()
 
 
-def can_apply(user, competition: Competition) -> bool:
+def can_apply(user: User, competition: Competition) -> bool:
     """Tell whether the user may apply for the competition.
 
     Only members of the member group of one of its categories may. Admins and
@@ -212,7 +212,7 @@ def can_apply(user, competition: Competition) -> bool:
     return competition.category.filter(members__in=user.groups.all()).exists()
 
 
-def can_invite(user, competition: Competition) -> bool:
+def can_invite(user: User, competition: Competition) -> bool:
     """Tell whether the user may prepare and send the invitation.
 
     The competition's invitor and staff members may.
@@ -231,7 +231,7 @@ def can_invite(user, competition: Competition) -> bool:
     return competition.invitor.user_id == user.pk
 
 
-def full_profile_users(user, read_only: bool) -> QuerySet[User]:
+def full_profile_users(user: User, read_only: bool) -> QuerySet[User]:
     """List the users whose full profile the user may see.
 
     That includes the IBAN. It is the user's own, any for staff members, and

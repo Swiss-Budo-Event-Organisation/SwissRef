@@ -14,6 +14,11 @@ all of them, head referees their own; with `attendance=mine` everyone sees
 only their own. The other criteria are in `search_past_events`.
 """
 
+from __future__ import annotations
+
+from datetime import date
+from typing import TYPE_CHECKING
+
 from django.db.models import Count
 from django.db.models import Exists
 from django.db.models import IntegerField
@@ -23,6 +28,7 @@ from django.db.models import Q
 from django.db.models import QuerySet
 from django.db.models import Subquery
 from django.db.models.functions import Coalesce
+from django.http import QueryDict
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
@@ -36,6 +42,9 @@ from competition.models import CompetitionCategory
 from competition.models import Event
 from competition.models import Invitation
 from competition.models import InvitedReferee
+
+if TYPE_CHECKING:
+    from django.contrib.auth.models import User
 
 MINE = "mine"
 ALL = "all"
@@ -124,7 +133,7 @@ def with_attendance_state(competitions: QuerySet[Competition]) -> QuerySet:
     )
 
 
-def open_competitions(user, only_own: bool) -> QuerySet[Competition]:
+def open_competitions(user: User, only_own: bool) -> QuerySet[Competition]:
     """List the started competitions with open attendance the user may confirm.
 
     Args:
@@ -154,7 +163,7 @@ def _every_word_somewhere(term: str, fields: list[str]) -> Q:
     return condition
 
 
-def _date(params, name):
+def _date(params: QueryDict, name: str) -> date | None:
     """Read an optional date from the query parameters.
 
     Args:
@@ -176,7 +185,7 @@ def _date(params, name):
     return date
 
 
-def _categories(params) -> list[int]:
+def _categories(params: QueryDict) -> list[int]:
     """Read the categories from the query parameters.
 
     Args:
@@ -207,7 +216,7 @@ def _categories(params) -> list[int]:
     return ids
 
 
-def attendance_mode(user, params) -> str | None:
+def attendance_mode(user: User, params: QueryDict) -> str | None:
     """Read the `attendance` parameter.
 
     Only staff members may see the open attendance data of every head
@@ -236,7 +245,9 @@ def attendance_mode(user, params) -> str | None:
     return mode
 
 
-def search_past_events(events: QuerySet[Event], user, params) -> QuerySet[Event]:
+def search_past_events(
+    events: QuerySet[Event], user: User, params: QueryDict
+) -> QuerySet[Event]:
     """Filter the past events by the query parameters.
 
     Each event gets the competitions with open attendance data the user may

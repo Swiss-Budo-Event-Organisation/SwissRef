@@ -15,9 +15,13 @@ The invitors of the event's competitions, their head referees and the admins
 of the event may download it (see `can_download`).
 """
 
+from __future__ import annotations
+
 import io
 from dataclasses import dataclass
 from dataclasses import field
+from datetime import datetime
+from typing import TYPE_CHECKING
 
 from django.utils import formats
 from django.utils import timezone
@@ -34,6 +38,11 @@ from competition.models import Event
 from competition.models import InvitedReferee
 from competition.permissions import can_invite
 from referee.models import Referee
+
+if TYPE_CHECKING:
+    from django.contrib.auth.models import User
+
+    from helper.models import Address
 
 Role = InvitedReferee.Role
 Status = Application.Status
@@ -52,7 +61,7 @@ ROLE_ORDER = [
 RECORDED = (Status.PARTICIPATED, Status.NOSHOW)
 
 
-def can_download(user, event: Event) -> bool:
+def can_download(user: User, event: Event) -> bool:
     """Tell whether the user may download the expense form of the event.
 
     Staff members and the admins of the event, the invitors of its
@@ -159,7 +168,7 @@ def filename(event: Event, extension: str) -> str:
     return f"{timezone.localtime(event.start):%Y-%m-%d}_expenses-{name}.{extension}"
 
 
-def _date(moment, pattern: str = "d.m.Y") -> str:
+def _date(moment: datetime | None, pattern: str = "d.m.Y") -> str:
     """Format a moment in local time.
 
     Args:
@@ -172,7 +181,7 @@ def _date(moment, pattern: str = "d.m.Y") -> str:
     return formats.date_format(timezone.localtime(moment), pattern) if moment else ""
 
 
-def _address(address) -> str:
+def _address(address: Address) -> str:
     """The address on one line, without the comma of a missing country."""
     return str(address).strip(", ") if address is not None else ""
 

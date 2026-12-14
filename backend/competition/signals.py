@@ -1,3 +1,6 @@
+from typing import Any
+
+from django.db.models import Model
 from django.db.models.signals import post_save
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
@@ -8,7 +11,9 @@ from .models import CompetitionCategory
 
 
 @receiver(pre_save, sender=CompetitionCategory)
-def remember_category_name(sender, instance, raw=False, **kwargs):
+def remember_category_name(
+    sender: type[Model], instance: Model, raw: bool = False, **kwargs: Any
+) -> None:
     """Keep the stored name so that post_save can detect a rename."""
     instance._previous_name = None
     if raw or instance.pk is None:
@@ -19,7 +24,13 @@ def remember_category_name(sender, instance, raw=False, **kwargs):
 
 
 @receiver(post_save, sender=CompetitionCategory)
-def sync_category_groups(sender, instance, created, raw=False, **kwargs):
+def sync_category_groups(
+    sender: type[Model],
+    instance: Model,
+    created: bool,
+    raw: bool = False,
+    **kwargs: Any,
+) -> None:
     """Create or rename the groups of a category.
 
     Every new category gets its member, admin and observer group, and these

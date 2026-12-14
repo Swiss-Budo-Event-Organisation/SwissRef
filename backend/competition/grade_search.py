@@ -14,6 +14,8 @@ Query parameters, all optional and combined with "and":
   on or after, and on or before, the date (YYYY-MM-DD).
 """
 
+from datetime import date
+
 from django.db.models import DateField
 from django.db.models import OuterRef
 from django.db.models import Q
@@ -21,6 +23,7 @@ from django.db.models import QuerySet
 from django.db.models import Subquery
 from django.db.models.functions import Coalesce
 from django.db.models.functions import TruncDate
+from django.http import QueryDict
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
 from rest_framework.exceptions import ValidationError
@@ -30,7 +33,7 @@ from referee.models import Examination
 NAME_FIELDS = ("first_name", "last_name", "username")
 
 
-def _date(params, name: str):
+def _date(params: QueryDict, name: str) -> date | None:
     """Read an optional date from the query parameters.
 
     Args:
@@ -52,7 +55,7 @@ def _date(params, name: str):
     return parsed
 
 
-def _ids(params, name: str) -> list[int]:
+def _ids(params: QueryDict, name: str) -> list[int]:
     """Read a list of ids from the query parameters.
 
     Args:
@@ -89,7 +92,7 @@ def with_date(grades: QuerySet) -> QuerySet:
     )
 
 
-def search_grades(grades: QuerySet, params) -> QuerySet:
+def search_grades(grades: QuerySet, params: QueryDict) -> QuerySet:
     """The grades matching the query parameters, see the module docstring."""
     grades = with_date(grades)
     for word in params.get("search", "").split():

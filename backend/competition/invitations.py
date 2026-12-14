@@ -16,11 +16,13 @@ took place (participated, no show), are left alone. Only staff members and
 superusers may invite cancelled applications again.
 """
 
+from collections.abc import Callable
 from collections.abc import Iterable
 
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import mail
+from django.core.mail import EmailMessage
 from django.db import transaction
 from django.db.models import Exists
 from django.db.models import OuterRef
@@ -78,7 +80,7 @@ MANAGED = frozenset(
 STAFF_MANAGED = MANAGED | {Status.CANCELLED}
 
 
-def invitable_statuses(user=None) -> frozenset:
+def invitable_statuses(user: User | None = None) -> frozenset:
     """The statuses of the applications the user may invite."""
     if is_privileged(user):
         return STAFF_MANAGED
@@ -195,7 +197,7 @@ def head_referee_user_id(competition: Competition) -> int | None:
     return referee.user_id if referee is not None else None
 
 
-def current_invited_as(user, role: str) -> QuerySet[InvitedReferee]:
+def current_invited_as(user: User, role: str) -> QuerySet[InvitedReferee]:
     """List the user's places with the role in the last invitations.
 
     It looks at the invitation sent last for each competition. Referees left
@@ -274,7 +276,7 @@ def default_subject(competition: Competition) -> str:
 
 
 def locked_referees(
-    competition: Competition, referees: Iterable[Referee], user=None
+    competition: Competition, referees: Iterable[Referee], user: User | None = None
 ) -> list[Referee]:
     """The referees whose application the user may not invite."""
     pks = {referee.pk for referee in referees}
@@ -286,7 +288,9 @@ def locked_referees(
     ]
 
 
-def _applications(competition, referees) -> list[Application]:
+def _applications(
+    competition: Competition, referees: Iterable[Referee]
+) -> list[Application]:
     """The application of every referee, created for those who didn't apply."""
     existing = {a.user_id: a for a in competition.applications.all()}
     applications = []
@@ -306,7 +310,11 @@ def _applications(competition, referees) -> list[Application]:
 
 
 def _update_statuses(
-    competition, invited, selected_status, other_status, others
+    competition: Competition,
+    invited: Iterable[Application],
+    selected_status: Callable[[Application], int],
+    other_status: int,
+    others: Iterable[int],
 ) -> list[Application]:
     """Update the statuses of the competition's applications.
 
@@ -464,7 +472,9 @@ def save_invitation(
 
 
 @transaction.atomic
-def send_invitation(invitation: Invitation, sender=None, email=True) -> Invitation:
+def send_invitation(
+    invitation: Invitation, sender: User | None = None, email: bool = True
+) -> Invitation:
     """Send the invitation.
 
     The invited applications become invited, all others declined. The e-mails
@@ -544,7 +554,7 @@ def cancel_application(application: Application) -> None:
     drop_if_unused(application.user, application.competition.event)
 
 
-def _name_key(referee: Referee):
+def _name_key(referee: Referee) -> tuple[str, str, str]:
     """Make the key to sort referees by name.
 
     Args:
@@ -832,7 +842,9 @@ def _invitation_context(invitation: Invitation, recipient: str | None) -> dict:
     )
 
 
-def _mail(invitation, recipient, to, language, reply_to):
+def _mail(
+    invitation: Invitation, recipient: str, to: str, language: str, reply_to: str | None
+) -> EmailMessage:
     """Build the e-mail to one recipient.
 
     The sender's subject and message stay as written; the rest is in the
@@ -957,7 +969,7 @@ def invitation_email_text(invitation: Invitation) -> dict:
     )
 
 
-def _invitation_data(invitation):
+def _invitation_data(invitation: Invitation | None) -> dict | None:
     """Describe an invitation for the invitation page.
 
     Args:
@@ -993,7 +1005,9 @@ def _invitation_data(invitation):
     }
 
 
-def received_invitation(invitation, application=None):
+def received_invitation(
+    invitation: Invitation, application: Application | None = None
+) -> dict:
     """Describe a sent invitation as its invited referees read it.
 
     Args:
@@ -1084,7 +1098,7 @@ def referee_places(referees: Iterable[int] | None = None) -> dict[int, str]:
     return {pk: f"{code} {city}".strip() for pk, code, city in rows}
 
 
-def invitation_overview(competition, user=None):
+def invitation_overview(competition: Competition, user: User | None = None) -> dict:
     """Describe what the invitation page shows.
 
     That is the competition, the draft (or the invitation sent last as

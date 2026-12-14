@@ -14,8 +14,13 @@ as starting point: the pick changes the draft instead, with the roles and
 travel groups of those who stay.
 """
 
+from __future__ import annotations
+
 from collections.abc import Iterable
+from collections.abc import Mapping
+from datetime import date
 from datetime import timedelta
+from typing import TYPE_CHECKING
 
 from django.contrib.auth.models import Group
 from django.db import transaction
@@ -23,6 +28,7 @@ from django.db.models import Count
 from django.db.models import Max
 from django.db.models import OuterRef
 from django.db.models import Q
+from django.db.models import QuerySet
 from django.db.models import Subquery
 from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import ValidationError
@@ -44,6 +50,9 @@ from competition.models import Invitation
 from competition.models import InvitedReferee
 from referee.models import Referee
 
+if TYPE_CHECKING:
+    from django.contrib.auth.models import User
+
 Status = Application.Status
 Role = InvitedReferee.Role
 
@@ -52,7 +61,7 @@ Role = InvitedReferee.Role
 OPEN_EVENTS = (Event.Status.ACTIVE, Event.Status.HIDDEN, Event.Status.PREVIEW)
 
 
-def _source(competition: Competition):
+def _source(competition: Competition) -> Invitation | None:
     """The invitation the pick starts from: the draft, else the one sent last."""
     return draft(competition) or latest_sent(competition)
 
@@ -83,7 +92,7 @@ def current_picks(competition: Competition) -> dict[int, str]:
     }
 
 
-def can_assign(user) -> bool:
+def can_assign(user: User) -> bool:
     """Tell whether the user may use the assignment page.
 
     Staff members may, and invitors of a competition that has not taken
@@ -108,7 +117,7 @@ def can_assign(user) -> bool:
     ).exists()
 
 
-def assignable_referees():
+def assignable_referees() -> QuerySet[Referee]:
     """The referees to offer for the grid: active, not hidden or deleted."""
     return (
         Referee.objects.filter(user__is_active=True)
@@ -147,7 +156,9 @@ DEFAULT_DAYS = 30
 MAX_GRID_COMPETITIONS = 10
 
 
-def assignable_competitions(user, start=None, end=None) -> list[Competition]:
+def assignable_competitions(
+    user: User, start: date | None = None, end: date | None = None
+) -> list[Competition]:
     """List the competitions the user may invite for.
 
     Args:
@@ -354,7 +365,10 @@ def competitions_to_choose(competitions: Iterable[Competition]) -> list[dict]:
 
 
 def competitions_overview(
-    competitions: Iterable[Competition], invitations=None, picks=None, applied=None
+    competitions: Iterable[Competition],
+    invitations: tuple[dict[int, Invitation], dict[int, Invitation]] | None = None,
+    picks: dict[int, dict[int, str]] | None = None,
+    applied: dict[int, int] | None = None,
 ) -> list[dict]:
     """The competitions as the grid shows them, in a constant number of queries."""
     competitions = list(competitions)
@@ -461,7 +475,7 @@ def assignment_overview(
 
 @transaction.atomic
 def save_assignment(
-    competitions: Iterable[Competition], picks: dict[int, Iterable[int]], user
+    competitions: Iterable[Competition], picks: dict[int, Iterable[int]], user: User
 ) -> None:
     """Pick the referees for each competition.
 
@@ -531,7 +545,12 @@ def _select(competition: Competition, referees: list[Referee]) -> None:
     )
 
 
-def _change_draft(competition, source, referees, current) -> None:
+def _change_draft(
+    competition: Competition,
+    source: Invitation,
+    referees: Mapping[int, Referee],
+    current: dict[int, str],
+) -> None:
     """Save the draft with the picked referees, keeping the rest of `source`."""
     before = {a.pk: a.status for a in competition.applications.all()}
     travel = {

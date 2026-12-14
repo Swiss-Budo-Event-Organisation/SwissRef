@@ -15,8 +15,13 @@ Apart from staff, users also need the model permission itself, which the
 admin and observer groups grant (see competition.groups).
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from django.contrib.auth.backends import BaseBackend
 from django.db.models import Exists
+from django.db.models import Model
 from django.db.models import OuterRef
 from django.db.models import Q
 from django.db.models import QuerySet
@@ -29,6 +34,9 @@ from .models import CompetitionCategory
 from .models import Event
 from .models import InvitedReferee
 
+if TYPE_CHECKING:
+    from django.contrib.auth.models import User
+
 ACTIONS = ("add", "change", "delete", "view")
 MODELS = ("event", "competition")
 PERMISSIONS = frozenset(
@@ -36,12 +44,12 @@ PERMISSIONS = frozenset(
 )
 
 
-def event_categories(event: Event):
+def event_categories(event: Event) -> QuerySet[CompetitionCategory]:
     """Categories assigned to any competition of the event."""
     return CompetitionCategory.objects.filter(competition__event=event).distinct()
 
 
-def _event_of(obj):
+def _event_of(obj: Model) -> Event | None:
     """Find the event of an object.
 
     Args:
@@ -58,7 +66,7 @@ def _event_of(obj):
 
 
 class CategoryPermissionBackend(BaseBackend):
-    def get_all_permissions(self, user_obj, obj=None):
+    def get_all_permissions(self, user_obj: User, obj: Model | None = None) -> set[str]:
         """List the permissions of the user that hold without an object.
 
         Args:
@@ -74,7 +82,7 @@ class CategoryPermissionBackend(BaseBackend):
             return set(PERMISSIONS)
         return set()
 
-    def has_perm(self, user_obj, perm, obj=None):
+    def has_perm(self, user_obj: User, perm: str, obj: Model | None = None) -> bool:
         """Tell whether the user holds the permission, for an event or competition.
 
         Staff members and superusers may. Others need the permission of their
@@ -108,7 +116,7 @@ class CategoryPermissionBackend(BaseBackend):
         return event_categories(event).filter(allowed).exists()
 
 
-def with_category_roles(events: QuerySet[Event], user) -> QuerySet[Event]:
+def with_category_roles(events: QuerySet[Event], user: User) -> QuerySet[Event]:
     """Annotate the user's roles in the categories of the events.
 
     It marks whether the user is in the admin group (`user_admins_category`)
@@ -139,7 +147,7 @@ def with_category_roles(events: QuerySet[Event], user) -> QuerySet[Event]:
     )
 
 
-def has_event_perm(user, perm: str, event: Event) -> bool:
+def has_event_perm(user: User, perm: str, event: Event) -> bool:
     """Check a permission for an event without a query for each event.
 
     Like ``user.has_perm(perm, event)``, but it uses the annotations of

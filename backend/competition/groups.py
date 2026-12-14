@@ -6,9 +6,17 @@ members, one with the suffix "Admin" for those managing its competitions and
 one with the suffix "Observer" for those who may view them.
 """
 
+from __future__ import annotations
+
+from collections.abc import Iterable
+from typing import TYPE_CHECKING
+
 from django.contrib.auth.models import Group
 from django.contrib.auth.models import Permission
 from django.db.models import Q
+
+if TYPE_CHECKING:
+    from competition.models import CompetitionCategory
 
 ADMIN_SUFFIX = "Admin"
 OBSERVER_SUFFIX = "Observer"
@@ -52,7 +60,9 @@ def group_names(name: str) -> tuple[str, str, str]:
     return name, f"{name} {ADMIN_SUFFIX}", f"{name} {OBSERVER_SUFFIX}"
 
 
-def _codenames(models, actions):
+def _codenames(
+    models: dict[str, Iterable[str]], actions: Iterable[str]
+) -> list[tuple[str, str]]:
     """List the permissions to grant as pairs of app label and codename.
 
     Args:
@@ -97,7 +107,7 @@ def permissions_query(codenames: list[tuple[str, str]]) -> Q:
     return query
 
 
-def create_category_groups(category):
+def create_category_groups(category: CompetitionCategory) -> None:
     """Create the three groups of a category and link them to it.
 
     Nothing is created if the category already has groups assigned.
@@ -132,7 +142,7 @@ def create_category_groups(category):
             setattr(category, field, group)
 
 
-def rename_category_groups(category, old_name):
+def rename_category_groups(category: CompetitionCategory, old_name: str) -> None:
     """Rename the groups of a category after the category was renamed.
 
     The linked groups are renamed only while they still carry the default

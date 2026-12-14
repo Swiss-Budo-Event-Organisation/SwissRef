@@ -1,9 +1,17 @@
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING
+
 from celery import shared_task
 from django.core import mail
 
+if TYPE_CHECKING:
+    from competition.models import Event
+
 
 @shared_task
-def send_mails(messages: list[mail.EmailMessage]):
+def send_mails(messages: list[mail.EmailMessage]) -> None:
     """Send e-mails over one connection.
 
     Args:
@@ -14,7 +22,7 @@ def send_mails(messages: list[mail.EmailMessage]):
 
 
 @shared_task
-def send_invitation_mails(invitation_id: int):
+def send_invitation_mails(invitation_id: int) -> None:
     """E-mail a sent invitation to everyone it concerns."""
     from competition.invitations import invitation_mails
     from competition.models import Invitation
@@ -34,7 +42,7 @@ def send_accommodation_mails(
     user_ids: list[int],
     emails: list[str],
     message: str = "",
-):
+) -> None:
     """E-mail the booking list of an event to the users and addresses.
 
     See competition.accommodation.request_mails. It takes plain values: the
@@ -66,7 +74,7 @@ def send_accommodation_mails(
 ARCHIVE_AFTER_MONTHS = 6
 
 
-def months_before(moment, months: int):
+def months_before(moment: datetime, months: int) -> datetime:
     """Go back a number of months.
 
     Args:
@@ -124,7 +132,7 @@ def archive_past_events() -> int:
 PRUNE_AFTER_DAYS = 365
 
 
-def delete_event(event) -> None:
+def delete_event(event: Event) -> None:
     """Delete the event for good.
 
     Its competitions, applications, invitations, accommodations and grades go
