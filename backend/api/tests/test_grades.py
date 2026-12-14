@@ -396,6 +396,7 @@ class TestWhoGrades(GradeTestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertFalse(response.data["can_confirm_attendance"])
         self.assertFalse(response.data["can_edit_admin_note"])
+        self.assertTrue(response.data["can_enter_grades"])
         rows = {row["name"]: row for row in response.data["referees"]}
         self.assertTrue(rows["Anna Arm"]["can_grade"])
         self.assertFalse(rows["Oscar Observer"]["can_grade"])
@@ -453,6 +454,9 @@ class TestWhoGrades(GradeTestCase):
 
     def test_head_referee_without_observer_role_does_not_grade(self):
         self.hanna.user.groups.remove(self.national.observers)
+        response = self.client.get(self.url())
+        self.assertTrue(response.data["can_confirm_attendance"])
+        self.assertFalse(response.data["can_enter_grades"])
         response = self.save_grades(self.entry(self.anna, grade="8"))
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertFalse(Grade.objects.exists())
