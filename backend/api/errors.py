@@ -20,7 +20,6 @@ from django.views.defaults import server_error as django_server_error
 from rest_framework import exceptions
 from rest_framework.negotiation import DefaultContentNegotiation
 from rest_framework.response import Response
-from rest_framework.views import exception_handler as drf_exception_handler
 
 API_PREFIXES = ("/api/", "/_allauth/")
 
@@ -72,6 +71,9 @@ def exception_handler(exc: Exception, context: dict[str, Any]) -> Response | Non
         The response, or None for an exception DRF does not handle, which
         then ends in the 500 handler.
     """
+    # Imported here: DRF's views read the settings, which name this module.
+    from rest_framework.views import exception_handler as drf_exception_handler
+
     if isinstance(exc, Http404):
         exc = exceptions.NotFound()
     elif isinstance(exc, DjangoPermissionDenied):

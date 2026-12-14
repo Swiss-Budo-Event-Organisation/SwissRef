@@ -143,3 +143,28 @@ class TestProductionSettings(SimpleTestCase):
             ("rest_framework.renderers.JSONRenderer",),
         )
         self.assertIsNone(settings.REST_FRAMEWORK["DEFAULT_METADATA_CLASS"])
+
+
+class TestImport(SimpleTestCase):
+    def test_module_imports_first_without_a_cycle(self):
+        """The settings name this module, so DRF must not be loaded by it."""
+        import subprocess
+        import sys
+
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import django; django.setup(); import api.errors; "
+                "from django.core.checks import run_checks; "
+                "assert not run_checks()",
+            ],
+            env={
+                **__import__("os").environ,
+                "DJANGO_SETTINGS_MODULE": "ref_sys.settings.test",
+            },
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
