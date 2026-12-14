@@ -143,30 +143,31 @@ How the structure keeps it short:
 
 Click map (desktop, logged in, starting on _Overview_, the start page after login). Paths use the labels of the interface ([`src/locales/en/`](src/locales/en/)); a button on the event page is there only for those who may use it.
 
-| Clicks | Where                                                                    | Path                                                                             |
-| ------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| 0      | Overview                                                                 | Start page                                                                       |
-| 1      | Upcoming events                                                          | _All upcoming events_ (or _Events_ menu → _Upcoming_, 2 clicks)                  |
-| 1      | Event, attendance or invitation shown on the overview · Pending accounts | Overview → item                                                                  |
-| 1–2    | Language · Theme                                                         | Language menu → language · Theme button                                          |
-| 2      | Event                                                                    | _All upcoming events_ → _Open event_                                             |
-| 2      | Past events · Search events · New event                                  | _Events_ menu → _Past_ · _Search_ · _New_                                        |
-| 2      | Profile · My applications · Grades and exams · Security · Log out        | Account menu → item                                                              |
-| 2      | All users · Add user · Pending accounts                                  | _Users_ menu → item                                                              |
-| 2      | Assign referees to several competitions (picker)                         | _Admin_ menu → _Assign referees_ (for invitors and staff)                        |
-| 3      | Assignment grid                                                          | _Admin_ menu → _Assign referees_ → choose competitions → _Continue_              |
-| 2      | Exams (list, filters)                                                    | _Admin_ menu → _Exams_ (for those who may see exams)                             |
-| 2      | Grades (list, filters)                                                   | _Admin_ menu → _Grades_                                                          |
-| 3      | Grade with its notes                                                     | _Admin_ menu → _Grades_ → date of a grade                                        |
-| 3      | New exam · Exam with its change log                                      | _Admin_ menu → _Exams_ → _New exam_ · date of an exam                            |
-| 3      | Applications overview · Edit event · Invitation                          | Event → button (_Invitation_ per competition day)                                |
-| 3      | Attendance and grades                                                    | _Events_ menu → _Past_ → _Attendance and grades_                                 |
-| 3      | Event that has started                                                   | _Events_ menu → _Past_ → _Open event_                                            |
-| 3      | Edit or delete a user · Approve an account                               | _Users_ menu → page → button (below `lg`: → ⋮ menu → item, one click more)       |
-| 3      | Add a key · Set up an authenticator app                                  | Account menu → _Security_ → _Add key_ · _Set up_                                 |
-| 4      | Grades                                                                   | _Events_ menu → _Past_ → _Attendance and grades_ → _Save and continue to grades_ |
-| 5      | Change an application's status                                           | Event → _Edit_ → _Remove_ → _Set to cancelled_ · _Set to declined_               |
-| 5      | Notes on a grade                                                         | … → _Save and continue to grades_ → _Notes_                                      |
+| Clicks | Where                                                                    | Path                                                                              |
+| ------ | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| 0      | Overview                                                                 | Start page                                                                        |
+| 1      | Upcoming events                                                          | _All upcoming events_ (or _Events_ menu → _Upcoming_, 2 clicks)                   |
+| 1      | Event, attendance or invitation shown on the overview · Pending accounts | Overview → item                                                                   |
+| 1–2    | Language · Theme                                                         | Language menu → language · Theme button                                           |
+| 2      | Event                                                                    | _All upcoming events_ → _Open event_                                              |
+| 2      | Past events · Search events · New event                                  | _Events_ menu → _Past_ · _Search_ · _New_                                         |
+| 2      | Profile · My applications · Grades and exams · Security · Log out        | Account menu → item                                                               |
+| 2      | All users · Add user · Pending accounts                                  | _Users_ menu → item                                                               |
+| 2      | Assign referees to several competitions (picker)                         | _Admin_ menu → _Assign referees_ (for invitors and staff)                         |
+| 3      | Invitations of the chosen competitions (overview)                        | _Admin_ menu → _Assign referees_ → grid → _Save selection_ / _To the invitations_ |
+| 3      | Assignment grid                                                          | _Admin_ menu → _Assign referees_ → choose competitions → _Continue_               |
+| 2      | Exams (list, filters)                                                    | _Admin_ menu → _Exams_ (for those who may see exams)                              |
+| 2      | Grades (list, filters)                                                   | _Admin_ menu → _Grades_                                                           |
+| 3      | Grade with its notes                                                     | _Admin_ menu → _Grades_ → date of a grade                                         |
+| 3      | New exam · Exam with its change log                                      | _Admin_ menu → _Exams_ → _New exam_ · date of an exam                             |
+| 3      | Applications overview · Edit event · Invitation                          | Event → button (_Invitation_ per competition day)                                 |
+| 3      | Attendance and grades                                                    | _Events_ menu → _Past_ → _Attendance and grades_                                  |
+| 3      | Event that has started                                                   | _Events_ menu → _Past_ → _Open event_                                             |
+| 3      | Edit or delete a user · Approve an account                               | _Users_ menu → page → button (below `lg`: → ⋮ menu → item, one click more)        |
+| 3      | Add a key · Set up an authenticator app                                  | Account menu → _Security_ → _Add key_ · _Set up_                                  |
+| 4      | Grades                                                                   | _Events_ menu → _Past_ → _Attendance and grades_ → _Save and continue to grades_  |
+| 5      | Change an application's status                                           | Event → _Edit_ → _Remove_ → _Set to cancelled_ · _Set to declined_                |
+| 5      | Notes on a grade                                                         | … → _Save and continue to grades_ → _Notes_                                       |
 
 An event leaves _Upcoming events_ when it starts, so the attendance and the grades are reached through _Past events_. _Past events_ opens on _My open attendance_ when the user has any; another tab adds one click.
 
@@ -208,7 +209,7 @@ For every pull request that changes the interface:
 
 The maintainers own this guideline. Change it in the same pull request as the code it describes.
 
-- **2026-12** — _Admin_ menu with _Assign referees_: choose competitions (by day and event), then a grid with the referees in rows and the competitions in columns. Cells carry a word as well as a colour (applied, picked, invited); a row is green with one pick and amber with several, the warning sits behind a `!` button (title, and a dialog with the details on click). A competition whose invitation was sent has a green column and changes only with Shift and click. Rows and columns can be hidden (the picks stay) and the add-referee fields and the explanations sit below the grid.
+- **2026-12** — _Admin_ menu with _Assign referees_: choose competitions (by day and event), then a grid with the referees in rows and the competitions in columns. Cells carry a word as well as a colour (applied, picked, invited); a row is green with one pick and amber with several, the warning sits behind a `!` button (title, and a dialog with the details on click). A competition whose invitation was sent has a green column and changes only with Shift and click. After saving, an overview lists each competition with its picks and the state of its invitation (not invited, draft, sent) and a button to its invitation page. Rows and columns can be hidden (the picks stay) and the add-referee fields and the explanations sit below the grid.
 - **2026-12** — _Admin_ menu with _Grades_: all grades in a table with filters, the latest first, a click on a row opens the grade in the compact `GradeSummary` layout. Shown to every logged-in user, as grades may be read by all.
 - **2026-12** — _Admin_ menu with _Exams_: the list of examinations (a table with filters, the latest first), a form to record one and a page per exam in cards (summary with the result, grade and notes, place) with its change log. Shown only to those who may see exams.
 - **2026-12** — Profile and _Security_: every section is a `CollapsibleCard` that starts open. The account approvals, e-mail reminders and push notifications of the profile are one _Notifications_ card, with an `h3` subheading per group and one _Edit_ for all of them.

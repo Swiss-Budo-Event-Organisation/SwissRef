@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, Button, Form } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useQueryClient } from "@tanstack/react-query";
 import RefereePicker from "../../../components/RefereePicker";
@@ -65,7 +65,6 @@ function AssignmentGrid({
     const [warning, setWarning] = useState<{ row: AssignmentRow; warning: RowWarning } | null>(null);
     const [hint, setHint] = useState(false);
     const [errors, setErrors] = useState<string[]>([]);
-    const [saved, setSaved] = useState(false);
     const [group, setGroup] = useState("");
     const { confirm, dialog } = useConfirm();
     const mutation = useSaveAssignmentMutation();
@@ -98,7 +97,6 @@ function AssignmentGrid({
             return;
         }
         setHint(false);
-        setSaved(false);
         setChanges((current) => toggled(row, competition.id, current));
     }
 
@@ -122,8 +120,9 @@ function AssignmentGrid({
             onSuccess: (result) => {
                 queryClient.setQueryData(gridKey, result);
                 setChanges(new Map());
-                setSaved(true);
                 toast.success(t("saved"));
+                allowLeaving();
+                navigate(`/assignment/overview?competitions=${competitions.map((c) => c.id).join(",")}`);
             },
             onError: (error) => setErrors(errorMessages(error, t("saveFailed"))),
         });
@@ -228,20 +227,6 @@ function AssignmentGrid({
                     ))}
                 </Alert>
             )}
-            {saved && (
-                <Alert variant="success">
-                    <p className="mb-2">{t("savedNext")}</p>
-                    <ul className="mb-0">
-                        {competitions.map((c) => (
-                            <li key={c.id}>
-                                <Link to={`/competitions/${c.id}/invitation`}>
-                                    {c.event_name}, {c.categories.join(", ")} {c.location}
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </Alert>
-            )}
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 my-3">
                 <span className="text-body-secondary" aria-live="polite">
                     {dirty ? t("unsaved", { count: changes.size }) : t("noChanges")}
@@ -256,6 +241,15 @@ function AssignmentGrid({
                         disabled={mutation.isPending}
                     >
                         {t("back")}
+                    </Button>
+                    <Button
+                        variant="outline-primary"
+                        disabled={mutation.isPending}
+                        onClick={() =>
+                            navigate(`/assignment/overview?competitions=${competitions.map((c) => c.id).join(",")}`)
+                        }
+                    >
+                        {t("toInvitations")}
                     </Button>
                     <SubmitButton
                         type="button"

@@ -1,7 +1,6 @@
 {
   "saved": "La sélection a été enregistrée. Rien n'a été envoyé.",
   "saveFailed": "La sélection n'a pas pu être enregistrée.",
-  "savedNext": "Enregistré. Préparez maintenant la convocation de chaque compétition, les arbitres choisis sont déjà sélectionnés :",
   "onlyWarnings": "Seulement les lignes avec avertissement",
   "hideComplete": "Masquer les compétitions complètes",
   "hiddenCompetitions_one": "{{count}} compétition masquée : {{names}}",
@@ -110,5 +109,33 @@
     "picked_one": "{{count}} choisi",
     "picked_other": "{{count}} choisis",
     "picked_many": "{{count}} choisis"
+  },
+  "toInvitations": "Vers les convocations",
+  "overview": {
+    "intro": "Les arbitres choisis sont sélectionnés. Préparez et envoyez la convocation de chaque compétition sur sa propre page.",
+    "caption": "Convocations des compétitions choisies",
+    "competition": "Compétition",
+    "picked": "Choisis",
+    "invitation": "Convocation",
+    "state": {
+      "none": "Pas encore convoqué",
+      "draft": "Brouillon enregistré",
+      "changed": "Envoyée le {{date}}, modifications en attente",
+      "sent": "Envoyée le {{date}}"
+    },
+    "action": {
+      "prepare": "Préparer",
+      "prepareNamed": "Préparer la convocation de {{name}}",
+      "continue": "Continuer",
+      "continueNamed": "Continuer la convocation de {{name}}",
+      "view": "Voir",
+      "viewNamed": "Voir la convocation de {{name}}"
+    },
+    "open_one": "{{count}} convocation doit encore être envoyée.",
+    "open_other": "{{count}} convocations doivent encore être envoyées.",
+    "open_many": "{{count}} convocations doivent encore être envoyées.",
+    "allSent": "Toutes les convocations sont envoyées.",
+    "backToGrid": "Retour au tableau",
+    "other": "Choisir d'autres compétitions"
   }
 }

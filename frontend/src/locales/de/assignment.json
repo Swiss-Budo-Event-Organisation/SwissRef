@@ -1,7 +1,6 @@
 {
   "saved": "Die Auswahl wurde gespeichert. Es wurde nichts versendet.",
   "saveFailed": "Die Auswahl konnte nicht gespeichert werden.",
-  "savedNext": "Gespeichert. Bereite jetzt das Aufgebot jedes Wettkampfs vor, die gewählten Kampfrichter sind schon ausgewählt:",
   "onlyWarnings": "Nur Zeilen mit Warnungen",
   "hideComplete": "Vollständige Wettkämpfe ausblenden",
   "hiddenCompetitions_one": "{{count}} ausgeblendeter Wettkampf: {{names}}",
@@ -99,5 +98,32 @@
     "sent": "Aufgebot versendet {{date}}",
     "picked_one": "{{count}} gewählt",
     "picked_other": "{{count}} gewählt"
+  },
+  "toInvitations": "Zu den Aufgeboten",
+  "overview": {
+    "intro": "Die gewählten Kampfrichter sind ausgewählt. Bereite das Aufgebot jedes Wettkampfs auf seiner eigenen Seite vor und versende es dort.",
+    "caption": "Aufgebote der gewählten Wettkämpfe",
+    "competition": "Wettkampf",
+    "picked": "Gewählt",
+    "invitation": "Aufgebot",
+    "state": {
+      "none": "Noch nicht aufgeboten",
+      "draft": "Entwurf gespeichert",
+      "changed": "Versendet {{date}}, Änderungen ausstehend",
+      "sent": "Versendet {{date}}"
+    },
+    "action": {
+      "prepare": "Vorbereiten",
+      "prepareNamed": "Aufgebot von {{name}} vorbereiten",
+      "continue": "Weiter",
+      "continueNamed": "Aufgebot von {{name}} weiterbearbeiten",
+      "view": "Ansehen",
+      "viewNamed": "Aufgebot von {{name}} ansehen"
+    },
+    "open_one": "{{count}} Aufgebot muss noch versendet werden.",
+    "open_other": "{{count}} Aufgebote müssen noch versendet werden.",
+    "allSent": "Alle Aufgebote sind versendet.",
+    "backToGrid": "Zurück zur Tabelle",
+    "other": "Andere Wettkämpfe wählen"
   }
 }

@@ -72,6 +72,7 @@
   },
   "titles": {
     "assignment": "Assign referees",
+    "assignmentOverview": "Invitations of the competitions",
     "assignmentGrid": "Assign referees to competitions",
     "dashboard": "Overview",
     "newEvent": "New event",
