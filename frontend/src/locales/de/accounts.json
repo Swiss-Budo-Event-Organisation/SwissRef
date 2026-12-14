@@ -26,8 +26,8 @@
     "pending": "{{email}} ersetzt sie, sobald du sie mit dem Link bestätigst, den wir dorthin geschickt haben."
   },
   "register": {
-    "doneTitle": "Bitte bestätige deine E-Mail-Adresse",
-    "doneText": "Schau in dein Postfach und bestätige deine E-Mail-Adresse innert einer Stunde. Danach prüft ein Mitglied der Kommission deine Registrierung, und wir schicken dir eine weitere E-Mail, sobald dein Konto freigegeben ist. Bis dahin kannst du dich nicht anmelden.",
+    "doneTitle": "Prüfe dein E-Mail-Postfach",
+    "doneText": "Wir haben dir eine E-Mail geschickt. Falls du neu bist, öffne den Link darin und bestätige deine E-Mail-Adresse innert einer Stunde. Danach prüft ein Mitglied der Kommission deine Registrierung, und wir schicken dir eine weitere E-Mail, sobald dein Konto freigegeben ist. Bis dahin kannst du dich nicht anmelden. Falls du bereits ein Konto hast, steht in der E-Mail, wie du dich anmelden kannst.",
     "intro": "Du bestätigst deine E-Mail-Adresse, dann gibt ein Mitglied der Kommission dein Konto frei, bevor du dich anmelden kannst.",
     "fields": {
       "first_name": "Vorname",

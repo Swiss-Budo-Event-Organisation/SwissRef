@@ -6,7 +6,6 @@ from django.urls import path
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from ref_sys.tests.factories import make_event
 from ref_sys.tests.factories import make_user
 
 

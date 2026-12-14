@@ -61,8 +61,8 @@ def exception_handler(exc: Exception, context: dict[str, Any]) -> Response | Non
 
     The messages of Django's Http404 and PermissionDenied name models and
     lookups ("No Event matches the given query."), so they are replaced by
-    the generic ones of DRF, and so is the parser's message. The messages of DRF's own exceptions are written
-    for the user and stay.
+    the generic ones of DRF, and so is the parser's message. The messages of
+    DRF's own exceptions are written for the user and stay.
 
     Args:
         exc: The exception.

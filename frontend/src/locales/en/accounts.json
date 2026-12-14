@@ -26,8 +26,8 @@
     "pending": "{{email}} replaces it once you confirm it with the link we sent there."
   },
   "register": {
-    "doneTitle": "Please confirm your e-mail address",
-    "doneText": "Check your inbox and confirm your e-mail address within one hour. A member of the commission then reviews your registration, and we will send you another e-mail once your account is approved. Until then you cannot log in.",
+    "doneTitle": "Check your e-mail",
+    "doneText": "We sent you an e-mail. If you are new, open its link and confirm your e-mail address within one hour. A member of the commission then reviews your registration, and we will send you another e-mail once your account is approved. Until then you cannot log in. If you already have an account, the e-mail tells you how to log in.",
     "intro": "You confirm your e-mail address, then a member of the commission approves your account before you can log in.",
     "fields": {
       "first_name": "First name",

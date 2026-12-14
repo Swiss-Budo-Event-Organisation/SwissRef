@@ -130,9 +130,8 @@ class ChallengeView(APIView):
         return Response(guard.new_challenge())
 
 
-REGISTERED = _(
-    "Your registration has been received. Please confirm your e-mail address."
-)
+# The same answer whether or not the address already has an account.
+REGISTERED = _("Your registration has been received. Please check your e-mail.")
 
 # The code tells the form what to do (fetch a new form token or a new
 # challenge) without reading the message, which is translated.
@@ -194,7 +193,8 @@ class RegisterView(generics.CreateAPIView):
             **kwargs: Keyword arguments of the view.
 
         Returns:
-            The response: 201 when registered, else 400.
+            The response: 201 when registered, or when the address already has
+            an account (which is told by e-mail), else 400.
         """
         problem = guard.check_form(request.data, Purpose.REGISTER)
         if problem == FormProblem.HONEYPOT:
@@ -208,6 +208,14 @@ class RegisterView(generics.CreateAPIView):
         serializer.is_valid(raise_exception=True)
         if not guard.use_challenge(solution):
             return guard_error("challenge_unsolved", CHALLENGE_UNSOLVED)
+        owner = (
+            serializer.others()
+            .filter(email__iexact=serializer.validated_data["email"])
+            .first()
+        )
+        if owner is not None:
+            emails.already_registered(owner)
+            return Response({"detail": REGISTERED}, status=status.HTTP_201_CREATED)
         user = serializer.save()
         emails.confirm_registration(user)
         return Response({"detail": REGISTERED}, status=status.HTTP_201_CREATED)

@@ -1,0 +1,10 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate %}Dear {{ name }}{% endblocktranslate %}
+
+{% blocktranslate trimmed %}Someone used this e-mail address to register on SwissRef, but it already belongs to an account, so no new one was created. Your username is {{ username }}.{% endblocktranslate %}
+
+{% translate "You can log in here; if you forgot your password, use the link for it on the login page:" %}
+
+{{ login_url }}
+
+{% translate "If you did not try to register, you can ignore this e-mail." %}
+{% endautoescape %}

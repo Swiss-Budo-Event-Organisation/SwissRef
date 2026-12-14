@@ -1,0 +1,8 @@
+{% extends "email/base.html" %}{% load i18n %}
+{% block content %}
+  <p>{% blocktranslate %}Dear {{ name }}{% endblocktranslate %}</p>
+  <p>{% blocktranslate trimmed %}Someone used this e-mail address to register on SwissRef, but it already belongs to an account, so no new one was created. Your username is {{ username }}.{% endblocktranslate %}</p>
+  <p>{% translate "You can log in here; if you forgot your password, use the link for it on the login page:" %}</p>
+  {% include "email/link.html" with url=login_url %}
+  <p>{% translate "If you did not try to register, you can ignore this e-mail." %}</p>
+{% endblock %}
