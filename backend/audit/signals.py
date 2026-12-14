@@ -57,7 +57,7 @@ def snapshot(
 ) -> dict:
     """The audited values of an instance: {field name: JSON value}."""
     return {
-        f.name: serialise(f, getattr(instance, f.attname))
+        f.name: serialise(f, getattr(instance, f.attname), instance)
         for f in _fields(config, instance, only)
     }
 

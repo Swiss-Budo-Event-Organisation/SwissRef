@@ -842,10 +842,34 @@ class CompetitionOverviewSerializer(serializers.ModelSerializer):
 MAX_COPY_EMAILS = 50
 
 
+class InvitedRefereeField(serializers.PrimaryKeyRelatedField):
+    """
+    A referee by id. The referees of the whole form are fetched in one
+    query (see InvitationFormSerializer.to_internal_value) instead of one
+    per entry.
+    """
+
+    def __init__(self, **kwargs: Any) -> None:
+        kwargs.setdefault("queryset", Referee.objects.select_related("user"))
+        super().__init__(**kwargs)
+
+    def to_internal_value(self, data: Any) -> Referee:
+        """Find the referee, in the form's cache if it has one."""
+        cache = self.context.get("referees")
+        if cache is not None and not isinstance(data, bool):
+            try:
+                pk = int(data)
+            except (TypeError, ValueError):
+                return super().to_internal_value(data)
+            if pk in cache:
+                return cache[pk]
+        return super().to_internal_value(data)
+
+
 class InvitedRefereeFormSerializer(serializers.Serializer):
     """A referee to invite and their role, `referee` if left out."""
 
-    referee = serializers.PrimaryKeyRelatedField(queryset=Referee.objects.all())
+    referee = InvitedRefereeField()
     role = serializers.ChoiceField(
         choices=InvitedReferee.Role.choices,
         required=False,
@@ -885,6 +909,23 @@ class InvitationFormSerializer(serializers.Serializer):
         min_value=0, max_value=MAX_TRAVEL_GROUPS, required=False, default=0
     )
     acknowledge_conflicts = serializers.BooleanField(required=False, default=False)
+
+    def to_internal_value(self, data: Any) -> dict[str, Any]:
+        """Look up all referees of the form in one query, then validate it."""
+        entries = data.get("referees") if hasattr(data, "get") else None
+        if isinstance(entries, list):
+            pks = set()
+            for entry in entries:
+                pk = entry.get("referee") if isinstance(entry, dict) else None
+                if isinstance(pk, int) and not isinstance(pk, bool):
+                    pks.add(pk)
+                elif isinstance(pk, str) and pk.isdigit():
+                    pks.add(int(pk))
+            self.context["referees"] = {
+                r.pk: r
+                for r in Referee.objects.filter(pk__in=pks).select_related("user")
+            }
+        return super().to_internal_value(data)
 
     def validate_referees(self, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Check the referees of the invitation.
