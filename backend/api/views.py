@@ -832,9 +832,13 @@ class DetailEventView(generics.RetrieveAPIView):
     ones are gone.
     """
 
-    queryset = Event.objects.exclude(status=Event.Status.DELETED)
     serializer_class = EventSerializer
     permission_classes = [IsAuthenticated]
+
+    def get_queryset(self) -> QuerySet:
+        """Give the events that are not deleted, with everything loaded."""
+        events = Event.objects.exclude(status=Event.Status.DELETED)
+        return events_for_list(events, self.request.user)
 
 
 class CreateCompetitionView(generics.CreateAPIView):

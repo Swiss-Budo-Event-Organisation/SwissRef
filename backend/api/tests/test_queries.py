@@ -418,3 +418,41 @@ class TestInvitationQueries(QueryCountTestCase):
 
     def test_save_draft(self):
         self.assertEqual(self.put_queries(2), self.put_queries(6))
+
+
+class TestEventDetailQueries(QueryCountTestCase):
+    """The event takes the same queries however many days it has."""
+
+    def setUp(self):
+        super().setUp()
+        self.event = make_event("Swiss Open")
+
+    def add_competition(self):
+        competition = make_competition(
+            self.event, self.invitor, ["National", "Region 1"]
+        )
+        Application.objects.create(user=self.user.referee, competition=competition)
+
+    def assert_detail_constant(self):
+        url = reverse("event-detail", args=[self.event.pk])
+        self.add_competition()
+        # The first request also fills the user's permission cache.
+        self.client.get(url)
+        with CaptureQueriesContext(connection) as queries:
+            self.client.get(url)
+        for _ in range(4):
+            self.add_competition()
+        with self.assertNumQueries(len(queries)):
+            response = self.client.get(url)
+        self.assertEqual(len(response.data["competitions"]), 5)
+
+    def test_event(self):
+        self.assert_detail_constant()
+
+    def test_event_for_staff(self):
+        self.client.force_authenticate(make_user("staff", is_staff=True))
+        self.assert_detail_constant()
+
+    def test_event_for_category_observer(self):
+        self.user.groups.add(Group.objects.get(name="Region 1 Observer"))
+        self.assert_detail_constant()
