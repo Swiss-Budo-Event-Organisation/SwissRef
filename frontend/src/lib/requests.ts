@@ -14,6 +14,12 @@ export async function updateAddress(pk: number, data: Partial<AddressType>) {
     return api.patch(`/api/address/${pk}/`, data);
 }
 
+/** The referees of an examiner group whose name matches the search (the server gives at most a few). */
+export async function searchExaminers(search: string, signal: AbortSignal): Promise<RefereeOptionType[]> {
+    const params = new URLSearchParams({ examiner: "true", search });
+    return getRequest(`/api/referees/?${params}`, signal);
+}
+
 export async function getLicenses(signal: AbortSignal): Promise<LicenseType[]> {
     return getRequest("/api/licenses/", signal);
 }

@@ -1,14 +1,15 @@
 import { FormEvent, useMemo, useRef, useState } from "react";
-import { Alert, Col, Form, Row } from "react-bootstrap";
+import { Alert, Form, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import FormField from "../../../components/FormField";
 import LoadingIndicator from "../../../components/LoadingIndicator";
+import SearchPicker, { SearchPickerOption } from "../../../components/SearchPicker";
 import SubmitButton from "../../../components/SubmitButton";
 import { useDebounce } from "../../../hooks/useDebounce";
 import { useFocusOnError } from "../../../hooks/useFocusOnError";
-import { useLicenseQuery, useRefereesQuery } from "../../../hooks/useQueries";
+import { useExaminerSearchQuery, useLicenseQuery, useRefereesQuery } from "../../../hooks/useQueries";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
 import { usePastEventsQuery } from "../../Events/hooks/useEventsQueries";
 import { formatDate } from "../../../lib/helper";
@@ -57,10 +58,33 @@ function ExaminationForm({ pk }: { pk?: number }) {
     // The event the exam was taken at: searched among the events that have started.
     const [pickedDate, setDate] = useState<string | null>(null);
     const date = pickedDate ?? exam?.date ?? today();
+    // undefined: not changed yet, the exam's own event and examiner stay; null: none.
+    const [pickedEvent, setEvent] = useState<SearchPickerOption | null | undefined>(undefined);
     const [eventSearch, setEventSearch] = useState("");
     const debouncedSearch = useDebounce(eventSearch, "", 400);
-    const events = usePastEventsQuery("all", debouncedSearch, undefined, options.data?.can_add === true);
+    const events = usePastEventsQuery(
+        "all",
+        debouncedSearch,
+        undefined,
+        debouncedSearch !== "" && options.data?.can_add === true,
+    );
     const eventList = useMemo(() => events.data?.pages.flatMap((page) => page.results) ?? [], [events.data]);
+    const [pickedExaminer, setExaminer] = useState<SearchPickerOption | null | undefined>(undefined);
+    const [examinerSearch, setExaminerSearch] = useState("");
+    const debouncedExaminer = useDebounce(examinerSearch, "", 400);
+    const examiners = useExaminerSearchQuery(debouncedExaminer);
+    const currentEvent =
+        pickedEvent !== undefined
+            ? pickedEvent
+            : exam?.event != null
+              ? { value: exam.event, label: exam.event_name ?? String(exam.event) }
+              : null;
+    const currentExaminer =
+        pickedExaminer !== undefined
+            ? pickedExaminer
+            : exam?.chief_examiner != null
+              ? { value: exam.chief_examiner, label: exam.chief_examiner_name ?? String(exam.chief_examiner) }
+              : null;
     const examinable = useMemo(() => {
         const ids = options.data?.examinable_licenses ?? [];
         return (licenses.data ?? []).filter((license) => ids.includes(license.id));
@@ -93,10 +117,10 @@ function ExaminationForm({ pk }: { pk?: number }) {
                 const gradeChanges = Object.fromEntries(
                     Object.entries(changes).filter(([key, value]) => value !== was[key as keyof typeof was]),
                 );
-                const newEvent = text("event") ? Number(text("event")) : null;
+                const newEvent = currentEvent?.value ?? null;
                 const saved = await update.mutateAsync({
                     license: Number(text("license")),
-                    chief_examiner: text("chief_examiner") ? Number(text("chief_examiner")) : null,
+                    chief_examiner: currentExaminer?.value ?? null,
                     date: text("date"),
                     ...(newEvent !== exam.event ? { event: newEvent } : {}),
                     passed: text("passed") === "passed",
@@ -109,9 +133,9 @@ function ExaminationForm({ pk }: { pk?: number }) {
             const created = await create.mutateAsync({
                 candidate: Number(text("candidate")),
                 license: Number(text("license")),
-                chief_examiner: text("chief_examiner") ? Number(text("chief_examiner")) : null,
+                chief_examiner: currentExaminer?.value ?? null,
                 date: text("date"),
-                event: text("event") ? Number(text("event")) : null,
+                event: currentEvent?.value ?? null,
                 passed: text("passed") === "passed",
                 new_grade: grade || null,
                 new_feedback_note: text("new_feedback_note"),
@@ -188,50 +212,39 @@ function ExaminationForm({ pk }: { pk?: number }) {
                     />
                 </FormField>
                 <FormField id="exam-event" label={t("columns.event")} errors={errors.event} help={t("form.eventHelp")}>
-                    <Form.Select
-                        key={eventList.length ? "loaded" : "loading"}
-                        name="event"
-                        defaultValue={exam?.event ?? ""}
-                        isInvalid={Boolean(errors.event)}
-                        disabled={busy}
-                        onChange={(e) => {
+                    <SearchPicker
+                        options={eventList.map((event) => ({
+                            value: event.id,
+                            label: `${event.name} (${formatDate(event.start)})`,
+                        }))}
+                        value={currentEvent}
+                        loading={events.isFetching}
+                        onQueryChange={setEventSearch}
+                        onChange={(picked) => {
+                            setEvent(picked);
                             // Choosing an event takes over its day, but never one in the future.
-                            const chosen = eventList.find((event) => String(event.id) === e.target.value);
+                            const chosen = eventList.find((event) => event.id === picked?.value);
                             if (chosen) setDate(dayOf(chosen.start));
                         }}
-                    >
-                        <option value="">{t("form.noEvent")}</option>
-                        {exam?.event != null && !eventList.some((event) => event.id === exam.event) && (
-                            <option value={exam.event}>{exam.event_name}</option>
-                        )}
-                        {eventList.map((event) => (
-                            <option key={event.id} value={event.id}>
-                                {event.name} ({formatDate(event.start)})
-                            </option>
-                        ))}
-                    </Form.Select>
-                </FormField>
-                <Form.Group as={Col} className="mb-3" controlId="exam-event-search">
-                    <Form.Label>{t("form.eventSearch")}</Form.Label>
-                    <Form.Control
-                        type="search"
-                        value={eventSearch}
                         placeholder={t("form.eventSearchPlaceholder")}
-                        onChange={(e) => setEventSearch(e.target.value.trimStart())}
                         disabled={busy}
                     />
-                </Form.Group>
-                <FormField id="exam-examiner" label={t("columns.examiner")} errors={errors.chief_examiner}>
-                    <Form.Select
-                        key={referees.data ? "loaded" : "loading"}
-                        name="chief_examiner"
-                        defaultValue={exam?.chief_examiner ?? ""}
-                        isInvalid={Boolean(errors.chief_examiner)}
+                </FormField>
+                <FormField
+                    id="exam-examiner"
+                    label={t("columns.examiner")}
+                    errors={errors.chief_examiner}
+                    help={t("form.examinerHelp")}
+                >
+                    <SearchPicker
+                        options={(examiners.data ?? []).map((referee) => ({ value: referee.id, label: referee.name }))}
+                        value={currentExaminer}
+                        loading={examiners.isFetching}
+                        onQueryChange={setExaminerSearch}
+                        onChange={setExaminer}
+                        placeholder={t("form.examinerSearchPlaceholder")}
                         disabled={busy}
-                    >
-                        <option value="">{t("form.noExaminer")}</option>
-                        {refereeOptions}
-                    </Form.Select>
+                    />
                 </FormField>
                 <FormField id="exam-passed" label={t("columns.result")} errors={errors.passed} required>
                     <Form.Select
