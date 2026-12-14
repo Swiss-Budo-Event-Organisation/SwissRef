@@ -26,6 +26,7 @@ from __future__ import annotations
 import csv
 import io
 from collections.abc import Iterable
+from collections.abc import Mapping
 from datetime import date
 from datetime import datetime
 from typing import TYPE_CHECKING
@@ -83,15 +84,23 @@ def request_of(referee: Referee, event: Event) -> AccommodationRequest | None:
     return AccommodationRequest.objects.filter(referee=referee, event=event).first()
 
 
-def link_request(application: Application) -> None:
+def link_request(
+    application: Application,
+    requests: Mapping[int, AccommodationRequest] | None = None,
+) -> None:
     """Point the application to the referee's request for its event.
 
     Nothing changes if the referee has no request for the event.
 
     Args:
         application: The application.
+        requests: The requests of the event by referee id, if the caller has
+            them already (saves a query per application).
     """
-    request = request_of(application.user, application.competition.event)
+    if requests is None:
+        request = request_of(application.user, application.competition.event)
+    else:
+        request = requests.get(application.user_id)
     if request is not None and application.accommodation_request_id != request.pk:
         application.accommodation_request = request
         application.save(update_fields=["accommodation_request", "modified"])

@@ -10,11 +10,22 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Field
 
 
-def serialise(field: Field, value: Any) -> Any:
-    """The value of a field as JSON. Foreign keys keep the key and a name."""
+def serialise(field: Field, value: Any, instance: Any = None) -> Any:
+    """The value of a field as JSON. Foreign keys keep the key and a name.
+
+    Args:
+        field: The field.
+        value: Its value.
+        instance: The object the value is from. A related object it has loaded
+            already names the key without another query.
+    """
     if value is None:
         return None
     if field.is_relation and field.many_to_one:
+        if instance is not None and field.is_cached(instance):
+            target = field.get_cached_value(instance)
+            if target is not None and target.pk == value:
+                return {"pk": value, "repr": str(target)}
         return {"pk": value, "repr": _repr_of(field, value)}
     if getattr(field, "decimal_places", None) is not None:
         # 9, 9.0 and 9.00 are the same value, however it was entered.

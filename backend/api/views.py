@@ -1167,7 +1167,10 @@ class CompetitionInvitationView(APIView):
             PermissionDenied: If the user is not its invitor.
         """
         competition = get_object_or_404(
-            Competition.objects.select_related("event__location"), pk=self.kwargs["pk"]
+            Competition.objects.select_related(
+                "event__location", "desired_level", "minimum_level"
+            ),
+            pk=self.kwargs["pk"],
         )
         if not can_invite(self.request.user, competition):
             raise PermissionDenied(

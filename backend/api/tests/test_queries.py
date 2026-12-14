@@ -19,11 +19,14 @@ from rest_framework.test import APITestCase
 
 from competition.invitations import save_invitation
 from competition.invitations import send_invitation
+from competition.models import Accommodation
+from competition.models import AccommodationRequest
 from competition.models import Application
 from competition.models import CompetitionCategory
 from competition.models import Grade
 from competition.models import Invitation
 from competition.models import InvitedReferee
+from helper.models import Address
 from helper.models import Location
 from ref_sys.tests.factories import grant
 from ref_sys.tests.factories import make_competition
@@ -319,3 +322,99 @@ class TestAccountQueries(QueryCountTestCase):
     def test_groups(self):
         existing = Group.objects.count()
         self.assert_constant(reverse("group-list"), self.add_group, existing)
+
+
+class TestInvitationQueries(QueryCountTestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_authenticate(self.invitor.user)
+        self.event = make_event("Swiss Open")
+        self.competition = make_competition(self.event, self.invitor, ["Region 1"])
+        self.hotel = Accommodation.objects.create(
+            event=self.event,
+            name="Hotel",
+            address=Address.objects.create(street="Hotel Street", city="Bern"),
+        )
+        self.license = RefereeLicense.objects.get(name="Regional")
+        self.applications = []
+
+    @staticmethod
+    def rows(response):
+        return response.data["applications"]
+
+    def add_referee(self):
+        """Add an applicant with an address, a license and an accommodation
+        request, and invite all applicants in the draft with a copy to each."""
+        user = self.new_user(email=f"referee{next(self.numbers)}@example.com")
+        referee = user.referee
+        referee.address = Address.objects.create(street="Main Street", city="Bern")
+        referee.save()
+        Examination.objects.create(
+            candidate=referee, license=self.license, date="2030-01-01"
+        )
+        request = AccommodationRequest.objects.create(
+            event=self.event,
+            referee=referee,
+            accommodation=self.hotel,
+            arrival=date(2030, 1, 1),
+            departure=date(2030, 1, 2),
+        )
+        self.applications.append(
+            Application.objects.create(
+                user=referee,
+                competition=self.competition,
+                accommodation_request=request,
+            )
+        )
+        return save_invitation(
+            self.competition,
+            [(a.user, Role.REFEREE) for a in self.applications],
+            "Invitation",
+            copy_users=[a.user.user for a in self.applications],
+        )
+
+    def test_draft(self):
+        url = reverse("competition-invitation", args=[self.competition.pk])
+        self.assert_constant(url, self.add_referee)
+        data = self.client.get(url).data
+        self.assertEqual(len(data["applications"]), 5)
+        self.assertEqual(len(data["invitation"]["referees"]), 5)
+
+    def test_sent_invitation(self):
+        url = reverse("competition-invitation", args=[self.competition.pk])
+
+        def add_and_send():
+            send_invitation(self.add_referee(), self.invitor.user, email=False)
+
+        self.assert_constant(url, add_and_send)
+        # An update of the sent invitation is the draft next to it.
+        self.add_referee()
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_200_OK)
+
+    def put_queries(self, referees):
+        """Count the queries of saving an invitation again, where half of the
+        invited referees applied and half didn't until the first save."""
+        competition = make_competition(self.event, self.invitor, ["Region 1"])
+        entries = []
+        for i in range(referees * 2):
+            referee = self.new_user().referee
+            AccommodationRequest.objects.create(
+                event=self.event, referee=referee, accommodation=self.hotel
+            )
+            if i < referees:
+                Application.objects.create(user=referee, competition=competition)
+            entries.append({"referee": referee.pk, "role": "referee"})
+        entries[0]["role"] = "head_referee"
+        url = reverse("competition-invitation", args=[competition.pk])
+        body = {"subject": "S", "referees": entries}
+        self.assertEqual(
+            self.client.put(url, body, format="json").status_code, status.HTTP_200_OK
+        )
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.put(url, body, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(len(response.data["invitation"]["referees"]), referees * 2)
+        return len(queries)
+
+    def test_save_draft(self):
+        self.assertEqual(self.put_queries(2), self.put_queries(6))

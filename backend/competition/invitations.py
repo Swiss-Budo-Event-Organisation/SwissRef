@@ -292,7 +292,15 @@ def _applications(
     competition: Competition, referees: Iterable[Referee]
 ) -> list[Application]:
     """The application of every referee, created for those who didn't apply."""
-    existing = {a.user_id: a for a in competition.applications.all()}
+    existing = {
+        a.user_id: a for a in competition.applications.select_related("user__user")
+    }
+    requests = {
+        r.referee_id: r
+        for r in competition.event.accommodation_requests.select_related(
+            "referee__user"
+        )
+    }
     applications = []
     for referee in referees:
         application = existing.get(referee.pk)
@@ -301,9 +309,7 @@ def _applications(
                 user=referee,
                 competition=competition,
                 status=Status.SELECTED,
-                accommodation_request=competition.event.accommodation_requests.filter(
-                    referee=referee
-                ).first(),
+                accommodation_request=requests.get(referee.pk),
             )
         applications.append(application)
     return applications
@@ -333,21 +339,40 @@ def _update_statuses(
 
     # Who may invite which application is checked before.
     invited_pks = [a.pk for a in invited]
-    applications = competition.applications
+    applications = competition.applications.select_related("user__user")
+    requests = {
+        r.referee_id: r
+        for r in competition.event.accommodation_requests.select_related(
+            "referee__user"
+        )
+    }
+    now = timezone.now()
+    new_status: dict[int, list[Application]] = {}
     for application in applications.filter(
         pk__in=invited_pks, status__in=STAFF_MANAGED
     ):
-        application.status = selected_status(application)
-        application.save(update_fields=["status", "modified"])
-        link_request(application)
+        status = selected_status(application)
+        if application.status != status:
+            new_status.setdefault(status, []).append(application)
+        link_request(application, requests)
     changed = []
     for application in applications.exclude(pk__in=invited_pks).filter(
         status__in=others
     ):
         if application.status != other_status:
             changed.append(application)
-        application.status = other_status
-        application.save(update_fields=["status", "modified"])
+    if changed:
+        new_status.setdefault(other_status, []).extend(changed)
+    # One update per status instead of one per application.
+    for status, group in new_status.items():
+        audit.bulk_update(
+            Application.objects.filter(pk__in=[a.pk for a in group]),
+            status=status,
+            modified=now,
+        )
+        for application in group:
+            application.status = status
+            application.modified = now
     return changed
 
 
@@ -1120,11 +1145,12 @@ def invitation_overview(competition: Competition, user: User | None = None) -> d
     applications = competition.applications.select_related(
         "user__user__account", "accommodation_request__accommodation"
     ).order_by("-status", "created")
+    sent_data = _invitation_data(sent)
     if current is not None:
         invitation = _invitation_data(current)
-    elif sent is not None:
+    elif sent_data is not None:
         invitation = {
-            **_invitation_data(sent),
+            **sent_data,
             "id": None,
             "sent": None,
             "emailed": True,
@@ -1177,7 +1203,7 @@ def invitation_overview(competition: Competition, user: User | None = None) -> d
             {"value": role.value, "label": str(role.label)} for role in ROLE_ORDER
         ],
         "invitation": invitation,
-        "last_sent": _invitation_data(sent),
+        "last_sent": sent_data,
         "applications": InvitationApplicationSerializer(
             applications, many=True, context={"invitable": invitable_statuses(user)}
         ).data,
