@@ -265,12 +265,19 @@ def users_invited_by(user: User) -> set[int]:
         The ids of the users in the invitation sent last of each of those
         competitions.
     """
-    ids = set()
-    for competition in Competition.objects.filter(invitor__user=user):
-        invitation = latest_sent(competition)
-        if invitation is not None:
-            ids.update(invitation.invited.values_list("user__user_id", flat=True))
-    return ids
+    latest = (
+        Invitation.objects.filter(
+            competition=OuterRef("invitation__competition"), sent__isnull=False
+        )
+        .order_by("-sent")
+        .values("pk")[:1]
+    )
+    return set(
+        InvitedReferee.objects.filter(
+            invitation=Subquery(latest),
+            invitation__competition__invitor__user=user,
+        ).values_list("application__user__user_id", flat=True)
+    )
 
 
 def default_subject(competition: Competition) -> str:
