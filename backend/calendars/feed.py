@@ -14,6 +14,8 @@ invitation is sent for the referees whose applications it changed
 (schedule_rebuild). The URL serves the file built last.
 """
 
+from collections.abc import Iterable
+from datetime import datetime
 from datetime import timedelta
 from urllib.parse import urlsplit
 
@@ -67,12 +69,12 @@ PROPERTIES = {
 INVITED = [Status.INVITED, Status.PARTICIPATED, Status.NOSHOW]
 
 
-def window_start(now=None):
+def window_start(now: datetime | None = None) -> datetime:
     """Competitions that started before this are left out."""
     return (now or timezone.now()) - timedelta(days=PAST_DAYS)
 
 
-def entries(user: User, now=None) -> QuerySet[Application]:
+def entries(user: User, now: datetime | None = None) -> QuerySet[Application]:
     """The applications of the user that are in their feed."""
     return (
         Application.objects.filter(
@@ -133,7 +135,7 @@ def _location(application: Application) -> str:
     return f"{location.name}, {location.address}"
 
 
-def _entry(application: Application, stamp) -> CalendarEvent:
+def _entry(application: Application, stamp: datetime) -> CalendarEvent:
     """Make the calendar entry of an application.
 
     Args:
@@ -161,7 +163,7 @@ def _entry(application: Application, stamp) -> CalendarEvent:
     return entry
 
 
-def render(user: User, now=None) -> str:
+def render(user: User, now: datetime | None = None) -> str:
     """The user's feed as an .ics file, in their language."""
     now = now or timezone.now()
     calendar = Calendar()
@@ -187,7 +189,7 @@ def build(feed: CalendarFeed) -> CalendarFeed:
     return feed
 
 
-def changed(feed: CalendarFeed, now=None) -> bool:
+def changed(feed: CalendarFeed, now: datetime | None = None) -> bool:
     """Tell whether the feed may differ from the one built last.
 
     That is the case if it was never built, an application, its competition,
@@ -217,7 +219,7 @@ def changed(feed: CalendarFeed, now=None) -> bool:
     ).exists()
 
 
-def rebuild_changed(now=None) -> int:
+def rebuild_changed(now: datetime | None = None) -> int:
     """Rebuild the enabled feeds that changed.
 
     Rebuilds left waiting longer than they should, e.g. because the worker
@@ -241,7 +243,7 @@ def rebuild_changed(now=None) -> int:
     return count
 
 
-def schedule_rebuild(user_ids) -> None:
+def schedule_rebuild(user_ids: Iterable[int]) -> None:
     """Schedule the rebuild of the users' enabled feeds.
 
     The rebuild runs REBUILD_DELAY from now, once the transaction is
@@ -271,7 +273,7 @@ def schedule_rebuild(user_ids) -> None:
     )
 
 
-def rebuild_due(feed_ids) -> int:
+def rebuild_due(feed_ids: Iterable[int]) -> int:
     """Rebuild the feeds a rebuild was scheduled for.
 
     Each is ready for the next scheduled rebuild before it is built, so that

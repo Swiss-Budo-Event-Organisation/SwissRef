@@ -4,6 +4,7 @@ from django.http import HttpResponse
 from django.urls import reverse
 from rest_framework.permissions import AllowAny
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
@@ -14,7 +15,7 @@ from calendars.models import new_token
 from calendars.serializers import CalendarFeedSerializer
 
 
-def _feed_data(request, feed: CalendarFeed) -> dict:
+def _feed_data(request: Request, feed: CalendarFeed) -> dict:
     """Describe a feed for the response.
 
     Args:
@@ -42,7 +43,7 @@ class CalendarFeedView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    def get(self, request):
+    def get(self, request: Request) -> Response:
         """Show the user's feed: whether it is on, and its URL if so.
 
         Args:
@@ -54,7 +55,7 @@ class CalendarFeedView(APIView):
         feed, _created = CalendarFeed.objects.get_or_create(user=request.user)
         return Response(_feed_data(request, feed))
 
-    def put(self, request):
+    def put(self, request: Request) -> Response:
         """Switch the user's feed on or off.
 
         Switching it on builds it right away.
@@ -80,7 +81,7 @@ class CalendarFeedResetView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    def post(self, request):
+    def post(self, request: Request) -> Response:
         """Replace the token of the user's feed, which invalidates the old URL.
 
         Args:
@@ -98,7 +99,7 @@ class CalendarFeedResetView(APIView):
 class CalendarFeedThrottle(AnonRateThrottle):
     scope = "calendar_feed"
 
-    def get_rate(self):
+    def get_rate(self) -> str:
         """Give the throttle rate from CALENDAR_FEED_THROTTLE_RATE."""
         return settings.CALENDAR_FEED_THROTTLE_RATE
 
@@ -114,7 +115,7 @@ class CalendarFeedFileView(APIView):
     permission_classes = [AllowAny]
     throttle_classes = [CalendarFeedThrottle]
 
-    def get(self, request, token):
+    def get(self, request: Request, token: str) -> HttpResponse:
         """Serve the feed of the token as an .ics file.
 
         A feed that was never built is built first.
