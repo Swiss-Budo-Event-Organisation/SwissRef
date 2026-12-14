@@ -21,7 +21,7 @@
 }
 
 # Backend: the API and the login API of allauth, plus the static files of
-# Django (the admin and the browsable API).
+# Django (the admin).
 (api) {
 	@api {
 		host {$API_DOMAIN}
