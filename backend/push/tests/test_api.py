@@ -134,6 +134,8 @@ class TestNotifications(APITestCase):
                 "attendance",
                 "weekly_invitations",
                 "due_invitations",
+                "expenses",
+                "expenses_review",
             ],
         )
         self.assertEqual(self.keys(response, subscribed=True), [])
@@ -187,7 +189,14 @@ class TestNotifications(APITestCase):
         url = reverse("notifications", args=["email"])
         response = self.client.get(url)
         self.assertEqual(
-            self.keys(response), ["attendance", "weekly_invitations", "due_invitations"]
+            self.keys(response),
+            [
+                "attendance",
+                "weekly_invitations",
+                "due_invitations",
+                "expenses",
+                "expenses_review",
+            ],
         )
         self.client.put(url, {"subscribed": ["attendance"]}, format="json")
         self.client.put(self.url, {"subscribed": ["invitations"]}, format="json")

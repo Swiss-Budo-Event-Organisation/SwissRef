@@ -1508,3 +1508,124 @@ msgstr "Der Wettkampf gehört zu einem anderen Anlass."
 
 msgid "Link an existing grade or enter a new one, not both."
 msgstr "Verknüpfe eine bestehende Note oder gib eine neue ein, nicht beides."
+
+msgid "You may not enter the expenses of this event."
+msgstr "Du darfst die Spesen dieses Anlasses nicht erfassen."
+
+msgid "You have no expenses to confirm here."
+msgstr "Du hast hier keine Spesen zu bestätigen."
+
+msgid "limit and before are numbers."
+msgstr "limit und before sind Zahlen."
+
+msgid "There are no expenses of this referee."
+msgstr "Von diesem Kampfrichter gibt es keine Spesen."
+
+msgid "Some referees have no expenses."
+msgstr "Einige Kampfrichter haben keine Spesen."
+
+msgid "There are no expenses to confirm."
+msgstr "Es gibt keine Spesen zu bestätigen."
+
+msgid "You were not asked for your IBAN."
+msgstr "Du wurdest nicht nach deiner IBAN gefragt."
+
+msgid "Enter your IBAN first."
+msgstr "Gib zuerst deine IBAN ein."
+
+msgid "The expenses cannot be changed now."
+msgstr "Die Spesen können jetzt nicht geändert werden."
+
+msgid "There is nothing to confirm."
+msgstr "Es gibt nichts zu bestätigen."
+
+msgid "The expenses are not confirmed."
+msgstr "Die Spesen sind nicht bestätigt."
+
+msgid "Amounts cannot be negative."
+msgstr "Beträge können nicht negativ sein."
+
+#, python-format
+msgid "These fields are locked: %(fields)s"
+msgstr "Diese Felder sind gesperrt: %(fields)s"
+
+msgid "A day is given twice."
+msgstr "Ein Tag ist doppelt angegeben."
+
+msgid "A referee is given twice."
+msgstr "Ein Kampfrichter ist doppelt angegeben."
+
+msgid "Give either referees or all."
+msgstr "Gib entweder Kampfrichter oder alle an."
+
+
+#, python-format
+msgid "Unknown field: %(name)s"
+msgstr "Unbekanntes Feld: %(name)s"
+
+#, python-format
+msgid "The referee is not present on day %(day)s."
+msgstr "Der Kampfrichter ist am Tag %(day)s nicht dabei."
+
+#, python-format
+msgid "Referee %(referee)s is not on the form."
+msgstr "Der Kampfrichter %(referee)s steht nicht auf dem Formular."
+
+msgid "Paid by"
+msgstr "Bezahlt von"
+
+msgid "Split between"
+msgstr "Aufgeteilt auf"
+
+msgid "Share of each"
+msgstr "Anteil pro Person"
+
+msgid "Rounding"
+msgstr "Rundung"
+
+msgid "Expense settings"
+msgstr "Spesen-Einstellungen"
+
+msgid "Expense"
+msgstr "Spesen"
+
+msgid "Expense of a day"
+msgstr "Spesen eines Tages"
+
+msgid "Expenses of days"
+msgstr "Spesen der Tage"
+
+msgid "Split"
+msgstr "Aufteilen"
+
+msgid "Divide the total by this number; empty for no split."
+msgstr "Das Total durch diese Zahl teilen; leer für keine Aufteilung."
+
+msgid "Draft"
+msgstr "Entwurf"
+
+msgid "Confirmation requested"
+msgstr "Bestätigung angefragt"
+
+msgid "Changed by the referee"
+msgstr "Vom Kampfrichter geändert"
+
+msgid "Confirmed"
+msgstr "Bestätigt"
+
+msgid "Meals"
+msgstr "Verpflegung"
+
+msgid "Please confirm your expenses"
+msgstr "Bitte bestätige deine Spesen"
+
+msgid "Expenses changed"
+msgstr "Spesen geändert"
+
+#, python-format
+msgid "Please check and confirm your expenses for %(event)s."
+msgstr "Bitte prüfe und bestätige deine Spesen für %(event)s."
+
+#, python-format
+msgid "%(name)s changed their expenses for %(event)s."
+msgstr "%(name)s hat die Spesen für %(event)s geändert."

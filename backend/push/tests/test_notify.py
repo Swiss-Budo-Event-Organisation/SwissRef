@@ -305,6 +305,10 @@ class TestKinds(TestCase):
                 (notify.ATTENDANCE, "email"),
                 (notify.WEEKLY_INVITATIONS, "email"),
                 (notify.DUE_INVITATIONS, "email"),
+                (notify.EXPENSES, "push"),
+                (notify.EXPENSES_REVIEW, "push"),
+                (notify.EXPENSES, "email"),
+                (notify.EXPENSES_REVIEW, "email"),
             ],
         )
 
@@ -538,3 +542,104 @@ class TestEmails(TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             self.assertEqual(notify.weekly_invitations(self.monday), 0)
         self.assertEqual(mail.outbox, [])
+
+
+@override_settings(**KEYS)
+@mock.patch("push.tasks.webpush")
+class TestExpenses(TestCase):
+    def setUp(self):
+        self.invitor = make_user("invitor")
+        self.event = make_event(name="Swiss Open")
+        self.competition = make_competition(self.event, self.invitor.referee)
+        self.head = make_user("head")
+        self.anna = make_user("anna")
+        invitation = save_invitation(
+            self.competition,
+            [(self.head.referee, Role.HEAD_REFEREE), self.anna.referee],
+            subject="Invitation",
+        )
+        send_invitation(invitation, self.invitor, email=False)
+        for user in (self.invitor, self.head, self.anna):
+            subscribe(user)
+
+    def expense(self, user):
+        from competition.models import Expense
+
+        expense = Expense.objects.create(event=self.event, referee=user.referee)
+        expense.event = self.event
+        return expense
+
+    def test_referee_is_asked_to_confirm(self, webpush):
+        expense = self.expense(self.anna)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(notify.expenses_requested([expense]), 1)
+        ((endpoint, message),) = sent(webpush)
+        self.assertEqual(endpoint, "https://push.example.com/anna/device")
+        self.assertEqual(message["title"], "Please confirm your expenses")
+        self.assertIn("Swiss Open", message["body"])
+        self.assertEqual(message["url"], f"/events/{self.event.pk}/expenses")
+
+    def test_only_when_chosen(self, webpush):
+        unsubscribe(self.anna, "expenses")
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(notify.expenses_requested([self.expense(self.anna)]), 0)
+        self.assertEqual(sent(webpush), [])
+
+    def test_managers_hear_of_a_change(self, webpush):
+        expense = self.expense(self.anna)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(notify.expenses_changed(expense), 2)
+        endpoints = {endpoint for endpoint, _message in sent(webpush)}
+        self.assertEqual(
+            endpoints,
+            {
+                "https://push.example.com/invitor/device",
+                "https://push.example.com/head/device",
+            },
+        )
+        message = sent(webpush)[0][1]
+        self.assertIn("anna", message["body"])
+        self.assertEqual(message["url"], f"/events/{self.event.pk}/details")
+
+    def test_request_through_the_api_notifies(self, webpush):
+        from django.urls import reverse
+        from rest_framework.test import APIClient
+
+        from competition.models import Expense
+
+        Expense.objects.create(event=self.event, referee=self.anna.referee)
+        client = APIClient()
+        client.force_authenticate(self.invitor)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = client.post(
+                reverse("event-expenses-request", args=[self.event.pk]),
+                {"all": True},
+                format="json",
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            [endpoint for endpoint, _message in sent(webpush)],
+            ["https://push.example.com/anna/device"],
+        )
+
+    def test_the_request_is_handed_to_celery(self, webpush):
+        from django.urls import reverse
+        from rest_framework.test import APIClient
+
+        from competition.models import Expense
+
+        Expense.objects.create(event=self.event, referee=self.anna.referee)
+        client = APIClient()
+        client.force_authenticate(self.invitor)
+        with (
+            mock.patch("push.tasks.notify_expenses_requested.delay") as delay,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            client.post(
+                reverse("event-expenses-request", args=[self.event.pk]),
+                {"all": True},
+                format="json",
+            )
+        delay.assert_called_once()
+        # Nothing was written or sent in the request itself.
+        self.assertEqual(sent(webpush), [])

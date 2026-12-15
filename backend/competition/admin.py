@@ -18,6 +18,9 @@ from competition.models import Application
 from competition.models import Competition
 from competition.models import CompetitionCategory
 from competition.models import Event
+from competition.models import Expense
+from competition.models import ExpenseDay
+from competition.models import ExpenseSettings
 from competition.models import Grade
 from competition.models import Invitation
 from competition.models import InvitedReferee
@@ -271,6 +274,9 @@ class EventAdmin(admin.ModelAdmin):
 admin.site.register(CompetitionCategory)
 admin.site.register(Accommodation)
 admin.site.register(AccommodationRequest)
+admin.site.register(Expense)
+admin.site.register(ExpenseDay)
+admin.site.register(ExpenseSettings)
 
 
 @admin.register(Grade)

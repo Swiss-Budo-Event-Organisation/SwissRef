@@ -7,7 +7,10 @@
     "attendance": "Anwesenheit erfassen",
     "invitation": "Aufgebot senden",
     "pendingAccounts_one": "{{count}} Konto wartet auf Bestätigung",
-    "pendingAccounts_other": "{{count}} Konten warten auf Bestätigung"
+    "pendingAccounts_other": "{{count}} Konten warten auf Bestätigung",
+    "expenses": "Spesen bestätigen: {{name}}",
+    "expensesReview_one": "{{count}} Kampfrichter hat die Spesen geändert: {{name}}",
+    "expensesReview_other": "{{count}} Kampfrichter haben die Spesen geändert: {{name}}"
   },
   "invitations": {
     "title": "Deine nächsten Aufgebote",

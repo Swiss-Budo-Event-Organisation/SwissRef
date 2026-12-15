@@ -15,6 +15,8 @@ export const queryKeys = {
     // Lookups shared by the forms.
     licenses: () => ["licenses"] as const,
     referees: () => ["referees"] as const,
+    // Under `referees`, so that whatever changes the referees refreshes it too.
+    refereeSearch: (search: string, examiners: boolean) => ["referees", "search", examiners, search] as const,
     locations: () => ["locations"] as const,
     categories: () => ["categories"] as const,
     addresses: () => ["address"] as const,
@@ -48,6 +50,9 @@ export const queryKeys = {
     eventApplications: (pk: number) => ["event", pk, "applications"] as const,
     eventGrades: (pk: number | null) => ["event", pk, "grades"] as const,
     eventAccommodation: (pk: number) => ["event", pk, "accommodation"] as const,
+    eventExpenses: (pk: number) => ["event", pk, "expenses"] as const,
+    eventExpenseLog: (pk: number) => ["event", pk, "expenses", "log"] as const,
+    ownExpenses: (pk: number) => ["event", pk, "expenses", "mine"] as const,
 
     // Competitions.
     invitation: (competition: number) => ["competition", competition, "invitation"] as const,

@@ -51,6 +51,8 @@ class DashboardTestCase(APITestCase):
             {
                 "open_attendance": [],
                 "invitations_to_send": [],
+                "expenses_to_confirm": [],
+                "expenses_to_review": [],
                 "pending_accounts": None,
             },
         )
@@ -243,5 +245,5 @@ class DashboardTestCase(APITestCase):
             competition = make_competition(event, self.invitor.referee, referees=2)
             self.apply(competition, self.anna, Status.INVITED)
         self.client.force_authenticate(self.anna)
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(13):
             self.client.get(URL)

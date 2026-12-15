@@ -21,6 +21,7 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import generics
 from rest_framework import status
 from rest_framework.exceptions import APIException
+from rest_framework.exceptions import MethodNotAllowed
 from rest_framework.exceptions import NotFound
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.exceptions import ValidationError
@@ -48,10 +49,14 @@ from accounts.serializers import ProfileSerializer
 from accounts.serializers import SetActiveSerializer
 from accounts.serializers import UserSerializer
 from accounts.users import display_name
+from audit.serializers import LogEntrySerializer
 from competition import accommodation
 from competition import assignment
 from competition import attendance
 from competition import dashboard
+from competition import expense_actions
+from competition import expense_serializers
+from competition import expense_sheet
 from competition import expenses
 from competition import grades
 from competition.application_search import search_applications
@@ -75,6 +80,7 @@ from competition.models import Application
 from competition.models import Competition
 from competition.models import CompetitionCategory
 from competition.models import Event
+from competition.models import Expense
 from competition.models import Grade
 from competition.past_events import past_events
 from competition.past_events import search_past_events
@@ -116,7 +122,7 @@ from helper.permissions import may_manage_addresses
 from helper.serializers import AddressSerializer
 from helper.serializers import LocationSerializer
 from helper.serializers import NewAddressSerializer
-from push import notify
+from push.tasks import notify_status_changed
 from referee.models import Examination
 from referee.models import Referee
 from referee.models import RefereeLicense
@@ -252,7 +258,7 @@ def _save_and_notify(serializer: BaseSerializer, user: User) -> None:
     """Save the changed application and notify the referee.
 
     The referee gets a push notification if the status changed (see
-    push.notify.status_changed).
+    push.notify.status_changed), in the background.
 
     Args:
         serializer: The validated serializer of the application.
@@ -261,7 +267,9 @@ def _save_and_notify(serializer: BaseSerializer, user: User) -> None:
     before = serializer.instance.status
     application = serializer.save()
     if application.status != before:
-        notify.status_changed(application, by=user)
+        transaction.on_commit(
+            lambda: notify_status_changed.delay([application.pk], user.pk)
+        )
         if application.status in accommodation.INACTIVE:
             accommodation.drop_if_unused(
                 application.user, application.competition.event
@@ -936,6 +944,34 @@ class ListRefereesView(generics.ListAPIView):
     )
     serializer_class = RefereeOptionSerializer
     permission_classes = [IsAuthenticated]
+
+    #: The most referees a search (`?search=`) returns.
+    SEARCH_LIMIT = 20
+
+    def get_queryset(self) -> QuerySet[Referee]:
+        """Give the referees, narrowed down by the optional criteria.
+
+        `?examiner=true` keeps those who belong to an examiner group of at
+        least one license; `?search=` keeps those whose first name, last
+        name or username contains every word, and gives at most
+        `SEARCH_LIMIT` of them.
+        """
+        referees = super().get_queryset()
+        params = self.request.query_params
+        if params.get("examiner", "").lower() in ("1", "true"):
+            referees = referees.filter(
+                user__groups__examined_licenses__isnull=False
+            ).distinct()
+        words = params.get("search", "").split()
+        for word in words:
+            referees = referees.filter(
+                Q(user__first_name__icontains=word)
+                | Q(user__last_name__icontains=word)
+                | Q(user__username__icontains=word)
+            )
+        if words:
+            referees = referees[: self.SEARCH_LIMIT]
+        return referees
 
 
 class OwnApplicationPagination(PageNumberPagination):
@@ -1635,6 +1671,36 @@ class EventAccommodationEmailView(EventAccommodationRequestsView):
         return Response({"recipients": sent_to})
 
 
+def load_expense_event(pk: int) -> Event:
+    """Load an event for the expense views.
+
+    The competitions come with their invitor and head referee, so that the
+    permission checks (expenses.can_download) don't query for each one.
+
+    Args:
+        pk: The id of the event.
+
+    Returns:
+        The event.
+
+    Raises:
+        Http404: If there is none, or it is deleted.
+    """
+    return get_object_or_404(
+        Event.objects.exclude(status=Event.Status.DELETED)
+        .select_related("location__address")
+        .prefetch_related(
+            Prefetch(
+                "competitions",
+                queryset=with_head_referee_user(
+                    Competition.objects.select_related("invitor")
+                ),
+            )
+        ),
+        pk=pk,
+    )
+
+
 class EventExpensesPdfView(APIView):
     """
     The expense form of an event as PDF (see competition.expenses). The
@@ -1653,21 +1719,7 @@ class EventExpensesPdfView(APIView):
         Raises:
             PermissionDenied: If the user may not.
         """
-        event = get_object_or_404(
-            Event.objects.exclude(status=Event.Status.DELETED)
-            .select_related("location__address")
-            .prefetch_related(
-                # For can_download: invitor and head referee without a query for
-                # each competition.
-                Prefetch(
-                    "competitions",
-                    queryset=with_head_referee_user(
-                        Competition.objects.select_related("invitor")
-                    ),
-                )
-            ),
-            pk=self.kwargs["pk"],
-        )
+        event = load_expense_event(self.kwargs["pk"])
         if not expenses.can_download(self.request.user, event):
             raise PermissionDenied(
                 detail=_("You may not download the expense form of this event.")
@@ -1679,11 +1731,12 @@ class EventExpensesPdfView(APIView):
         return expenses.render_pdf(form)
 
     def get(self, request: Request, *args: Any, **kwargs: Any) -> HttpResponse:
-        """Download the expense form, with the IBAN if `iban` is true."""
+        """Download the expense form, with the IBAN and addresses if asked for."""
         event = self.get_event()
         include_iban = request.query_params.get("iban") in ("1", "true")
+        include_address = request.query_params.get("address") in ("1", "true")
         response = HttpResponse(
-            self.render(expenses.build_form(event, include_iban)),
+            self.render(expenses.build_form(event, include_iban, include_address)),
             content_type=self.content_type,
         )
         filename = expenses.filename(event, self.extension)
@@ -1700,6 +1753,150 @@ class EventExpensesXlsxView(EventExpensesPdfView):
     def render(self, form: expenses.Form) -> bytes:
         """Render the expense form as a spreadsheet."""
         return expenses.render_xlsx(form)
+
+
+class EventExpenseSheetView(APIView):
+    """
+    The expenses of all referees of an event, for the head referees, invitors
+    and admins (see competition.expense_sheet). GET shows the sheet, PUT saves
+    rows and the split.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get_event(self) -> Event:
+        """Find the event if the user may manage its expenses.
+
+        Raises:
+            PermissionDenied: If the user may not.
+        """
+        event = load_expense_event(self.kwargs["pk"])
+        if not expenses.can_manage(self.request.user, event):
+            raise PermissionDenied(
+                detail=_("You may not enter the expenses of this event.")
+            )
+        return event
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Show the sheet."""
+        return Response(expense_sheet.load_sheet(self.get_event()))
+
+    def put(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Save the rows and the split, and show the sheet."""
+        event = self.get_event()
+        serializer = expense_serializers.SheetSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(expense_sheet.save_sheet(event, serializer.validated_data))
+
+
+class EventExpenseRequestView(EventExpenseSheetView):
+    """Ask referees to confirm their expenses; for those who manage them."""
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Not offered."""
+        raise MethodNotAllowed("GET")
+
+    put = None
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Ask the referees (or all) to confirm, then show the sheet."""
+        event = self.get_event()
+        serializer = expense_serializers.RequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        expense_actions.request_confirmation(event, serializer.validated_data)
+        return Response(expense_sheet.load_sheet(event))
+
+
+class EventExpenseRowView(EventExpenseRequestView):
+    """The head referee confirms or reopens the row of a referee."""
+
+    step = "confirm"
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Take the step for the referee of the URL and show the sheet."""
+        event = self.get_event()
+        step = {
+            "confirm": expense_actions.head_confirm,
+            "reopen": expense_actions.reopen,
+        }
+        step[self.step](event, self.kwargs["referee"])
+        return Response(expense_sheet.load_sheet(event))
+
+
+class EventOwnExpensesView(APIView):
+    """
+    The expenses of the requesting referee at an event. They see their row once
+    confirmation was requested, change what is not locked, enter their IBAN if
+    asked for, and confirm.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def row(self) -> tuple[Event, Expense]:
+        """Find the event and the row of the user.
+
+        Raises:
+            PermissionDenied: If they have no row they may see.
+        """
+        event = get_object_or_404(
+            Event.objects.exclude(status=Event.Status.DELETED),
+            pk=self.kwargs["pk"],
+        )
+        expense = expenses.own_expense(self.request.user, event)
+        if expense is None:
+            raise PermissionDenied(detail=_("You have no expenses to confirm here."))
+        return event, expense
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Show the row."""
+        event, expense = self.row()
+        return Response(expense_actions.own_view(event, expense))
+
+    def patch(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Save the changes and the IBAN, and show the row."""
+        event, expense = self.row()
+        serializer = expense_serializers.OwnSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(
+            expense_actions.save_own(event, expense, serializer.validated_data)
+        )
+
+
+class EventOwnExpensesConfirmView(EventOwnExpensesView):
+    """The referee confirms their expenses as they are."""
+
+    get = None
+    patch = None
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Confirm and show the row."""
+        event, expense = self.row()
+        return Response(expense_actions.confirm_own(event, expense))
+
+
+class EventExpenseLogView(EventExpenseSheetView):
+    """The log of the expense entries of an event, for those who manage them."""
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """List the entries, newest first; `limit` and `before` page."""
+        event = self.get_event()
+        params = request.query_params
+        try:
+            limit = int(params.get("limit", expense_sheet.DEFAULT_LIMIT))
+            before = int(params["before"]) if "before" in params else None
+        except ValueError:
+            raise ValidationError(
+                {"detail": _("limit and before are numbers.")}
+            ) from None
+        page, next_before = expense_sheet.log_entries(event, limit, before)
+        return Response(
+            {
+                "results": LogEntrySerializer(page, many=True).data,
+                "next_before": next_before,
+            }
+        )
+
+    put = None
 
 
 class CreateAddressView(generics.CreateAPIView):
@@ -1836,7 +2033,8 @@ class CanViewExaminations(BasePermission):
 
 
 class ExaminationPagination(PageNumberPagination):
-    page_size = 20
+    page_size = 50
+    max_page_size = 50
 
 
 class ListCreateExaminationView(generics.ListCreateAPIView):
@@ -2102,9 +2300,11 @@ class CompetitionAttendanceView(APIView):
 
 
 class GradePagination(PageNumberPagination):
-    page_size = 20
+    """Pages of at most 100 grades: the 100 latest, then the next 100."""
+
+    page_size = 100
     page_size_query_param = "page_size"
-    max_page_size = 200
+    max_page_size = 100
 
 
 class GradeOptionsView(APIView):

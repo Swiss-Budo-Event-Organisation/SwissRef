@@ -682,3 +682,139 @@ class Grade(SoftDeleteModel):
         """Describe the grade by event, referee and value."""
         where = self.event if self.event is not None else _("Examination")
         return f"{where}: {self.referee.name} ({self.grade})"
+
+
+class ExpenseSettings(models.Model):
+    """
+    Settings of the expense form of an event. `split` divides the grand total
+    of all referees' expenses among that many payers (see competition.expense_math).
+    """
+
+    event = models.OneToOneField(
+        Event, on_delete=models.CASCADE, related_name="expense_settings"
+    )
+    split = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        verbose_name=_("Split"),
+        help_text=_("Divide the total by this number; empty for no split."),
+    )
+
+    class Meta:
+        verbose_name = _("Expense settings")
+        verbose_name_plural = _("Expense settings")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(split__isnull=True) | models.Q(split__gte=2),
+                name="expense_split_at_least_2",
+            )
+        ]
+
+    def __str__(self) -> str:
+        """Describe the settings by event."""
+        return f"{self.event}: {self.split or '-'}"
+
+
+class Expense(models.Model):
+    """
+    The expenses of a referee at an event: travel, meals and accommodation,
+    and one amount per competition day (see ExpenseDay). An amount of None
+    is empty, 0 is shown as a dash.
+
+    Both the head referee and the referee must confirm a row (see
+    competition.expense_flow). `locked_fields` names the fields the referee
+    may not change; they are set when the confirmation is requested.
+    """
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", _("Draft")
+        REQUESTED = "requested", _("Confirmation requested")
+        REFEREE_CHANGED = "referee_changed", _("Changed by the referee")
+        CONFIRMED = "confirmed", _("Confirmed")
+
+    # The fields with an amount of their own; days are rows of ExpenseDay.
+    AMOUNT_FIELDS = ("travel", "meals", "accommodation")
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="expenses")
+    referee = models.ForeignKey(
+        Referee, on_delete=models.PROTECT, related_name="expenses"
+    )
+    travel = models.DecimalField(
+        max_digits=8, decimal_places=2, null=True, blank=True, verbose_name=_("Travel")
+    )
+    meals = models.DecimalField(
+        max_digits=8, decimal_places=2, null=True, blank=True, verbose_name=_("Meals")
+    )
+    accommodation = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name=_("Accommodation"),
+    )
+    status = models.CharField(
+        max_length=20, choices=Status, default=Status.DRAFT, verbose_name=_("Status")
+    )
+    # Names of the fields the referee may not change: "travel", "meals",
+    # "accommodation" or "day:<competition id>".
+    locked_fields = models.JSONField(default=list, blank=True)
+    iban_requested = models.BooleanField(default=False)
+    requested_at = models.DateTimeField(null=True, blank=True)
+    referee_confirmed_at = models.DateTimeField(null=True, blank=True)
+    head_confirmed_at = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["event", "referee__user__last_name", "referee__user__first_name"]
+        verbose_name = _("Expense")
+        verbose_name_plural = _("Expenses")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["event", "referee"], name="one_expense_per_event_and_referee"
+            ),
+            models.CheckConstraint(
+                condition=(
+                    (models.Q(travel__isnull=True) | models.Q(travel__gte=0))
+                    & (models.Q(meals__isnull=True) | models.Q(meals__gte=0))
+                    & (
+                        models.Q(accommodation__isnull=True)
+                        | models.Q(accommodation__gte=0)
+                    )
+                ),
+                name="expense_amounts_not_negative",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        """Describe the expense by event and referee."""
+        return f"{self.event}: {self.referee.name}"
+
+
+class ExpenseDay(models.Model):
+    """
+    The amount a referee claims for a competition day. There is a row only
+    for days the referee is present or entered an amount for.
+    """
+
+    expense = models.ForeignKey(Expense, on_delete=models.CASCADE, related_name="days")
+    competition = models.ForeignKey(
+        Competition, on_delete=models.CASCADE, related_name="+"
+    )
+    amount = models.DecimalField(max_digits=8, decimal_places=2)
+
+    class Meta:
+        verbose_name = _("Expense of a day")
+        verbose_name_plural = _("Expenses of days")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["expense", "competition"], name="one_expense_per_day"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(amount__gte=0), name="expense_day_not_negative"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        """Describe the amount by referee and day."""
+        return f"{self.expense}: {self.competition_id} {self.amount}"
