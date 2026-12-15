@@ -91,7 +91,7 @@ dev = [
     "ty>=0.0.107",
 ]
 production = [
-    "gunicorn>=23",
+    "gunicorn>=25.1",
 ]
 
 # `uv run coverage run manage.py test`, then `uv run coverage report` for the
