@@ -120,7 +120,7 @@ function LoginForm({ next }: { next: string | null }) {
         const canUseKey = step.types.includes("webauthn") && webauthnSupported();
         const canUseCode = step.types.includes("totp") || step.types.includes("recovery_codes");
         return (
-            <>
+            <div className="auth-card">
                 <h1>{t("login.mfaTitle")}</h1>
                 {error && (
                     <Alert variant="danger" className="mt-4">
@@ -170,12 +170,12 @@ function LoginForm({ next }: { next: string | null }) {
                         {t("login.back")}
                     </Button>
                 </div>
-            </>
+            </div>
         );
     }
 
     return (
-        <>
+        <div className="auth-card">
             <h1>{t("login.title")}</h1>
             <Form onSubmit={submitPassword} className="mt-4">
                 {error && <Alert variant="danger">{error}</Alert>}
@@ -225,7 +225,7 @@ function LoginForm({ next }: { next: string | null }) {
                     </Link>
                 </div>
             </Form>
-        </>
+        </div>
     );
 }
 

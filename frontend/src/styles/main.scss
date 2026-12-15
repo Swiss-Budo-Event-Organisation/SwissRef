@@ -132,6 +132,20 @@ main {
 .form-narrow {
     max-width: $form-narrow-max-width;
 }
+.auth-card {
+    width: 100%;
+    margin-inline: auto;
+}
+@include media-breakpoint-up(sm) {
+    .auth-card {
+        max-width: $auth-card-max-width-sm;
+    }
+}
+@include media-breakpoint-up(lg) {
+    .auth-card {
+        max-width: $auth-card-max-width-lg;
+    }
+}
 .choice-menu {
     max-height: $choice-menu-max-height;
     overflow-y: auto;
