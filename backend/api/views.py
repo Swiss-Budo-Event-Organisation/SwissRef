@@ -937,6 +937,34 @@ class ListRefereesView(generics.ListAPIView):
     serializer_class = RefereeOptionSerializer
     permission_classes = [IsAuthenticated]
 
+    #: The most referees a search (`?search=`) returns.
+    SEARCH_LIMIT = 20
+
+    def get_queryset(self) -> QuerySet[Referee]:
+        """Give the referees, narrowed down by the optional criteria.
+
+        `?examiner=true` keeps those who belong to an examiner group of at
+        least one license; `?search=` keeps those whose first name, last
+        name or username contains every word, and gives at most
+        `SEARCH_LIMIT` of them.
+        """
+        referees = super().get_queryset()
+        params = self.request.query_params
+        if params.get("examiner", "").lower() in ("1", "true"):
+            referees = referees.filter(
+                user__groups__examined_licenses__isnull=False
+            ).distinct()
+        words = params.get("search", "").split()
+        for word in words:
+            referees = referees.filter(
+                Q(user__first_name__icontains=word)
+                | Q(user__last_name__icontains=word)
+                | Q(user__username__icontains=word)
+            )
+        if words:
+            referees = referees[: self.SEARCH_LIMIT]
+        return referees
+
 
 class OwnApplicationPagination(PageNumberPagination):
     """Pages of a referee's applications, so that long histories load in parts."""
@@ -1836,7 +1864,8 @@ class CanViewExaminations(BasePermission):
 
 
 class ExaminationPagination(PageNumberPagination):
-    page_size = 20
+    page_size = 50
+    max_page_size = 50
 
 
 class ListCreateExaminationView(generics.ListCreateAPIView):
@@ -2102,9 +2131,11 @@ class CompetitionAttendanceView(APIView):
 
 
 class GradePagination(PageNumberPagination):
-    page_size = 20
+    """Pages of at most 100 grades: the 100 latest, then the next 100."""
+
+    page_size = 100
     page_size_query_param = "page_size"
-    max_page_size = 200
+    max_page_size = 100
 
 
 class GradeOptionsView(APIView):
