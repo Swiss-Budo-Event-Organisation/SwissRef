@@ -1,6 +1,6 @@
 import { RefObject, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 import i18n from "../i18n";
 
 /** The keys of the pages' titles (in "common", under "titles") by path, the most specific first. */
@@ -11,6 +11,7 @@ const TITLES: [RegExp, string][] = [
     [/^\/events\/search$/, "eventSearch"],
     [/^\/events\/\d+\/details$/, "applicationsOverview"],
     [/^\/events\/\d+\/edit$/, "editEvent"],
+    [/^\/events\/\d+\/expenses$/, "expenses"],
     [/^\/events\/\d+$/, "event"],
     [/^\/events$/, "upcomingEvents"],
     [/^\/competitions\/\d+\/invitation$/, "invitation"],
@@ -23,6 +24,9 @@ const TITLES: [RegExp, string][] = [
     [/^\/assignment$/, "assignment"],
     [/^\/grades\/\d+$/, "grade"],
     [/^\/grades$/, "grades"],
+    [/^\/history$/, "history"],
+    [/^\/worker\/schedules$/, "workerSchedules"],
+    [/^\/worker\/history$/, "workerRuns"],
     [/^\/exams\/new$/, "newExam"],
     [/^\/exams\/\d+\/edit$/, "editExam"],
     [/^\/exams\/\d+$/, "exam"],
@@ -41,22 +45,56 @@ const TITLES: [RegExp, string][] = [
     [/^\/register$/, "register"],
 ];
 
-/** The title of the page at the path, e.g. "Profile – SwissRef". */
-export function pageTitle(pathname: string): string {
+/** The longest name of an event, exam or person in a title, so a tab still shows the page's own name. */
+export const TITLE_NAME_LENGTH = 25;
+
+/** The name shortened to TITLE_NAME_LENGTH characters, with an ellipsis if it was longer. */
+export function shortName(name: string): string {
+    const text = name.trim();
+    return text.length > TITLE_NAME_LENGTH ? `${text.slice(0, TITLE_NAME_LENGTH - 1).trimEnd()}…` : text;
+}
+
+/** The name of the record the page shows (an event, an exam), set by useRecordTitle. */
+let recordName: string | undefined;
+
+/**
+ * The title of the page at the path, e.g. "Profile – SwissRef", with the
+ * name of the record shown after the page's own, e.g. "Event: Swiss Open – SwissRef".
+ * A path no page answers to is the "page not found" page.
+ */
+export function pageTitle(pathname: string, name: string | undefined = recordName): string {
     const path = pathname.replace(/\/+$/, "") || "/";
-    const key = TITLES.find(([pattern]) => pattern.test(path))?.[1];
+    const key = TITLES.find(([pattern]) => pattern.test(path))?.[1] ?? "notFound";
     const app = i18n.t("app");
-    return key ? `${i18n.t(`titles.${key}` as "titles.event")} – ${app}` : app;
+    const title = i18n.t(`titles.${key}` as "titles.event");
+    return `${name ? `${title}: ${shortName(name)}` : title} – ${app}`;
+}
+
+/**
+ * Adds the name of the record a page shows to the title of the document,
+ * once it is loaded, so open tabs of different events can be told apart.
+ */
+export function useRecordTitle(name: string | undefined) {
+    const { i18n: current } = useTranslation();
+    useEffect(() => {
+        recordName = name;
+        document.title = pageTitle(window.location.pathname);
+        return () => {
+            recordName = undefined;
+        };
+    }, [name, current.language]);
 }
 
 /**
  * Names the document after the page shown and, when the user moves to
  * another page, moves the focus to the main content, so screen readers
  * announce the new page instead of staying on the link that was used.
+ * A new page starts at the top; going back keeps the position.
  */
 export function usePageTitle(main: RefObject<HTMLElement | null>) {
     const { pathname } = useLocation();
     const { i18n: current } = useTranslation();
+    const navigationType = useNavigationType();
     const first = useRef(true);
     useEffect(() => {
         document.title = pageTitle(pathname);
@@ -67,6 +105,9 @@ export function usePageTitle(main: RefObject<HTMLElement | null>) {
             return;
         }
         main.current?.focus({ preventScroll: true });
-        window.scrollTo({ top: 0 });
+        // Going back (or forward) is left to ScrollRestoration, which shows the page as it was left.
+        if (navigationType !== "POP") window.scrollTo({ top: 0 });
+        // Only a new page counts, not how it was reached.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pathname, main]);
 }

@@ -8,6 +8,7 @@
     "actions": "Aktionen",
     "edit": "Bearbeiten",
     "clear": "Leeren",
+    "back": "Zurück",
     "close": "Schliessen"
   },
   "copy": {
@@ -109,7 +110,11 @@
     "grades": "Noten",
     "grade": "Note",
     "newExam": "Neue Prüfung",
-    "editExam": "Prüfung ändern"
+    "editExam": "Prüfung ändern",
+    "workerSchedules": "Wiederkehrende Aufgaben",
+    "workerRuns": "Ausführungen",
+    "expenses": "Deine Spesen",
+    "notFound": "Seite nicht gefunden"
   },
   "notFound": {
     "title": "Seite nicht gefunden",

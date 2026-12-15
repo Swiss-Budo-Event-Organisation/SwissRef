@@ -1,5 +1,5 @@
 import { QueryClient, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { changeLanguage, currentLanguage, LANGUAGES, type Language } from "../../../i18n";
 import { getUser } from "../../../lib/auth";
 import { saveAccountSetting } from "./saveAccountSetting";
@@ -20,13 +20,19 @@ function saveLanguage(queryClient: QueryClient, pk: number, language: Language) 
 /**
  * Keeps the language shown and the logged-in user's profile in step: a
  * language saved on the profile is shown (and remembered in this browser),
- * and a profile without one gets the language shown.
+ * and a profile without one gets the language shown. This happens once, when
+ * the profile is first loaded; after that the language shown is the one the
+ * user picked, and it is saved on the profile (useChangeLanguage). Applying
+ * every later profile too would switch back to the old language when a
+ * profile loaded before the save arrives, and the interface would flicker.
  */
 export function useProfileLanguage(pk: number) {
     const queryClient = useQueryClient();
     const saved = useProfileQuery(pk).data?.account?.language;
+    const appliedFor = useRef<number | undefined>(undefined);
     useEffect(() => {
-        if (saved === undefined) return;
+        if (saved === undefined || appliedFor.current === pk) return;
+        appliedFor.current = pk;
         if (isLanguage(saved)) {
             if (saved !== currentLanguage()) changeLanguage(saved);
         } else {
