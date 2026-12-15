@@ -43,6 +43,10 @@ $table-input-max-width: 7rem;
 $table-select-min-width: 7rem;
 $table-select-wide-min-width: 9rem;
 $form-narrow-max-width: 32rem;
+// The login card: the full width on phones, then a comfortable single-column form width
+// (the usual 360-480px for sign-in forms) that grows a little with the screen.
+$auth-card-max-width-sm: 24rem;
+$auth-card-max-width-lg: 28rem;
 
 // Dropdown menus with a list to choose from: their height, and the indent of each level of a tree.
 $choice-menu-max-height: 18rem;
