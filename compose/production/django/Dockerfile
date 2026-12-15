@@ -52,5 +52,7 @@ USER django
 
 EXPOSE 8000
 
+# The root file system is read-only, and nothing uses Gunicorn's control
+# socket (it would be created in ~/.gunicorn).
 # Gunicorn reads the number of workers from WEB_CONCURRENCY (default 1).
-CMD ["gunicorn", "ref_sys.wsgi:application", "--bind", "0.0.0.0:8000", "--access-logfile", "-"]
+CMD ["gunicorn", "ref_sys.wsgi:application", "--bind", "0.0.0.0:8000", "--access-logfile", "-", "--no-control-socket"]
