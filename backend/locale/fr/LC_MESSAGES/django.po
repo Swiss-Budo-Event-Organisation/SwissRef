@@ -1562,8 +1562,6 @@ msgstr "Un arbitre est indiqué deux fois."
 msgid "Give either referees or all."
 msgstr "Indiquez soit des arbitres, soit tous."
 
-msgid "This is not a valid IBAN."
-msgstr "Ceci n'est pas un IBAN valide."
 
 #, python-format
 msgid "Unknown field: %(name)s"

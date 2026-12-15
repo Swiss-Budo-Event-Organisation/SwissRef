@@ -145,14 +145,11 @@ class ConfirmationTests(SheetTestCase):
         self.client.force_authenticate(self.ben)
         self.assertTrue(self.client.get(self.mine).json()["iban_requested"])
         self.assertEqual(self.client.post(self.confirm).status_code, 400)
-        bad = self.client.patch(self.mine, {"iban": "CH00"}, format="json")
-        self.assertEqual(bad.status_code, 400)
-        ok = self.client.patch(
-            self.mine, {"iban": "ch9300762011623852957"}, format="json"
-        )
+        # The IBAN is not checked, only saved as typed.
+        ok = self.client.patch(self.mine, {"iban": "CH00 as typed"}, format="json")
         self.assertEqual(ok.status_code, 200, ok.content)
         self.ben.referee.refresh_from_db()
-        self.assertEqual(self.ben.referee.iban, IBAN)
+        self.assertEqual(self.ben.referee.iban, "CH00 as typed")
         self.assertEqual(self.client.post(self.confirm).status_code, 200)
 
     def test_iban_only_when_asked(self):

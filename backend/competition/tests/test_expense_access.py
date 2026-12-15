@@ -7,7 +7,6 @@ from competition import expenses
 from competition.expense_serializers import OwnSerializer
 from competition.expense_serializers import RequestSerializer
 from competition.expense_serializers import SheetSerializer
-from competition.expense_serializers import valid_iban
 from competition.models import Expense
 from ref_sys.tests.factories import make_competition
 from ref_sys.tests.factories import make_event
@@ -46,12 +45,6 @@ class AccessTests(TestCase):
 
 
 class SerializerTests(SimpleTestCase):
-    def test_iban_checksum(self):
-        self.assertTrue(valid_iban(IBAN))
-        self.assertTrue(valid_iban(IBAN.replace(" ", "").lower()))
-        self.assertFalse(valid_iban("CH93 0076 2011 6238 5295 8"))
-        self.assertFalse(valid_iban("nonsense"))
-
     def test_sheet(self):
         data = {
             "split": 3,
@@ -96,8 +89,7 @@ class SerializerTests(SimpleTestCase):
             with self.subTest(data=data):
                 self.assertFalse(RequestSerializer(data=data).is_valid())
 
-    def test_own_iban_is_checked_and_grouped(self):
-        ok = OwnSerializer(data={"iban": "ch9300762011623852957"})
+    def test_own_iban_is_taken_as_typed(self):
+        ok = OwnSerializer(data={"iban": " CH00 not checked "})
         self.assertTrue(ok.is_valid(), ok.errors)
-        self.assertEqual(ok.validated_data["iban"], IBAN)
-        self.assertFalse(OwnSerializer(data={"iban": "CH00"}).is_valid())
+        self.assertEqual(ok.validated_data["iban"], "CH00 not checked")

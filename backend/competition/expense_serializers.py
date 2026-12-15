@@ -19,23 +19,6 @@ AMOUNT = {
 }
 
 
-def valid_iban(value: str) -> bool:
-    """Check an IBAN by its length and checksum (ISO 13616, mod 97).
-
-    Args:
-        value: The IBAN, with or without spaces.
-
-    Returns:
-        True if it is valid.
-    """
-    iban = value.replace(" ", "").upper()
-    if not 15 <= len(iban) <= 34 or not iban.isalnum():
-        return False
-    moved = iban[4:] + iban[:4]
-    digits = "".join(str(int(c, 36)) for c in moved)
-    return int(digits) % 97 == 1
-
-
 class DayAmountSerializer(serializers.Serializer):
     """The amount of one competition day; null removes it."""
 
@@ -113,11 +96,5 @@ class RequestSerializer(serializers.Serializer):
 class OwnSerializer(AmountsSerializer):
     """What a referee saves of their own row, with the IBAN if asked for."""
 
+    # Not checked beyond its length: the field takes what the referee types.
     iban = serializers.CharField(max_length=34, required=False, allow_blank=False)
-
-    def validate_iban(self, value: str) -> str:
-        """Check the IBAN and write it without spaces in groups of four."""
-        if not valid_iban(value):
-            raise serializers.ValidationError(_("This is not a valid IBAN."))
-        compact = value.replace(" ", "").upper()
-        return " ".join(compact[i : i + 4] for i in range(0, len(compact), 4))

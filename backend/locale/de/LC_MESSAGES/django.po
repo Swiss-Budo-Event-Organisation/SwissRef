@@ -1558,8 +1558,6 @@ msgstr "Ein Kampfrichter ist doppelt angegeben."
 msgid "Give either referees or all."
 msgstr "Gib entweder Kampfrichter oder alle an."
 
-msgid "This is not a valid IBAN."
-msgstr "Das ist keine gültige IBAN."
 
 #, python-format
 msgid "Unknown field: %(name)s"
