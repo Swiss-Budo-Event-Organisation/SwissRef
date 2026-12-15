@@ -21,6 +21,7 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import generics
 from rest_framework import status
 from rest_framework.exceptions import APIException
+from rest_framework.exceptions import MethodNotAllowed
 from rest_framework.exceptions import NotFound
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.exceptions import ValidationError
@@ -53,6 +54,7 @@ from competition import accommodation
 from competition import assignment
 from competition import attendance
 from competition import dashboard
+from competition import expense_actions
 from competition import expense_serializers
 from competition import expense_sheet
 from competition import expenses
@@ -78,6 +80,7 @@ from competition.models import Application
 from competition.models import Competition
 from competition.models import CompetitionCategory
 from competition.models import Event
+from competition.models import Expense
 from competition.models import Grade
 from competition.past_events import past_events
 from competition.past_events import search_past_events
@@ -1781,6 +1784,91 @@ class EventExpenseSheetView(APIView):
         serializer = expense_serializers.SheetSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         return Response(expense_sheet.save_sheet(event, serializer.validated_data))
+
+
+class EventExpenseRequestView(EventExpenseSheetView):
+    """Ask referees to confirm their expenses; for those who manage them."""
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Not offered."""
+        raise MethodNotAllowed("GET")
+
+    put = None
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Ask the referees (or all) to confirm, then show the sheet."""
+        event = self.get_event()
+        serializer = expense_serializers.RequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        expense_actions.request_confirmation(event, serializer.validated_data)
+        return Response(expense_sheet.load_sheet(event))
+
+
+class EventExpenseRowView(EventExpenseRequestView):
+    """The head referee confirms or reopens the row of a referee."""
+
+    step = "confirm"
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Take the step for the referee of the URL and show the sheet."""
+        event = self.get_event()
+        step = {
+            "confirm": expense_actions.head_confirm,
+            "reopen": expense_actions.reopen,
+        }
+        step[self.step](event, self.kwargs["referee"])
+        return Response(expense_sheet.load_sheet(event))
+
+
+class EventOwnExpensesView(APIView):
+    """
+    The expenses of the requesting referee at an event. They see their row once
+    confirmation was requested, change what is not locked, enter their IBAN if
+    asked for, and confirm.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def row(self) -> tuple[Event, Expense]:
+        """Find the event and the row of the user.
+
+        Raises:
+            PermissionDenied: If they have no row they may see.
+        """
+        event = get_object_or_404(
+            Event.objects.exclude(status=Event.Status.DELETED),
+            pk=self.kwargs["pk"],
+        )
+        expense = expenses.own_expense(self.request.user, event)
+        if expense is None:
+            raise PermissionDenied(detail=_("You have no expenses to confirm here."))
+        return event, expense
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Show the row."""
+        event, expense = self.row()
+        return Response(expense_actions.own_view(event, expense))
+
+    def patch(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Save the changes and the IBAN, and show the row."""
+        event, expense = self.row()
+        serializer = expense_serializers.OwnSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(
+            expense_actions.save_own(event, expense, serializer.validated_data)
+        )
+
+
+class EventOwnExpensesConfirmView(EventOwnExpensesView):
+    """The referee confirms their expenses as they are."""
+
+    get = None
+    patch = None
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Confirm and show the row."""
+        event, expense = self.row()
+        return Response(expense_actions.confirm_own(event, expense))
 
 
 class EventExpenseLogView(EventExpenseSheetView):

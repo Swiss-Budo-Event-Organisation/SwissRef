@@ -127,18 +127,18 @@ def load_sheet(event: Event, form: Form | None = None) -> dict:
 
 def _apply(
     expense: Expense, person: Person | None, row: dict, competitions: dict
-) -> tuple[bool, list[ExpenseDay], list[ExpenseDay], list[ExpenseDay]]:
+) -> tuple[set[str], list[ExpenseDay], list[ExpenseDay], list[ExpenseDay]]:
     """Copy the values of a row into the expense and its days.
 
     Returns:
-        Whether anything changed, and the days to create, to update and to
-        delete.
+        The names of the fields that changed ("day:<id>" for days), and the
+        days to create, to update and to delete.
     """
-    changed = False
+    changed: set[str] = set()
     for name in Expense.AMOUNT_FIELDS:
         if name in row and getattr(expense, name) != row[name]:
             setattr(expense, name, row[name])
-            changed = True
+            changed.add(name)
     have = {d.competition_id: d for d in expense.days.all()} if expense.pk else {}
     for day in have.values():
         # Known already, so that logging a change doesn't query for each day.
@@ -155,15 +155,36 @@ def _apply(
         if amount is None:
             if day:
                 delete.append(day)
+                changed.add(f"day:{pk}")
         elif day is None:
+            changed.add(f"day:{pk}")
             create.append(
                 ExpenseDay(expense=expense, competition=competitions[pk], amount=amount)
             )
         elif day.amount != amount:
             day.amount = amount
             update.append(day)
-    changed = changed or bool(create or update or delete)
+            changed.add(f"day:{pk}")
     return changed, create, update, delete
+
+
+def write_days(
+    create: list[ExpenseDay], update: list[ExpenseDay], delete: list[ExpenseDay]
+) -> None:
+    """Save the changes of days, with one entry for each in the log.
+
+    New days point to expenses that are saved already. Removing days is rare,
+    so they are deleted one by one.
+    """
+    if create:
+        for day in create:
+            # The expense has its id now; this keeps it loaded on the day.
+            day.expense = day.expense
+        audit.bulk_create(ExpenseDay, create)
+    if update:
+        audit.bulk_save(update, ["amount"])
+    for day in delete:
+        day.delete()
 
 
 @transaction.atomic
@@ -222,18 +243,11 @@ def save_sheet(event: Event, data: dict, now: datetime | None = None) -> dict:
                 "referee_confirmed_at",
             ],
         )
-    created, updated = [], []
-    for expense, (create, update, delete) in pending:
-        for day in create:
-            day.expense = expense
-            created.append(day)
-        updated += update
-        for day in delete:
-            day.delete()
-    if created:
-        audit.bulk_create(ExpenseDay, created)
-    if updated:
-        audit.bulk_save(updated, ["amount"])
+    write_days(
+        [d for _expense, (create, _u, _d) in pending for d in create],
+        [d for _expense, (_c, update, _d) in pending for d in update],
+        [d for _expense, (_c, _u, delete) in pending for d in delete],
+    )
 
     if "split" in data:
         settings, _created = ExpenseSettings.objects.get_or_create(event=event)
