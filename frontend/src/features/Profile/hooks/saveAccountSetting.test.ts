@@ -57,4 +57,30 @@ describe("saveAccountSetting", () => {
         await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.fullProfile(7) }));
         expect(client.getQueryState(queryKeys.fullProfile(7))?.isInvalidated).toBe(true);
     });
+
+    it("cancels a profile request on its way, which would bring back the old value", () => {
+        (api.patch as Mock).mockResolvedValue({ data: {} });
+        const client = createTestQueryClient();
+        client.setQueryData(queryKeys.fullProfile(7), profile);
+        const cancel = vi.spyOn(client, "cancelQueries");
+
+        saveAccountSetting(client, 7, { language: "de" });
+
+        expect(cancel).toHaveBeenCalledWith({ queryKey: queryKeys.fullProfile(7) });
+    });
+
+    it("sets the cached profile again once saved, over an older answer that arrived meanwhile", async () => {
+        let finish: (value: unknown) => void = () => {};
+        (api.patch as Mock).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+        const client = createTestQueryClient();
+        client.setQueryData(queryKeys.fullProfile(7), profile);
+
+        saveAccountSetting(client, 7, { language: "de" });
+        client.setQueryData(queryKeys.fullProfile(7), profile); // the old answer
+        finish({ data: {} });
+
+        await waitFor(() =>
+            expect(client.getQueryData<ProfileType>(queryKeys.fullProfile(7))?.account?.language).toBe("de"),
+        );
+    });
 });
