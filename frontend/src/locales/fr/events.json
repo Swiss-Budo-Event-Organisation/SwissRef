@@ -116,7 +116,11 @@
     "checkOut": "Le départ au plus tard doit suivre l'arrivée au plus tôt."
   },
   "card": {
-    "open": "Ouvrir l'événement"
+    "open": "Ouvrir l'événement",
+    "competitions_one": "{{count}} compétition",
+    "competitions_many": "{{count}} compétitions",
+    "competitions_other": "{{count}} compétitions",
+    "categories": "Catégories"
   },
   "list": {
     "loadFailed": "Les événements n'ont pas pu être chargés. Veuillez recharger la page.",
