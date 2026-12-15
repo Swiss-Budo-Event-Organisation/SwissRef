@@ -43,21 +43,21 @@
     "intro": "Erfasse eine Prüfung für eine der Lizenzen deiner Expertengruppe.",
     "forbidden": "Du darfst keine Prüfungen erfassen.",
     "lookupFailed": "Die Kampfrichter oder Lizenzen konnten nicht geladen werden. Lade die Seite neu.",
-    "noExaminer": "Keiner",
     "gradeHelp": "Von 1 bis 10, optional.",
     "feedbackHelp": "Der Kandidat kann diese Notiz lesen.",
     "adminNoteHelp": "Nur Admins und Kommissionsmitglieder können diese Notiz lesen.",
     "submit": "Prüfung erfassen",
     "done": "Die Prüfung wurde erfasst.",
-    "noEvent": "Keiner (andernorts durchgeführt)",
     "eventHelp": "Die Prüfung übernimmt die Adresse des Austragungsorts. Es werden nur bereits begonnene Anlässe aufgeführt.",
-    "eventSearch": "Anlass suchen",
-    "eventSearchPlaceholder": "Nach Name oder Ort suchen",
+    "eventSearchPlaceholder": "Nach Name oder Ort des Anlasses suchen",
     "editTitle": "Prüfung ändern",
     "editIntro": "Ändere die Prüfung. Der Kandidat bleibt; um ihn zu korrigieren, lösche die Prüfung und erfasse sie neu.",
     "cannotEdit": "Du darfst diese Prüfung nicht ändern.",
     "save": "Änderungen speichern",
-    "changed": "Die Prüfung wurde geändert."
+    "changed": "Die Prüfung wurde geändert.",
+    "examinerHelp": "Es werden nur Mitglieder einer Expertengruppe aufgeführt.",
+    "examinerSearchPlaceholder": "Nach Name suchen",
+    "candidateSearchPlaceholder": "Nach Name suchen"
   },
   "place": "Wo sie stattfand"
 }

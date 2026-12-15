@@ -70,6 +70,9 @@ function answer(options: ExaminationOptions, extra: Record<string, unknown> = {}
                 { id: 11, name: "Anna Muster" },
                 { id: 5, name: "Eva Examiner" },
             ];
+        if (url.startsWith("/api/referees/?") && url.includes("examiner=true"))
+            return [{ id: 5, name: "Eva Examiner" }];
+        if (url.startsWith("/api/referees/?")) return [{ id: 11, name: "Anna Muster" }];
         if (url.startsWith("/api/profile/")) return { is_staff: extra.staff === true, permissions: [] };
         throw new Error(`Unexpected request ${url}`);
     });
@@ -183,11 +186,17 @@ describe("ExaminationForm", () => {
             routes: [{ path: "/exams/7", element: <p>Detail page</p> }],
         });
         await screen.findByRole("option", { name: "Regional" });
-        await screen.findAllByRole("option", { name: "Anna Muster" });
-        await user.selectOptions(screen.getByLabelText(/Candidate/), "11");
+        await user.type(screen.getByLabelText(/Candidate/), "ann");
+        await user.click(within(await screen.findByRole("listbox", { name: "Results" })).getByText("Anna Muster"));
         await user.selectOptions(screen.getByLabelText(/License/), "1");
-        await screen.findByRole("option", { name: /Open 2026/ });
-        await user.selectOptions(screen.getByLabelText("Event"), "3");
+        // Nothing is searched before three characters were typed.
+        await user.type(screen.getByLabelText("Event"), "Op");
+        expect(screen.getByText("Type at least 3 characters to search.")).toBeInTheDocument();
+        await user.type(screen.getByLabelText("Event"), "en");
+        await user.click(await screen.findByRole("option", { name: /Open 2026/ }));
+        expect(screen.getByLabelText("Event")).toHaveValue("Open 2026 (1 May 2026)");
+        await user.type(screen.getByLabelText("Chief examiner"), "eva");
+        await user.click(within(await screen.findByRole("listbox", { name: "Results" })).getByText("Eva Examiner"));
         expect(screen.getByLabelText(/Date/)).toHaveValue("2026-05-01");
         await user.selectOptions(screen.getByLabelText(/Result/), "failed");
         await user.type(screen.getByLabelText(/Grade/), "5.5");
@@ -197,7 +206,7 @@ describe("ExaminationForm", () => {
             expect(api.post as Mock).toHaveBeenCalledWith("/api/examinations/", {
                 candidate: 11,
                 license: 1,
-                chief_examiner: null,
+                chief_examiner: 5,
                 date: "2026-05-01",
                 event: 3,
                 passed: false,
