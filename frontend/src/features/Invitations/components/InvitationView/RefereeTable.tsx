@@ -130,7 +130,7 @@ function RefereeTable({ rows: allRows, roles, observers, form, setForm, disabled
                 value={term}
                 onChange={(e) => setTerm(e.target.value)}
             />
-            <Table size="sm" hover responsive className="align-middle mb-3">
+            <Table size="sm" hover responsive className="align-middle mb-3 table-cards">
                 <thead>
                     <tr>
                         <th aria-sort={ariaSort("invite")}>{sortButton("invite", t("table.invite"))}</th>
@@ -162,7 +162,7 @@ function RefereeTable({ rows: allRows, roles, observers, form, setForm, disabled
                         const selectable = (application?.selectable ?? true) && (account === "active" || selected);
                         return (
                             <tr key={referee} className={selectable ? undefined : "text-body-secondary"}>
-                                <td>
+                                <td data-label={t("table.invite")}>
                                     <Form.Check
                                         id={`invite-${referee}`}
                                         aria-label={t("table.inviteName", { name })}
@@ -171,7 +171,7 @@ function RefereeTable({ rows: allRows, roles, observers, form, setForm, disabled
                                         onChange={() => setForm(toggleReferee(form, referee))}
                                     />
                                 </td>
-                                <td className="text-break">
+                                <td className="text-break" data-label={t("table.referee")}>
                                     <label htmlFor={`invite-${referee}`} className="mb-0">
                                         {name}
                                     </label>
@@ -211,8 +211,10 @@ function RefereeTable({ rows: allRows, roles, observers, form, setForm, disabled
                                         </div>
                                     )}
                                 </td>
-                                <td>{license?.name ?? <span className="text-body-secondary">–</span>}</td>
-                                <td>
+                                <td data-label={t("table.license")}>
+                                    {license?.name ?? <span className="text-body-secondary">–</span>}
+                                </td>
+                                <td data-label={t("table.status")}>
                                     {application ? (
                                         <StatusBadge status={application.status} label={application.status_display} />
                                     ) : (
@@ -233,7 +235,7 @@ function RefereeTable({ rows: allRows, roles, observers, form, setForm, disabled
                                         </>
                                     )}
                                 </td>
-                                <td>
+                                <td data-label={t("table.role")}>
                                     {selected ? (
                                         <Form.Select
                                             size="sm"
@@ -254,7 +256,7 @@ function RefereeTable({ rows: allRows, roles, observers, form, setForm, disabled
                                     )}
                                 </td>
                                 {form.travelGroups > 0 && (
-                                    <td>
+                                    <td data-label={t("table.travelGroup")}>
                                         {selected ? (
                                             <Form.Select
                                                 size="sm"
@@ -283,10 +285,13 @@ function RefereeTable({ rows: allRows, roles, observers, form, setForm, disabled
                                         )}
                                     </td>
                                 )}
-                                <td className="d-none d-md-table-cell">
+                                <td className="d-none d-md-table-cell" data-label={t("table.place")}>
                                     {place ?? <span className="text-body-secondary">–</span>}
                                 </td>
-                                <td className="text-end text-body-secondary d-none d-sm-table-cell">
+                                <td
+                                    className="text-end text-body-secondary d-none d-sm-table-cell"
+                                    data-label={t("table.applied")}
+                                >
                                     {application ? extractDay(application.created) : "–"}
                                 </td>
                             </tr>

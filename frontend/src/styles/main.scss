@@ -153,6 +153,39 @@ main {
         height: $size;
     }
 }
+/*
+ * A table that becomes a list of cards on phones: each row is a card and each cell a line with its
+ * column's name (the cell's data-label) before it. The header row is left out there, so these tables
+ * have no sorting on phones. Used by tables with form controls, which need the width.
+ */
+@include media-breakpoint-down(sm) {
+    .table-cards {
+        thead {
+            @include visually-hidden();
+        }
+        tbody tr {
+            display: block;
+            margin-bottom: $spacer * 0.5;
+            padding: $spacer * 0.25 $spacer * 0.5;
+            border: var(--bs-border-width) solid var(--bs-border-color);
+            border-radius: var(--bs-border-radius);
+        }
+        tbody td {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: $spacer;
+            border-bottom: 0;
+            text-align: start !important;
+        }
+        tbody td::before {
+            content: attr(data-label);
+            flex: none;
+            font-weight: $font-weight-semibold;
+            color: var(--bs-secondary-color);
+        }
+    }
+}
 .table-input {
     max-width: $table-input-max-width;
 }
