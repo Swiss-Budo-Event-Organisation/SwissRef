@@ -1,4 +1,5 @@
 import { usePkParam } from "../hooks/usePkParam";
+import BackButton from "../components/BackButton";
 import OwnExpenses from "../features/Events/components/OwnExpenses";
 import NotFound from "../components/NotFound";
 
@@ -6,7 +7,14 @@ import NotFound from "../components/NotFound";
 function EventExpensesPage() {
     const id = usePkParam();
     if (id === undefined) return <NotFound />;
-    return <OwnExpenses event={id} />;
+    return (
+        <>
+            <div className="mb-3">
+                <BackButton fallback={`/events/${id}`} />
+            </div>
+            <OwnExpenses event={id} />
+        </>
+    );
 }
 
 export default EventExpensesPage;

@@ -55,10 +55,20 @@ function OwnExpenses({ event }: { event: number }) {
 
     if (query.isLoading) return <LoadingIndicator />;
     if (query.isError && httpStatus(query.error) === 403) {
-        return <Alert variant="info">{t("expenses.own.none")}</Alert>;
+        return (
+            <>
+                <h1 className="h4">{t("expenses.own.title")}</h1>
+                <Alert variant="info">{t("expenses.own.none")}</Alert>
+            </>
+        );
     }
     if (query.isError || !row || !draft) {
-        return <LoadError message={t("expenses.own.loadFailed")} onRetry={() => query.refetch()} />;
+        return (
+            <>
+                <h1 className="h4">{t("expenses.own.title")}</h1>
+                <LoadError message={t("expenses.own.loadFailed")} onRetry={() => query.refetch()} />
+            </>
+        );
     }
 
     const locked = new Set(row.locked_fields);

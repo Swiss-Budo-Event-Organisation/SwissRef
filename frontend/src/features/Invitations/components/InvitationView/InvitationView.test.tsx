@@ -158,7 +158,7 @@ describe("InvitationView", () => {
     it("leaves without asking while nothing changed", async () => {
         const user = userEvent.setup();
         const router = renderView();
-        await user.click(await screen.findByRole("link", { name: "Back to event" }));
+        await user.click(await screen.findByRole("button", { name: "Back" }));
         expect(await screen.findByRole("heading", { name: "Event page" })).toBeInTheDocument();
         expect(router.state.location.pathname).toBe("/events/1");
     });
@@ -167,7 +167,7 @@ describe("InvitationView", () => {
         const user = userEvent.setup();
         const router = renderView();
         await user.click(await screen.findByRole("checkbox", { name: "Invite Jane Roe" }));
-        await user.click(screen.getByRole("link", { name: "Back to event" }));
+        await user.click(screen.getByRole("button", { name: "Back" }));
 
         let dialog = await screen.findByRole("dialog", { name: "Leave without saving?" });
         await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -175,7 +175,7 @@ describe("InvitationView", () => {
         expect(router.state.location.pathname).toBe("/competitions/3/invitation");
         expect(screen.getByRole("checkbox", { name: "Invite Jane Roe" })).toBeChecked();
 
-        await user.click(screen.getByRole("link", { name: "Back to event" }));
+        await user.click(screen.getByRole("button", { name: "Back" }));
         dialog = await screen.findByRole("dialog", { name: "Leave without saving?" });
         await user.click(within(dialog).getByRole("button", { name: "Discard changes" }));
         expect(await screen.findByRole("heading", { name: "Event page" })).toBeInTheDocument();
@@ -205,7 +205,7 @@ describe("InvitationView", () => {
         await user.click(screen.getByRole("button", { name: "Save" }));
         await waitFor(() => expect(api.put).toHaveBeenCalled());
 
-        await user.click(screen.getByRole("link", { name: "Back to event" }));
+        await user.click(screen.getByRole("button", { name: "Back" }));
         expect(await screen.findByRole("heading", { name: "Event page" })).toBeInTheDocument();
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         expect(router.state.location.pathname).toBe("/events/1");

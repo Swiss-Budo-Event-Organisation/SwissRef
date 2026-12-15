@@ -6,6 +6,7 @@ import { expectNoAxeViolations } from "../../../test/axe";
 import { renderWithProviders } from "../../../test/utils";
 import { grade } from "../test/fixtures";
 import { GradePage } from "../utils/GradeList";
+import GradeDetailPage from "../../../pages/GradeDetail";
 import GradeDetail from "./GradeDetail";
 import GradeList from "./GradeList";
 
@@ -119,12 +120,17 @@ describe("GradeList", () => {
 });
 
 describe("GradeDetail", () => {
-    it("shows the grade with a link back to the list", async () => {
+    it("shows the grade", async () => {
         renderWithProviders(<GradeDetail pk={5} />, { route: "*" });
         expect(await screen.findByText("Grade of Anna Arm")).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Swiss Open" })).toHaveAttribute("href", "/events/1");
         expect(screen.getByText("8.50")).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "Back to the grades" })).toHaveAttribute("href", "/grades");
+    });
+
+    it("offers a way back on its page, also when the grade is not found", async () => {
+        renderWithProviders(<GradeDetailPage />, { path: "/grades/99", route: "/grades/:pk" });
+        expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
+        expect(await screen.findByText("This grade does not exist, or you may not see it.")).toBeInTheDocument();
     });
 
     it("tells that a grade does not exist or may not be seen", async () => {

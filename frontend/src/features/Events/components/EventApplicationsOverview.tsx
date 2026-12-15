@@ -1,3 +1,4 @@
+import BackButton from "../../../components/BackButton";
 import { useRecordTitle } from "../../../layouts/usePageTitle";
 import { useState } from "react";
 import { Alert, Button, Card, Col, Form, InputGroup, Row } from "react-bootstrap";
@@ -142,9 +143,7 @@ function OverviewPage({ event }: { event: EventType }) {
                     <EventSummary event={event} />
                 </div>
                 <div className="d-flex flex-wrap gap-2">
-                    <Link to={`/events/${event.id}`} className="btn btn-outline-secondary">
-                        <i className="bi bi-arrow-left" aria-hidden="true" /> {t("grades:page.back")}
-                    </Link>
+                    <BackButton fallback={`/events/${event.id}`} />
                     {event.can_edit && (
                         <Link to={`/events/${event.id}/edit`} className="btn btn-outline-primary">
                             <i className="bi bi-pencil" aria-hidden="true" /> {t("common:actions.edit")}
