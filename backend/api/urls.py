@@ -42,6 +42,8 @@ from api.views import EventAccommodationEmailView
 from api.views import EventAccommodationRequestsView
 from api.views import EventApplicationDetailView
 from api.views import EventApplicationsView
+from api.views import EventExpenseLogView
+from api.views import EventExpenseSheetView
 from api.views import EventExpensesPdfView
 from api.views import EventExpensesXlsxView
 from api.views import EventOwnAccommodationRequestView
@@ -148,6 +150,16 @@ urlpatterns = [
         "events/<int:pk>/accommodation-requests/",
         EventAccommodationRequestsView.as_view(),
         name="event-accommodation-requests",
+    ),
+    path(
+        "events/<int:pk>/expenses/",
+        EventExpenseSheetView.as_view(),
+        name="event-expenses",
+    ),
+    path(
+        "events/<int:pk>/expenses/log/",
+        EventExpenseLogView.as_view(),
+        name="event-expenses-log",
     ),
     path(
         "events/<int:pk>/expenses/pdf/",

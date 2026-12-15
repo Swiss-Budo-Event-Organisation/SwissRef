@@ -48,10 +48,13 @@ from accounts.serializers import ProfileSerializer
 from accounts.serializers import SetActiveSerializer
 from accounts.serializers import UserSerializer
 from accounts.users import display_name
+from audit.serializers import LogEntrySerializer
 from competition import accommodation
 from competition import assignment
 from competition import attendance
 from competition import dashboard
+from competition import expense_serializers
+from competition import expense_sheet
 from competition import expenses
 from competition import grades
 from competition.application_search import search_applications
@@ -1663,6 +1666,36 @@ class EventAccommodationEmailView(EventAccommodationRequestsView):
         return Response({"recipients": sent_to})
 
 
+def load_expense_event(pk: int) -> Event:
+    """Load an event for the expense views.
+
+    The competitions come with their invitor and head referee, so that the
+    permission checks (expenses.can_download) don't query for each one.
+
+    Args:
+        pk: The id of the event.
+
+    Returns:
+        The event.
+
+    Raises:
+        Http404: If there is none, or it is deleted.
+    """
+    return get_object_or_404(
+        Event.objects.exclude(status=Event.Status.DELETED)
+        .select_related("location__address")
+        .prefetch_related(
+            Prefetch(
+                "competitions",
+                queryset=with_head_referee_user(
+                    Competition.objects.select_related("invitor")
+                ),
+            )
+        ),
+        pk=pk,
+    )
+
+
 class EventExpensesPdfView(APIView):
     """
     The expense form of an event as PDF (see competition.expenses). The
@@ -1681,21 +1714,7 @@ class EventExpensesPdfView(APIView):
         Raises:
             PermissionDenied: If the user may not.
         """
-        event = get_object_or_404(
-            Event.objects.exclude(status=Event.Status.DELETED)
-            .select_related("location__address")
-            .prefetch_related(
-                # For can_download: invitor and head referee without a query for
-                # each competition.
-                Prefetch(
-                    "competitions",
-                    queryset=with_head_referee_user(
-                        Competition.objects.select_related("invitor")
-                    ),
-                )
-            ),
-            pk=self.kwargs["pk"],
-        )
+        event = load_expense_event(self.kwargs["pk"])
         if not expenses.can_download(self.request.user, event):
             raise PermissionDenied(
                 detail=_("You may not download the expense form of this event.")
@@ -1728,6 +1747,65 @@ class EventExpensesXlsxView(EventExpensesPdfView):
     def render(self, form: expenses.Form) -> bytes:
         """Render the expense form as a spreadsheet."""
         return expenses.render_xlsx(form)
+
+
+class EventExpenseSheetView(APIView):
+    """
+    The expenses of all referees of an event, for the head referees, invitors
+    and admins (see competition.expense_sheet). GET shows the sheet, PUT saves
+    rows and the split.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get_event(self) -> Event:
+        """Find the event if the user may manage its expenses.
+
+        Raises:
+            PermissionDenied: If the user may not.
+        """
+        event = load_expense_event(self.kwargs["pk"])
+        if not expenses.can_manage(self.request.user, event):
+            raise PermissionDenied(
+                detail=_("You may not enter the expenses of this event.")
+            )
+        return event
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Show the sheet."""
+        return Response(expense_sheet.load_sheet(self.get_event()))
+
+    def put(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Save the rows and the split, and show the sheet."""
+        event = self.get_event()
+        serializer = expense_serializers.SheetSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(expense_sheet.save_sheet(event, serializer.validated_data))
+
+
+class EventExpenseLogView(EventExpenseSheetView):
+    """The log of the expense entries of an event, for those who manage them."""
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """List the entries, newest first; `limit` and `before` page."""
+        event = self.get_event()
+        params = request.query_params
+        try:
+            limit = int(params.get("limit", expense_sheet.DEFAULT_LIMIT))
+            before = int(params["before"]) if "before" in params else None
+        except ValueError:
+            raise ValidationError(
+                {"detail": _("limit and before are numbers.")}
+            ) from None
+        page, next_before = expense_sheet.log_entries(event, limit, before)
+        return Response(
+            {
+                "results": LogEntrySerializer(page, many=True).data,
+                "next_before": next_before,
+            }
+        )
+
+    put = None
 
 
 class CreateAddressView(generics.CreateAPIView):
