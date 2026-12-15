@@ -122,7 +122,7 @@ from helper.permissions import may_manage_addresses
 from helper.serializers import AddressSerializer
 from helper.serializers import LocationSerializer
 from helper.serializers import NewAddressSerializer
-from push import notify
+from push.tasks import notify_status_changed
 from referee.models import Examination
 from referee.models import Referee
 from referee.models import RefereeLicense
@@ -258,7 +258,7 @@ def _save_and_notify(serializer: BaseSerializer, user: User) -> None:
     """Save the changed application and notify the referee.
 
     The referee gets a push notification if the status changed (see
-    push.notify.status_changed).
+    push.notify.status_changed), in the background.
 
     Args:
         serializer: The validated serializer of the application.
@@ -267,7 +267,9 @@ def _save_and_notify(serializer: BaseSerializer, user: User) -> None:
     before = serializer.instance.status
     application = serializer.save()
     if application.status != before:
-        notify.status_changed(application, by=user)
+        transaction.on_commit(
+            lambda: notify_status_changed.delay([application.pk], user.pk)
+        )
         if application.status in accommodation.INACTIVE:
             accommodation.drop_if_unused(
                 application.user, application.competition.event
