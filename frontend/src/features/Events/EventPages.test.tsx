@@ -35,6 +35,29 @@ describe("the event pages", () => {
         expect(screen.getByText("Zurich Cup")).toBeInTheDocument();
     });
 
+    it("shows the number of competitions and all categories on the cards", async () => {
+        const old = responses["/api/events/future/"];
+        responses["/api/events/future/"] = [
+            {
+                ...events[0],
+                competitions: [
+                    { ...competition, category: [2] },
+                    { ...competition, id: 2, category: [1, 2] },
+                ],
+            },
+            events[1],
+        ];
+        try {
+            logIn();
+            renderApp("/events/");
+            expect(await screen.findByText("2 competitions")).toBeInTheDocument();
+            const list = within(await screen.findByRole("list", { name: "Categories" }));
+            expect(list.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["National", "Region 1"]);
+        } finally {
+            responses["/api/events/future/"] = old;
+        }
+    });
+
     it("opens the event detail and applies for a competition", async () => {
         (api.post as Mock).mockResolvedValue({ status: 201 });
         logIn();
