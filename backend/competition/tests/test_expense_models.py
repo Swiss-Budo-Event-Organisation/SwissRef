@@ -85,3 +85,10 @@ class ExpenseModelTests(TestCase):
             ).values_list("target_type__model", flat=True)
         )
         self.assertTrue({"expense", "expenseday"} <= models)
+
+    def test_one_settings_row_per_event(self):
+        ExpenseSettings.objects.create(event=self.event, split=2)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            ExpenseSettings.objects.create(event=self.event, split=3)
+        # Another event has its own.
+        ExpenseSettings.objects.create(event=make_event("Other"), split=3)
