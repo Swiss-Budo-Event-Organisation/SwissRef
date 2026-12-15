@@ -1,6 +1,6 @@
 import { RefObject, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 import i18n from "../i18n";
 
 /** The keys of the pages' titles (in "common", under "titles") by path, the most specific first. */
@@ -53,10 +53,12 @@ export function pageTitle(pathname: string): string {
  * Names the document after the page shown and, when the user moves to
  * another page, moves the focus to the main content, so screen readers
  * announce the new page instead of staying on the link that was used.
+ * A new page starts at the top; going back keeps the position.
  */
 export function usePageTitle(main: RefObject<HTMLElement | null>) {
     const { pathname } = useLocation();
     const { i18n: current } = useTranslation();
+    const navigationType = useNavigationType();
     const first = useRef(true);
     useEffect(() => {
         document.title = pageTitle(pathname);
@@ -67,6 +69,9 @@ export function usePageTitle(main: RefObject<HTMLElement | null>) {
             return;
         }
         main.current?.focus({ preventScroll: true });
-        window.scrollTo({ top: 0 });
+        // Going back (or forward) is left to ScrollRestoration, which shows the page as it was left.
+        if (navigationType !== "POP") window.scrollTo({ top: 0 });
+        // Only a new page counts, not how it was reached.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pathname, main]);
 }
