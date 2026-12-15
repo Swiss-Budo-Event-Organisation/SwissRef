@@ -68,16 +68,19 @@ function OwnExpenses({ event }: { event: number }) {
     );
     const needsIban = row.iban_requested && row.iban_missing;
 
-    const fields = [
-        ...COST_FIELDS.map((f) => ({ key: f, label: t(`expenses.sheet.${f}`), value: draft[f] })),
+    const all = [
+        ...COST_FIELDS.map((f) => ({ key: f, label: t(`expenses.sheet.${f}`), value: draft[f], saved: row[f] })),
         ...row.competitions
             .filter((c) => row.present_days.includes(c.id))
             .map((c) => ({
                 key: dayField(c.id),
                 label: formatDate(localDay(c.start)),
                 value: draft.days[String(c.id)] ?? "",
+                saved: row.days[String(c.id)] ?? null,
             })),
     ];
+    // A locked field without an amount (empty or zero) has nothing to confirm or change.
+    const fields = all.filter((f) => !(locked.has(f.key) && (f.saved === null || Number(f.saved) === 0)));
 
     function change(key: string, value: string) {
         if (!draft) return;

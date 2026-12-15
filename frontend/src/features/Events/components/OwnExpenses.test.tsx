@@ -55,6 +55,16 @@ describe("OwnExpenses", () => {
         expect(screen.queryByRole("textbox", { name: "1 Dec 2030" })).not.toBeInTheDocument();
     });
 
+    it("hides locked fields without an amount", async () => {
+        show({ ...row, locked_fields: ["travel", "meals", "day:3"], travel: null, meals: "0.00" });
+        await screen.findByRole("heading", { name: /Your expenses/ });
+        expect(screen.queryByRole("textbox", { name: "Travel" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("textbox", { name: "Meals" })).not.toBeInTheDocument();
+        // Empty but not locked stays; locked with an amount stays.
+        expect(screen.getByRole("textbox", { name: "Accommodation" })).toBeInTheDocument();
+        expect(screen.getByRole("textbox", { name: "30 Nov 2030" })).toBeDisabled();
+    });
+
     it("sends only the unlocked fields and the IBAN when saving", async () => {
         (api.patch as Mock).mockResolvedValue({ data: { ...row, status: "referee_changed" } });
         show(row);
