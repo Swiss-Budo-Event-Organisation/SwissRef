@@ -1,4 +1,4 @@
-import { Alert, Container, Row } from "react-bootstrap";
+import { Alert, Container } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { type EventType } from "../../../lib/types";
 import LoadingIndicator from "../../../components/LoadingIndicator";
@@ -29,11 +29,11 @@ function EventList({ searchTerm }: { searchTerm: string }) {
     }
     return (
         <Container className="px-0 mt-3">
-            <Row xs={1} lg={2} className="g-3">
+            <div className="d-flex flex-column gap-3">
                 {shown.map((event) => (
                     <EventCard event={event} key={event.id} />
                 ))}
-            </Row>
+            </div>
         </Container>
     );
 }

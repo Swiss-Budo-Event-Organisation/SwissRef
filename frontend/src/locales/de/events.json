@@ -113,7 +113,10 @@
     "checkOut": "Der späteste Check-out muss nach dem frühesten Check-in liegen."
   },
   "card": {
-    "open": "Anlass öffnen"
+    "open": "Anlass öffnen",
+    "competitions_one": "{{count}} Wettkampf",
+    "competitions_other": "{{count}} Wettkämpfe",
+    "categories": "Kategorien"
   },
   "list": {
     "loadFailed": "Die Anlässe konnten nicht geladen werden. Bitte lade die Seite neu.",
