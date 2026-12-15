@@ -1,6 +1,6 @@
 import { Suspense, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Outlet, useMatches } from "react-router-dom";
+import { Outlet, ScrollRestoration, useMatches } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import { ThemeLiteral, UserType } from "../lib/types";
 import { UserContext } from "./UserContext";
@@ -55,6 +55,8 @@ function MainLayout() {
                     <Outlet />
                 </Suspense>
             </main>
+            {/* Going back shows a page at the position it was left at. */}
+            <ScrollRestoration />
             <ToastContainer autoClose={10000} />
             <Footer />
         </UserContext.Provider>

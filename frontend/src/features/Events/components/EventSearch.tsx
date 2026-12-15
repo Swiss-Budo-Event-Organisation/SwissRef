@@ -7,6 +7,7 @@ import LoadingIndicator from "../../../components/LoadingIndicator";
 import MultiSelectDropdown from "../../../components/MultiSelectDropdown";
 import { errorDetail } from "../../../lib/errors";
 import { formattedDateRange } from "../../../lib/helper";
+import { useFilterParams } from "../../../hooks/useUrlState";
 import { useEventAction } from "../hooks/useEventAction";
 import { useCategoriesQuery, useEventSearchQuery } from "../hooks/useEventFormQueries";
 import { categoryOptions, EventStatus } from "../utils/EventForm";
@@ -30,9 +31,15 @@ export function EventStatusBadge({ status }: { status: FoundEventType["status"] 
     );
 }
 
-function SearchForm({ onSearch }: { onSearch: (criteria: EventSearchType) => void }) {
+function SearchForm({
+    initial,
+    onSearch,
+}: {
+    initial: EventSearchType;
+    onSearch: (criteria: EventSearchType) => void;
+}) {
     const { t } = useTranslation(["events", "user", "common"]);
-    const [criteria, setCriteria] = useState<EventSearchType>(NO_CRITERIA);
+    const [criteria, setCriteria] = useState<EventSearchType>(initial);
     const set = (changes: Partial<EventSearchType>) => setCriteria((current) => ({ ...current, ...changes }));
     const categoriesQuery = useCategoriesQuery();
     const categories = categoriesQuery.data;
@@ -246,11 +253,15 @@ function Results({ criteria }: { criteria: EventSearchType }) {
  * the first search; criteria left empty are ignored.
  */
 function EventSearch() {
-    const [criteria, setCriteria] = useState<EventSearchType | null>(null);
+    // Kept in the URL: going back from an event shows the results as they were left.
+    const [{ searched, ...criteria }, setCriteria] = useFilterParams<EventSearchType & { searched: string }>({
+        ...NO_CRITERIA,
+        searched: "",
+    });
     return (
         <>
-            <SearchForm onSearch={setCriteria} />
-            {criteria !== null && <Results criteria={criteria} />}
+            <SearchForm initial={criteria} onSearch={(next) => setCriteria({ ...next, searched: "1" })} />
+            {searched && <Results criteria={criteria} />}
         </>
     );
 }
