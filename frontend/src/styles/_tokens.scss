@@ -25,6 +25,12 @@ $body-bg-dark: $brand-ink;
 $body-tertiary-bg-dark: #1c2129;
 $body-secondary-bg-dark: #272d36;
 
+// Checkboxes, radio buttons and switches are at least 24 x 24 px (WCAG 2.2, target size), also in small text.
+$form-check-input-width: 1.5rem;
+$form-check-padding-start: 2rem;
+$form-switch-width: 3rem;
+$form-switch-padding-start: 3.5rem;
+
 // Layout. The space the fixed navigation bar takes at the top of the page.
 $header-offset: 5rem;
 

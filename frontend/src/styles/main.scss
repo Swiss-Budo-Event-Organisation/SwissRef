@@ -7,6 +7,9 @@ body {
     display: flex;
     flex-direction: column;
 }
+header:focus {
+    outline: none;
+}
 main {
     flex-grow: 1;
     /* Focused by script after moving to another page, but not a tab stop, so no focus ring. */

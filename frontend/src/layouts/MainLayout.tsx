@@ -46,7 +46,8 @@ function MainLayout() {
             >
                 {t("skipToMain")}
             </a>
-            <header>
+            {/* Focused by the skip link below, so the next Tab reaches the menu; not a tab stop. */}
+            <header id="site-nav" tabIndex={-1}>
                 <Header />
             </header>
             {/* Focused after moving to another page, so it is announced; not a tab stop. */}
@@ -54,6 +55,13 @@ function MainLayout() {
                 <Suspense key={route} fallback={<LoadingIndicator />}>
                     <Outlet />
                 </Suspense>
+                {/* For keyboard users who have tabbed through the page: back to the menu at the top. */}
+                <a
+                    href="#site-nav"
+                    className="skip-link visually-hidden-focusable position-fixed bottom-0 start-0 m-2 px-3 py-2 bg-body border rounded shadow"
+                >
+                    {t("skipToNavigation")}
+                </a>
             </main>
             {/* Going back shows a page at the position it was left at. */}
             <ScrollRestoration />
