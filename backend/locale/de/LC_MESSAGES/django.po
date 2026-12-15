@@ -544,7 +544,7 @@ msgid ""
 "cancelled or declined instead."
 msgstr ""
 "Nur Mitglieder der Kommission dürfen Anmeldungen löschen. Setze den Status "
-"stattdessen auf «Abgemeldet» oder «Abgelehnt»."
+"stattdessen auf «Zurückgezogen» oder «Abgelehnt»."
 
 msgid "This event was deleted."
 msgstr "Dieser Anlass wurde gelöscht."
@@ -772,7 +772,7 @@ msgid "No show"
 msgstr "Nicht erschienen"
 
 msgid "Cancelled"
-msgstr "Abgemeldet"
+msgstr "Zurückgezogen"
 
 msgid ""
 "The grade was recorded more than four weeks ago; only members of the "
