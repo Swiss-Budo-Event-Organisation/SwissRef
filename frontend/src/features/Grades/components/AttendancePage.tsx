@@ -1,3 +1,4 @@
+import { useRecordTitle } from "../../../layouts/usePageTitle";
 import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router-dom";
@@ -42,6 +43,7 @@ type Props = {
 function AttendancePage({ pk, step, children }: Props) {
     const { t } = useTranslation("grades");
     const query = useAttendanceQuery(pk);
+    useRecordTitle(query.data?.competition.event_name);
     return (
         <QueryStatus
             query={query}

@@ -1,3 +1,4 @@
+import { useRecordTitle } from "../layouts/usePageTitle";
 import { useTranslation } from "react-i18next";
 import NotFound from "../components/NotFound";
 import QueryStatus from "../components/QueryStatus";
@@ -11,6 +12,7 @@ import { usePkParam } from "../hooks/usePkParam";
 function EventEditor({ pk }: { pk: number }) {
     const { t } = useTranslation(["common", "events"]);
     const query = useEditableEventQuery(pk);
+    useRecordTitle(query.data?.name);
     return (
         <QueryStatus
             query={query}

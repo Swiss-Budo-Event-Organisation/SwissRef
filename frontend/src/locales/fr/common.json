@@ -109,7 +109,11 @@
     "grades": "Notes",
     "grade": "Note",
     "newExam": "Nouvel examen",
-    "editExam": "Modifier l'examen"
+    "editExam": "Modifier l'examen",
+    "workerSchedules": "Tâches périodiques",
+    "workerRuns": "Exécutions",
+    "expenses": "Vos frais",
+    "notFound": "Page introuvable"
   },
   "notFound": {
     "title": "Page introuvable",
