@@ -91,7 +91,7 @@ function UserActions({ user }: { user: UserProfileType }) {
                 {user.can_set_active && (
                     <Button
                         size="sm"
-                        variant="outline-primary"
+                        variant="outline-secondary"
                         onClick={active.toggle}
                         disabled={active.pending}
                         aria-label={t(user.is_active ? "active.deactivateName" : "active.reactivateName", {

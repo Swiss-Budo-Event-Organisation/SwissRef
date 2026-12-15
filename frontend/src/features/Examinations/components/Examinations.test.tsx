@@ -201,7 +201,7 @@ describe("ExaminationForm", () => {
         await user.selectOptions(screen.getByLabelText(/Result/), "failed");
         await user.type(screen.getByLabelText(/Grade/), "5.5");
         await user.type(screen.getByLabelText("Note to the candidate"), "Practise");
-        await user.click(screen.getByRole("button", { name: "Record examination" }));
+        await user.click(screen.getByRole("button", { name: "Add examination" }));
         await waitFor(() =>
             expect(api.post as Mock).toHaveBeenCalledWith("/api/examinations/", {
                 candidate: 11,
@@ -227,7 +227,7 @@ describe("ExaminationForm", () => {
         });
         renderWithProviders(<ExaminationForm />, { route: "*" });
         await screen.findByRole("option", { name: "Regional" });
-        await user.click(screen.getByRole("button", { name: "Record examination" }));
+        await user.click(screen.getByRole("button", { name: "Add examination" }));
         expect(await screen.findByText("Ensure this value is less than or equal to 10.")).toBeInTheDocument();
     });
 
@@ -257,7 +257,7 @@ describe("ExaminationForm for a change", () => {
         expect(screen.getByLabelText(/Candidate/)).toBeDisabled();
         expect(screen.getByLabelText(/Grade/)).toHaveValue(6);
         await user.selectOptions(screen.getByLabelText(/Result/), "failed");
-        await user.click(screen.getByRole("button", { name: "Save changes" }));
+        await user.click(screen.getByRole("button", { name: "Save" }));
         await waitFor(() =>
             expect(api.patch as Mock).toHaveBeenCalledWith("/api/examinations/", {
                 id: 4,
