@@ -1,3 +1,4 @@
+import BackButton from "../../../components/BackButton";
 import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router-dom";
@@ -51,9 +52,9 @@ function AttendancePage({ pk, step, children }: Props) {
         >
             {(data) => (
                 <>
-                    <Link to={`/events/${data.competition.event}`} className="d-inline-block mb-2">
-                        <i className="bi bi-arrow-left" aria-hidden="true" /> {t("page.back")}
-                    </Link>
+                    <div className="mb-3">
+                        <BackButton to={`/events/${data.competition.event}`}>{t("page.back")}</BackButton>
+                    </div>
                     <h1 className="mb-1">{t("page.title")}</h1>
                     <p className="mb-3">
                         {data.competition.event_name}, {extractDay(data.competition.start)}

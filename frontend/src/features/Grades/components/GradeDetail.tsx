@@ -56,11 +56,6 @@ function GradeDetail({ pk }: { pk: number }) {
                     />
                 </Card.Body>
             </Card>
-            <div className="mt-3">
-                <Link to="/grades" className="btn btn-secondary">
-                    {t("list.back")}
-                </Link>
-            </div>
         </>
     );
 }

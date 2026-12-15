@@ -121,6 +121,7 @@
     "none": "There are no upcoming events."
   },
   "detail": {
+    "back": "Back to the events",
     "noDays": "No competition days have been published yet."
   },
   "competition": {

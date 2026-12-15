@@ -132,9 +132,6 @@ function ExaminationDetail({ pk }: { pk: number }) {
             </Row>
             <AuditLog target={`referee.examination:${exam.id}`} types={EXAMINATION_LOG_TYPES} />
             <div className="mt-3 d-flex flex-wrap gap-2">
-                <Link to="/exams" className="btn btn-secondary">
-                    {t("back")}
-                </Link>
                 {exam.can_edit && (
                     <Link to={`/exams/${exam.id}/edit`} className="btn btn-primary">
                         <i className="bi bi-pencil me-2" aria-hidden="true" />

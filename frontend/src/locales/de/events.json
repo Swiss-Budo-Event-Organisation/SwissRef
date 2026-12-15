@@ -121,6 +121,7 @@
     "none": "Es gibt keine kommenden Anlässe."
   },
   "detail": {
+    "back": "Zurück zu den Anlässen",
     "noDays": "Es wurden noch keine Wettkampftage veröffentlicht."
   },
   "competition": {

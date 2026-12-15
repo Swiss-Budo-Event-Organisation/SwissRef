@@ -124,6 +124,7 @@
     "none": "Il n'y a aucun événement à venir."
   },
   "detail": {
+    "back": "Retour aux événements",
     "noDays": "Aucun jour de compétition n'a encore été publié."
   },
   "competition": {

@@ -1,3 +1,4 @@
+import BackButton from "../../../components/BackButton";
 import { ReactNode } from "react";
 import { Container, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -37,6 +38,7 @@ function EventContent({ event }: { event: EventType }) {
                     <EventSummary event={event} />
                 </div>
                 <div className="d-flex flex-wrap gap-2">
+                    <BackButton to="/events">{t("detail.back")}</BackButton>
                     {event.can_view_details && (
                         <Link to={`/events/${event.id}/details`} className="btn btn-outline-primary">
                             <i className="bi bi-list-check" aria-hidden="true" />{" "}

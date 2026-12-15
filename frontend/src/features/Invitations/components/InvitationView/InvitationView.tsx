@@ -1,7 +1,7 @@
+import BackButton from "../../../../components/BackButton";
 import AuditLog from "../../../AuditLog/components/AuditLog";
 import { COMPETITION_LOG_TYPES } from "../../../AuditLog/utils/AuditLog";
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { extractDay, formatTimeRange } from "../../../../lib/helper";
 import QueryStatus from "../../../../components/QueryStatus";
@@ -103,9 +103,7 @@ function InvitationPage({ data, referees, email, onCopyEmail, onShowEmail }: Pag
                         )}
                     </div>
                 </div>
-                <Link to={`/events/${competition.event}`} className="btn btn-outline-secondary">
-                    <i className="bi bi-arrow-left" aria-hidden="true" /> {t("grades:page.back")}
-                </Link>
+                <BackButton to={`/events/${competition.event}`}>{t("grades:page.back")}</BackButton>
             </div>
             {/* A new key starts the form from what was saved. */}
             <InvitationContent
