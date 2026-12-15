@@ -1,22 +1,24 @@
 import { useId, useState } from "react";
-import { Card, Form } from "react-bootstrap";
+import { Button, Card, Form } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import SubmitButton from "../../../components/SubmitButton";
+import ExpenseSheet from "./ExpenseSheet";
 import { downloadExpenseForm } from "../utils/Accommodation";
 
 type Format = "pdf" | "xlsx";
 
 /**
  * The expense form of an event for its admins, invitors and head referees:
- * a PDF to print and an XLSX file to edit, with the bank details of the
- * referees only if asked for.
+ * enter the expenses of all referees, and download a PDF to print and an XLSX
+ * file to edit, with the bank details of the referees only if asked for.
  */
 function ExpenseForm({ event }: { event: number }) {
     const { t } = useTranslation(["events"]);
     const ibanId = useId();
     const [iban, setIban] = useState(false);
     const [busy, setBusy] = useState<Format | null>(null);
+    const [entering, setEntering] = useState(false);
 
     async function download(format: Format) {
         setBusy(format);
@@ -45,6 +47,9 @@ function ExpenseForm({ event }: { event: number }) {
                     onChange={(e) => setIban(e.target.checked)}
                 />
                 <div className="d-flex flex-wrap gap-2">
+                    <Button variant="primary" onClick={() => setEntering(true)}>
+                        <i className="bi bi-pencil-square" aria-hidden="true" /> {t("expenses.enter")}
+                    </Button>
                     {(["pdf", "xlsx"] as const).map((format) => (
                         <SubmitButton
                             key={format}
@@ -58,6 +63,7 @@ function ExpenseForm({ event }: { event: number }) {
                         </SubmitButton>
                     ))}
                 </div>
+                {entering && <ExpenseSheet event={event} onHide={() => setEntering(false)} />}
             </Card.Body>
         </Card>
     );

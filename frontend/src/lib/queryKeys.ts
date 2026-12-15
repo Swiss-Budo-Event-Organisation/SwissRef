@@ -50,6 +50,9 @@ export const queryKeys = {
     eventApplications: (pk: number) => ["event", pk, "applications"] as const,
     eventGrades: (pk: number | null) => ["event", pk, "grades"] as const,
     eventAccommodation: (pk: number) => ["event", pk, "accommodation"] as const,
+    eventExpenses: (pk: number) => ["event", pk, "expenses"] as const,
+    eventExpenseLog: (pk: number) => ["event", pk, "expenses", "log"] as const,
+    ownExpenses: (pk: number) => ["event", pk, "expenses", "mine"] as const,
 
     // Competitions.
     invitation: (competition: number) => ["competition", competition, "invitation"] as const,

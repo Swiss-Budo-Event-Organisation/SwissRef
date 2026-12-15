@@ -5,6 +5,7 @@ import { AccommodationRequestInput } from "../../../lib/types";
 import { createOwnRequest, getBookingRequests, updateOwnRequest } from "../utils/Accommodation";
 import { applyForCompetition, cancelOwnApplication } from "../utils/Competition";
 import { getEvent, getEvents } from "../utils/Events";
+import { getExpenseLog, getExpenseSheet } from "../utils/Expenses";
 import { getPastEvents, NO_FILTER, PastEventsFilterType, PastEventsTab } from "../utils/PastEvents";
 
 /** Callbacks of a mutation for the component, run after the cache is updated. */
@@ -111,5 +112,24 @@ export function useWithdrawMutation(application: number, { onSuccess, onError, o
         },
         onError,
         onSettled,
+    });
+}
+
+/** The expenses of all referees of an event, for those who manage them. */
+export function useExpenseSheetQuery(event: number) {
+    return useQuery({
+        queryKey: queryKeys.eventExpenses(event),
+        queryFn: (obj) => getExpenseSheet(event, obj.signal),
+        retry: false,
+    });
+}
+
+/** The log of the expense entries of an event, once asked for. */
+export function useExpenseLogQuery(event: number, enabled: boolean) {
+    return useQuery({
+        queryKey: queryKeys.eventExpenseLog(event),
+        queryFn: (obj) => getExpenseLog(event, obj.signal),
+        enabled,
+        retry: false,
     });
 }
