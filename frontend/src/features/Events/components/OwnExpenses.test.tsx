@@ -67,8 +67,15 @@ describe("OwnExpenses", () => {
         const meals = await screen.findByRole("textbox", { name: "Meals" });
         await user.clear(meals);
         await user.type(meals, "7");
-        await user.click(screen.getByRole("button", { name: "Save changes" }));
+        await user.click(screen.getByRole("button", { name: "Confirm" }));
         await waitFor(() => expect(queryClient.getQueryState(queryKeys.eventExpenses(1))?.isInvalidated).toBe(true));
+    });
+
+    it("has a single confirm button and a way back to the event", async () => {
+        show(row);
+        await screen.findByRole("button", { name: "Confirm" });
+        expect(screen.queryByRole("button", { name: /Save/ })).not.toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Back to the event" })).toHaveAttribute("href", "/events/1");
     });
 
     it("hides locked fields without an amount", async () => {
@@ -89,7 +96,7 @@ describe("OwnExpenses", () => {
         await user.clear(meals);
         await user.type(meals, "7,5");
         await user.type(screen.getByRole("textbox", { name: "Your IBAN" }), "CH93 0076 2011 6238 5295 7");
-        await user.click(screen.getByRole("button", { name: "Save changes" }));
+        await user.click(screen.getByRole("button", { name: "Confirm" }));
         await waitFor(() => expect(api.patch).toHaveBeenCalled());
         expect(api.patch).toHaveBeenCalledWith("/api/events/1/expenses/mine/", {
             meals: "7.5",

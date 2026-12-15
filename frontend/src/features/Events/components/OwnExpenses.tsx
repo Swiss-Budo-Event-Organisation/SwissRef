@@ -36,7 +36,7 @@ function OwnExpenses({ event }: { event: number }) {
     const row = query.data;
     const [edited, setDraft] = useState<RowDraft | null>(null);
     const [iban, setIban] = useState("");
-    const [busy, setBusy] = useState<"save" | "confirm" | null>(null);
+    const [busy, setBusy] = useState(false);
     const [errors, setErrors] = useState<string[]>([]);
     const draft = edited ?? (row ? rowDraft(row) : null);
 
@@ -96,22 +96,9 @@ function OwnExpenses({ event }: { event: number }) {
         );
     }
 
-    async function save() {
-        if (!row || !draft) return;
-        setBusy("save");
-        try {
-            update(await saveOwnExpenses(event, row, draft, iban.trim() === "" ? undefined : iban.trim()));
-            toast.success(t("expenses.own.saved"));
-        } catch (error) {
-            setErrors(errorMessages(error, t("expenses.own.saveFailed")));
-        } finally {
-            setBusy(null);
-        }
-    }
-
     // With unsaved changes, confirming saves them: the head referee then confirms the change.
     async function confirm() {
-        setBusy("confirm");
+        setBusy(true);
         try {
             if (dirty && row && draft) {
                 update(await saveOwnExpenses(event, row, draft, iban.trim() === "" ? undefined : iban.trim()));
@@ -123,7 +110,7 @@ function OwnExpenses({ event }: { event: number }) {
         } catch (error) {
             setErrors(errorMessages(error, t("expenses.own.confirmFailed")));
         } finally {
-            setBusy(null);
+            setBusy(false);
         }
     }
 
@@ -200,21 +187,11 @@ function OwnExpenses({ event }: { event: number }) {
                         ))}
                     </Alert>
                 )}
-                {!closed && (
-                    <div className="d-flex flex-wrap gap-2">
+                <div className="d-flex flex-wrap gap-2">
+                    {!closed && (
                         <SubmitButton
                             type="button"
-                            variant="outline-primary"
-                            busy={busy === "save"}
-                            busyLabel={t("expenses.sheet.saving")}
-                            disabled={!dirty || invalid}
-                            onClick={save}
-                        >
-                            {t("expenses.own.save")}
-                        </SubmitButton>
-                        <SubmitButton
-                            type="button"
-                            busy={busy === "confirm"}
+                            busy={busy}
                             busyLabel={t("expenses.own.confirming")}
                             disabled={
                                 invalid ||
@@ -225,11 +202,11 @@ function OwnExpenses({ event }: { event: number }) {
                         >
                             <i className="bi bi-check-lg" aria-hidden="true" /> {t("expenses.own.confirm")}
                         </SubmitButton>
-                        <Link to={`/events/${event}`} className="btn btn-link">
-                            {t("expenses.own.toEvent")}
-                        </Link>
-                    </div>
-                )}
+                    )}
+                    <Link to={`/events/${event}`} className="btn btn-outline-secondary">
+                        {t("expenses.own.toEvent")}
+                    </Link>
+                </div>
             </Card.Body>
         </Card>
     );

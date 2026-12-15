@@ -267,7 +267,7 @@ function ExpenseSheet({ event, onHide }: { event: number; onHide: () => void }) 
     }
 
     return (
-        <Modal show fullscreen onHide={busy ? undefined : onHide} aria-labelledby={titleId}>
+        <Modal show size="xl" centered scrollable onHide={busy ? undefined : onHide} aria-labelledby={titleId}>
             <Modal.Header closeButton={!busy}>
                 <Modal.Title id={titleId}>{t("expenses.sheet.title")}</Modal.Title>
             </Modal.Header>
