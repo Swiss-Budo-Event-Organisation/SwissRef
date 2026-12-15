@@ -214,15 +214,15 @@ function LoginForm({ next }: { next: string | null }) {
                             <i className="bi bi-key me-1" aria-hidden="true" /> {t("login.withPasskey")}
                         </Button>
                     )}
-                    <Button as={Link as never} to="/forgot-password" variant="outline-secondary">
+                    <Link to="/forgot-password" className="btn btn-outline-secondary">
                         {t("login.forgotPassword")}
-                    </Button>
+                    </Link>
                 </div>
                 <p className="mt-4 mb-2 text-center">{t("login.noAccount")}</p>
                 <div className="d-grid">
-                    <Button as={Link as never} to={"/register" + destination} variant="outline-secondary">
+                    <Link to={"/register" + destination} className="btn btn-outline-secondary">
                         {t("login.register")}
-                    </Button>
+                    </Link>
                 </div>
             </Form>
         </>

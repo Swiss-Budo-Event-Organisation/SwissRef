@@ -39,10 +39,7 @@ beforeEach(() => {
 describe("LoginForm", () => {
     it("links to the password reset", () => {
         renderLogin();
-        expect(screen.getByRole("button", { name: "Forgot your password?" })).toHaveAttribute(
-            "href",
-            "/forgot-password",
-        );
+        expect(screen.getByRole("link", { name: "Forgot your password?" })).toHaveAttribute("href", "/forgot-password");
     });
 
     it("sends the form token and the empty honeypot", async () => {
