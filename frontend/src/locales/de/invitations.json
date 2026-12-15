@@ -101,7 +101,7 @@
     "selectedOf": "{{selected}} von {{needed}} benötigten ausgewählt",
     "rolesHelp": "Jeder aufgebotene Kampfrichter hat eine Rolle. Es gibt einen Hauptkampfrichter: Wählst du einen anderen, wird der bisherige zum Kampfrichter.",
     "statusHelp": "Beim Speichern werden die ausgewählten Anmeldungen als ausgewählt und die anderen als nicht ausgewählt markiert. Beim Versand werden sie als aufgeboten und abgelehnt markiert.",
-    "staffHelp": "Als Mitglied der Kommission darfst du auch abgemeldete Anmeldungen aufbieten; sie werden ausgewählt und nach dem Versand aufgeboten.",
+    "staffHelp": "Als Mitglied der Kommission darfst du auch zurückgezogene Anmeldungen aufbieten; sie werden ausgewählt und nach dem Versand aufgeboten.",
     "email": "E-Mail",
     "message": "Nachricht",
     "messagePlaceholder": "Informationen für die aufgebotenen Kampfrichter…",

@@ -50,7 +50,7 @@
       "description": "Du bist nicht für das Aufgebot ausgewählt, es wurde aber noch nicht verschickt."
     },
     "cancelled": {
-      "label": "Abgemeldet",
+      "label": "Zurückgezogen",
       "description": "Die Anmeldung wurde zurückgezogen."
     },
     "declined": {
@@ -137,7 +137,7 @@
     "forDay": "für {{day}}"
   },
   "withdraw": {
-    "button": "Abmelden",
+    "button": "Zurückziehen",
     "title": "Deine Anmeldung für {{day}} zurückziehen?",
     "body": "Danach kannst du dich für diesen Tag nicht mehr anmelden.",
     "done": "Deine Anmeldung wurde zurückgezogen.",
@@ -156,15 +156,15 @@
     "addFailed": "Die Anmeldung konnte nicht hinzugefügt werden.",
     "done": {
       "deleted": "Die Anmeldung von {{name}} wurde gelöscht.",
-      "cancelled": "Die Anmeldung von {{name}} wurde abgemeldet.",
+      "cancelled": "Die Anmeldung von {{name}} wurde zurückgezogen.",
       "declined": "Die Anmeldung von {{name}} wurde abgelehnt."
     },
     "changeFailed": "Die Anmeldung konnte nicht geändert werden.",
-    "cancelTitle": "Anmeldung von {{name}} abmelden?",
+    "cancelTitle": "Anmeldung von {{name}} zurückziehen?",
     "declineTitle": "Anmeldung von {{name}} ablehnen?",
-    "cancelBody": "Die Anmeldung von {{name}} wird auf «Abgemeldet» gesetzt.",
+    "cancelBody": "Die Anmeldung von {{name}} wird auf «Zurückgezogen» gesetzt.",
     "declineBody": "Die Anmeldung von {{name}} wird auf «Abgelehnt» gesetzt.",
-    "setCancelled": "Auf «Abgemeldet» setzen",
+    "setCancelled": "Auf «Zurückgezogen» setzen",
     "setDeclined": "Auf «Abgelehnt» setzen",
     "removeName": "Anmeldung von {{name}} entfernen",
     "deleteFromDb": "Aus der Datenbank löschen",
