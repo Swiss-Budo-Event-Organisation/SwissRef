@@ -40,7 +40,7 @@ class FilledFormTests(ExpensesTestCase):
         )
 
     def form(self):
-        return expenses.build_form(self.event)
+        return expenses.build_form(self.event, include_address=True)
 
     def sheet(self):
         data = expenses.render_xlsx(self.form())

@@ -101,11 +101,17 @@ function OwnExpenses({ event }: { event: number }) {
         }
     }
 
+    // With unsaved changes, confirming saves them: the head referee then confirms the change.
     async function confirm() {
         setBusy("confirm");
         try {
-            update(await confirmOwnExpenses(event));
-            toast.success(t("expenses.own.confirmed"));
+            if (dirty && row && draft) {
+                update(await saveOwnExpenses(event, row, draft, iban.trim() === "" ? undefined : iban.trim()));
+                toast.success(t("expenses.own.sent"));
+            } else {
+                update(await confirmOwnExpenses(event));
+                toast.success(t("expenses.own.confirmed"));
+            }
         } catch (error) {
             setErrors(errorMessages(error, t("expenses.own.confirmFailed")));
         } finally {
@@ -202,7 +208,11 @@ function OwnExpenses({ event }: { event: number }) {
                             type="button"
                             busy={busy === "confirm"}
                             busyLabel={t("expenses.own.confirming")}
-                            disabled={dirty || row.status === "referee_changed" || (needsIban && iban.trim() === "")}
+                            disabled={
+                                invalid ||
+                                (!dirty && row.status === "referee_changed") ||
+                                (needsIban && iban.trim() === "")
+                            }
                             onClick={confirm}
                         >
                             <i className="bi bi-check-lg" aria-hidden="true" /> {t("expenses.own.confirm")}

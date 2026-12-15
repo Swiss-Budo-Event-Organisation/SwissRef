@@ -73,18 +73,26 @@ describe("OwnExpenses", () => {
         });
     });
 
-    it("confirms only unchanged amounts and, if asked, with an IBAN", async () => {
+    it("confirms unchanged amounts", async () => {
         (api.post as Mock).mockResolvedValue({ data: { ...row, status: "confirmed", iban_missing: false } });
         show({ ...row, iban_missing: false, iban_requested: false });
         const user = userEvent.setup();
-        const confirm = await screen.findByRole("button", { name: "Confirm" });
-        await user.type(screen.getByRole("textbox", { name: "Meals" }), "1");
-        expect(confirm).toBeDisabled();
-        await user.clear(screen.getByRole("textbox", { name: "Meals" }));
-        await user.type(screen.getByRole("textbox", { name: "Meals" }), "5.00");
-        await user.click(confirm);
+        await user.click(await screen.findByRole("button", { name: "Confirm" }));
         await waitFor(() => expect(api.post).toHaveBeenCalledWith("/api/events/1/expenses/mine/confirm/"));
         expect(await screen.findByText("Your expenses are confirmed.")).toBeInTheDocument();
+    });
+
+    it("saves unsaved changes when confirming, for the head referee to confirm", async () => {
+        (api.patch as Mock).mockResolvedValue({ data: { ...row, status: "referee_changed", iban_requested: false } });
+        show({ ...row, iban_missing: false, iban_requested: false });
+        const user = userEvent.setup();
+        const meals = await screen.findByRole("textbox", { name: "Meals" });
+        await user.clear(meals);
+        await user.type(meals, "7");
+        await user.click(screen.getByRole("button", { name: "Confirm" }));
+        await waitFor(() => expect(api.patch).toHaveBeenCalled());
+        expect(api.post).not.toHaveBeenCalled();
+        expect(await screen.findByText(/confirmed once the head referee confirms/)).toBeInTheDocument();
     });
 
     it("needs the IBAN before confirming when asked for it", async () => {

@@ -16,14 +16,16 @@ type Format = "pdf" | "xlsx";
 function ExpenseForm({ event }: { event: number }) {
     const { t } = useTranslation(["events"]);
     const ibanId = useId();
+    const addressId = useId();
     const [iban, setIban] = useState(false);
+    const [address, setAddress] = useState(false);
     const [busy, setBusy] = useState<Format | null>(null);
     const [entering, setEntering] = useState(false);
 
     async function download(format: Format) {
         setBusy(format);
         try {
-            await downloadExpenseForm(event, format, iban);
+            await downloadExpenseForm(event, format, iban, address);
         } catch {
             toast.error(t("expenses.downloadFailed"));
         } finally {
@@ -38,6 +40,14 @@ function ExpenseForm({ event }: { event: number }) {
                     {t("expenses.title")}
                 </Card.Title>
                 <p className="text-body-secondary">{t("expenses.intro")}</p>
+                <Form.Check
+                    id={addressId}
+                    type="checkbox"
+                    className="mb-2"
+                    label={t("expenses.address")}
+                    checked={address}
+                    onChange={(e) => setAddress(e.target.checked)}
+                />
                 <Form.Check
                     id={ibanId}
                     type="checkbox"

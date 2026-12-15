@@ -303,6 +303,21 @@ describe("ExpenseForm", () => {
         );
     });
 
+    it("adds the addresses when asked", async () => {
+        mockDownload();
+        responses["/api/events/1/"] = { ...event, can_download_expenses: true };
+        const user = userEvent.setup();
+        renderAt(<EventDetail pk={1} />, "/events/1");
+        await user.click(await screen.findByRole("checkbox", { name: "Include the addresses of the referees" }));
+        await user.click(screen.getByRole("button", { name: "Download PDF" }));
+        await waitFor(() =>
+            expect(api.get).toHaveBeenCalledWith("/api/events/1/expenses/pdf/", {
+                responseType: "blob",
+                params: { address: "1" },
+            }),
+        );
+    });
+
     it("says when the file could not be downloaded", async () => {
         (api.get as Mock).mockRejectedValue(new Error("boom"));
         responses["/api/events/1/"] = { ...event, can_download_expenses: true };
@@ -610,13 +625,35 @@ describe("ExpenseSheet", () => {
         expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     });
 
+    it("always offers to ask for the IBAN, also when nobody lacks one", async () => {
+        const user = await open();
+        await user.click(screen.getByRole("button", { name: "Send" }));
+        expect(await screen.findByRole("checkbox", { name: /Ask referees without an IBAN/ })).toBeEnabled();
+    });
+
+    it("saves the changes before sending them for confirmation", async () => {
+        (api.put as Mock).mockResolvedValue({ data: sheet });
+        (api.post as Mock).mockResolvedValue({ data: sheet });
+        const user = await open();
+        await user.type(screen.getByRole("textbox", { name: "Anna Arm: Travel" }), "4");
+        await user.click(screen.getByRole("button", { name: "Send" }));
+        await user.click(await screen.findByRole("button", { name: "Send to referees" }));
+        await waitFor(() => expect(api.post).toHaveBeenCalled());
+        expect(api.put).toHaveBeenCalledTimes(1);
+        expect(api.post).toHaveBeenCalledWith("/api/events/1/expenses/request/", {
+            all: true,
+            locked_fields: [],
+            ask_iban: true,
+        });
+    });
+
     it("sends the locked columns when asking for confirmation", async () => {
         (api.post as Mock).mockResolvedValue({ data: sheet });
         const user = await open();
         await user.click(screen.getByRole("button", { name: "Lock Travel for the referees" }));
-        await user.click(screen.getByRole("button", { name: "Ask for confirmation" }));
+        await user.click(screen.getByRole("button", { name: "Send" }));
         expect(await screen.findByText(/They cannot change: Travel/)).toBeInTheDocument();
-        await user.click(screen.getByRole("button", { name: "Ask" }));
+        await user.click(screen.getByRole("button", { name: "Send to referees" }));
         await waitFor(() => expect(api.post).toHaveBeenCalled());
         expect(api.post).toHaveBeenCalledWith("/api/events/1/expenses/request/", {
             all: false,

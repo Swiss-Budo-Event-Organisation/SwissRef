@@ -379,6 +379,7 @@
   "expenses": {
     "title": "Formulaire de frais",
     "intro": "Une feuille pour les frais de déplacement, d'hébergement et de repas ainsi que les frais d'arbitrage de chaque jour, à imprimer ou à modifier. Tant que la présence n'est pas enregistrée, elle liste tous les invités ; ensuite les présents.",
+    "address": "Inclure les adresses des arbitres",
     "iban": "Inclure les coordonnées bancaires des arbitres",
     "pdf": "Télécharger le PDF",
     "xlsx": "Télécharger le XLSX",
@@ -408,19 +409,15 @@
       "saved": "Frais enregistrés.",
       "saveFailed": "Les frais n'ont pas pu être enregistrés. Veuillez réessayer.",
       "saving": "Enregistrement…",
-      "saveFirst": "Enregistrez d'abord vos modifications.",
-      "askConfirmation": "Demander la confirmation",
-      "requestTitle": "Demander aux arbitres de confirmer",
+      "askConfirmation": "Envoyer",
+      "requestTitle": "Envoyer aux arbitres",
       "requestIntro_one": "{{count}} arbitre est invité à confirmer ses frais.",
       "requestIntro_many": "{{count}} arbitres sont invités à confirmer leurs frais.",
       "requestIntro_other": "{{count}} arbitres sont invités à confirmer leurs frais.",
       "requestNone": "Aucun frais enregistré à confirmer pour l'instant. Enregistrez d'abord les montants.",
       "requestLocked": "Ils ne peuvent pas modifier : {{fields}}.",
       "requestNoLocks": "Ils peuvent modifier tous les montants ; verrouillez une colonne pour l'empêcher.",
-      "askIban_one": "Demander à {{count}} arbitre sans IBAN de le saisir",
-      "askIban_many": "Demander à {{count}} arbitres sans IBAN de le saisir",
-      "askIban_other": "Demander à {{count}} arbitres sans IBAN de le saisir",
-      "request": "Demander",
+      "request": "Envoyer aux arbitres",
       "requesting": "Envoi…",
       "requested_one": "{{count}} arbitre a été sollicité.",
       "requested_many": "{{count}} arbitres ont été sollicités.",
@@ -438,7 +435,8 @@
       "history": "Historique",
       "historyNone": "Aucune entrée.",
       "historyFailed": "L'historique n'a pas pu être chargé.",
-      "system": "Système"
+      "system": "Système",
+      "askIban": "Demander aux arbitres sans IBAN de le saisir ({{count}} sans)"
     },
     "own": {
       "title": "Vos frais",
@@ -457,7 +455,8 @@
       "confirmFailed": "Les frais n'ont pas pu être confirmés. Veuillez réessayer.",
       "loadFailed": "Vos frais n'ont pas pu être chargés.",
       "none": "Vous n'avez pas de frais à confirmer ici.",
-      "toEvent": "Retour à l'événement"
+      "toEvent": "Retour à l'événement",
+      "sent": "Vos modifications ont été envoyées. Le chef arbitre doit les confirmer."
     }
   }
 }

@@ -175,6 +175,7 @@ class Form:
     competitions: list[Competition]
     sections: list[Section]
     include_iban: bool
+    include_address: bool = False
     # Divide the grand total by this many payers, if set.
     split: int | None = None
     # Whether amounts were entered; otherwise the form is blank to fill in.
@@ -242,8 +243,10 @@ def people_by_competition(
     return people
 
 
-def build_form(event: Event, include_iban: bool = False) -> Form:
-    """The form of the event; `include_iban` adds the bank details."""
+def build_form(
+    event: Event, include_iban: bool = False, include_address: bool = False
+) -> Form:
+    """The form of the event; the flags add the bank details and the addresses."""
     competitions = list(
         event.competitions.select_related("event").order_by("start", "pk")
     )
@@ -280,6 +283,7 @@ def build_form(event: Event, include_iban: bool = False) -> Form:
         competitions,
         sections,
         include_iban,
+        include_address,
         split=split,
         has_entries=any(p.expense for p in people.values()),
     )
@@ -353,25 +357,32 @@ def costs() -> list[str]:
     return [_("Travel"), _("Accommodation / meals")]
 
 
-def person_cells(person: Person, include_iban: bool) -> list[str]:
-    """Name, address and, if asked for, the bank details (the role is the section)."""
+def person_cells(
+    person: Person, include_iban: bool, include_address: bool = True
+) -> list[str]:
+    """Name and, if asked for, address and bank details (the role is the section)."""
     referee = person.referee
-    cells = [referee.name, _address(referee.address)]
+    cells = [referee.name]
+    if include_address:
+        cells.append(_address(referee.address))
     if include_iban:
         cells.append(referee.iban)
     return cells
 
 
-def fixed_headers(include_iban: bool) -> list[str]:
+def fixed_headers(include_iban: bool, include_address: bool = True) -> list[str]:
     """Give the headings of the columns before the days.
 
     Args:
         include_iban: Whether the form has the bank details.
+        include_address: Whether the form has the addresses.
 
     Returns:
         The headings.
     """
-    headers = [_("Name"), _("Address")]
+    headers = [_("Name")]
+    if include_address:
+        headers.append(_("Address"))
     if include_iban:
         headers.append(_("Bank details (IBAN)"))
     return headers
@@ -477,16 +488,17 @@ def render_pdf(form: Form) -> bytes:
     n_days = len(day_slots)
     n_costs = len(cost_columns)
     iban = form.include_iban
-    n_fixed = 2 + (1 if iban else 0)
+    address = form.include_address
+    n_fixed = 1 + (1 if address else 0) + (1 if iban else 0)
     # Fixed widths; what is left goes to the cost columns.
-    widths = [40 * mm, 60 * mm] + ([42 * mm] if iban else [])
+    widths = [40 * mm] + ([60 * mm] if address else []) + ([42 * mm] if iban else [])
     total_width = 16 * mm
     signature_width = 28 * mm
     rest = doc.width - sum(widths) - total_width - signature_width
     cost_width = max(rest / max(n_costs + n_days, 1), 22 * mm)
     widths += [cost_width] * (n_costs + n_days) + [total_width, signature_width]
 
-    top = [Paragraph(h, head) for h in fixed_headers(iban)]
+    top = [Paragraph(h, head) for h in fixed_headers(iban, address)]
     for _key, name in cost_columns:
         top.append(Paragraph(name, head))
     if n_days:
@@ -521,7 +533,9 @@ def render_pdf(form: Form) -> bytes:
         row_heights.append(None)
         for person in section.people:
             index = len(data)
-            row = [Paragraph(text, cell) for text in person_cells(person, iban)]
+            row = [
+                Paragraph(text, cell) for text in person_cells(person, iban, address)
+            ]
             row += [
                 Paragraph(expense_math.display(getattr(person, key)), amount)
                 for key, _name in cost_columns
@@ -611,7 +625,7 @@ def render_xlsx(form: Form) -> bytes:
 
     days = form.competitions
     n_days = max(len(days), 1)
-    fixed = fixed_headers(form.include_iban)
+    fixed = fixed_headers(form.include_iban, form.include_address)
     n_fixed = len(fixed)
     n_costs = len(costs())
     day_start = n_fixed + n_costs + 1
@@ -647,7 +661,9 @@ def render_xlsx(form: Form) -> bytes:
         sheet.cell(row, 1, section.label).font = bold
         row += 1
         for person in section.people:
-            for col, text in enumerate(person_cells(person, form.include_iban), 1):
+            for col, text in enumerate(
+                person_cells(person, form.include_iban, form.include_address), 1
+            ):
                 sheet.cell(row, col, text)
             for key, col in (
                 ("travel", n_fixed + 1),
@@ -680,7 +696,9 @@ def render_xlsx(form: Form) -> bytes:
     for col in range(1, total_col + 2):
         letter = get_column_letter(col)
         if col <= n_fixed:
-            sheet.column_dimensions[letter].width = (22, 40, 28)[col - 1]
+            sheet.column_dimensions[letter].width = (
+                (22, 40, 28)[col - 1] if form.include_address else (22, 28)[col - 1]
+            )
         elif col == total_col + 1:
             sheet.column_dimensions[letter].width = 24
         else:

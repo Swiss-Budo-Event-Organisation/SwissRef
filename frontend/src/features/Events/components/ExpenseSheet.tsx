@@ -42,6 +42,7 @@ function valueOf(row: RowDraft | undefined, key: string): string {
 function RequestModal({
     event,
     sheet,
+    draft,
     locked,
     columns,
     onHide,
@@ -49,6 +50,8 @@ function RequestModal({
 }: {
     event: number;
     sheet: ExpenseSheetType;
+    /** The unsaved changes, which are saved first; null if there are none. */
+    draft: SheetDraft | null;
     locked: Set<string>;
     columns: Column[];
     onHide: () => void;
@@ -57,9 +60,11 @@ function RequestModal({
     const { t } = useTranslation(["events", "common"]);
     const titleId = useId();
     const askId = useId();
-    const rows = sheet.rows.filter((r) => r.status !== null);
+    // Unsaved rows exist once the sheet is saved, so then everybody is asked.
+    const rows = draft ? sheet.rows : sheet.rows.filter((r) => r.status !== null);
     const missing = rows.filter((r) => r.iban_missing).length;
     const [askIban, setAskIban] = useState(missing > 0);
+    // Switched off by default only when nobody lacks an IBAN; the server asks only those who do.
     const [busy, setBusy] = useState(false);
     const [errors, setErrors] = useState<string[]>([]);
     const lockedLabels = columns.filter((c) => locked.has(c.key)).map((c) => c.label);
@@ -67,9 +72,10 @@ function RequestModal({
     async function submit() {
         setBusy(true);
         try {
+            if (draft) await saveExpenseSheet(event, sheet, draft);
             const result = await requestConfirmation(event, {
-                all: false,
-                referees: rows.map((r) => r.referee),
+                all: draft !== null,
+                ...(draft ? {} : { referees: rows.map((r) => r.referee) }),
                 locked_fields: [...locked],
                 ask_iban: askIban,
             });
@@ -102,7 +108,7 @@ function RequestModal({
                             type="checkbox"
                             label={t("expenses.sheet.askIban", { count: missing })}
                             checked={askIban}
-                            disabled={missing === 0 || busy}
+                            disabled={busy}
                             onChange={(e) => setAskIban(e.target.checked)}
                         />
                     </>
@@ -436,8 +442,7 @@ function ExpenseSheet({ event, onHide }: { event: number; onHide: () => void }) 
                 </Button>
                 <Button
                     variant="outline-primary"
-                    disabled={!sheet || dirty || busy}
-                    title={dirty ? t("expenses.sheet.saveFirst") : undefined}
+                    disabled={!sheet || invalid || busy}
                     onClick={() => setRequesting(true)}
                 >
                     <i className="bi bi-send" aria-hidden="true" /> {t("expenses.sheet.askConfirmation")}
@@ -456,6 +461,7 @@ function ExpenseSheet({ event, onHide }: { event: number; onHide: () => void }) 
                 <RequestModal
                     event={event}
                     sheet={sheet}
+                    draft={dirty ? draft : null}
                     locked={locked}
                     columns={columns}
                     onHide={() => setRequesting(false)}

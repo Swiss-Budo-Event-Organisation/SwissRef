@@ -1729,11 +1729,12 @@ class EventExpensesPdfView(APIView):
         return expenses.render_pdf(form)
 
     def get(self, request: Request, *args: Any, **kwargs: Any) -> HttpResponse:
-        """Download the expense form, with the IBAN if `iban` is true."""
+        """Download the expense form, with the IBAN and addresses if asked for."""
         event = self.get_event()
         include_iban = request.query_params.get("iban") in ("1", "true")
+        include_address = request.query_params.get("address") in ("1", "true")
         response = HttpResponse(
-            self.render(expenses.build_form(event, include_iban)),
+            self.render(expenses.build_form(event, include_iban, include_address)),
             content_type=self.content_type,
         )
         filename = expenses.filename(event, self.extension)

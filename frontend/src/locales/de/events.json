@@ -371,6 +371,7 @@
   "expenses": {
     "title": "Spesenformular",
     "intro": "Ein Blatt für die Reise-, Unterkunfts- und Verpflegungskosten sowie die Kampfrichterspesen jedes Tages, zum Ausdrucken oder Bearbeiten. Bis die Anwesenheit erfasst ist, enthält es alle Eingeladenen, danach die Anwesenden.",
+    "address": "Adressen der Kampfrichter einschliessen",
     "iban": "Bankverbindungen der Kampfrichter einschliessen",
     "pdf": "PDF herunterladen",
     "xlsx": "XLSX herunterladen",
@@ -400,18 +401,15 @@
       "saved": "Spesen gespeichert.",
       "saveFailed": "Die Spesen konnten nicht gespeichert werden. Bitte versuche es erneut.",
       "saving": "Speichern…",
-      "saveFirst": "Speichere zuerst deine Änderungen.",
-      "askConfirmation": "Bestätigung anfordern",
-      "requestTitle": "Kampfrichter um Bestätigung bitten",
+      "askConfirmation": "Senden",
+      "requestTitle": "An die Kampfrichter senden",
       "requestIntro_one": "{{count}} Kampfrichter wird gebeten, die Spesen zu bestätigen.",
       "requestIntro_other": "{{count}} Kampfrichter werden gebeten, ihre Spesen zu bestätigen.",
       "requestNone": "Es gibt noch keine gespeicherten Spesen zu bestätigen. Speichere zuerst die Beträge.",
       "requestLocked": "Sie können nicht ändern: {{fields}}.",
       "requestNoLocks": "Sie können alle Beträge ändern; sperre eine Spalte, um das zu verhindern.",
-      "askIban_one": "{{count}} Kampfrichter ohne IBAN um die Eingabe bitten",
-      "askIban_other": "{{count}} Kampfrichter ohne IBAN um die Eingabe bitten",
-      "request": "Anfordern",
-      "requesting": "Anfordern…",
+      "request": "An Kampfrichter senden",
+      "requesting": "Senden…",
       "requested_one": "{{count}} Kampfrichter wurde gebeten.",
       "requested_other": "{{count}} Kampfrichter wurden gebeten.",
       "requestFailed": "Die Anfrage konnte nicht gesendet werden. Bitte versuche es erneut.",
@@ -427,7 +425,8 @@
       "history": "Verlauf",
       "historyNone": "Noch keine Einträge.",
       "historyFailed": "Der Verlauf konnte nicht geladen werden.",
-      "system": "System"
+      "system": "System",
+      "askIban": "Kampfrichter ohne IBAN um die Eingabe bitten ({{count}} ohne)"
     },
     "own": {
       "title": "Deine Spesen",
@@ -446,7 +445,8 @@
       "confirmFailed": "Die Spesen konnten nicht bestätigt werden. Bitte versuche es erneut.",
       "loadFailed": "Deine Spesen konnten nicht geladen werden.",
       "none": "Du hast hier keine Spesen zu bestätigen.",
-      "toEvent": "Zurück zum Anlass"
+      "toEvent": "Zurück zum Anlass",
+      "sent": "Deine Änderungen wurden gesendet. Der Chef-Kampfrichter muss sie bestätigen."
     }
   }
 }
