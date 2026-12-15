@@ -176,3 +176,30 @@ export async function getExpenseLog(event: number, signal: AbortSignal): Promise
     return (await getRequest<{ results: ExpenseLogEntry[] }>(`/api/events/${event}/expenses/log/?limit=50`, signal))
         .results;
 }
+
+export async function getOwnExpenses(event: number, signal: AbortSignal): Promise<OwnExpenseType> {
+    return getRequest(`/api/events/${event}/expenses/mine/`, signal);
+}
+
+/** Saves what the referee changed of their own row; fields that are locked are not sent. */
+export async function saveOwnExpenses(
+    event: number,
+    row: OwnExpenseType,
+    draft: RowDraft,
+    iban?: string,
+): Promise<OwnExpenseType> {
+    const locked = new Set(row.locked_fields);
+    const body: Record<string, unknown> = {};
+    for (const field of COST_FIELDS) {
+        if (!locked.has(field)) body[field] = toAmount(draft[field]);
+    }
+    body.days = Object.entries(draft.days)
+        .filter(([id]) => !locked.has(dayField(Number(id))))
+        .map(([id, amount]) => ({ competition: Number(id), amount: toAmount(amount) }));
+    if (iban !== undefined) body.iban = iban;
+    return (await api.patch<OwnExpenseType>(`/api/events/${event}/expenses/mine/`, body)).data;
+}
+
+export async function confirmOwnExpenses(event: number): Promise<OwnExpenseType> {
+    return (await api.post<OwnExpenseType>(`/api/events/${event}/expenses/mine/confirm/`)).data;
+}

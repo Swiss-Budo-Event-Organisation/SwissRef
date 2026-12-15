@@ -8,7 +8,11 @@
     "invitation": "Envoyer la convocation",
     "pendingAccounts_one": "{{count}} compte en attente d'approbation",
     "pendingAccounts_many": "{{count}} comptes en attente d'approbation",
-    "pendingAccounts_other": "{{count}} comptes en attente d'approbation"
+    "pendingAccounts_other": "{{count}} comptes en attente d'approbation",
+    "expenses": "Confirmer vos frais : {{name}}",
+    "expensesReview_one": "{{count}} arbitre a modifié ses frais : {{name}}",
+    "expensesReview_many": "{{count}} arbitres ont modifié leurs frais : {{name}}",
+    "expensesReview_other": "{{count}} arbitres ont modifié leurs frais : {{name}}"
   },
   "invitations": {
     "title": "Vos prochaines convocations",

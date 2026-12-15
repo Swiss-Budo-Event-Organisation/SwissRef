@@ -439,6 +439,25 @@
       "historyNone": "Aucune entrée.",
       "historyFailed": "L'historique n'a pas pu être chargé.",
       "system": "Système"
+    },
+    "own": {
+      "title": "Vos frais",
+      "intro": "Veuillez vérifier les montants et les confirmer. Vous pouvez modifier les montants qui ne sont pas verrouillés ; le chef arbitre doit ensuite confirmer votre modification.",
+      "waiting": "Vous avez modifié vos frais. Ils sont confirmés dès que le chef arbitre confirme votre modification.",
+      "done": "Vos frais sont confirmés.",
+      "locked": "Verrouillé par le chef arbitre",
+      "iban": "Votre IBAN",
+      "ibanHelp": "Le chef arbitre l'a demandé pour vous rembourser.",
+      "save": "Enregistrer les modifications",
+      "confirm": "Confirmer",
+      "confirming": "Confirmation…",
+      "saved": "Modifications enregistrées.",
+      "confirmed": "Frais confirmés.",
+      "saveFailed": "Vos modifications n'ont pas pu être enregistrées. Veuillez réessayer.",
+      "confirmFailed": "Les frais n'ont pas pu être confirmés. Veuillez réessayer.",
+      "loadFailed": "Vos frais n'ont pas pu être chargés.",
+      "none": "Vous n'avez pas de frais à confirmer ici.",
+      "toEvent": "Retour à l'événement"
     }
   }
 }

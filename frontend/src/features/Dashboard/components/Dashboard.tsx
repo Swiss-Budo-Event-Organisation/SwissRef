@@ -113,6 +113,18 @@ function Actions({ actions }: { actions: DashboardType["actions"] }) {
                 </span>
             </CompetitionItem>
         )),
+        ...actions.expenses_to_confirm.map((item) => (
+            <ListGroup.Item key={`expenses-${item.event}`} action as={Link} to={`/events/${item.event}/expenses`}>
+                <i className="bi bi-cash-coin me-2" aria-hidden="true" />
+                {t("actions.expenses", { name: item.name })}
+            </ListGroup.Item>
+        )),
+        ...actions.expenses_to_review.map((item) => (
+            <ListGroup.Item key={`expenses-review-${item.event}`} action as={Link} to={`/events/${item.event}/details`}>
+                <i className="bi bi-cash-coin me-2" aria-hidden="true" />
+                {t("actions.expensesReview", { name: item.name, count: item.changed })}
+            </ListGroup.Item>
+        )),
     ];
     if (actions.pending_accounts) {
         items.push(

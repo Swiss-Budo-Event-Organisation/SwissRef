@@ -5,7 +5,7 @@ import { AccommodationRequestInput } from "../../../lib/types";
 import { createOwnRequest, getBookingRequests, updateOwnRequest } from "../utils/Accommodation";
 import { applyForCompetition, cancelOwnApplication } from "../utils/Competition";
 import { getEvent, getEvents } from "../utils/Events";
-import { getExpenseLog, getExpenseSheet } from "../utils/Expenses";
+import { getExpenseLog, getExpenseSheet, getOwnExpenses } from "../utils/Expenses";
 import { getPastEvents, NO_FILTER, PastEventsFilterType, PastEventsTab } from "../utils/PastEvents";
 
 /** Callbacks of a mutation for the component, run after the cache is updated. */
@@ -130,6 +130,15 @@ export function useExpenseLogQuery(event: number, enabled: boolean) {
         queryKey: queryKeys.eventExpenseLog(event),
         queryFn: (obj) => getExpenseLog(event, obj.signal),
         enabled,
+        retry: false,
+    });
+}
+
+/** The requesting referee's own expenses of an event, once asked to confirm them. */
+export function useOwnExpensesQuery(event: number) {
+    return useQuery({
+        queryKey: queryKeys.ownExpenses(event),
+        queryFn: (obj) => getOwnExpenses(event, obj.signal),
         retry: false,
     });
 }

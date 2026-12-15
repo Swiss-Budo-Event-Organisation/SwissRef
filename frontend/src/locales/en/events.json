@@ -428,6 +428,25 @@
       "historyNone": "No entries yet.",
       "historyFailed": "The history could not be loaded.",
       "system": "System"
+    },
+    "own": {
+      "title": "Your expenses",
+      "intro": "Please check the amounts and confirm them. You can change the amounts that are not locked; the head referee then has to confirm your change.",
+      "waiting": "You changed your expenses. They are confirmed once the head referee confirms your change.",
+      "done": "Your expenses are confirmed.",
+      "locked": "Locked by the head referee",
+      "iban": "Your IBAN",
+      "ibanHelp": "The head referee asked for it to pay you out.",
+      "save": "Save changes",
+      "confirm": "Confirm",
+      "confirming": "Confirming…",
+      "saved": "Changes saved.",
+      "confirmed": "Expenses confirmed.",
+      "saveFailed": "Your changes could not be saved. Please try again.",
+      "confirmFailed": "The expenses could not be confirmed. Please try again.",
+      "loadFailed": "Your expenses could not be loaded.",
+      "none": "You have no expenses to confirm here.",
+      "toEvent": "Back to the event"
     }
   }
 }
