@@ -40,7 +40,7 @@ from accounts.serializers import TokenSerializer
 from accounts.tokens import check_email_change_token
 from accounts.tokens import check_registration_token
 from accounts.tokens import check_token
-from push import notify
+from push.tasks import notify_accounts_pending
 from referee.models import RefereeLicense
 from referee.permissions import examinable_licenses
 
@@ -341,7 +341,7 @@ class ConfirmEmailView(APIView):
             return Response({"detail": _("Your e-mail address is confirmed.")})
         if newly_confirmed:
             emails.notify_staff_now()
-            notify.accounts_pending()
+            transaction.on_commit(notify_accounts_pending.delay)
         return Response(
             {
                 "detail": _(
