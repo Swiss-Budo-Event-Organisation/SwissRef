@@ -102,7 +102,10 @@ export type AuditType =
     | "competition.accommodationrequest"
     | "competition.invitation"
     | "competition.invitedreferee"
-    | "competition.application";
+    | "competition.application"
+    | "competition.expense"
+    | "competition.expenseday"
+    | "competition.expensesettings";
 
 /** What the log of a user, an event and a competition can hold, to filter by. */
 export const USER_LOG_TYPES: readonly AuditType[] = [
@@ -119,6 +122,9 @@ export const EVENT_LOG_TYPES: readonly AuditType[] = [
     "competition.competition",
     "competition.accommodation",
     "competition.accommodationrequest",
+    "competition.expense",
+    "competition.expenseday",
+    "competition.expensesettings",
 ];
 export const COMPETITION_LOG_TYPES: readonly AuditType[] = [
     "competition.competition",

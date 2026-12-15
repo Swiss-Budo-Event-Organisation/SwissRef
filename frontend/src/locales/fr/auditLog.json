@@ -49,6 +49,9 @@
     "accommodationRequest": "Demande d'hébergement",
     "invitation": "Convocation",
     "invitedReferee": "Arbitre convoqué",
-    "application": "Inscription"
+    "application": "Inscription",
+    "expense": "Frais",
+    "expenseDay": "Frais d'un jour",
+    "expenseSettings": "Paramètres des frais"
   }
 }

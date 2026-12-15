@@ -148,3 +148,46 @@ def _applications(application_ids: list[int]) -> list:
         .order_by("pk")
         .select_related("user__user__account", "competition__event")
     )
+
+
+@shared_task
+def notify_expenses_requested(expense_ids: list[int]) -> int:
+    """Ask the referees of these expense rows to confirm them.
+
+    Looking up who gets what and writing the messages happens here, not in
+    the request that asked.
+
+    Args:
+        expense_ids: The ids of the rows asked.
+
+    Returns:
+        The number of users notified.
+    """
+    from competition.models import Expense
+    from push import notify
+
+    rows = Expense.objects.filter(pk__in=expense_ids).select_related(
+        "event", "referee__user__account"
+    )
+    return notify.expenses_requested(rows)
+
+
+@shared_task
+def notify_expenses_changed(expense_id: int) -> int:
+    """Tell the head referees and invitors that a referee changed their row.
+
+    Args:
+        expense_id: The id of the row.
+
+    Returns:
+        The number of users notified.
+    """
+    from competition.models import Expense
+    from push import notify
+
+    expense = (
+        Expense.objects.filter(pk=expense_id)
+        .select_related("event", "referee__user")
+        .first()
+    )
+    return notify.expenses_changed(expense) if expense else 0

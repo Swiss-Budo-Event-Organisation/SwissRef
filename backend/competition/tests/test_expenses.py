@@ -158,8 +158,10 @@ class TestFiles(ExpensesTestCase):
         self.invite(self.day1, self.anna, self.ben)
         self.invite(self.day2, self.anna)
 
-    def sheet(self, include_iban):
-        data = expenses.render_xlsx(expenses.build_form(self.event, include_iban))
+    def sheet(self, include_iban, include_address=True):
+        data = expenses.render_xlsx(
+            expenses.build_form(self.event, include_iban, include_address)
+        )
         return load_workbook(io.BytesIO(data)).active
 
     def rows(self, sheet):
@@ -174,6 +176,31 @@ class TestFiles(ExpensesTestCase):
         values = [v for row in self.rows(self.sheet(False)) for v in row]
         self.assertIn("Test Event", values)
         self.assertIn("Anna Arm", values)
+
+    def test_addresses_only_when_asked_for(self):
+        without = self.sheet(False, include_address=False)
+        header = next(r for r in without.iter_rows() if r[0].value == "Name")
+        self.assertNotIn("Address", [c.value for c in header])
+        self.assertIn(
+            "Address",
+            [
+                c.value
+                for c in next(
+                    r for r in self.sheet(False).iter_rows() if r[0].value == "Name"
+                )
+            ],
+        )
+        self.assertEqual(
+            expenses.fixed_headers(True, include_address=False),
+            ["Name", "Bank details (IBAN)"],
+        )
+        person = expenses.build_form(self.event).people[0]
+        self.assertEqual(len(expenses.person_cells(person, False, False)), 1)
+        self.assertTrue(
+            expenses.render_pdf(
+                expenses.build_form(self.event, True, False)
+            ).startswith(b"%PDF")
+        )
 
     def test_xlsx_bank_details_only_when_asked_for(self):
         iban = "CH93 0076 2011 6238 5295 7"
@@ -280,6 +307,15 @@ class TestDownload(ExpensesTestCase):
         sheet = load_workbook(io.BytesIO(response.content)).active
         values = [c.value for row in sheet.iter_rows() for c in row]
         self.assertIn("CH93 0076 2011 6238 5295 7", values)
+
+    def test_addresses_are_off_by_default_and_asked_for_with_a_flag(self):
+        labels = lambda response: [  # noqa: E731
+            c.value
+            for row in load_workbook(io.BytesIO(response.content)).active.iter_rows()
+            for c in row
+        ]
+        self.assertNotIn("Address", labels(self.get(self.invitor, self.xlsx)))
+        self.assertIn("Address", labels(self.get(self.invitor, self.xlsx, address=1)))
 
     def test_bank_details_are_off_by_default(self):
         response = self.get(self.invitor, self.xlsx)

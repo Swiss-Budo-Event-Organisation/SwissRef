@@ -42,9 +42,15 @@ from api.views import EventAccommodationEmailView
 from api.views import EventAccommodationRequestsView
 from api.views import EventApplicationDetailView
 from api.views import EventApplicationsView
+from api.views import EventExpenseLogView
+from api.views import EventExpenseRequestView
+from api.views import EventExpenseRowView
+from api.views import EventExpenseSheetView
 from api.views import EventExpensesPdfView
 from api.views import EventExpensesXlsxView
 from api.views import EventOwnAccommodationRequestView
+from api.views import EventOwnExpensesConfirmView
+from api.views import EventOwnExpensesView
 from api.views import EventStatusView
 from api.views import ExaminationDetailView
 from api.views import ExaminationOptionsView
@@ -148,6 +154,41 @@ urlpatterns = [
         "events/<int:pk>/accommodation-requests/",
         EventAccommodationRequestsView.as_view(),
         name="event-accommodation-requests",
+    ),
+    path(
+        "events/<int:pk>/expenses/",
+        EventExpenseSheetView.as_view(),
+        name="event-expenses",
+    ),
+    path(
+        "events/<int:pk>/expenses/request/",
+        EventExpenseRequestView.as_view(),
+        name="event-expenses-request",
+    ),
+    path(
+        "events/<int:pk>/expenses/mine/",
+        EventOwnExpensesView.as_view(),
+        name="event-expenses-mine",
+    ),
+    path(
+        "events/<int:pk>/expenses/mine/confirm/",
+        EventOwnExpensesConfirmView.as_view(),
+        name="event-expenses-mine-confirm",
+    ),
+    path(
+        "events/<int:pk>/expenses/<int:referee>/confirm/",
+        EventExpenseRowView.as_view(step="confirm"),
+        name="event-expenses-confirm",
+    ),
+    path(
+        "events/<int:pk>/expenses/<int:referee>/reopen/",
+        EventExpenseRowView.as_view(step="reopen"),
+        name="event-expenses-reopen",
+    ),
+    path(
+        "events/<int:pk>/expenses/log/",
+        EventExpenseLogView.as_view(),
+        name="event-expenses-log",
     ),
     path(
         "events/<int:pk>/expenses/pdf/",

@@ -91,7 +91,13 @@ export const responses: Record<string, unknown> = {
     "/api/dashboard/": {
         invitations: [],
         last_participation: null,
-        actions: { open_attendance: [], invitations_to_send: [], pending_accounts: null },
+        actions: {
+            open_attendance: [],
+            invitations_to_send: [],
+            expenses_to_confirm: [],
+            expenses_to_review: [],
+            pending_accounts: null,
+        },
         birthdays: [],
         missing_referees: [],
     },

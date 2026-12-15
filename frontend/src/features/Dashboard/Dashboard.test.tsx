@@ -18,6 +18,8 @@ const full: DashboardType = {
     actions: {
         open_attendance: [{ ...item, competition: 4, name: "Bern Cup" }],
         invitations_to_send: [{ ...item, competition: 5, name: "Geneva Open" }],
+        expenses_to_confirm: [{ event: 1, name: "Swiss Open", start: "2030-12-01T09:00" }],
+        expenses_to_review: [{ event: 2, name: "Zurich Cup", changed: 2 }],
         pending_accounts: 2,
     },
     birthdays: [{ user: 18, name: "Jane Roe", date: "2030-12-10" }],
@@ -85,9 +87,17 @@ describe("the dashboard", () => {
         await screen.findByRole("region", { name: "To do" });
 
         const todo = card("To do");
-        expect(todo.getByText("3")).toBeInTheDocument();
+        expect(todo.getByText("5")).toBeInTheDocument();
         expect(todo.getByRole("link", { name: "Bern Cup" })).toHaveAttribute("href", "/competitions/4/attendance");
         expect(todo.getByRole("link", { name: "Geneva Open" })).toHaveAttribute("href", "/competitions/5/invitation");
+        expect(todo.getByRole("link", { name: "Confirm your expenses: Swiss Open" })).toHaveAttribute(
+            "href",
+            "/events/1/expenses",
+        );
+        expect(todo.getByRole("link", { name: "2 referees changed their expenses: Zurich Cup" })).toHaveAttribute(
+            "href",
+            "/events/2/details",
+        );
         expect(todo.getByRole("link", { name: /2 accounts awaiting approval/ })).toHaveAttribute(
             "href",
             "/users/pending",
