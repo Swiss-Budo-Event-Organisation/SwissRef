@@ -95,3 +95,56 @@ def remind_due_invitations() -> int:
     from push import notify
 
     return notify.invitations_due()
+
+
+@shared_task
+def notify_invited(application_ids: list[int]) -> int:
+    """Tell the referees of these applications that they are invited.
+
+    Args:
+        application_ids: The ids of the applications that were invited.
+
+    Returns:
+        The number of users notified.
+    """
+    from push import notify
+
+    return notify.invited(_applications(application_ids))
+
+
+@shared_task
+def notify_status_changed(application_ids: list[int], by_id: int | None = None) -> int:
+    """Tell the referees that the status of their applications changed.
+
+    Args:
+        application_ids: The ids of the applications that changed.
+        by_id: The id of the user who changed them, who is not told.
+
+    Returns:
+        The number of users notified.
+    """
+    from django.contrib.auth.models import User
+
+    from push import notify
+
+    by = User.objects.filter(pk=by_id).first() if by_id is not None else None
+    return notify.status_changed_all(_applications(application_ids), by=by)
+
+
+@shared_task
+def notify_accounts_pending() -> int:
+    """Tell the approvers that registrations await approval."""
+    from push import notify
+
+    return notify.accounts_pending()
+
+
+def _applications(application_ids: list[int]) -> list:
+    """The applications with what the notifications need, in few queries."""
+    from competition.models import Application
+
+    return list(
+        Application.objects.filter(pk__in=application_ids)
+        .order_by("pk")
+        .select_related("user__user__account", "competition__event")
+    )
