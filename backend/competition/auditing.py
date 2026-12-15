@@ -20,6 +20,9 @@ def register() -> None:
     from competition.models import Application
     from competition.models import Competition
     from competition.models import Event
+    from competition.models import Expense
+    from competition.models import ExpenseDay
+    from competition.models import ExpenseSettings
     from competition.models import Grade
     from competition.models import Invitation
     from competition.models import InvitedReferee
@@ -42,3 +45,6 @@ def register() -> None:
     audit.register(Accommodation, related="event")
     audit.register(AccommodationRequest, related="event")
     audit.register(Application, related="competition")
+    audit.register(Expense, related="event")
+    audit.register(ExpenseDay, related=lambda row: row.expense.event)
+    audit.register(ExpenseSettings, related="event")
