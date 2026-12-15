@@ -81,7 +81,10 @@ function Session({ session, confirm }: { session: UserSession; confirm: Confirm 
                     busy={busy}
                     busyLabel={t("security.sessions.loggingOut")}
                     onClick={end}
-                    aria-label={t("security.sessions.endName", { name })}
+                    aria-label={t("security.sessions.endName", {
+                        name,
+                        used: formatDateTime(new Date(session.last_seen_at * 1000)),
+                    })}
                 >
                     {t("security.sessions.end")}
                 </SubmitButton>

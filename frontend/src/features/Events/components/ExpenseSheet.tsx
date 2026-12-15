@@ -1,3 +1,4 @@
+import ModalHeader from "../../../components/ModalHeader";
 import { useId, useState } from "react";
 import { Alert, Badge, Button, Form, Modal, Table } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -89,9 +90,9 @@ function RequestModal({
 
     return (
         <Modal show onHide={busy ? undefined : onHide} aria-labelledby={titleId}>
-            <Modal.Header closeButton={!busy}>
+            <ModalHeader closeButton={!busy}>
                 <Modal.Title id={titleId}>{t("expenses.sheet.requestTitle")}</Modal.Title>
-            </Modal.Header>
+            </ModalHeader>
             <Modal.Body>
                 {rows.length === 0 ? (
                     <p className="mb-0">{t("expenses.sheet.requestNone")}</p>
@@ -268,9 +269,9 @@ function ExpenseSheet({ event, onHide }: { event: number; onHide: () => void }) 
 
     return (
         <Modal show size="xl" centered scrollable onHide={busy ? undefined : onHide} aria-labelledby={titleId}>
-            <Modal.Header closeButton={!busy}>
+            <ModalHeader closeButton={!busy}>
                 <Modal.Title id={titleId}>{t("expenses.sheet.title")}</Modal.Title>
-            </Modal.Header>
+            </ModalHeader>
             <Modal.Body>
                 {query.isLoading || (sheet && !draft) ? (
                     <LoadingIndicator />

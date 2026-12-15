@@ -47,6 +47,7 @@
     "light": "Thème clair"
   },
   "nav": {
+    "toggle": "Afficher ou masquer la navigation",
     "account": "Compte",
     "profile": "Profil",
     "applications": "Mes inscriptions",

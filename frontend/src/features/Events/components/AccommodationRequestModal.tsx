@@ -1,3 +1,4 @@
+import ModalHeader from "../../../components/ModalHeader";
 import { FormEvent, useId, useState } from "react";
 import { Alert, Button, Form, Modal, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -103,9 +104,9 @@ function AccommodationRequestModal({
     return (
         <Modal show={show} onHide={busy ? undefined : onHide} aria-labelledby={titleId} size="lg">
             <Form noValidate onSubmit={submit}>
-                <Modal.Header closeButton={!busy}>
+                <ModalHeader closeButton={!busy}>
                     <Modal.Title id={titleId}>{t("request.title", { name: event.name })}</Modal.Title>
-                </Modal.Header>
+                </ModalHeader>
                 <Modal.Body>
                     <p>{t("request.intro")}</p>
                     <fieldset className="mb-3" aria-describedby={errors.accommodation ? `${titleId}-offer` : undefined}>

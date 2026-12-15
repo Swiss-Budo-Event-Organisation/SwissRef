@@ -287,7 +287,7 @@ describe("SecuritySettings", () => {
             </>,
         );
 
-        await user.click(await screen.findByRole("button", { name: "Log out Firefox on Linux" }));
+        await user.click(await screen.findByRole("button", { name: /^Log out Firefox on Linux, last used / }));
         const dialog = await screen.findByRole("dialog", { name: "Log out “Firefox on Linux”?" });
         await user.click(within(dialog).getByRole("button", { name: "Log out" }));
         expect(endSessions).toHaveBeenCalledWith([1]);

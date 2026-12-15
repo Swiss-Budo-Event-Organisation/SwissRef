@@ -1,3 +1,4 @@
+import ModalHeader from "../../../components/ModalHeader";
 import { FormEvent, useId, useState } from "react";
 import { Alert, Button, Form, Modal, Table } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -43,9 +44,9 @@ function ForwardModal({ event, onHide }: { event: number; onHide: () => void }) 
     return (
         <Modal show onHide={busy ? undefined : onHide} aria-labelledby={titleId}>
             <Form noValidate onSubmit={submit}>
-                <Modal.Header closeButton={!busy}>
+                <ModalHeader closeButton={!busy}>
                     <Modal.Title id={titleId}>{t("booking.sendTitle")}</Modal.Title>
-                </Modal.Header>
+                </ModalHeader>
                 <Modal.Body>
                     <p>{t("booking.sendIntro")}</p>
                     {referees.isLoading ? (

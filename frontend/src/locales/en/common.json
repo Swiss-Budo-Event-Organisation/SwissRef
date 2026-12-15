@@ -47,6 +47,7 @@
     "light": "Light theme"
   },
   "nav": {
+    "toggle": "Toggle navigation",
     "account": "Account",
     "profile": "Profile",
     "applications": "My applications",

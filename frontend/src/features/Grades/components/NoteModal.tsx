@@ -1,3 +1,4 @@
+import ModalHeader from "../../../components/ModalHeader";
 import { FormEvent, useState } from "react";
 import { Alert, Button, Form, Modal } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -44,11 +45,11 @@ function NoteModal({ grade, field, title, onHide }: Props) {
     return (
         <Modal show onHide={onHide} aria-labelledby={`${id}-title`}>
             <Form onSubmit={save}>
-                <Modal.Header closeButton>
+                <ModalHeader closeButton>
                     <Modal.Title id={`${id}-title`} as="h2" className="h5">
                         {t(note.modalTitle, { title })}
                     </Modal.Title>
-                </Modal.Header>
+                </ModalHeader>
                 <Modal.Body>
                     <Form.Group controlId={`${id}-text`}>
                         <Form.Label>{label}</Form.Label>
