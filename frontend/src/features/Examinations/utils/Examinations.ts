@@ -65,6 +65,19 @@ export function isEmptyFilter(filter: ExaminationFilter): boolean {
     );
 }
 
+/** Whether the exam matches the filter, as the server would decide it (names are matched as shown). */
+export function matchesFilter(exam: ExaminationRow, filter: ExaminationFilter): boolean {
+    const names = `${exam.candidate_name} ${exam.chief_examiner_name ?? ""}`.toLowerCase();
+    const words = filter.search.toLowerCase().split(/\s+/).filter(Boolean);
+    return (
+        words.every((word) => names.includes(word)) &&
+        (filter.license.length === 0 || filter.license.includes(exam.license)) &&
+        (!filter.result || exam.passed === (filter.result === "passed")) &&
+        (!filter.date_after || exam.date >= filter.date_after) &&
+        (!filter.date_before || exam.date <= filter.date_before)
+    );
+}
+
 /** The query string of a page of the list matching the filter. */
 export function examinationQuery(page: number, filter: ExaminationFilter): string {
     const params = new URLSearchParams();

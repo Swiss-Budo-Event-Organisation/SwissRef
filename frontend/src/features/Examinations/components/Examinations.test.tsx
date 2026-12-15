@@ -114,15 +114,58 @@ describe("ExaminationList", () => {
         expect(await screen.findByRole("link", { name: "New exam" })).toHaveAttribute("href", "/exams/new");
     });
 
-    it("asks the server for the exams matching the filter", async () => {
+    it("filters the loaded exams without asking the server", async () => {
         const user = userEvent.setup();
         answer(OPTIONS());
         renderWithProviders(<ExaminationList />, { route: "*" });
         await screen.findByText("Anna Muster");
         await user.selectOptions(screen.getByLabelText("Result"), "failed");
-        await waitFor(() =>
-            expect(getRequest as Mock).toHaveBeenCalledWith("/api/examinations/?result=failed", expect.anything()),
+        expect(screen.queryByText("Anna Muster")).not.toBeInTheDocument();
+        expect(screen.getByText("Candidate 2")).toBeInTheDocument();
+        expect((getRequest as Mock).mock.calls.filter(([url]) => url.startsWith("/api/examinations/?"))).toEqual([]);
+    });
+
+    it("asks the server in the background when few loaded exams match, and adds the answer", async () => {
+        const user = userEvent.setup();
+        const more = { ...PAGE, next: "/api/examinations/?page=2" };
+        answer(OPTIONS(), { page: more });
+        const base = (getRequest as Mock).getMockImplementation()!;
+        (getRequest as Mock).mockImplementation(async (url: string) =>
+            url === "/api/examinations/?result=failed"
+                ? {
+                      count: 2,
+                      next: null,
+                      previous: null,
+                      results: [
+                          exam(2, { passed: false }),
+                          exam(9, { passed: false, candidate_name: "Older One", date: "2020-01-01" }),
+                      ],
+                  }
+                : base(url),
         );
+        renderWithProviders(<ExaminationList />, { route: "*" });
+        await screen.findByText("Anna Muster");
+        await user.selectOptions(screen.getByLabelText("Result"), "failed");
+        expect(await screen.findByText("Older One")).toBeInTheDocument();
+        expect(screen.getAllByText("Candidate 2")).toHaveLength(1);
+    });
+
+    it("loads the next page with the button, which is off with a hint when nothing is left", async () => {
+        const user = userEvent.setup();
+        const first = { ...PAGE, count: 3, next: "/api/examinations/?page=2" };
+        const second = { count: 3, next: null, previous: null, results: [exam(3, { candidate_name: "Third One" })] };
+        answer(OPTIONS());
+        const base = (getRequest as Mock).getMockImplementation()!;
+        (getRequest as Mock).mockImplementation(async (url: string) =>
+            url === "/api/examinations/" ? first : url === "/api/examinations/?page=2" ? second : base(url),
+        );
+        renderWithProviders(<ExaminationList />, { route: "*" });
+        await screen.findByText("Anna Muster");
+        await user.click(screen.getByRole("button", { name: "Load the next 50 examinations" }));
+        expect(await screen.findByText("Third One")).toBeInTheDocument();
+        const button = screen.getByRole("button", { name: "Load the next 50 examinations" });
+        expect(button).toBeDisabled();
+        expect(button.parentElement).toHaveAttribute("title", "No further examinations can be loaded.");
     });
 
     it("says so to those who may not see the exams", async () => {

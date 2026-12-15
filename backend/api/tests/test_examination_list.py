@@ -63,6 +63,25 @@ class TestVisibility(ExaminationListTestCase):
             [self.bert_exam.pk, self.carl_exam.pk, self.anna_exam.pk],
         )
 
+    def test_a_page_holds_at_most_50_exams_and_links_the_next(self):
+        Examination.objects.bulk_create(
+            Examination(
+                candidate=self.anna.referee,
+                license=self.regional,
+                date=date(2026, 1, 1),
+            )
+            for _ in range(50)
+        )
+        self.client.force_authenticate(make_superuser())
+        url = reverse("examination-create")
+        first = self.client.get(url, {"page_size": 500}).data
+        self.assertEqual(len(first["results"]), 50)
+        self.assertEqual(first["count"], 53)
+        self.assertEqual(first["results"][0]["id"], self.bert_exam.pk)
+        second = self.client.get(url, {"page": 2}).data
+        self.assertEqual(len(second["results"]), 3)
+        self.assertIsNone(second["next"])
+
     def test_staff_sees_all(self):
         staff = make_user("staff", is_staff=True)
         self.assertEqual(len(self.ids(staff)), 3)
