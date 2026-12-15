@@ -1,3 +1,4 @@
+import { useRecordTitle } from "../../../layouts/usePageTitle";
 import { ReactNode } from "react";
 import { Container, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -28,6 +29,7 @@ function Structure({ count, children }: { count: number; children: ReactNode }) 
 
 function EventContent({ event }: { event: EventType }) {
     const { t } = useTranslation(["events", "common"]);
+    useRecordTitle(event.name);
     const competitions = event.competitions ?? [];
     return (
         <>

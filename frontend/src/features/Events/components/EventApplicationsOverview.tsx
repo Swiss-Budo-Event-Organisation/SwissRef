@@ -1,3 +1,4 @@
+import { useRecordTitle } from "../../../layouts/usePageTitle";
 import { useState } from "react";
 import { Alert, Button, Card, Col, Form, InputGroup, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -123,6 +124,7 @@ function EventDetailsContent({ event }: { event: EventType }) {
 
 function OverviewPage({ event }: { event: EventType }) {
     const { t } = useTranslation(["events", "common", "grades", "invitations"]);
+    useRecordTitle(event.name);
     if (!event.can_view_details) {
         return (
             <>

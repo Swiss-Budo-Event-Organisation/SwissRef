@@ -1,3 +1,4 @@
+import { useRecordTitle } from "../../../layouts/usePageTitle";
 import { Alert, Button, Card } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -14,6 +15,7 @@ import GradeSummary from "./GradeSummary";
 function GradeDetail({ pk }: { pk: number }) {
     const { t } = useTranslation(["grades", "common"]);
     const query = useGradeQuery(pk);
+    useRecordTitle(query.data?.referee_name);
     if (query.isPending) return <LoadingIndicator />;
     if (query.isError) {
         const gone = httpStatus(query.error) === 404 || httpStatus(query.error) === 403;

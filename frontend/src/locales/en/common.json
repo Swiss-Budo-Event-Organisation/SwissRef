@@ -108,7 +108,11 @@
     "grades": "Grades",
     "grade": "Grade",
     "newExam": "New exam",
-    "editExam": "Change exam"
+    "editExam": "Change exam",
+    "workerSchedules": "Periodic tasks",
+    "workerRuns": "Task runs",
+    "expenses": "Your expenses",
+    "notFound": "Page not found"
   },
   "notFound": {
     "title": "Page not found",

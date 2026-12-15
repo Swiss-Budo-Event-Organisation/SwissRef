@@ -1,3 +1,4 @@
+import { useRecordTitle } from "../../../../layouts/usePageTitle";
 import AuditLog from "../../../AuditLog/components/AuditLog";
 import { COMPETITION_LOG_TYPES } from "../../../AuditLog/utils/AuditLog";
 import { useState } from "react";
@@ -18,6 +19,7 @@ import BookingList from "../../../Events/components/BookingList";
 function InvitationView({ pk }: { pk: number }) {
     const { t } = useTranslation(["invitations", "common", "grades"]);
     const query = useInvitationQuery(pk);
+    useRecordTitle(query.data?.competition.event_name);
     const referees = useRefereesQuery();
     const [email, setEmail] = useState<EmailState | null>(null);
     const emailMutation = useInvitationEmailMutation(pk);
