@@ -180,6 +180,49 @@ class ConfirmationTests(SheetTestCase):
         )
         self.assertEqual(self.state(self.anna).status, "requested")
 
+    def test_referee_change_of_a_day_and_cost_is_stored(self):
+        self.ask()
+        self.client.force_authenticate(self.anna)
+        response = self.client.patch(
+            self.mine,
+            {
+                "travel": "11,5".replace(",", "."),
+                "meals": None,
+                "days": [{"competition": self.day1.pk, "amount": "25.5"}],
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        expense = Expense.objects.get(referee=self.anna.referee)
+        self.assertEqual(expense.travel, Decimal("11.5"))
+        self.assertIsNone(expense.meals)
+        self.assertEqual(expense.days.get().amount, Decimal("25.5"))
+        self.assertEqual(expense.status, "referee_changed")
+        mine = self.client.get(self.mine).json()
+        self.assertEqual(mine["days"][str(self.day1.pk)], "25.50")
+
+    def test_referee_can_fill_a_day_without_amount(self):
+        from competition.models import ExpenseDay
+
+        ExpenseDay.objects.filter(expense__referee=self.anna.referee).delete()
+        self.ask()
+        self.client.force_authenticate(self.anna)
+        response = self.client.patch(
+            self.mine,
+            {"days": [{"competition": self.day1.pk, "amount": "9"}]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            list(
+                ExpenseDay.objects.filter(
+                    expense__referee=self.anna.referee
+                ).values_list("amount", flat=True)
+            ),
+            [Decimal("9")],
+        )
+        self.assertEqual(self.state(self.anna).status, "referee_changed")
+
     def test_steps_are_logged_and_visible_to_managers(self):
         self.ask()
         self.client.force_authenticate(self.anna)
