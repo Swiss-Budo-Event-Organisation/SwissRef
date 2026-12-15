@@ -15,6 +15,8 @@ export const queryKeys = {
     // Lookups shared by the forms.
     licenses: () => ["licenses"] as const,
     referees: () => ["referees"] as const,
+    // Under `referees`, so that whatever changes the referees refreshes it too.
+    refereeSearch: (search: string, examiners: boolean) => ["referees", "search", examiners, search] as const,
     locations: () => ["locations"] as const,
     categories: () => ["categories"] as const,
     addresses: () => ["address"] as const,

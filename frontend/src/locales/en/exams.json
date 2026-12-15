@@ -41,21 +41,21 @@
     "intro": "Record an examination for one of the licenses of your examiner group.",
     "forbidden": "You may not record examinations.",
     "lookupFailed": "The referees or licenses could not be loaded. Reload the page.",
-    "noExaminer": "None",
     "gradeHelp": "From 1 to 10, optional.",
     "feedbackHelp": "The candidate can read this note.",
     "adminNoteHelp": "Only admins and staff members can read this note.",
     "submit": "Record examination",
     "done": "The examination was recorded.",
-    "noEvent": "None (held elsewhere)",
     "eventHelp": "The exam takes the address of the event's location. Only events that have started are listed.",
-    "eventSearch": "Find the event",
-    "eventSearchPlaceholder": "Search by name or location",
+    "eventSearchPlaceholder": "Search by event name or location",
     "editTitle": "Change the examination",
     "editIntro": "Change the examination. The candidate stays; to correct it, delete the exam and record it again.",
     "cannotEdit": "You may not change this examination.",
     "save": "Save changes",
-    "changed": "The examination was changed."
+    "changed": "The examination was changed.",
+    "examinerHelp": "Only members of an examiner group are listed.",
+    "examinerSearchPlaceholder": "Search by name",
+    "candidateSearchPlaceholder": "Search by name"
   },
   "place": "Where it took place"
 }
