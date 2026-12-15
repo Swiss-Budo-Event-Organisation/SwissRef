@@ -139,7 +139,7 @@ function AttendanceContent({ data }: { data: AttendanceOverviewType }) {
             {data.referees.length === 0 && form.added.length === 0 ? (
                 <p className="text-body-secondary">{t("attendanceStep.none")}</p>
             ) : (
-                <Table size="sm" hover responsive className="align-middle mb-3">
+                <Table size="sm" hover responsive className="align-middle mb-3 table-cards">
                     <thead>
                         <tr>
                             <th>{t("attendanceStep.referee")}</th>
@@ -150,7 +150,7 @@ function AttendanceContent({ data }: { data: AttendanceOverviewType }) {
                     <tbody>
                         {data.referees.map((row) => (
                             <tr key={row.application}>
-                                <td className="text-break">
+                                <td className="text-break" data-label={t("attendanceStep.referee")}>
                                     {row.name}
                                     {!row.invited && (
                                         <Badge bg="body-tertiary" className="border text-body fw-normal ms-2">
@@ -158,8 +158,8 @@ function AttendanceContent({ data }: { data: AttendanceOverviewType }) {
                                         </Badge>
                                     )}
                                 </td>
-                                <td>{row.role_display}</td>
-                                <td>
+                                <td data-label={t("attendanceStep.role")}>{row.role_display}</td>
+                                <td data-label={t("common:titles.attendance")}>
                                     <Form.Select
                                         size="sm"
                                         className="table-select-wide"
