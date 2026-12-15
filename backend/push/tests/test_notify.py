@@ -621,3 +621,25 @@ class TestExpenses(TestCase):
             [endpoint for endpoint, _message in sent(webpush)],
             ["https://push.example.com/anna/device"],
         )
+
+    def test_the_request_is_handed_to_celery(self, webpush):
+        from django.urls import reverse
+        from rest_framework.test import APIClient
+
+        from competition.models import Expense
+
+        Expense.objects.create(event=self.event, referee=self.anna.referee)
+        client = APIClient()
+        client.force_authenticate(self.invitor)
+        with (
+            mock.patch("push.tasks.notify_expenses_requested.delay") as delay,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            client.post(
+                reverse("event-expenses-request", args=[self.event.pk]),
+                {"all": True},
+                format="json",
+            )
+        delay.assert_called_once()
+        # Nothing was written or sent in the request itself.
+        self.assertEqual(sent(webpush), [])
