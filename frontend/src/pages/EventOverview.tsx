@@ -1,14 +1,16 @@
 import { useTranslation } from "react-i18next";
-import { useState, ChangeEvent, Suspense } from "react";
+import { ChangeEvent, Suspense } from "react";
 import { Form, InputGroup } from "react-bootstrap";
 import EventList from "../features/Events/components/EventList";
 import { useDebounce } from "../hooks/useDebounce";
+import { useSearchParam } from "../hooks/useUrlState";
 
 function EventOverview() {
     const { t } = useTranslation(["common", "events"]);
-    const [searchTerm, setSearchTerm] = useState("");
+    // Kept in the URL: going back from an event shows the list as it was left.
+    const [searchTerm, setSearchTerm] = useSearchParam("q");
 
-    const debouncedSearchTerm = useDebounce<string>(searchTerm, "");
+    const debouncedSearchTerm = useDebounce<string>(searchTerm, searchTerm);
     function updateSearch(e: ChangeEvent<HTMLInputElement>) {
         setSearchTerm(e.target.value.trimStart());
     }

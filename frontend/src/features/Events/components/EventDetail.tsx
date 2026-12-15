@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import CompetitionDetail from "./CompetitionDetail";
 import { CompetitionType, EventType } from "../../../lib/types";
+import BackButton from "../../../components/BackButton";
 import QueryStatus from "../../../components/QueryStatus";
 import { useEventQuery } from "../hooks/useEventsQueries";
 import EventSummary from "./EventSummary";
@@ -74,9 +75,12 @@ function EventDetail({ pk }: { pk: number }) {
     const { t } = useTranslation(["events", "common"]);
     const eventQuery = useEventQuery(pk);
     return (
-        <QueryStatus query={eventQuery} title={t("common:titles.event")} loadError={t("edit.loadError")}>
-            {(event) => <EventContent event={event} />}
-        </QueryStatus>
+        <>
+            <BackButton fallback="/events" className="mb-3" />
+            <QueryStatus query={eventQuery} title={t("common:titles.event")} loadError={t("edit.loadError")}>
+                {(event) => <EventContent event={event} />}
+            </QueryStatus>
+        </>
     );
 }
 
