@@ -195,7 +195,19 @@ jobs:
             caddy.cache-from=type=gha,scope=production-caddy
             caddy.cache-to=type=gha,scope=production-caddy,mode=max,ignore-error=true
       - name: Start the production stack
-        run: docker compose up -d --no-build
+        # Docker now and then fails to bind the host ports ("address already
+        # in use") on a shared runner, although nothing of ours uses them.
+        # Show who holds the ports, then start again a few times.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            docker compose up -d --no-build && exit 0
+            echo "::warning::Starting the stack failed (attempt $attempt of 5)"
+            sudo ss --listening --tcp --udp --numeric --processes | grep --extended-regexp ':(80|443)\b' || true
+            docker compose down --volumes
+            sleep $((attempt * 5))
+          done
+          echo "::error::The production stack did not start"
+          exit 1
       - name: Smoke test
         run: |
           # Wait for the migrations, Gunicorn and Caddy.
