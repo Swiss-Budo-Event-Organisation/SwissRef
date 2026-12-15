@@ -14,8 +14,9 @@ import { queryKeys } from "../../../lib/queryKeys";
 import { getGrade, getGradeOptions, getGradePage, GradeFilter } from "../utils/GradeList";
 
 /** All grades matching the filter, a page at a time, the latest first. */
-export function useGradePagesQuery(filter: GradeFilter) {
+export function useGradePagesQuery(filter: GradeFilter, enabled = true) {
     return useInfiniteQuery({
+        enabled,
         queryKey: queryKeys.gradePage(filter),
         queryFn: (obj) => getGradePage(obj.pageParam, filter, obj.signal),
         // Invalid criteria are not retried.

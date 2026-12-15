@@ -1,6 +1,9 @@
 import { getRequest } from "../../../lib/api";
 import { GradeType } from "./Grades";
 
+/** Fewer shown grades than this are looked up on the server as well. */
+export const MIN_SHOWN_GRADES = 3;
+
 export type GradePage = {
     count: number;
     next: string | null;
@@ -52,4 +55,31 @@ export type GradeOptions = { can_list: boolean };
 /** Whether the user may open the list of all grades. */
 export async function getGradeOptions(signal: AbortSignal): Promise<GradeOptions> {
     return getRequest("/api/grades/options/", signal);
+}
+
+/** The day a grade is for (YYYY-MM-DD): its event's, else the date of its exam. */
+export function gradeDay(grade: GradeType): string | null {
+    const date = grade.event_start ?? grade.examinations[0]?.date ?? null;
+    return date ? date.slice(0, 10) : null;
+}
+
+/** Whether a loaded grade matches the filter, as the server would decide. */
+export function matchesGradeFilter(grade: GradeType, filter: GradeFilter): boolean {
+    const text = `${grade.referee_name} ${grade.event_name ?? ""}`.toLowerCase();
+    if (
+        !filter.search
+            .toLowerCase()
+            .split(/\s+/)
+            .filter(Boolean)
+            .every((word) => text.includes(word))
+    )
+        return false;
+    if (filter.kind === "event" && grade.event == null) return false;
+    if (filter.kind === "exam" && grade.event != null) return false;
+    if (filter.has_value === "yes" && grade.grade == null) return false;
+    if (filter.has_value === "no" && grade.grade != null) return false;
+    const day = gradeDay(grade);
+    if (filter.date_after && (!day || day < filter.date_after)) return false;
+    if (filter.date_before && (!day || day > filter.date_before)) return false;
+    return true;
 }
