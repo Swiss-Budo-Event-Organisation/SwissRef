@@ -1,10 +1,11 @@
-import BackButton from "../../../components/BackButton";
+import { useRecordTitle } from "../../../layouts/usePageTitle";
 import { ReactNode } from "react";
 import { Container, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import CompetitionDetail from "./CompetitionDetail";
 import { CompetitionType, EventType } from "../../../lib/types";
+import BackButton from "../../../components/BackButton";
 import QueryStatus from "../../../components/QueryStatus";
 import { useEventQuery } from "../hooks/useEventsQueries";
 import EventSummary from "./EventSummary";
@@ -29,6 +30,7 @@ function Structure({ count, children }: { count: number; children: ReactNode }) 
 
 function EventContent({ event }: { event: EventType }) {
     const { t } = useTranslation(["events", "common"]);
+    useRecordTitle(event.name);
     const competitions = event.competitions ?? [];
     return (
         <>
@@ -38,7 +40,6 @@ function EventContent({ event }: { event: EventType }) {
                     <EventSummary event={event} />
                 </div>
                 <div className="d-flex flex-wrap gap-2">
-                    <BackButton to="/events">{t("detail.back")}</BackButton>
                     {event.can_view_details && (
                         <Link to={`/events/${event.id}/details`} className="btn btn-outline-primary">
                             <i className="bi bi-list-check" aria-hidden="true" />{" "}
@@ -76,9 +77,12 @@ function EventDetail({ pk }: { pk: number }) {
     const { t } = useTranslation(["events", "common"]);
     const eventQuery = useEventQuery(pk);
     return (
-        <QueryStatus query={eventQuery} title={t("common:titles.event")} loadError={t("edit.loadError")}>
-            {(event) => <EventContent event={event} />}
-        </QueryStatus>
+        <>
+            <BackButton fallback="/events" className="mb-3" />
+            <QueryStatus query={eventQuery} title={t("common:titles.event")} loadError={t("edit.loadError")}>
+                {(event) => <EventContent event={event} />}
+            </QueryStatus>
+        </>
     );
 }
 

@@ -2,7 +2,7 @@
   "attendance": {
     "attended": "Anwesend",
     "no_show": "Nicht erschienen",
-    "cancelled": "Abgemeldet",
+    "cancelled": "Zurückgezogen",
     "missing": "Wähle die Anwesenheit von {{names}}."
   },
   "grades": {
@@ -62,7 +62,7 @@
     "saved": "Die Anwesenheit wurde gespeichert.",
     "removed": "Bewertungen oder Prüfungen entfernt: {{names}}.",
     "saveFailed": "Die Anwesenheit konnte nicht gespeichert werden.",
-    "intro": "Markiere alle als anwesend, nicht erschienen oder abgemeldet (das Aufgebot wird storniert). Die Bewertungen folgen im nächsten Schritt.",
+    "intro": "Markiere alle als anwesend, nicht erschienen oder zurückgezogen (das Aufgebot wird storniert). Die Bewertungen folgen im nächsten Schritt.",
     "markAll": "Alle als anwesend markieren",
     "none": "Für diesen Wettkampf wurden keine Kampfrichter aufgeboten.",
     "referee": "Kampfrichter",
@@ -156,14 +156,14 @@
     "detailTitle": "Note von {{referee}}",
     "columns": {
       "date": "Datum",
-      "referee": "Kampfrichter/in",
+      "referee": "Kampfrichter",
       "event": "Anlass oder Prüfung",
       "grade": "Note",
       "enteredBy": "Erfasst von"
     },
     "filter": {
       "title": "Noten filtern",
-      "search": "Kampfrichter/in oder Anlass",
+      "search": "Kampfrichter oder Anlass",
       "searchPlaceholder": "Nach Namen suchen",
       "kind": "Für",
       "anyKind": "Anlässe und Prüfungen",

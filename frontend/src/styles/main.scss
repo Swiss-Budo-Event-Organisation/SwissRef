@@ -87,6 +87,39 @@ main {
     }
 }
 
+/*
+ * Outlined buttons. Bootstrap draws them in the theme colour itself, and the blue and the red of
+ * the brand (_tokens.scss) are tuned for light backgrounds: on the dark page they reach only
+ * 2.7 to 3.5 : 1 (the secondary grey 3.8 : 1), and the yellow of the warning button only 1.6 : 1 on
+ * white. They use the text colour Bootstrap derives for each theme instead, at least 4.5 : 1 in both.
+ */
+@mixin outline-button-colour($variant) {
+    --bs-btn-color: var(--bs-#{$variant}-text-emphasis);
+    --bs-btn-border-color: var(--bs-#{$variant}-text-emphasis);
+    --bs-btn-hover-bg: var(--bs-#{$variant}-text-emphasis);
+    --bs-btn-hover-border-color: var(--bs-#{$variant}-text-emphasis);
+    --bs-btn-active-bg: var(--bs-#{$variant}-text-emphasis);
+    --bs-btn-active-border-color: var(--bs-#{$variant}-text-emphasis);
+    --bs-btn-disabled-color: var(--bs-#{$variant}-text-emphasis);
+    --bs-btn-disabled-border-color: var(--bs-#{$variant}-text-emphasis);
+}
+.btn-outline-warning {
+    @include outline-button-colour(warning);
+    // Dark text on the filled button, in both themes.
+    --bs-btn-hover-color: #{$black};
+    --bs-btn-active-color: #{$black};
+}
+@include color-mode(dark) {
+    @each $variant in (primary, secondary, danger) {
+        .btn-outline-#{$variant} {
+            @include outline-button-colour($variant);
+            // Dark text on the filled button.
+            --bs-btn-hover-color: #{$brand-ink};
+            --bs-btn-active-color: #{$brand-ink};
+        }
+    }
+}
+
 /* The accent colour, for decoration only; see DESIGN.md. */
 :root {
     --app-accent: #{$accent};

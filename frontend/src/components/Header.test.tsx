@@ -259,4 +259,14 @@ describe("Header", () => {
             expect(screen.getByRole("button", { name: "Switch to the light theme" })).toBeInTheDocument();
         });
     });
+
+    it("names the button that opens the menu on small screens in the language of the interface", async () => {
+        renderHeader([], [], "/", { onboarded: true, language: "en" });
+        expect(screen.getByLabelText("Toggle navigation")).toBeInTheDocument();
+    });
+
+    it("names the menu button in German too", async () => {
+        renderHeader([], [], "/", { onboarded: true, language: "de" });
+        expect(await screen.findByLabelText("Navigation ein- oder ausblenden")).toBeInTheDocument();
+    });
 });

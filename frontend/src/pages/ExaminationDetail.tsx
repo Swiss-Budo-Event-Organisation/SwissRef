@@ -9,7 +9,7 @@ function ExaminationDetailPage() {
     return (
         <>
             <div className="mb-3">
-                <BackButton to="/exams">{t("exams:back")}</BackButton>
+                <BackButton fallback="/exams" />
             </div>
             <h1 className="mb-3">{t("titles.exam")}</h1>
             {Number.isInteger(pk) ? <ExaminationDetail pk={pk} /> : null}

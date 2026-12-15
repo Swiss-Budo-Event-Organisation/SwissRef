@@ -8,6 +8,7 @@
     "actions": "Actions",
     "edit": "Edit",
     "clear": "Clear",
+    "back": "Back",
     "close": "Close"
   },
   "copy": {
@@ -47,6 +48,7 @@
     "light": "Light theme"
   },
   "nav": {
+    "toggle": "Toggle navigation",
     "account": "Account",
     "profile": "Profile",
     "applications": "My applications",
@@ -108,7 +110,11 @@
     "grades": "Grades",
     "grade": "Grade",
     "newExam": "New exam",
-    "editExam": "Change exam"
+    "editExam": "Change exam",
+    "workerSchedules": "Periodic tasks",
+    "workerRuns": "Task runs",
+    "expenses": "Your expenses",
+    "notFound": "Page not found"
   },
   "notFound": {
     "title": "Page not found",

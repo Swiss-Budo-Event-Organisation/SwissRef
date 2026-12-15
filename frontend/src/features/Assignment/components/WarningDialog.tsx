@@ -1,3 +1,4 @@
+import ModalHeader from "../../../components/ModalHeader";
 import { Button, Modal } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { extractDay, formatTimeRange } from "../../../lib/helper";
@@ -18,12 +19,12 @@ function WarningDialog({ name, warning, onClose }: Props) {
     const { t } = useTranslation("assignment");
     return (
         <Modal show onHide={onClose} aria-labelledby="assignment-warning-title">
-            <Modal.Header closeButton>
+            <ModalHeader closeButton>
                 <Modal.Title as="h2" id="assignment-warning-title" className="h5">
                     <i className="bi bi-exclamation-triangle text-warning me-2" aria-hidden="true" />
                     {t("warning.title", { name })}
                 </Modal.Title>
-            </Modal.Header>
+            </ModalHeader>
             <Modal.Body>
                 <p>{t("warning.picked", { count: warning.picked.length + warning.outside.length })}</p>
                 <ul>

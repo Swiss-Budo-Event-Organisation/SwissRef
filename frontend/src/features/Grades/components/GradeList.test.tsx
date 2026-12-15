@@ -127,9 +127,9 @@ describe("GradeDetail", () => {
         expect(screen.getByText("8.50")).toBeInTheDocument();
     });
 
-    it("offers a way back to the list on its page, also when the grade is not found", async () => {
+    it("offers a way back on its page, also when the grade is not found", async () => {
         renderWithProviders(<GradeDetailPage />, { path: "/grades/99", route: "/grades/:pk" });
-        expect(screen.getByRole("link", { name: "Back to the grades" })).toHaveAttribute("href", "/grades");
+        expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
         expect(await screen.findByText("This grade does not exist, or you may not see it.")).toBeInTheDocument();
     });
 

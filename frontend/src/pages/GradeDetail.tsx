@@ -9,7 +9,7 @@ function GradeDetailPage() {
     return (
         <>
             <div className="mb-3">
-                <BackButton to="/grades">{t("grades:list.back")}</BackButton>
+                <BackButton fallback="/grades" />
             </div>
             <h1 className="mb-3">{t("titles.grade")}</h1>
             {Number.isInteger(pk) ? <GradeDetail pk={pk} /> : null}

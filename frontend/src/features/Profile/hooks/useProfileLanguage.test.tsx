@@ -22,7 +22,7 @@ function setup(account?: object) {
         <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
     const savedLanguage = () => client.getQueryData<ProfileType>(queryKeys.fullProfile(7))?.account?.language;
-    return { wrapper, savedLanguage };
+    return { wrapper, savedLanguage, client };
 }
 
 // setup.ts switches back to English after each test.
@@ -55,6 +55,20 @@ describe("useProfileLanguage", () => {
         expect(api.patch).toHaveBeenCalledWith("/api/user/7/", { account: { language: "en" } });
         expect(savedLanguage()).toBe("en");
         expect(i18n.language).toBe("en");
+    });
+
+    it("does not switch back when a later profile still has the old language", async () => {
+        const { wrapper, client } = setup({ onboarded: true, language: "en" });
+        renderHook(() => useProfileLanguage(7), { wrapper });
+        await act(() => i18n.changeLanguage("de"));
+        // The answer to a request sent before the language was saved.
+        act(() => {
+            client.setQueryData(queryKeys.fullProfile(7), {
+                id: 7,
+                account: { language: "en" },
+            } as unknown as ProfileType);
+        });
+        expect(i18n.language).toBe("de");
     });
 
     it("waits for the profile", () => {

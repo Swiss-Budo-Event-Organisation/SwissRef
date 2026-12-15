@@ -1,3 +1,4 @@
+import ModalHeader from "../../../components/ModalHeader";
 import { useState } from "react";
 import { Button, Form, Modal } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -40,9 +41,9 @@ function NotesModal({ row, entry, canEditAdminNote, licenses, examinable, onAppl
                     onApply(draft);
                 }}
             >
-                <Modal.Header closeButton>
+                <ModalHeader closeButton>
                     <Modal.Title id={titleId}>{t("step.notesFor", { name: row.name })}</Modal.Title>
-                </Modal.Header>
+                </ModalHeader>
                 <Modal.Body>
                     {row.grade?.entered_by_name && (
                         <p className="small text-body-secondary">

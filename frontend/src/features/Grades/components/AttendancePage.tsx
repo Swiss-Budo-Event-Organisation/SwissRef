@@ -1,4 +1,5 @@
 import BackButton from "../../../components/BackButton";
+import { useRecordTitle } from "../../../layouts/usePageTitle";
 import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router-dom";
@@ -43,6 +44,7 @@ type Props = {
 function AttendancePage({ pk, step, children }: Props) {
     const { t } = useTranslation("grades");
     const query = useAttendanceQuery(pk);
+    useRecordTitle(query.data?.competition.event_name);
     return (
         <QueryStatus
             query={query}
@@ -53,7 +55,7 @@ function AttendancePage({ pk, step, children }: Props) {
             {(data) => (
                 <>
                     <div className="mb-3">
-                        <BackButton to={`/events/${data.competition.event}`}>{t("page.back")}</BackButton>
+                        <BackButton fallback={`/events/${data.competition.event}`} />
                     </div>
                     <h1 className="mb-1">{t("page.title")}</h1>
                     <p className="mb-3">

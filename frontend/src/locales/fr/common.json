@@ -8,6 +8,7 @@
     "actions": "Actions",
     "edit": "Modifier",
     "clear": "Effacer",
+    "back": "Retour",
     "close": "Fermer"
   },
   "copy": {
@@ -47,6 +48,7 @@
     "light": "Thème clair"
   },
   "nav": {
+    "toggle": "Afficher ou masquer la navigation",
     "account": "Compte",
     "profile": "Profil",
     "applications": "Mes inscriptions",
@@ -108,7 +110,11 @@
     "grades": "Notes",
     "grade": "Note",
     "newExam": "Nouvel examen",
-    "editExam": "Modifier l'examen"
+    "editExam": "Modifier l'examen",
+    "workerSchedules": "Tâches périodiques",
+    "workerRuns": "Exécutions",
+    "expenses": "Vos frais",
+    "notFound": "Page introuvable"
   },
   "notFound": {
     "title": "Page introuvable",

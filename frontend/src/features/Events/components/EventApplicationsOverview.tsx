@@ -1,4 +1,5 @@
 import BackButton from "../../../components/BackButton";
+import { useRecordTitle } from "../../../layouts/usePageTitle";
 import { useState } from "react";
 import { Alert, Button, Card, Col, Form, InputGroup, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -124,6 +125,7 @@ function EventDetailsContent({ event }: { event: EventType }) {
 
 function OverviewPage({ event }: { event: EventType }) {
     const { t } = useTranslation(["events", "common", "grades", "invitations"]);
+    useRecordTitle(event.name);
     if (!event.can_view_details) {
         return (
             <>
@@ -141,7 +143,7 @@ function OverviewPage({ event }: { event: EventType }) {
                     <EventSummary event={event} />
                 </div>
                 <div className="d-flex flex-wrap gap-2">
-                    <BackButton to={`/events/${event.id}`}>{t("grades:page.back")}</BackButton>
+                    <BackButton fallback={`/events/${event.id}`} />
                     {event.can_edit && (
                         <Link to={`/events/${event.id}/edit`} className="btn btn-outline-primary">
                             <i className="bi bi-pencil" aria-hidden="true" /> {t("common:actions.edit")}

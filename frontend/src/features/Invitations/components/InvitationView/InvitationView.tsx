@@ -1,4 +1,5 @@
 import BackButton from "../../../../components/BackButton";
+import { useRecordTitle } from "../../../../layouts/usePageTitle";
 import AuditLog from "../../../AuditLog/components/AuditLog";
 import { COMPETITION_LOG_TYPES } from "../../../AuditLog/utils/AuditLog";
 import { useState } from "react";
@@ -18,6 +19,7 @@ import BookingList from "../../../Events/components/BookingList";
 function InvitationView({ pk }: { pk: number }) {
     const { t } = useTranslation(["invitations", "common", "grades"]);
     const query = useInvitationQuery(pk);
+    useRecordTitle(query.data?.competition.event_name);
     const referees = useRefereesQuery();
     const [email, setEmail] = useState<EmailState | null>(null);
     const emailMutation = useInvitationEmailMutation(pk);
@@ -103,7 +105,7 @@ function InvitationPage({ data, referees, email, onCopyEmail, onShowEmail }: Pag
                         )}
                     </div>
                 </div>
-                <BackButton to={`/events/${competition.event}`}>{t("grades:page.back")}</BackButton>
+                <BackButton fallback={`/events/${competition.event}`} />
             </div>
             {/* A new key starts the form from what was saved. */}
             <InvitationContent

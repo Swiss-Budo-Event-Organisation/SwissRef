@@ -1,3 +1,4 @@
+import ModalHeader from "./ModalHeader";
 import { ReactNode, useId, useRef } from "react";
 import { Button, Modal } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -49,9 +50,9 @@ export function ConfirmModal({
     const cancel = useRef<HTMLButtonElement>(null);
     return (
         <Modal show={show} onHide={onCancel} aria-labelledby={titleId} onEntered={() => cancel.current?.focus()}>
-            <Modal.Header closeButton>
+            <ModalHeader closeButton>
                 <Modal.Title id={titleId}>{title}</Modal.Title>
-            </Modal.Header>
+            </ModalHeader>
             {body && <Modal.Body className="text-start">{body}</Modal.Body>}
             <Modal.Footer>
                 <Button ref={cancel} variant="secondary" onClick={onCancel} disabled={busy}>

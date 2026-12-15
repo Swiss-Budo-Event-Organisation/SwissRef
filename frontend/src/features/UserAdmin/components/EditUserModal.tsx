@@ -1,3 +1,4 @@
+import ModalHeader from "../../../components/ModalHeader";
 import { FormEvent, useRef, useState } from "react";
 import { Alert, Button, Form, Modal, Row } from "react-bootstrap";
 import FormField from "../../../components/FormField";
@@ -214,11 +215,11 @@ function EditUserModal({ user, show, onHide }: { user: UserProfileType; show: bo
     const titleId = `edit-user-title-${user.id}`;
     return (
         <Modal show={show} onHide={onHide} aria-labelledby={titleId} size="lg">
-            <Modal.Header closeButton>
+            <ModalHeader closeButton>
                 <Modal.Title id={titleId} as="h2" className="h5">
                     {t("edit.title", { name: user.name })}
                 </Modal.Title>
-            </Modal.Header>
+            </ModalHeader>
             {query.isError && (
                 <Modal.Body>
                     <Alert variant="danger" className="d-flex flex-wrap align-items-center gap-2 mb-0">

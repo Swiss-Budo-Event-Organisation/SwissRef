@@ -1,3 +1,4 @@
+import { useRecordTitle } from "../../../layouts/usePageTitle";
 import { ReactNode } from "react";
 import { Alert, Button, Card, Col, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -33,6 +34,7 @@ function Address({ id }: { id: number }) {
 function ExaminationDetail({ pk }: { pk: number }) {
     const { t } = useTranslation(["exams", "common"]);
     const query = useExaminationQuery(pk, true);
+    useRecordTitle(query.data?.candidate_name);
     if (query.isPending) return <LoadingIndicator />;
     if (query.isError) {
         const gone = httpStatus(query.error) === 404 || httpStatus(query.error) === 403;

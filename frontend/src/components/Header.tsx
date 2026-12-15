@@ -228,7 +228,7 @@ export function Header() {
                     <BrandMark className="me-2" />
                     {t("app")}
                 </Navbar.Brand>
-                <Navbar.Toggle aria-controls="main-navbar" />
+                <Navbar.Toggle aria-controls="main-navbar" label={t("nav.toggle")} />
                 <Navbar.Collapse id="main-navbar">
                     <Nav className="me-auto">
                         {loggedIn && (

@@ -113,7 +113,10 @@
     "checkOut": "The latest check-out must be after the earliest check-in."
   },
   "card": {
-    "open": "Open event"
+    "open": "Open event",
+    "competitions_one": "{{count}} competition",
+    "competitions_other": "{{count}} competitions",
+    "categories": "Categories"
   },
   "list": {
     "loadFailed": "The events could not be loaded. Please reload the page.",
@@ -121,7 +124,6 @@
     "none": "There are no upcoming events."
   },
   "detail": {
-    "back": "Back to the events",
     "noDays": "No competition days have been published yet."
   },
   "competition": {

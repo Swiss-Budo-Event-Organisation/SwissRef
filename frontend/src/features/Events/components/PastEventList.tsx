@@ -1,12 +1,20 @@
-import { ReactNode, useMemo, useState } from "react";
+import { ReactNode, useMemo } from "react";
 import { Alert, Button, Form, InputGroup, Nav } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import { errorMessages } from "../../../lib/errors";
 import { useDebounce } from "../../../hooks/useDebounce";
+import { useFilterParams, useSearchParam } from "../../../hooks/useUrlState";
 import { useIsStaff } from "../../../hooks/usePermissions";
 import { usePastEventsQuery } from "../hooks/useEventsQueries";
-import { ATTENDANCE_STATE, NO_FILTER, PAST_EVENT_TABS, PastEventsFilterType, PastEventsTab } from "../utils/PastEvents";
+import {
+    ATTENDANCE_STATE,
+    isEmptyFilter,
+    NO_FILTER,
+    PAST_EVENT_TABS,
+    PastEventsFilterType,
+    PastEventsTab,
+} from "../utils/PastEvents";
 import PastEventCard from "./PastEventCard";
 import PastEventFilterForm from "./PastEventFilterForm";
 
@@ -49,9 +57,12 @@ function PastEventList() {
     const { t } = useTranslation(["events", "common"]);
     const isStaff = useIsStaff();
     const tabs = useMemo(() => PAST_EVENT_TABS.filter((item) => !item.staffOnly || isStaff), [isStaff]);
-    const [search, setSearch] = useState("");
-    const debounced = useDebounce(search, "", 400);
-    const [filter, setFilter] = useState<PastEventsFilterType | null>(null);
+    // Kept in the URL: going back from an event shows the list as it was left.
+    const [search, setSearch] = useSearchParam("q");
+    const debounced = useDebounce(search, search, 400);
+    const [filterValues, setFilterValues] = useFilterParams<PastEventsFilterType>(NO_FILTER);
+    const filter = isEmptyFilter(filterValues) ? null : filterValues;
+    const setFilter = (next: PastEventsFilterType | null) => setFilterValues(next ?? NO_FILTER);
 
     // The unfiltered open tabs, for their counts and to pick the first tab.
     const mineQuery = usePastEventsQuery("mine");
@@ -60,7 +71,9 @@ function PastEventList() {
         mine: mineQuery.data?.pages[0]?.count,
         open: openQuery.data?.pages[0]?.count,
     };
-    const [chosen, setChosen] = useState<PastEventsTab | null>(null);
+    const [chosenTab, setChosenTab] = useSearchParam("tab");
+    const chosen = tabs.find((item) => item.key === chosenTab)?.key ?? null;
+    const setChosen = (key: PastEventsTab) => setChosenTab(key);
     // Until a tab is chosen, the own open attendance is shown if there is any.
     const tab: PastEventsTab | null = chosen ?? (mineQuery.isPending ? null : counts.mine ? "mine" : "all");
 
