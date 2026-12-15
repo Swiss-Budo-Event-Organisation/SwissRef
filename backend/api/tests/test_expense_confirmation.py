@@ -259,3 +259,45 @@ class ConfirmationQueryTests(SheetTestCase):
     def test_queries_do_not_grow_with_the_number_of_referees(self):
         self.measure(1, "warm")
         self.assertEqual(self.measure(2, "few"), self.measure(15, "many"))
+
+
+class DashboardTests(SheetTestCase):
+    def setUp(self):
+        super().setUp()
+        self.anna = make_user("anna", last_name="Arm")
+        self.invite_via_service([self.anna], self.day1)
+        self.client.force_authenticate(self.invitor)
+        self.client.put(
+            self.url,
+            {"rows": [{"referee": self.anna.referee.pk, "travel": "5"}]},
+            format="json",
+        )
+
+    def actions(self, user):
+        self.client.force_authenticate(user)
+        return self.client.get(reverse("dashboard")).json()["actions"]
+
+    def test_task_follows_the_status(self):
+        self.assertEqual(self.actions(self.anna)["expenses_to_confirm"], [])
+        self.client.force_authenticate(self.invitor)
+        self.client.post(
+            reverse("event-expenses-request", args=[self.event.pk]),
+            {"all": True},
+            format="json",
+        )
+        tasks = self.actions(self.anna)["expenses_to_confirm"]
+        self.assertEqual([t["event"] for t in tasks], [self.event.pk])
+        self.assertEqual(self.actions(self.invitor)["expenses_to_confirm"], [])
+        self.client.force_authenticate(self.anna)
+        self.client.patch(
+            reverse("event-expenses-mine", args=[self.event.pk]),
+            {"travel": "6"},
+            format="json",
+        )
+        # Changed: now the head referee's turn.
+        self.assertEqual(self.actions(self.anna)["expenses_to_confirm"], [])
+        review = self.actions(self.invitor)["expenses_to_review"]
+        self.assertEqual(
+            [(r["event"], r["changed"]) for r in review], [(self.event.pk, 1)]
+        )
+        self.assertEqual(self.actions(self.anna)["expenses_to_review"], [])

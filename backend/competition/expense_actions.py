@@ -19,6 +19,7 @@ from competition.expenses import Form
 from competition.expenses import build_form
 from competition.models import Event
 from competition.models import Expense
+from push import notify
 
 STATE_FIELDS = [
     "status",
@@ -89,6 +90,7 @@ def request_confirmation(
         expense_flow.request_confirmation(expense, locked, ask_iban, now)
         asked.append(expense)
     audit.bulk_save(asked, STATE_FIELDS)
+    notify.expenses_requested(asked)
     return asked
 
 
@@ -184,6 +186,7 @@ def save_own(
     if changed:
         audit.bulk_save([expense], [*Expense.AMOUNT_FIELDS, *STATE_FIELDS])
         expense_sheet.write_days(create, update, delete)
+        notify.expenses_changed(expense)
     if "iban" in data:
         expense.referee.iban = data["iban"]
         expense.referee.save(update_fields=["iban"])

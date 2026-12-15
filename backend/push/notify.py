@@ -15,6 +15,10 @@ Users choose in their profile which kinds they get on which channel
 
 - weekly invitations: on Monday morning, the competitions of the week they
   are invited to (see weekly_invitations);
+- expenses: the head referee asked the referee to confirm their expenses
+  (see expenses_requested);
+- expenses review: a referee changed their expenses, which the head referee
+  or invitor then confirms (see expenses_changed);
 - due invitations: for invitors, a competition 14 or 7 days ahead whose
   invitation is not sent yet (see invitations_due).
 
@@ -47,9 +51,11 @@ from django.utils.translation import ngettext
 from accounts.models import pending_users
 from accounts.models import user_language
 from accounts.permissions import approvers
+from competition.invitations import with_head_referee_user
 from competition.models import Application
 from competition.models import Competition
 from competition.models import Event
+from competition.models import Expense
 from competition.models import Invitation
 from competition.past_events import with_attendance_state
 from push.models import Notification
@@ -62,12 +68,16 @@ PENDING_ACCOUNTS = "pending_accounts"
 ATTENDANCE = "attendance"
 WEEKLY_INVITATIONS = "weekly_invitations"
 DUE_INVITATIONS = "due_invitations"
+EXPENSES = "expenses"
+EXPENSES_REVIEW = "expenses_review"
 
 # Where a notification leads to in the frontend.
 APPLICATIONS_URL = "/applications"
 PENDING_ACCOUNTS_URL = "/users/pending"
 ATTENDANCE_URL = "/competitions/{pk}/attendance"
 INVITATION_URL = "/competitions/{pk}/invitation"
+EXPENSES_URL = "/events/{pk}/expenses"
+EXPENSE_SHEET_URL = "/events/{pk}/details"
 
 # How many days after the event head referees are reminded of open
 # attendance.
@@ -522,3 +532,63 @@ def invitations_due(today: date | None = None) -> int:
 
             count += notify([competition.invitor.user], DUE_INVITATIONS, message)
     return count
+
+
+def expenses_requested(expenses: Iterable[Expense]) -> int:
+    """Ask referees to confirm their expenses of an event.
+
+    Args:
+        expenses: The rows asked, with `referee.user` and `event` loaded.
+
+    Returns:
+        The number of users notified.
+    """
+    by_user = {e.referee.user_id: e for e in expenses}
+
+    def message(user: User) -> dict:
+        """Build the request to confirm the expenses of the user's event."""
+        expense = by_user[user.pk]
+        return {
+            "title": _("Please confirm your expenses"),
+            "body": _("Please check and confirm your expenses for %(event)s.")
+            % {"event": expense.event.name},
+            "url": EXPENSES_URL.format(pk=expense.event_id),
+            "tag": f"expenses-{expense.event_id}",
+        }
+
+    users = [expense.referee.user for expense in by_user.values()]
+    return notify(users, EXPENSES, message)
+
+
+def expense_managers(event: Event) -> list[User]:
+    """The invitors and the head referees of the competitions of the event."""
+    competitions = with_head_referee_user(
+        Competition.objects.filter(event=event).select_related("invitor__user")
+    )
+    users = {c.invitor.user_id: c.invitor.user for c in competitions}
+    head_ids = {c.head_referee_user for c in competitions if c.head_referee_user}
+    users.update(User.objects.in_bulk(head_ids - users.keys()))
+    return list(users.values())
+
+
+def expenses_changed(expense: Expense) -> int:
+    """Tell the head referees and invitors that a referee changed their expenses.
+
+    Args:
+        expense: The row, with `referee` and `event` loaded.
+
+    Returns:
+        The number of users notified.
+    """
+
+    def message(_user: User) -> dict:
+        """Build the notice that a change awaits confirmation."""
+        return {
+            "title": _("Expenses changed"),
+            "body": _("%(name)s changed their expenses for %(event)s.")
+            % {"name": expense.referee.name, "event": expense.event.name},
+            "url": EXPENSE_SHEET_URL.format(pk=expense.event_id),
+            "tag": f"expenses-changed-{expense.event_id}",
+        }
+
+    return notify(expense_managers(expense.event), EXPENSES_REVIEW, message)
