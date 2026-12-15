@@ -95,3 +95,99 @@ def remind_due_invitations() -> int:
     from push import notify
 
     return notify.invitations_due()
+
+
+@shared_task
+def notify_invited(application_ids: list[int]) -> int:
+    """Tell the referees of these applications that they are invited.
+
+    Args:
+        application_ids: The ids of the applications that were invited.
+
+    Returns:
+        The number of users notified.
+    """
+    from push import notify
+
+    return notify.invited(_applications(application_ids))
+
+
+@shared_task
+def notify_status_changed(application_ids: list[int], by_id: int | None = None) -> int:
+    """Tell the referees that the status of their applications changed.
+
+    Args:
+        application_ids: The ids of the applications that changed.
+        by_id: The id of the user who changed them, who is not told.
+
+    Returns:
+        The number of users notified.
+    """
+    from django.contrib.auth.models import User
+
+    from push import notify
+
+    by = User.objects.filter(pk=by_id).first() if by_id is not None else None
+    return notify.status_changed_all(_applications(application_ids), by=by)
+
+
+@shared_task
+def notify_accounts_pending() -> int:
+    """Tell the approvers that registrations await approval."""
+    from push import notify
+
+    return notify.accounts_pending()
+
+
+def _applications(application_ids: list[int]) -> list:
+    """The applications with what the notifications need, in few queries."""
+    from competition.models import Application
+
+    return list(
+        Application.objects.filter(pk__in=application_ids)
+        .order_by("pk")
+        .select_related("user__user__account", "competition__event")
+    )
+
+
+@shared_task
+def notify_expenses_requested(expense_ids: list[int]) -> int:
+    """Ask the referees of these expense rows to confirm them.
+
+    Looking up who gets what and writing the messages happens here, not in
+    the request that asked.
+
+    Args:
+        expense_ids: The ids of the rows asked.
+
+    Returns:
+        The number of users notified.
+    """
+    from competition.models import Expense
+    from push import notify
+
+    rows = Expense.objects.filter(pk__in=expense_ids).select_related(
+        "event", "referee__user__account"
+    )
+    return notify.expenses_requested(rows)
+
+
+@shared_task
+def notify_expenses_changed(expense_id: int) -> int:
+    """Tell the head referees and invitors that a referee changed their row.
+
+    Args:
+        expense_id: The id of the row.
+
+    Returns:
+        The number of users notified.
+    """
+    from competition.models import Expense
+    from push import notify
+
+    expense = (
+        Expense.objects.filter(pk=expense_id)
+        .select_related("event", "referee__user")
+        .first()
+    )
+    return notify.expenses_changed(expense) if expense else 0

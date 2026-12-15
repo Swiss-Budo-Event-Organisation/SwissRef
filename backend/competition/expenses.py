@@ -21,6 +21,7 @@ import io
 from dataclasses import dataclass
 from dataclasses import field
 from datetime import datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from django.utils import formats
@@ -28,6 +29,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
 
+from competition import expense_math
 from competition.attendance import ADDED_STATUSES
 from competition.attendance import Row
 from competition.attendance import name_key
@@ -36,6 +38,8 @@ from competition.grades import is_head_referee_of_event
 from competition.models import Application
 from competition.models import Competition
 from competition.models import Event
+from competition.models import Expense
+from competition.models import ExpenseSettings
 from competition.models import Invitation
 from competition.models import InvitedReferee
 from competition.permissions import can_invite
@@ -83,12 +87,79 @@ def can_download(user: User, event: Event) -> bool:
     return any(can_invite(user, c) for c in event.competitions.all())
 
 
+def can_manage(user: User, event: Event) -> bool:
+    """Tell whether the user may enter the expenses of all referees.
+
+    That is the same as downloading the form (see `can_download`): staff
+    members and the admins of the event, the invitors of its competitions
+    and its head referees. They also see the log of the entries.
+
+    Args:
+        user: The user.
+        event: The event.
+
+    Returns:
+        True if the user may.
+    """
+    return can_download(user, event)
+
+
+def own_expense(user: User, event: Event) -> Expense | None:
+    """Find the expenses a referee may see and edit of themselves.
+
+    A referee gets access once confirmation was requested; before that the
+    row is a draft of the head referee.
+
+    Args:
+        user: The user.
+        event: The event.
+
+    Returns:
+        The expense, or None if the user has none they may see.
+    """
+    if not user.is_authenticated or not user.is_active:
+        return None
+    return (
+        Expense.objects.filter(event=event, referee__user=user)
+        .exclude(status=Expense.Status.DRAFT)
+        .select_related("referee__user")
+        .prefetch_related("days")
+        .first()
+    )
+
+
 @dataclass
 class Person:
     referee: Referee
     role: str
     # The competitions (days) the referee is listed for.
     days: set[int] = field(default_factory=set)
+    # What was entered for the referee (see competition.expense_sheet).
+    expense: Expense | None = None
+
+    @property
+    def day_amounts(self) -> dict[int, Decimal]:
+        """The amounts entered for the days, by competition."""
+        if self.expense is None:
+            return {}
+        return {d.competition_id: d.amount for d in self.expense.days.all()}
+
+    @property
+    def travel(self) -> Decimal | None:
+        """The travel costs entered, if any."""
+        return self.expense.travel if self.expense else None
+
+    @property
+    def accommodation_meals(self) -> Decimal | None:
+        """Accommodation and meals, which share a column on the form."""
+        if self.expense is None:
+            return None
+        return expense_math.combined(self.expense.accommodation, self.expense.meals)
+
+    @property
+    def total(self) -> Decimal | None:
+        """Everything the referee claims, None if nothing was entered."""
+        return expense_math.row_total(self.expense) if self.expense else None
 
 
 @dataclass
@@ -104,6 +175,11 @@ class Form:
     competitions: list[Competition]
     sections: list[Section]
     include_iban: bool
+    include_address: bool = False
+    # Divide the grand total by this many payers, if set.
+    split: int | None = None
+    # Whether amounts were entered; otherwise the form is blank to fill in.
+    has_entries: bool = False
 
     @property
     def people(self) -> list[Person]:
@@ -167,8 +243,10 @@ def people_by_competition(
     return people
 
 
-def build_form(event: Event, include_iban: bool = False) -> Form:
-    """The form of the event; `include_iban` adds the bank details."""
+def build_form(
+    event: Event, include_iban: bool = False, include_address: bool = False
+) -> Form:
+    """The form of the event; the flags add the bank details and the addresses."""
     competitions = list(
         event.competitions.select_related("event").order_by("start", "pk")
     )
@@ -181,6 +259,17 @@ def build_form(event: Event, include_iban: bool = False) -> Form:
             if ROLE_ORDER.index(role) < ROLE_ORDER.index(person.role):
                 person.role = role
             person.days.add(competition.pk)
+    entered = {
+        e.referee_id: e
+        for e in Expense.objects.filter(event=event).prefetch_related("days")
+    }
+    for person in people.values():
+        person.expense = entered.get(person.referee.pk)
+    split = (
+        ExpenseSettings.objects.filter(event=event)
+        .values_list("split", flat=True)
+        .first()
+    )
     sections = []
     for role in ROLE_ORDER:
         members = sorted(
@@ -189,7 +278,15 @@ def build_form(event: Event, include_iban: bool = False) -> Form:
         )
         if members:
             sections.append(Section(role, str(Role(role).label), members))
-    return Form(event, competitions, sections, include_iban)
+    return Form(
+        event,
+        competitions,
+        sections,
+        include_iban,
+        include_address,
+        split=split,
+        has_entries=any(p.expense for p in people.values()),
+    )
 
 
 def filename(event: Event, extension: str) -> str:
@@ -260,39 +357,102 @@ def costs() -> list[str]:
     return [_("Travel"), _("Accommodation / meals")]
 
 
-def person_cells(person: Person, include_iban: bool) -> list[str]:
-    """Name, address and, if asked for, the bank details (the role is the section)."""
+def person_cells(
+    person: Person, include_iban: bool, include_address: bool = True
+) -> list[str]:
+    """Name and, if asked for, address and bank details (the role is the section)."""
     referee = person.referee
-    cells = [referee.name, _address(referee.address)]
+    cells = [referee.name]
+    if include_address:
+        cells.append(_address(referee.address))
     if include_iban:
         cells.append(referee.iban)
     return cells
 
 
-def fixed_headers(include_iban: bool) -> list[str]:
+def fixed_headers(include_iban: bool, include_address: bool = True) -> list[str]:
     """Give the headings of the columns before the days.
 
     Args:
         include_iban: Whether the form has the bank details.
+        include_address: Whether the form has the addresses.
 
     Returns:
         The headings.
     """
-    headers = [_("Name"), _("Address")]
+    headers = [_("Name")]
+    if include_address:
+        headers.append(_("Address"))
     if include_iban:
         headers.append(_("Bank details (IBAN)"))
     return headers
+
+
+def pdf_columns(form: Form) -> tuple[list[tuple[str, str]], list[Competition]]:
+    """Choose the columns of the PDF.
+
+    Once amounts were entered, columns without any amount are left out; a form
+    without entries keeps all of them to fill in by hand.
+
+    Args:
+        form: The form.
+
+    Returns:
+        The cost columns as key ("travel" or "accommodation_meals") and
+        heading, and the days.
+    """
+    people = form.people
+    cost_columns = list(zip(("travel", "accommodation_meals"), costs(), strict=True))
+    days = form.competitions
+    if form.has_entries:
+        cost_columns = [
+            (key, label)
+            for key, label in cost_columns
+            if any(getattr(p, key) is not None for p in people)
+        ]
+        days = [d for d in days if any(d.pk in p.day_amounts for p in people)]
+    return cost_columns, days
+
+
+def summary_lines(form: Form) -> list[tuple[str, str]]:
+    """Give the sums below the table when the total is split.
+
+    Args:
+        form: The form.
+
+    Returns:
+        Label and amount of the grand total, the number of payers, the
+        rounding and the share of each.
+    """
+    expenses = [p.expense for p in form.people if p.expense]
+    total = expense_math.grand_total(expenses)
+    split = form.split
+    lines = [(_("Total"), f"{total:.2f}")]
+    if split:
+        rounding = expense_math.rounding_difference(total, split)
+        lines.append((_("Split between"), str(split)))
+        if rounding:
+            lines.append((_("Rounding"), f"{rounding:+.2f}"))
+        lines.append((_("Share of each"), f"{expense_math.share(total, split):.2f}"))
+    return lines
+
+
+def receipt_lines() -> tuple[str, str, str]:
+    """The three lines of the receipt when the total is split."""
+    return _("Paid by"), _("Date"), _("Signature")
 
 
 def render_pdf(form: Form) -> bytes:
     """The form as PDF in landscape A4."""
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_CENTER
+    from reportlab.lib.enums import TA_RIGHT
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.pagesizes import landscape
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.styles import getSampleStyleSheet
     from reportlab.lib.units import mm
+    from reportlab.platypus import KeepTogether
     from reportlab.platypus import Paragraph
     from reportlab.platypus import SimpleDocTemplate
     from reportlab.platypus import Spacer
@@ -307,6 +467,7 @@ def render_pdf(form: Form) -> bytes:
     head = ParagraphStyle(
         "head", parent=cell, fontName="Helvetica-Bold", alignment=TA_CENTER
     )
+    amount = ParagraphStyle("amount", parent=cell, alignment=TA_RIGHT)
     title = ParagraphStyle("title", parent=styles["Title"], fontSize=15, leading=18)
 
     margin = 10 * mm
@@ -321,37 +482,43 @@ def render_pdf(form: Form) -> bytes:
         title=_("Expense form: %(event)s") % {"event": form.event.name},
     )
 
-    days = form.competitions
-    n_days = max(len(days), 1)
+    cost_columns, days = pdf_columns(form)
+    # A blank form keeps one empty column for the days if there are none.
+    day_slots = days or ([] if form.has_entries else [None])
+    n_days = len(day_slots)
+    n_costs = len(cost_columns)
     iban = form.include_iban
-    n_fixed = 2 + (1 if iban else 0)
+    address = form.include_address
+    n_fixed = 1 + (1 if address else 0) + (1 if iban else 0)
     # Fixed widths; what is left goes to the cost columns.
-    widths = [40 * mm, 60 * mm] + ([42 * mm] if iban else [])
+    widths = [40 * mm] + ([60 * mm] if address else []) + ([42 * mm] if iban else [])
     total_width = 16 * mm
     signature_width = 28 * mm
     rest = doc.width - sum(widths) - total_width - signature_width
-    cost_width = max(rest / (len(costs()) + n_days), 22 * mm)
-    widths += [cost_width] * (len(costs()) + n_days) + [total_width, signature_width]
+    cost_width = max(rest / max(n_costs + n_days, 1), 22 * mm)
+    widths += [cost_width] * (n_costs + n_days) + [total_width, signature_width]
 
-    top = [Paragraph(h, head) for h in fixed_headers(iban)]
-    for name in costs():
+    top = [Paragraph(h, head) for h in fixed_headers(iban, address)]
+    for _key, name in cost_columns:
         top.append(Paragraph(name, head))
-    top.append(Paragraph(_("Referee expenses"), head))
-    top += [""] * (n_days - 1)
+    if n_days:
+        top.append(Paragraph(_("Referee expenses"), head))
+        top += [""] * (n_days - 1)
     top += [Paragraph(_("Total"), head), Paragraph(_("Signature"), head)]
-    second = [""] * (n_fixed + len(costs()))
-    second += [Paragraph(day_label(d), head) for d in days] or [""]
+    second = [""] * (n_fixed + n_costs)
+    second += [Paragraph(day_label(d), head) if d else "" for d in day_slots]
     second += ["", ""]
     data = [top, second]
 
     n_cols = len(widths)
-    day_start = n_fixed + len(costs())
+    day_start = n_fixed + n_costs
     style = [
         ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("BACKGROUND", (0, 0), (-1, 1), colors.HexColor("#e8e8e8")),
-        ("SPAN", (day_start, 0), (day_start + n_days - 1, 0)),
     ]
+    if n_days:
+        style.append(("SPAN", (day_start, 0), (day_start + n_days - 1, 0)))
     for col in [*range(day_start), n_cols - 2, n_cols - 1]:
         style.append(("SPAN", (col, 0), (col, 1)))
 
@@ -366,18 +533,26 @@ def render_pdf(form: Form) -> bytes:
         row_heights.append(None)
         for person in section.people:
             index = len(data)
-            row = [Paragraph(text, cell) for text in person_cells(person, iban)]
-            row += [""] * len(costs())
-            for j, day in enumerate(days):
-                row.append("")
-                if day.pk not in person.days:
+            row = [
+                Paragraph(text, cell) for text in person_cells(person, iban, address)
+            ]
+            row += [
+                Paragraph(expense_math.display(getattr(person, key)), amount)
+                for key, _name in cost_columns
+            ]
+            amounts = person.day_amounts
+            for j, day in enumerate(day_slots):
+                row.append(
+                    Paragraph(expense_math.display(amounts.get(day.pk)), amount)
+                    if day
+                    else ""
+                )
+                if day is None or day.pk not in person.days:
                     col = day_start + j
                     style.append(
                         ("BACKGROUND", (col, index), (col, index), colors.lightgrey)
                     )
-            if not days:
-                row.append("")
-            row += ["", ""]
+            row += [Paragraph(expense_math.display(person.total), amount), ""]
             data.append(row)
             row_heights.append(9 * mm)
 
@@ -389,16 +564,46 @@ def render_pdf(form: Form) -> bytes:
         for label, value in event_lines(form.event)
     ]
     story = [Paragraph(_("Expense form"), title), *details, Spacer(1, 5 * mm), table]
+    if form.has_entries:
+        sums = [
+            Paragraph(f"<b>{label}:</b> {value}", styles["Normal"])
+            for label, value in summary_lines(form)
+        ]
+        story += [Spacer(1, 4 * mm), KeepTogether(sums)]
+    if form.split:
+        # A receipt for the one who paid: three lines to fill in.
+        lines = [Spacer(1, 12 * mm)]
+        for label in receipt_lines():
+            lines.append(
+                Table(
+                    [[Paragraph(f"<b>{label}:</b>", styles["Normal"]), ""]],
+                    colWidths=[30 * mm, 90 * mm],
+                    rowHeights=[10 * mm],
+                    style=[("LINEBELOW", (1, 0), (1, 0), 0.6, colors.black)],
+                    hAlign="LEFT",
+                )
+            )
+        story.append(KeepTogether(lines))
     doc.build(story)
     return buffer.getvalue()
+
+
+def _put(cell, amount: Decimal | None) -> None:
+    """Write an amount as a number that shows zero as a dash, or leave it empty."""
+    if amount is None:
+        return
+    cell.value = float(amount)
+    cell.number_format = f'0.00;-0.00;"{expense_math.DASH}"'
 
 
 def render_xlsx(form: Form) -> bytes:
     """The form as XLSX file, with the totals as formulas."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment
+    from openpyxl.styles import Border
     from openpyxl.styles import Font
     from openpyxl.styles import PatternFill
+    from openpyxl.styles import Side
     from openpyxl.utils import get_column_letter
 
     workbook = Workbook()
@@ -420,7 +625,7 @@ def render_xlsx(form: Form) -> bytes:
 
     days = form.competitions
     n_days = max(len(days), 1)
-    fixed = fixed_headers(form.include_iban)
+    fixed = fixed_headers(form.include_iban, form.include_address)
     n_fixed = len(fixed)
     n_costs = len(costs())
     day_start = n_fixed + n_costs + 1
@@ -456,19 +661,44 @@ def render_xlsx(form: Form) -> bytes:
         sheet.cell(row, 1, section.label).font = bold
         row += 1
         for person in section.people:
-            for col, text in enumerate(person_cells(person, form.include_iban), 1):
+            for col, text in enumerate(
+                person_cells(person, form.include_iban, form.include_address), 1
+            ):
                 sheet.cell(row, col, text)
+            for key, col in (
+                ("travel", n_fixed + 1),
+                ("accommodation_meals", n_fixed + 2),
+            ):
+                _put(sheet.cell(row, col), getattr(person, key))
+            amounts = person.day_amounts
             for j, day in enumerate(days):
+                _put(sheet.cell(row, day_start + j), amounts.get(day.pk))
                 if day.pk not in person.days:
                     sheet.cell(row, day_start + j).fill = grey
             last = get_column_letter(total_col - 1)
             sheet.cell(row, total_col, f"=SUM({first_cost}{row}:{last}{row})")
             row += 1
 
+    if form.has_entries:
+        row += 1
+        for label, value in summary_lines(form):
+            sheet.cell(row, 1, label).font = bold
+            sheet.cell(row, 2, value)
+            row += 1
+    if form.split:
+        row += 1
+        for label in receipt_lines():
+            sheet.cell(row, 1, label).font = bold
+            for col in (2, 3):
+                sheet.cell(row, col).border = Border(bottom=Side(style="thin"))
+            row += 2
+
     for col in range(1, total_col + 2):
         letter = get_column_letter(col)
         if col <= n_fixed:
-            sheet.column_dimensions[letter].width = (22, 40, 28)[col - 1]
+            sheet.column_dimensions[letter].width = (
+                (22, 40, 28)[col - 1] if form.include_address else (22, 28)[col - 1]
+            )
         elif col == total_col + 1:
             sheet.column_dimensions[letter].width = 24
         else:

@@ -303,6 +303,21 @@ describe("ExpenseForm", () => {
         );
     });
 
+    it("adds the addresses when asked", async () => {
+        mockDownload();
+        responses["/api/events/1/"] = { ...event, can_download_expenses: true };
+        const user = userEvent.setup();
+        renderAt(<EventDetail pk={1} />, "/events/1");
+        await user.click(await screen.findByRole("checkbox", { name: "Include the addresses of the referees" }));
+        await user.click(screen.getByRole("button", { name: "Download PDF" }));
+        await waitFor(() =>
+            expect(api.get).toHaveBeenCalledWith("/api/events/1/expenses/pdf/", {
+                responseType: "blob",
+                params: { address: "1" },
+            }),
+        );
+    });
+
     it("says when the file could not be downloaded", async () => {
         (api.get as Mock).mockRejectedValue(new Error("boom"));
         responses["/api/events/1/"] = { ...event, can_download_expenses: true };
@@ -496,5 +511,155 @@ describe("EventForm", () => {
             ),
         );
         await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    });
+});
+
+describe("ExpenseSheet", () => {
+    const sheet = {
+        event: 1,
+        competitions: [
+            { id: 3, start: "2030-11-30T09:00:00+01:00" },
+            { id: 4, start: "2030-12-01T09:00:00+01:00" },
+        ],
+        rows: [
+            {
+                referee: 7,
+                name: "Anna Arm",
+                role: "referee",
+                on_form: true,
+                present_days: [3, 4],
+                iban_missing: true,
+                travel: null,
+                meals: null,
+                accommodation: null,
+                days: {},
+                status: null,
+                locked_fields: [],
+                iban_requested: false,
+                total: null,
+            },
+            {
+                referee: 8,
+                name: "Ben Bein",
+                role: "referee",
+                on_form: true,
+                present_days: [3],
+                iban_missing: false,
+                travel: "10.00",
+                meals: null,
+                accommodation: null,
+                days: { "3": "20.00" },
+                status: "draft",
+                locked_fields: [],
+                iban_requested: false,
+                total: "30.00",
+            },
+        ],
+        split: null,
+        total: "30.00",
+        share: "30.00",
+        rounding: "0.00",
+    };
+
+    async function open() {
+        responses["/api/events/1/"] = { ...event, can_download_expenses: true };
+        responses["/api/events/1/expenses/"] = sheet;
+        const user = userEvent.setup();
+        renderAt(<EventDetail pk={1} />, "/events/1");
+        await user.click(await screen.findByRole("button", { name: "Enter expenses" }));
+        await screen.findByRole("cell", { name: /Same for everyone/ });
+        return user;
+    }
+
+    it("greys out the days a referee is not present on", async () => {
+        await open();
+        expect(screen.getByRole("textbox", { name: "Ben Bein: 1 Dec 2030" })).toBeDisabled();
+        expect(screen.getByRole("textbox", { name: "Anna Arm: 1 Dec 2030" })).toBeEnabled();
+    });
+
+    it("fills a column for everyone and keeps individual changes afterwards", async () => {
+        const user = await open();
+        await user.type(screen.getByRole("textbox", { name: "Value for everyone: Travel" }), "12,5");
+        await user.click(screen.getByRole("button", { name: "Fill Travel for everyone" }));
+        expect(screen.getByRole("textbox", { name: "Anna Arm: Travel" })).toHaveValue("12,5");
+        expect(screen.getByRole("textbox", { name: "Ben Bein: Travel" })).toHaveValue("12,5");
+        await user.clear(screen.getByRole("textbox", { name: "Ben Bein: Travel" }));
+        await user.type(screen.getByRole("textbox", { name: "Ben Bein: Travel" }), "3");
+        expect(screen.getByRole("textbox", { name: "Anna Arm: Travel" })).toHaveValue("12,5");
+        expect(screen.getByRole("textbox", { name: "Ben Bein: Travel" })).toHaveValue("3");
+    });
+
+    it("fills a day only for the referees present", async () => {
+        const user = await open();
+        await user.type(screen.getByRole("textbox", { name: "Value for everyone: 1 Dec 2030" }), "40");
+        await user.click(screen.getByRole("button", { name: "Fill 1 Dec 2030 for everyone" }));
+        expect(screen.getByRole("textbox", { name: "Anna Arm: 1 Dec 2030" })).toHaveValue("40");
+        expect(screen.getByRole("textbox", { name: "Ben Bein: 1 Dec 2030" })).toHaveValue("");
+    });
+
+    it("saves the amounts with dots, only the days present, empty as null", async () => {
+        (api.put as Mock).mockResolvedValue({ data: sheet });
+        const user = await open();
+        await user.type(screen.getByRole("textbox", { name: "Anna Arm: Travel" }), "12,5");
+        await user.click(screen.getByRole("button", { name: "Save" }));
+        await waitFor(() => expect(api.put).toHaveBeenCalled());
+        const [url, body] = (api.put as Mock).mock.calls[0];
+        expect(url).toBe("/api/events/1/expenses/");
+        expect(body.split).toBeNull();
+        expect(body.rows[0]).toEqual({
+            referee: 7,
+            travel: "12.5",
+            meals: null,
+            accommodation: null,
+            days: [
+                { competition: 3, amount: null },
+                { competition: 4, amount: null },
+            ],
+        });
+        expect(body.rows[1].days).toEqual([{ competition: 3, amount: "20.00" }]);
+    });
+
+    it("refuses an amount that is no amount", async () => {
+        const user = await open();
+        await user.type(screen.getByRole("textbox", { name: "Anna Arm: Meals" }), "abc");
+        expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    });
+
+    it("always offers to ask for the IBAN, also when nobody lacks one", async () => {
+        const user = await open();
+        await user.click(screen.getByRole("button", { name: "Send" }));
+        expect(await screen.findByRole("checkbox", { name: /Ask referees without an IBAN/ })).toBeEnabled();
+    });
+
+    it("saves the changes before sending them for confirmation", async () => {
+        (api.put as Mock).mockResolvedValue({ data: sheet });
+        (api.post as Mock).mockResolvedValue({ data: sheet });
+        const user = await open();
+        await user.type(screen.getByRole("textbox", { name: "Anna Arm: Travel" }), "4");
+        await user.click(screen.getByRole("button", { name: "Send" }));
+        await user.click(await screen.findByRole("button", { name: "Send to referees" }));
+        await waitFor(() => expect(api.post).toHaveBeenCalled());
+        expect(api.put).toHaveBeenCalledTimes(1);
+        expect(api.post).toHaveBeenCalledWith("/api/events/1/expenses/request/", {
+            all: true,
+            locked_fields: [],
+            ask_iban: true,
+        });
+    });
+
+    it("sends the locked columns when asking for confirmation", async () => {
+        (api.post as Mock).mockResolvedValue({ data: sheet });
+        const user = await open();
+        await user.click(screen.getByRole("button", { name: "Lock Travel for the referees" }));
+        await user.click(screen.getByRole("button", { name: "Send" }));
+        expect(await screen.findByText(/They cannot change: Travel/)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Send to referees" }));
+        await waitFor(() => expect(api.post).toHaveBeenCalled());
+        expect(api.post).toHaveBeenCalledWith("/api/events/1/expenses/request/", {
+            all: false,
+            referees: [8],
+            locked_fields: ["travel"],
+            ask_iban: false,
+        });
     });
 });

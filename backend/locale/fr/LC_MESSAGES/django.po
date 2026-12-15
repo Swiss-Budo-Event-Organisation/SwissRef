@@ -1512,3 +1512,124 @@ msgstr "La compétition appartient à un autre événement."
 
 msgid "Link an existing grade or enter a new one, not both."
 msgstr "Liez une note existante ou saisissez-en une nouvelle, pas les deux."
+
+msgid "You may not enter the expenses of this event."
+msgstr "Vous ne pouvez pas saisir les frais de cet événement."
+
+msgid "You have no expenses to confirm here."
+msgstr "Vous n'avez pas de frais à confirmer ici."
+
+msgid "limit and before are numbers."
+msgstr "limit et before sont des nombres."
+
+msgid "There are no expenses of this referee."
+msgstr "Il n'y a pas de frais de cet arbitre."
+
+msgid "Some referees have no expenses."
+msgstr "Certains arbitres n'ont pas de frais."
+
+msgid "There are no expenses to confirm."
+msgstr "Il n'y a pas de frais à confirmer."
+
+msgid "You were not asked for your IBAN."
+msgstr "Votre IBAN ne vous a pas été demandé."
+
+msgid "Enter your IBAN first."
+msgstr "Saisissez d'abord votre IBAN."
+
+msgid "The expenses cannot be changed now."
+msgstr "Les frais ne peuvent pas être modifiés maintenant."
+
+msgid "There is nothing to confirm."
+msgstr "Il n'y a rien à confirmer."
+
+msgid "The expenses are not confirmed."
+msgstr "Les frais ne sont pas confirmés."
+
+msgid "Amounts cannot be negative."
+msgstr "Les montants ne peuvent pas être négatifs."
+
+#, python-format
+msgid "These fields are locked: %(fields)s"
+msgstr "Ces champs sont verrouillés : %(fields)s"
+
+msgid "A day is given twice."
+msgstr "Un jour est indiqué deux fois."
+
+msgid "A referee is given twice."
+msgstr "Un arbitre est indiqué deux fois."
+
+msgid "Give either referees or all."
+msgstr "Indiquez soit des arbitres, soit tous."
+
+
+#, python-format
+msgid "Unknown field: %(name)s"
+msgstr "Champ inconnu : %(name)s"
+
+#, python-format
+msgid "The referee is not present on day %(day)s."
+msgstr "L'arbitre n'est pas présent le jour %(day)s."
+
+#, python-format
+msgid "Referee %(referee)s is not on the form."
+msgstr "L'arbitre %(referee)s n'est pas sur le formulaire."
+
+msgid "Paid by"
+msgstr "Payé par"
+
+msgid "Split between"
+msgstr "Réparti entre"
+
+msgid "Share of each"
+msgstr "Part de chacun"
+
+msgid "Rounding"
+msgstr "Arrondi"
+
+msgid "Expense settings"
+msgstr "Paramètres des frais"
+
+msgid "Expense"
+msgstr "Frais"
+
+msgid "Expense of a day"
+msgstr "Frais d'un jour"
+
+msgid "Expenses of days"
+msgstr "Frais des jours"
+
+msgid "Split"
+msgstr "Partage"
+
+msgid "Divide the total by this number; empty for no split."
+msgstr "Diviser le total par ce nombre ; vide pour aucun partage."
+
+msgid "Draft"
+msgstr "Brouillon"
+
+msgid "Confirmation requested"
+msgstr "Confirmation demandée"
+
+msgid "Changed by the referee"
+msgstr "Modifié par l'arbitre"
+
+msgid "Confirmed"
+msgstr "Confirmé"
+
+msgid "Meals"
+msgstr "Repas"
+
+msgid "Please confirm your expenses"
+msgstr "Veuillez confirmer vos frais"
+
+msgid "Expenses changed"
+msgstr "Frais modifiés"
+
+#, python-format
+msgid "Please check and confirm your expenses for %(event)s."
+msgstr "Veuillez vérifier et confirmer vos frais pour %(event)s."
+
+#, python-format
+msgid "%(name)s changed their expenses for %(event)s."
+msgstr "%(name)s a modifié ses frais pour %(event)s."

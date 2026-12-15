@@ -9,8 +9,18 @@ import { useLicenseQuery } from "../../../hooks/useQueries";
 import { errorMessages } from "../../../lib/errors";
 import { formatDate } from "../../../lib/helper";
 import { useExaminationOptionsQuery, useExaminationsQuery } from "../hooks/useExaminationQueries";
-import { ExaminationFilter, ExaminationResult, isEmptyFilter, NO_FILTER } from "../utils/Examinations";
+import {
+    ExaminationFilter,
+    ExaminationResult,
+    ExaminationRow,
+    isEmptyFilter,
+    matchesFilter,
+    NO_FILTER,
+} from "../utils/Examinations";
 import ResultBadge from "./ResultBadge";
+
+/** Below this many matches among the loaded exams, the server is asked for more. */
+const FEW = 3;
 
 /**
  * The examinations the user may see, the latest first, with who took them,
@@ -26,10 +36,30 @@ function ExaminationList() {
     const applied = useMemo(() => ({ ...filter, search }), [filter, search]);
     const set = (changes: Partial<ExaminationFilter>) => setFilter((current) => ({ ...current, ...changes }));
     const allowed = options.data?.can_view === true;
-    const query = useExaminationsQuery(applied, allowed);
-    const pages = query.data?.pages;
-    const exams = useMemo(() => pages?.flatMap((page) => page.results) ?? [], [pages]);
-    const total = pages?.[0]?.count ?? 0;
+    const filtered = !isEmptyFilter(filter);
+    // The latest exams are loaded once; the filter is applied to them here.
+    const query = useExaminationsQuery(NO_FILTER, allowed);
+    const loaded = useMemo(() => query.data?.pages.flatMap((page) => page.results) ?? [], [query.data]);
+    const local = useMemo(() => loaded.filter((exam) => matchesFilter(exam, filter)), [loaded, filter]);
+    const everythingLoaded = query.isSuccess && !query.hasNextPage;
+    // Only if the loaded exams hold hardly any match, the server is asked, in the background.
+    const synced = search === filter.search;
+    const askServer = filtered && synced && query.isSuccess && !everythingLoaded && local.length < FEW;
+    const server = useExaminationsQuery(applied, allowed && askServer);
+    const serverPages = server.data?.pages;
+    const exams = useMemo(() => {
+        const found = new Map<number, ExaminationRow>(local.map((exam) => [exam.id, exam]));
+        if (filtered && synced)
+            serverPages?.forEach((page) => page.results.forEach((exam) => found.set(exam.id, exam)));
+        return [...found.values()].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+    }, [local, serverPages, filtered, synced]);
+    // The button continues where the exams shown come from.
+    const next = filtered && !everythingLoaded ? server : query;
+    const nothingMore = filtered
+        ? everythingLoaded || (server.isSuccess && !server.hasNextPage)
+        : query.isSuccess && !query.hasNextPage;
+    const loadMore = () => (filtered && !everythingLoaded && !server.data ? server.refetch() : next.fetchNextPage());
+    const total = filtered ? server.data?.pages[0]?.count : query.data?.pages[0]?.count;
     const licenseOptions = useMemo(
         () => (licenses.data ?? []).map((license) => ({ value: license.id, label: license.name })),
         [licenses.data],
@@ -53,14 +83,16 @@ function ExaminationList() {
     } else if (exams.length === 0) {
         content = (
             <p className="text-body-secondary" role="status">
-                {isEmptyFilter(applied) ? t("empty") : t("noMatch")}
+                {server.isFetching ? t("common:loading") : filtered ? t("noMatch") : t("empty")}
             </p>
         );
     } else {
         content = (
             <>
                 <p className="small text-body-secondary" role="status">
-                    {t("found", { count: total })}
+                    {total != null && total === exams.length
+                        ? t("found", { count: total })
+                        : t("shown", { count: exams.length })}
                 </p>
                 <Table responsive hover className="align-middle">
                     <thead>
@@ -106,20 +138,22 @@ function ExaminationList() {
                         ))}
                     </tbody>
                 </Table>
-                {query.hasNextPage && (
-                    <div className="d-flex flex-column align-items-center gap-1 mt-3">
+                <div className="d-flex flex-column align-items-center gap-1 mt-3">
+                    {total != null && (
                         <span className="small text-body-secondary">
                             {t("loaded", { loaded: exams.length, count: total })}
                         </span>
+                    )}
+                    <span title={nothingMore ? t("noMore") : undefined}>
                         <Button
                             variant="outline-primary"
-                            onClick={() => query.fetchNextPage()}
-                            disabled={query.isFetchingNextPage}
+                            onClick={loadMore}
+                            disabled={nothingMore || next.isFetchingNextPage || server.isFetching}
                         >
-                            {query.isFetchingNextPage ? t("common:loading") : t("loadOlder")}
+                            {next.isFetchingNextPage ? t("common:loading") : t("loadOlder")}
                         </Button>
-                    </div>
-                )}
+                    </span>
+                </div>
             </>
         );
     }

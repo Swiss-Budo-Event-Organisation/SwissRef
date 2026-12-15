@@ -4,6 +4,7 @@ referee is invited to, the bank details and who may download it.
 """
 
 import io
+from datetime import datetime
 from datetime import timedelta
 
 from django.conf import settings
@@ -11,6 +12,7 @@ from django.db import connection
 from django.test import SimpleTestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 from openpyxl import load_workbook
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -156,8 +158,10 @@ class TestFiles(ExpensesTestCase):
         self.invite(self.day1, self.anna, self.ben)
         self.invite(self.day2, self.anna)
 
-    def sheet(self, include_iban):
-        data = expenses.render_xlsx(expenses.build_form(self.event, include_iban))
+    def sheet(self, include_iban, include_address=True):
+        data = expenses.render_xlsx(
+            expenses.build_form(self.event, include_iban, include_address)
+        )
         return load_workbook(io.BytesIO(data)).active
 
     def rows(self, sheet):
@@ -172,6 +176,31 @@ class TestFiles(ExpensesTestCase):
         values = [v for row in self.rows(self.sheet(False)) for v in row]
         self.assertIn("Test Event", values)
         self.assertIn("Anna Arm", values)
+
+    def test_addresses_only_when_asked_for(self):
+        without = self.sheet(False, include_address=False)
+        header = next(r for r in without.iter_rows() if r[0].value == "Name")
+        self.assertNotIn("Address", [c.value for c in header])
+        self.assertIn(
+            "Address",
+            [
+                c.value
+                for c in next(
+                    r for r in self.sheet(False).iter_rows() if r[0].value == "Name"
+                )
+            ],
+        )
+        self.assertEqual(
+            expenses.fixed_headers(True, include_address=False),
+            ["Name", "Bank details (IBAN)"],
+        )
+        person = expenses.build_form(self.event).people[0]
+        self.assertEqual(len(expenses.person_cells(person, False, False)), 1)
+        self.assertTrue(
+            expenses.render_pdf(
+                expenses.build_form(self.event, True, False)
+            ).startswith(b"%PDF")
+        )
 
     def test_xlsx_bank_details_only_when_asked_for(self):
         iban = "CH93 0076 2011 6238 5295 7"
@@ -210,7 +239,9 @@ class TestFiles(ExpensesTestCase):
 class TestFilename(ExpensesTestCase):
     def test_names_the_event_and_its_start_date(self):
         self.event.name = "Swiss Open 2027"
-        self.event.start = self.event.start.replace(year=2027, month=3, day=14)
+        # Fixed local midday: a start derived from now() lands on the next local
+        # day when the test runs between 22:00 and 24:00 UTC.
+        self.event.start = timezone.make_aware(datetime(2027, 3, 14, 12, 0))
         self.assertEqual(
             expenses.filename(self.event, "pdf"),
             "2027-03-14_expenses-swiss-open-2027.pdf",
@@ -276,6 +307,15 @@ class TestDownload(ExpensesTestCase):
         sheet = load_workbook(io.BytesIO(response.content)).active
         values = [c.value for row in sheet.iter_rows() for c in row]
         self.assertIn("CH93 0076 2011 6238 5295 7", values)
+
+    def test_addresses_are_off_by_default_and_asked_for_with_a_flag(self):
+        labels = lambda response: [  # noqa: E731
+            c.value
+            for row in load_workbook(io.BytesIO(response.content)).active.iter_rows()
+            for c in row
+        ]
+        self.assertNotIn("Address", labels(self.get(self.invitor, self.xlsx)))
+        self.assertIn("Address", labels(self.get(self.invitor, self.xlsx, address=1)))
 
     def test_bank_details_are_off_by_default(self):
         response = self.get(self.invitor, self.xlsx)

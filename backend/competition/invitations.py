@@ -587,10 +587,18 @@ def send_invitation(
 
         transaction.on_commit(lambda: send_invitation_mails.delay(invitation.pk))
     # Push notifications go out either way: the statuses changed.
-    from push import notify
+    from push.tasks import notify_invited
+    from push.tasks import notify_status_changed
 
-    notify.invited(newly_invited)
-    notify.status_changed_all(declined, by=sender)
+    invited_ids = [a.pk for a in newly_invited]
+    declined_ids = [a.pk for a in declined]
+    sender_id = getattr(sender, "pk", None)
+    if invited_ids:
+        transaction.on_commit(lambda: notify_invited.delay(invited_ids))
+    if declined_ids:
+        transaction.on_commit(
+            lambda: notify_status_changed.delay(declined_ids, sender_id)
+        )
     # The calendar feeds of the referees whose status changed.
     from calendars.feed import schedule_rebuild
 

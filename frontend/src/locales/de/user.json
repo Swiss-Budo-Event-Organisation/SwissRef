@@ -107,7 +107,9 @@
     "pending_accounts": "Wenn ein Konto auf Freigabe wartet",
     "attendance": "Wenn die Anwesenheit an einem Wettkampf, bei dem ich Hauptkampfrichter bin, 5 Tage nach dem Anlass noch offen ist",
     "weekly_invitations": "Eine Übersicht über die Wettkämpfe dieser Woche, für die ich aufgeboten bin",
-    "due_invitations": "Wenn ein Wettkampf, für den ich die einladende Person bin, in 14 oder 7 Tagen beginnt und das Aufgebot noch nicht verschickt ist"
+    "due_invitations": "Wenn ein Wettkampf, für den ich die einladende Person bin, in 14 oder 7 Tagen beginnt und das Aufgebot noch nicht verschickt ist",
+    "expenses": "Wenn mich der Chef-Kampfrichter bittet, meine Spesen eines Anlasses zu bestätigen",
+    "expenses_review": "Wenn ein Kampfrichter seine Spesen eines Anlasses geändert hat, für den ich Chef-Kampfrichter oder einladende Person bin"
   },
   "deleteAccount": {
     "title": "Konto löschen",

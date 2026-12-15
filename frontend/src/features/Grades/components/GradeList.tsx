@@ -7,14 +7,16 @@ import { useDebounce } from "../../../hooks/useDebounce";
 import { errorMessages } from "../../../lib/errors";
 import { formatDate } from "../../../lib/helper";
 import { useGradePagesQuery } from "../hooks/useGradeQueries";
-import { GradeFilter, GradeKind, GradeValue, isEmptyGradeFilter, NO_GRADE_FILTER } from "../utils/GradeList";
-import { GradeType } from "../utils/Grades";
-
-/** The day a grade is for: its event's, else the date of its exam. */
-function gradeDate(grade: GradeType): string | null {
-    if (grade.event_start) return grade.event_start;
-    return grade.examinations[0]?.date ?? null;
-}
+import {
+    GradeFilter,
+    GradeKind,
+    GradeValue,
+    gradeDay,
+    isEmptyGradeFilter,
+    matchesGradeFilter,
+    MIN_SHOWN_GRADES,
+    NO_GRADE_FILTER,
+} from "../utils/GradeList";
 
 /**
  * All grades, the latest first, with who got them, for what and who entered
@@ -27,19 +29,33 @@ function GradeList() {
     const search = useDebounce(filter.search, "", 400);
     const applied = useMemo(() => ({ ...filter, search }), [filter, search]);
     const set = (changes: Partial<GradeFilter>) => setFilter((current) => ({ ...current, ...changes }));
-    const query = useGradePagesQuery(applied);
+    // The latest grades are loaded once and filtered here. Only when this
+    // leaves hardly any, the server is asked for the matching grades too.
+    const all = useGradePagesQuery(NO_GRADE_FILTER);
+    const allPages = all.data?.pages;
+    const loaded = useMemo(() => allPages?.flatMap((page) => page.results) ?? [], [allPages]);
+    const local = useMemo(() => loaded.filter((grade) => matchesGradeFilter(grade, filter)), [loaded, filter]);
+    const filtered = !isEmptyGradeFilter(filter);
+    const lookUp = filtered && !all.isPending && !all.isError && local.length < MIN_SHOWN_GRADES;
+    const remote = useGradePagesQuery(applied, lookUp);
+    // The server's answer replaces the local one once it is there.
+    const useRemote = lookUp && remote.data != null;
+    const query = useRemote ? remote : all;
     const pages = query.data?.pages;
-    const grades = useMemo(() => pages?.flatMap((page) => page.results) ?? [], [pages]);
-    const total = pages?.[0]?.count ?? 0;
+    const grades = useMemo(
+        () => (useRemote ? (pages?.flatMap((page) => page.results) ?? []) : local),
+        [useRemote, pages, local],
+    );
+    const total = useRemote ? (pages?.[0]?.count ?? 0) : filtered ? local.length : (pages?.[0]?.count ?? 0);
 
     let content;
-    if (query.isPending) {
+    if (all.isPending) {
         content = <LoadingIndicator />;
-    } else if (query.isError) {
+    } else if (all.isError) {
         content = (
             <Alert variant="danger" className="d-flex flex-wrap align-items-center gap-2">
-                <span className="me-auto">{errorMessages(query.error, t("list.loadFailed")).join(" ")}</span>
-                <Button variant="outline-danger" size="sm" onClick={() => query.refetch()}>
+                <span className="me-auto">{errorMessages(all.error, t("list.loadFailed")).join(" ")}</span>
+                <Button variant="outline-danger" size="sm" onClick={() => all.refetch()}>
                     {t("common:actions.tryAgain")}
                 </Button>
             </Alert>
@@ -68,11 +84,14 @@ function GradeList() {
                     </thead>
                     <tbody>
                         {grades.map((grade) => {
-                            const date = gradeDate(grade);
+                            const date = gradeDay(grade);
                             return (
                                 <tr key={grade.id} className="position-relative">
                                     <td className="text-nowrap">
-                                        <Link to={`/grades/${grade.id}`} className="stretched-link">
+                                        <Link
+                                            to={`/grades/${grade.id}`}
+                                            className="stretched-link text-reset text-decoration-none"
+                                        >
                                             {date ? formatDate(new Date(date)) : t("list.noDate")}
                                         </Link>
                                     </td>
@@ -101,20 +120,21 @@ function GradeList() {
                         })}
                     </tbody>
                 </Table>
-                {query.hasNextPage && (
-                    <div className="d-flex flex-column align-items-center gap-1 mt-3">
-                        <span className="small text-body-secondary">
-                            {t("list.loaded", { loaded: grades.length, count: total })}
-                        </span>
+                <div className="d-flex flex-column align-items-center gap-1 mt-3">
+                    <span className="small text-body-secondary">
+                        {t("list.loaded", { loaded: grades.length, count: total })}
+                    </span>
+                    {/* A disabled button shows no hover text, so the wrapper does. */}
+                    <span className="d-inline-block" title={query.hasNextPage ? undefined : t("list.noMore")}>
                         <Button
                             variant="outline-primary"
                             onClick={() => query.fetchNextPage()}
-                            disabled={query.isFetchingNextPage}
+                            disabled={!query.hasNextPage || query.isFetchingNextPage}
                         >
                             {query.isFetchingNextPage ? t("common:loading") : t("list.loadOlder")}
                         </Button>
-                    </div>
-                )}
+                    </span>
+                </div>
             </>
         );
     }

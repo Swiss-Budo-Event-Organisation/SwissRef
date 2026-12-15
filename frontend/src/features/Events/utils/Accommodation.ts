@@ -200,12 +200,18 @@ export async function downloadBookingCsv(event: number) {
     await downloadFile(`/api/events/${event}/accommodation-requests/csv/`, "accommodation.csv");
 }
 
-/** Downloads the expense form of an event as PDF or XLSX; the bank details only if asked for. */
-export async function downloadExpenseForm(event: number, format: "pdf" | "xlsx", includeIban: boolean) {
+/** Downloads the expense form of an event as PDF or XLSX; the bank details and addresses only if asked for. */
+export async function downloadExpenseForm(
+    event: number,
+    format: "pdf" | "xlsx",
+    includeIban: boolean,
+    includeAddress: boolean = false,
+) {
+    const params = { ...(includeIban ? { iban: "1" } : {}), ...(includeAddress ? { address: "1" } : {}) };
     await downloadFile(
         `/api/events/${event}/expenses/${format}/`,
         `expenses.${format}`,
-        includeIban ? { iban: "1" } : undefined,
+        Object.keys(params).length > 0 ? params : undefined,
     );
 }
 

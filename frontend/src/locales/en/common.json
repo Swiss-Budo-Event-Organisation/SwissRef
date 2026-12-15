@@ -8,6 +8,7 @@
     "actions": "Actions",
     "edit": "Edit",
     "clear": "Clear",
+    "back": "Back",
     "close": "Close"
   },
   "copy": {
@@ -23,7 +24,10 @@
     "choose": "Choose…",
     "search": "Search…",
     "selected": " selected: ",
-    "noMatches": "No matches"
+    "noMatches": "No matches",
+    "searchMin": "Type at least {{count}} characters to search.",
+    "clear": "Clear",
+    "results": "Results"
   },
   "form": {
     "required": "Required",

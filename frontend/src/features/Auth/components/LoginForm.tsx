@@ -1,6 +1,6 @@
 import { FormEvent, useContext, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Alert, Button, Col, Form, Row } from "react-bootstrap";
+import { Alert, Button, Form } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import BotCheck from "../../../components/BotCheck";
 import Honeypot from "../../../components/Honeypot";
@@ -120,7 +120,7 @@ function LoginForm({ next }: { next: string | null }) {
         const canUseKey = step.types.includes("webauthn") && webauthnSupported();
         const canUseCode = step.types.includes("totp") || step.types.includes("recovery_codes");
         return (
-            <>
+            <div className="auth-card">
                 <h1>{t("login.mfaTitle")}</h1>
                 {error && (
                     <Alert variant="danger" className="mt-4">
@@ -128,7 +128,7 @@ function LoginForm({ next }: { next: string | null }) {
                     </Alert>
                 )}
                 {canUseCode && (
-                    <Form onSubmit={submitCode} className="mt-4">
+                    <Form onSubmit={submitCode} className="mt-4 d-grid">
                         <Form.Group className="mb-3">
                             <Form.Label htmlFor="code">
                                 {step.types.includes("totp") ? t("code.appOrRecovery") : t("code.recovery")}
@@ -152,17 +152,16 @@ function LoginForm({ next }: { next: string | null }) {
                 {canUseKey && (
                     <Button
                         variant="outline-primary"
-                        className="mt-3"
+                        className="mt-3 w-100"
                         disabled={isLoading}
                         onClick={() => run(mfaAuthenticateWebAuthn, t("errors.securityKey"))}
                     >
                         {t("useKey")}
                     </Button>
                 )}
-                <div className="mt-4">
+                <div className="d-grid mt-3">
                     <Button
-                        variant="link"
-                        className="p-0"
+                        variant="outline-secondary"
                         onClick={() => {
                             setStep({ name: "password" });
                             setError(null);
@@ -171,40 +170,38 @@ function LoginForm({ next }: { next: string | null }) {
                         {t("login.back")}
                     </Button>
                 </div>
-            </>
+            </div>
         );
     }
 
     return (
-        <>
+        <div className="auth-card">
             <h1>{t("login.title")}</h1>
             <Form onSubmit={submitPassword} className="mt-4">
                 {error && <Alert variant="danger">{error}</Alert>}
-                <Row xs={1} md={2}>
-                    <Form.Group className="mb-3" as={Col} controlId="username">
-                        <Form.Label>{t("login.username")}</Form.Label>
-                        <Form.Control
-                            name="username"
-                            type="text"
-                            autoComplete="username webauthn"
-                            autoCapitalize="none"
-                            spellCheck={false}
-                            disabled={isLoading}
-                        />
-                    </Form.Group>
-                    <Form.Group className="mb-3" as={Col} controlId="password">
-                        <Form.Label>{t("password")}</Form.Label>
-                        <Form.Control
-                            name="password"
-                            type="password"
-                            autoComplete="current-password"
-                            disabled={isLoading}
-                        />
-                    </Form.Group>
-                </Row>
+                <Form.Group className="mb-3" controlId="username">
+                    <Form.Label>{t("login.username")}</Form.Label>
+                    <Form.Control
+                        name="username"
+                        type="text"
+                        autoComplete="username webauthn"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        disabled={isLoading}
+                    />
+                </Form.Group>
+                <Form.Group className="mb-3" controlId="password">
+                    <Form.Label>{t("password")}</Form.Label>
+                    <Form.Control
+                        name="password"
+                        type="password"
+                        autoComplete="current-password"
+                        disabled={isLoading}
+                    />
+                </Form.Group>
                 <Honeypot id="login-website" />
                 {needsCheck && <BotCheck key={check} onSolved={setSolution} />}
-                <div className="d-flex flex-wrap gap-2">
+                <div className="d-grid gap-2">
                     <SubmitButton busy={isLoading} busyLabel={t("login.loggingIn")}>
                         {t("login.submit")}
                     </SubmitButton>
@@ -217,15 +214,18 @@ function LoginForm({ next }: { next: string | null }) {
                             <i className="bi bi-key me-1" aria-hidden="true" /> {t("login.withPasskey")}
                         </Button>
                     )}
+                    <Link to="/forgot-password" className="btn btn-outline-secondary">
+                        {t("login.forgotPassword")}
+                    </Link>
                 </div>
-                <p className="mt-4 mb-2">
-                    <Link to="/forgot-password">{t("login.forgotPassword")}</Link>
-                </p>
-                <p className="mb-0">
-                    {t("login.noAccount")} <Link to={"/register" + destination}>{t("login.register")}</Link>
-                </p>
+                <p className="mt-4 mb-2 text-center">{t("login.noAccount")}</p>
+                <div className="d-grid">
+                    <Link to={"/register" + destination} className="btn btn-outline-secondary">
+                        {t("login.register")}
+                    </Link>
+                </div>
             </Form>
-        </>
+        </div>
     );
 }
 

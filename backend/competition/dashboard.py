@@ -25,9 +25,11 @@ from django.utils import timezone
 from accounts.models import pending_users
 from accounts.permissions import can_view_pending
 from accounts.users import display_name
+from competition.invitations import with_head_referee_user
 from competition.models import Application
 from competition.models import Competition
 from competition.models import Event
+from competition.models import Expense
 from competition.models import Invitation
 from competition.past_events import open_competitions
 
@@ -129,6 +131,41 @@ def invitations_to_send(user: User) -> QuerySet[Competition]:
     )
 
 
+def expenses_to_confirm(user: User) -> list[dict]:
+    """List the events whose expenses the user is asked to confirm."""
+    rows = (
+        Expense.objects.filter(referee__user=user, status=Expense.Status.REQUESTED)
+        .exclude(event__status=Event.Status.DELETED)
+        .select_related("event")
+        .order_by("event__start", "pk")
+    )
+    return [
+        {"event": e.event_id, "name": e.event.name, "start": e.event.start}
+        for e in rows
+    ]
+
+
+def expenses_to_review(user: User) -> list[dict]:
+    """List the events with changes of expenses for the user to confirm.
+
+    They are the events whose competitions the user invites or is head
+    referee of, with the number of referees who changed their expenses.
+    """
+    competitions = with_head_referee_user(Competition.objects.all()).filter(
+        Q(invitor__user=user) | Q(head_referee_user=user)
+    )
+    events = (
+        Event.objects.filter(
+            pk__in=competitions.values("event_id"),
+            expenses__status=Expense.Status.REFEREE_CHANGED,
+        )
+        .exclude(status=Event.Status.DELETED)
+        .annotate(changed=Count("expenses"))
+        .order_by("start", "pk")
+    )
+    return [{"event": e.pk, "name": e.name, "changed": e.changed} for e in events]
+
+
 def due_actions(user: User) -> dict:
     """What is waiting for the user to act on."""
     attendance = open_competitions(user, only_own=True).select_related(
@@ -137,6 +174,8 @@ def due_actions(user: User) -> dict:
     return {
         "open_attendance": [_competition(c) for c in attendance],
         "invitations_to_send": [_competition(c) for c in invitations_to_send(user)],
+        "expenses_to_confirm": expenses_to_confirm(user),
+        "expenses_to_review": expenses_to_review(user),
         "pending_accounts": (
             pending_users().count() if can_view_pending(user) else None
         ),
