@@ -34,6 +34,7 @@
     "fieldRequired": "Dieses Feld ist erforderlich."
   },
   "app": "SwissRef",
+  "skipToNavigation": "Zur Navigation springen",
   "skipToMain": "Zum Hauptinhalt springen",
   "footer": {
     "copyright": "Copyright © 2025–{{year}} von <sbeo>SBEO</sbeo> und <authors>Autoren</authors>"
