@@ -49,6 +49,9 @@
     "accommodationRequest": "Accommodation request",
     "invitation": "Invitation",
     "invitedReferee": "Invited referee",
-    "application": "Application"
+    "application": "Application",
+    "expense": "Expenses",
+    "expenseDay": "Expenses of a day",
+    "expenseSettings": "Expense settings"
   }
 }

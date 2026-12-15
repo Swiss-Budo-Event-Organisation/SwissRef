@@ -5,6 +5,7 @@ own row of a referee. Amounts are francs with two decimals, never negative;
 empty (null) clears an amount.
 """
 
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from competition.models import Expense
@@ -54,7 +55,7 @@ class AmountsSerializer(serializers.Serializer):
         """Refuse a day given twice."""
         ids = [d["competition"] for d in days]
         if len(ids) != len(set(ids)):
-            raise serializers.ValidationError("A day is given twice.")
+            raise serializers.ValidationError(_("A day is given twice."))
         return days
 
 
@@ -74,7 +75,7 @@ class SheetSerializer(serializers.Serializer):
         """Refuse a referee given twice."""
         ids = [r["referee"] for r in rows]
         if len(ids) != len(set(ids)):
-            raise serializers.ValidationError("A referee is given twice.")
+            raise serializers.ValidationError(_("A referee is given twice."))
         return rows
 
 
@@ -97,13 +98,15 @@ class RequestSerializer(serializers.Serializer):
             if name not in Expense.AMOUNT_FIELDS and not (
                 name.startswith("day:") and day.isdigit()
             ):
-                raise serializers.ValidationError(f"Unknown field: {name}")
+                raise serializers.ValidationError(
+                    _("Unknown field: %(name)s") % {"name": name}
+                )
         return names
 
     def validate(self, attrs: dict) -> dict:
         """Ask for the referees or for all, one of them."""
         if bool(attrs.get("referees")) == attrs["all"]:
-            raise serializers.ValidationError("Give either referees or all.")
+            raise serializers.ValidationError(_("Give either referees or all."))
         return attrs
 
 
@@ -115,6 +118,6 @@ class OwnSerializer(AmountsSerializer):
     def validate_iban(self, value: str) -> str:
         """Check the IBAN and write it without spaces in groups of four."""
         if not valid_iban(value):
-            raise serializers.ValidationError("This is not a valid IBAN.")
+            raise serializers.ValidationError(_("This is not a valid IBAN."))
         compact = value.replace(" ", "").upper()
         return " ".join(compact[i : i + 4] for i in range(0, len(compact), 4))

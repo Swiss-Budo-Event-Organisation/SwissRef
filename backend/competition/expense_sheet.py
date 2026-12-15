@@ -14,6 +14,7 @@ from decimal import Decimal
 
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
+from django.utils.translation import gettext as _
 from rest_framework.exceptions import ValidationError
 
 import audit
@@ -150,7 +151,9 @@ def _apply(
     for item in row.get("days", []):
         pk, amount = item["competition"], item["amount"]
         if pk not in allowed:
-            raise ValidationError({"days": f"The referee is not present on day {pk}."})
+            raise ValidationError(
+                {"days": _("The referee is not present on day %(day)s.") % {"day": pk}}
+            )
         day = have.get(pk)
         if amount is None:
             if day:
@@ -220,7 +223,9 @@ def save_sheet(event: Event, data: dict, now: datetime | None = None) -> dict:
         person = people.get(pk)
         expense = existing.get(pk)
         if person is None and expense is None:
-            raise ValidationError({"rows": f"Referee {pk} is not on the form."})
+            raise ValidationError(
+                {"rows": _("Referee %(referee)s is not on the form.") % {"referee": pk}}
+            )
         if expense is None:
             expense = Expense(event=event, referee=person.referee)
         changed, create, update, delete = _apply(expense, person, row, competitions)

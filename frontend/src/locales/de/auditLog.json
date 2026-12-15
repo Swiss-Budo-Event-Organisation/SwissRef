@@ -49,6 +49,9 @@
     "accommodationRequest": "Unterkunftsanfrage",
     "invitation": "Aufgebot",
     "invitedReferee": "Aufgebotener Kampfrichter",
-    "application": "Anmeldung"
+    "application": "Anmeldung",
+    "expense": "Spesen",
+    "expenseDay": "Spesen eines Tages",
+    "expenseSettings": "Spesen-Einstellungen"
   }
 }

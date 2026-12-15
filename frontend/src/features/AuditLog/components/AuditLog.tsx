@@ -34,6 +34,9 @@ const TYPE_LABELS = {
     "competition.invitation": "types.invitation",
     "competition.invitedreferee": "types.invitedReferee",
     "competition.application": "types.application",
+    "competition.expense": "types.expense",
+    "competition.expenseday": "types.expenseDay",
+    "competition.expensesettings": "types.expenseSettings",
 } as const satisfies Record<AuditType, string>;
 
 const ACTION_VARIANTS: Record<string, string> = {
