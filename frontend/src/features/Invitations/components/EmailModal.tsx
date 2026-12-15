@@ -1,3 +1,4 @@
+import ModalHeader from "../../../components/ModalHeader";
 import { FocusEvent, useId, useRef } from "react";
 import { Alert, Button, Form, Modal } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -52,9 +53,9 @@ function EmailModal({ state, onHide }: Props) {
     const id = useId();
     return (
         <Modal show={state !== null} onHide={onHide} aria-labelledby={titleId} size="lg">
-            <Modal.Header closeButton>
+            <ModalHeader closeButton>
                 <Modal.Title id={titleId}>{t("email.title")}</Modal.Title>
-            </Modal.Header>
+            </ModalHeader>
             <Modal.Body>
                 {state && "loading" in state && <LoadingIndicator delay={0} />}
                 {state && "errors" in state && (

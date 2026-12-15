@@ -1,3 +1,4 @@
+import ModalHeader from "../../../components/ModalHeader";
 import { useState } from "react";
 import { Button, Modal } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -93,9 +94,9 @@ function ExaminationModal({ exam, show, onHide }: Props) {
     }
     return (
         <Modal show={show} onHide={onHide} aria-labelledby={titleId}>
-            <Modal.Header closeButton>
+            <ModalHeader closeButton>
                 <Modal.Title id={titleId}>{licenseName}</Modal.Title>
-            </Modal.Header>
+            </ModalHeader>
             <Modal.Body>
                 <dl className="row mb-0">
                     <dt className="col-4 fw-normal text-body-secondary">{t("accounts:exams.license")}</dt>

@@ -1,3 +1,4 @@
+import ModalHeader from "./ModalHeader";
 import { FormEvent, ReactNode, useId, useState } from "react";
 import { Alert, Button, Form, Modal } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -44,9 +45,9 @@ function DeleteAccountModal({ show, onHide, name, title, body, withNotify = fals
     return (
         <Modal show={show} onHide={hide} aria-labelledby={titleId}>
             <Form onSubmit={submit} noValidate>
-                <Modal.Header closeButton>
+                <ModalHeader closeButton>
                     <Modal.Title id={titleId}>{title}</Modal.Title>
-                </Modal.Header>
+                </ModalHeader>
                 <Modal.Body className="text-break">
                     {body}
                     <Form.Group controlId={fieldId} className="mb-3">

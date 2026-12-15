@@ -1,3 +1,4 @@
+import ModalHeader from "../../../components/ModalHeader";
 import { FormEvent, useState } from "react";
 import { Alert, Button, Form, Modal } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -62,9 +63,9 @@ function ReauthModal({ flows, onDone }: Props) {
 
     return (
         <Modal show onHide={() => onDone(false)} centered aria-labelledby="reauth-title">
-            <Modal.Header closeButton>
+            <ModalHeader closeButton>
                 <Modal.Title id="reauth-title">{t("reauth.title")}</Modal.Title>
-            </Modal.Header>
+            </ModalHeader>
             <Modal.Body>
                 {error && <Alert variant="danger">{error}</Alert>}
                 {byPassword && (

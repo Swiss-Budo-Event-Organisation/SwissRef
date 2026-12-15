@@ -1,3 +1,4 @@
+import ModalHeader from "../../../components/ModalHeader";
 import { useState } from "react";
 import { Button, Modal } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -26,11 +27,11 @@ export function GradeModal({ grade, title, show, onHide }: Props) {
     }
     return (
         <Modal show={show} onHide={onHide} aria-labelledby={`grade-${grade.id}-title`}>
-            <Modal.Header closeButton>
+            <ModalHeader closeButton>
                 <Modal.Title id={`grade-${grade.id}-title`} as="h2" className="h5">
                     {t("grade.title", { title })}
                 </Modal.Title>
-            </Modal.Header>
+            </ModalHeader>
             <Modal.Body>
                 <GradeSummary grade={grade} title={title} stacked onEdit={setEditing} />
             </Modal.Body>

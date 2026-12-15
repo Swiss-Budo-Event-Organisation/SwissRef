@@ -48,6 +48,7 @@
     "light": "Helles Design"
   },
   "nav": {
+    "toggle": "Navigation ein- oder ausblenden",
     "account": "Konto",
     "profile": "Profil",
     "applications": "Meine Anmeldungen",

@@ -1,3 +1,4 @@
+import ModalHeader from "../../../components/ModalHeader";
 import { useState } from "react";
 import { Alert, Button, Form, Modal } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -46,11 +47,11 @@ function ApproveModal({ account, show, onHide }: Props) {
 
     return (
         <Modal show={show} onHide={onHide} onExited={reset} size="lg" aria-labelledby={`approve-title-${account.id}`}>
-            <Modal.Header closeButton>
+            <ModalHeader closeButton>
                 <Modal.Title id={`approve-title-${account.id}`} as="h2" className="h5">
                     {t("approve.title", { name })}
                 </Modal.Title>
-            </Modal.Header>
+            </ModalHeader>
             <Modal.Body>
                 {errors.map((message) => (
                     <Alert key={message} variant="danger">
