@@ -43,6 +43,11 @@ function OwnExpenses({ event }: { event: number }) {
     function update(next: OwnExpenseType) {
         queryClient.setQueryData(queryKeys.ownExpenses(event), next);
         queryClient.invalidateQueries({ queryKey: queryKeys.dashboard() });
+        // The sheet of the head referees and its history show the change too.
+        queryClient.invalidateQueries({
+            queryKey: queryKeys.eventExpenses(event),
+            predicate: (query) => query.queryKey[3] !== "mine",
+        });
         setDraft(null);
         setIban("");
         setErrors([]);

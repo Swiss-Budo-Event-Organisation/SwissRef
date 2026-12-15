@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import api, { getRequest } from "../../../lib/api";
 import { logInAs, renderWithProviders } from "../../../test/utils";
+import { queryKeys } from "../../../lib/queryKeys";
 import OwnExpenses from "./OwnExpenses";
 
 vi.mock("../../../lib/api", () => {
@@ -42,7 +43,10 @@ function show(value: unknown) {
         if (value instanceof Error) throw value;
         return value;
     });
-    renderWithProviders(<OwnExpenses event={1} />, { path: "/events/1/expenses", route: "/events/:pk/expenses" });
+    return renderWithProviders(<OwnExpenses event={1} />, {
+        path: "/events/1/expenses",
+        route: "/events/:pk/expenses",
+    });
 }
 
 describe("OwnExpenses", () => {
@@ -53,6 +57,18 @@ describe("OwnExpenses", () => {
         expect(screen.getByRole("textbox", { name: "Meals" })).toBeEnabled();
         expect(screen.getByRole("textbox", { name: "30 Nov 2030" })).toHaveValue("20.00");
         expect(screen.queryByRole("textbox", { name: "1 Dec 2030" })).not.toBeInTheDocument();
+    });
+
+    it("refreshes the sheet of the head referees after a change", async () => {
+        (api.patch as Mock).mockResolvedValue({ data: { ...row, status: "referee_changed", iban_requested: false } });
+        const { client: queryClient } = show({ ...row, iban_missing: false, iban_requested: false });
+        queryClient.setQueryData(queryKeys.eventExpenses(1), { stale: true });
+        const user = userEvent.setup();
+        const meals = await screen.findByRole("textbox", { name: "Meals" });
+        await user.clear(meals);
+        await user.type(meals, "7");
+        await user.click(screen.getByRole("button", { name: "Save changes" }));
+        await waitFor(() => expect(queryClient.getQueryState(queryKeys.eventExpenses(1))?.isInvalidated).toBe(true));
     });
 
     it("hides locked fields without an amount", async () => {
