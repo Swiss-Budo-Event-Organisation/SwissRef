@@ -78,7 +78,7 @@ function EventDetail({ pk }: { pk: number }) {
     const eventQuery = useEventQuery(pk);
     return (
         <>
-            <BackButton fallback="/events" className="mb-3" />
+            <BackButton fallback="/events" />
             <QueryStatus query={eventQuery} title={t("common:titles.event")} loadError={t("edit.loadError")}>
                 {(event) => <EventContent event={event} />}
             </QueryStatus>

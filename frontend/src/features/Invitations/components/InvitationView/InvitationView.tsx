@@ -65,6 +65,7 @@ function InvitationPage({ data, referees, email, onCopyEmail, onShowEmail }: Pag
     const { competition } = data;
     return (
         <div className="mb-5">
+            <BackButton fallback={`/events/${competition.event}`} />
             <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                 <div>
                     <h1 className="mb-1">{t("common:titles.invitation")}</h1>
@@ -105,7 +106,6 @@ function InvitationPage({ data, referees, email, onCopyEmail, onShowEmail }: Pag
                         )}
                     </div>
                 </div>
-                <BackButton fallback={`/events/${competition.event}`} />
             </div>
             {/* A new key starts the form from what was saved. */}
             <InvitationContent
