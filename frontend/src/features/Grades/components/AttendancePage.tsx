@@ -54,9 +54,7 @@ function AttendancePage({ pk, step, children }: Props) {
         >
             {(data) => (
                 <>
-                    <div className="mb-3">
-                        <BackButton fallback={`/events/${data.competition.event}`} />
-                    </div>
+                    <BackButton fallback={`/events/${data.competition.event}`} />
                     <h1 className="mb-1">{t("page.title")}</h1>
                     <p className="mb-3">
                         {data.competition.event_name}, {extractDay(data.competition.start)}
