@@ -19,6 +19,8 @@ from django.utils.text import capfirst
 from audit import context
 from audit import registry
 from audit.models import LogEntry
+from audit.values import resolve
+from audit.values import same
 from audit.values import serialise
 
 if TYPE_CHECKING:
@@ -53,11 +55,18 @@ def _fields(
 
 
 def snapshot(
-    config: Config, instance: Model, only: Iterable[str] | None = None
+    config: Config,
+    instance: Model,
+    only: Iterable[str] | None = None,
+    lazy: bool = False,
 ) -> dict:
-    """The audited values of an instance: {field name: JSON value}."""
+    """The audited values of an instance: {field name: JSON value}.
+
+    With `lazy` the names of foreign keys that would take a query are left
+    out, and `diff` adds them for the fields that changed.
+    """
     return {
-        f.name: serialise(f, getattr(instance, f.attname), instance)
+        f.name: serialise(f, getattr(instance, f.attname), instance, lazy)
         for f in _fields(config, instance, only)
     }
 
@@ -75,7 +84,7 @@ def stored_snapshot(
     )
     if row is None:
         return None
-    return {f.name: serialise(f, row[f.attname]) for f in fields}
+    return {f.name: serialise(f, row[f.attname], lazy=True) for f in fields}
 
 
 def diff(config: Config, instance: Model, old: dict, new: dict) -> list[dict]:
@@ -93,9 +102,10 @@ def diff(config: Config, instance: Model, old: dict, new: dict) -> list[dict]:
     changes = []
     for name, value in new.items():
         before = old.get(name)
-        if before == value:
+        if same(before, value):
             continue
         f = instance._meta.get_field(name)
+        before, value = resolve(f, before), resolve(f, value)
         changes.append(
             {
                 "field": name,
@@ -254,7 +264,7 @@ def on_post_save(
     config = registry.get(sender)
     if config is None or raw or context.current().suppressed:
         return
-    new = snapshot(config, instance, update_fields)
+    new = snapshot(config, instance, update_fields, lazy=True)
     if created:
         old = {}
         changes = diff(
@@ -304,7 +314,7 @@ def on_post_delete(sender: type[Model], instance: Model, **kwargs: Any) -> None:
         return
     if config.purge_on_delete:
         return
-    old = snapshot(config, instance)
+    old = snapshot(config, instance, lazy=True)
     changes = diff(config, instance, old, {k: None for k in old})
     write(instance, LogEntry.Action.DELETED, changes, config)
 

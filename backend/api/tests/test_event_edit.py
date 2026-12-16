@@ -55,6 +55,15 @@ class EventEditTestCase(APITestCase):
 
 
 class TestEditEvent(EventEditTestCase):
+    def test_saving_the_form_unchanged_logs_nothing(self):
+        from audit.models import LogEntry
+
+        self.assertEqual(self.save(self.form_data()).status_code, status.HTTP_200_OK)
+        before = LogEntry.objects.count()
+        response = self.save(self.form_data())
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(LogEntry.objects.count(), before)
+
     def test_loads_event_with_its_days(self):
         data = self.load()
         self.assertEqual(data["name"], "Swiss Open")
