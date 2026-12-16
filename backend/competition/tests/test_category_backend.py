@@ -137,6 +137,13 @@ class TestCreateAndApply(TestCase):
                     user.has_perm("competition.view_competition", self.competition)
                 )
 
+    def test_applying_needs_the_permission(self):
+        user = member_of("m2", "Region 1")
+        self.assertTrue(permissions.can_apply(user, self.competition))
+        Group.objects.get(name="Region 1").permissions.clear()
+        user = member_of("m3", "Region 1")
+        self.assertFalse(permissions.can_apply(user, self.competition))
+
     def test_others_may_not_apply(self):
         self.assertFalse(
             permissions.can_apply(member_of("r2", "Region 2"), self.competition)

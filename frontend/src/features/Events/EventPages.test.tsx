@@ -95,6 +95,21 @@ describe("the event pages", () => {
         }
     });
 
+    it("hides the apply button from those who may not apply", async () => {
+        responses["/api/events/1/"] = {
+            ...events[0],
+            competitions: [{ ...competition, can_apply: false }],
+        };
+        try {
+            logIn();
+            renderApp("/events/1");
+            expect(await screen.findByText("License: National B (minimum: Regional)")).toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: /^Apply/ })).not.toBeInTheDocument();
+        } finally {
+            responses["/api/events/1/"] = { ...events[0], competitions: [competition] };
+        }
+    });
+
     it("shows when no license is required", async () => {
         responses["/api/events/1/"] = {
             ...events[0],

@@ -19,6 +19,8 @@ from competition.models import Application
 from competition.models import Competition
 from competition.models import CompetitionCategory
 
+APPLY = "competition.apply_competition"
+
 
 def administered_categories(user: User) -> QuerySet[CompetitionCategory]:
     """List the categories the user administers.
@@ -196,9 +198,11 @@ def administers_any(user: User, categories: Iterable[CompetitionCategory]) -> bo
 def can_apply(user: User, competition: Competition) -> bool:
     """Tell whether the user may apply for the competition.
 
-    Only members of the member group of one of its categories may. Admins and
-    observers may see the competition, but they need to be in the member group
-    to apply.
+    Only members of the member group of one of its categories may, and they
+    need the permission to apply (competition.apply_competition), which the
+    member groups grant. Admins and observers may see the competition, but they
+    need to be in the member group to apply. Users who may only view
+    competitions are in no member group, or one without the permission.
 
     Args:
         user: The user.
@@ -208,6 +212,8 @@ def can_apply(user: User, competition: Competition) -> bool:
         True if the user may.
     """
     if not user.is_authenticated or not user.is_active:
+        return False
+    if not user.has_perm(APPLY):
         return False
     return competition.category.filter(members__in=user.groups.all()).exists()
 

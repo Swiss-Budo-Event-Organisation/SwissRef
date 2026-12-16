@@ -418,6 +418,9 @@ class Application(models.Model):
         order_with_respect_to = "user"
         verbose_name = _("Application")
         verbose_name_plural = _("Applications")
+        permissions = [
+            ("apply_competition", _("Can apply for competitions")),
+        ]
 
     def __str__(self) -> str:
         """Describe the application by event, date and referee."""
