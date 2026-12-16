@@ -75,7 +75,8 @@
     "assignment": "Attribuer les arbitres",
     "grades": "Notes",
     "exams": "Examens",
-    "mail": "Envoyer un e-mail"
+    "mail": "Envoyer un e-mail",
+    "errorLog": "Journal des erreurs"
   },
   "titles": {
     "assignment": "Attribuer les arbitres",
@@ -117,7 +118,9 @@
     "workerSchedules": "Tâches périodiques",
     "workerRuns": "Exécutions",
     "expenses": "Vos frais",
-    "notFound": "Page introuvable"
+    "notFound": "Page introuvable",
+    "errors": "Journal des erreurs",
+    "error": "Erreur"
   },
   "notFound": {
     "title": "Page introuvable",

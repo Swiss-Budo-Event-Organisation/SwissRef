@@ -3,6 +3,7 @@
  * prefix of the longer ones and invalidates them too, e.g. event(1) also
  * invalidates eventApplications(1).
  */
+import type { ErrorFilter } from "../features/ErrorLog/utils/ErrorLog";
 import type { RunFilter } from "../features/Worker/utils/Worker";
 import type { AuditFilter } from "../features/AuditLog/utils/AuditLog";
 import type { GradeFilter } from "../features/Grades/utils/GradeList";
@@ -70,6 +71,11 @@ export const queryKeys = {
     // The background worker: the runs of tasks (by status) and the periodic tasks.
     workerRuns: (filter: RunFilter) => ["worker", "runs", filter] as const,
     workerSchedules: () => ["worker", "schedules"] as const,
+
+    // The error log: the list (by filter) and one error.
+    errorLogAll: () => ["error-log"] as const,
+    errorLog: (filter: ErrorFilter) => ["error-log", "list", filter] as const,
+    errorLogEntry: (pk: number) => ["error-log", pk] as const,
 
     // The overview after login.
     dashboard: () => ["dashboard"] as const,
