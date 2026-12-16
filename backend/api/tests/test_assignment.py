@@ -430,7 +430,9 @@ class TestAssignmentWithInvitations(AssignmentTestCase):
         from audit.models import LogEntry
 
         self.save(self.anna, self.ben, head_referee=self.anna)
-        before = LogEntry.objects.count()
+        before = (
+            LogEntry.objects.order_by("-id").values_list("id", flat=True).first() or 0
+        )
         self.pick({self.competition: [self.anna, self.cleo]})
 
         entries = LogEntry.objects.filter(

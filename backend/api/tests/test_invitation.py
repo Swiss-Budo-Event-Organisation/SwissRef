@@ -351,7 +351,9 @@ class TestSendInvitation(InvitationTestCase):
         from audit.models import LogEntry
 
         self.save(self.anna, head_referee=self.anna)
-        before = LogEntry.objects.count()
+        before = (
+            LogEntry.objects.order_by("-id").values_list("id", flat=True).first() or 0
+        )
         self.send(self.anna, self.ben, head_referee=self.anna, subject="Changed")
 
         entries = LogEntry.objects.filter(

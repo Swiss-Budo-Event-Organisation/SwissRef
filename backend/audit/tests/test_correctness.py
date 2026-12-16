@@ -123,7 +123,9 @@ class BulkDeleteTests(TestCase):
     def test_one_entry_for_each_deleted_object(self):
         import audit
 
-        before = LogEntry.objects.count()
+        before = (
+            LogEntry.objects.order_by("-id").values_list("id", flat=True).first() or 0
+        )
         with audit.scope(source="system"):
             count = audit.bulk_delete(self.rows)
 
