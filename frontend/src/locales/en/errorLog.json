@@ -1,0 +1,50 @@
+{
+  "forbidden": "Only staff members can see the error log.",
+  "status": {
+    "read": "Read",
+    "unread": "Unread"
+  },
+  "filter": {
+    "search": "Search",
+    "searchPlaceholder": "Address, error, user",
+    "status": "State",
+    "anyStatus": "Any state",
+    "since": "From",
+    "until": "To",
+    "reset": "Reset"
+  },
+  "list": {
+    "title": "Error log",
+    "intro": "Unexpected errors of requests, newest first. Users only see a general message; the details are kept here.",
+    "time": "Time",
+    "endpoint": "Address and error",
+    "user": "User",
+    "state": "State",
+    "noUser": "Nobody",
+    "open": "Open the error of {{time}}",
+    "none": "No errors recorded.",
+    "noneFiltered": "No errors match the filter.",
+    "loadFailed": "The errors could not be loaded.",
+    "showMore": "Show older errors",
+    "loadingMore": "Loading errors…",
+    "searching": "Looking for more matching errors…"
+  },
+  "detail": {
+    "time": "Time",
+    "endpoint": "Address",
+    "user": "User",
+    "read": "Read",
+    "readBy": "Marked as read by {{user}} on {{time}}",
+    "markRead": "Mark as read",
+    "marked": "The error was marked as read.",
+    "alreadyRead": "Somebody else marked this error as read already.",
+    "markFailed": "The error could not be marked as read.",
+    "message": "Message",
+    "payload": "Payload",
+    "noPayload": "No payload.",
+    "stack": "Error stack",
+    "noStack": "No stack recorded.",
+    "notFound": "This error does not exist.",
+    "loadFailed": "The error could not be loaded."
+  }
+}

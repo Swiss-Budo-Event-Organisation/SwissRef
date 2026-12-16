@@ -74,7 +74,8 @@
     "admin": "Admin",
     "assignment": "Assign referees",
     "grades": "Grades",
-    "exams": "Exams"
+    "exams": "Exams",
+    "errorLog": "Error log"
   },
   "titles": {
     "assignment": "Assign referees",
@@ -115,7 +116,9 @@
     "workerSchedules": "Periodic tasks",
     "workerRuns": "Task runs",
     "expenses": "Your expenses",
-    "notFound": "Page not found"
+    "notFound": "Page not found",
+    "errors": "Error log",
+    "error": "Error"
   },
   "notFound": {
     "title": "Page not found",

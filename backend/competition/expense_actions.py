@@ -32,7 +32,11 @@ STATE_FIELDS = [
 
 
 def _flow_errors(error: expense_flow.ExpenseFlowError) -> ValidationError:
-    """Turn a refused step into an answer of 400."""
+    """Turn a refused step into an answer of 400.
+
+    The message is one of the translated sentences of expense_flow, written
+    for the user; unexpected errors never get here, they go to the error log.
+    """
     return ValidationError({"detail": str(error)})
 
 

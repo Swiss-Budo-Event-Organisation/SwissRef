@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "push",
     "calendars",
     "audit",
+    "errorlog",
     "worker",
     "rest_framework",
     "corsheaders",
@@ -78,6 +79,8 @@ MIDDLEWARE = [
     "accounts.refresh_cookie.RefreshTokenCookieMiddleware",
     # Remembers the request, for who made a change (the audit log).
     "audit.middleware.AuditMiddleware",
+    # Records unexpected errors for staff and answers the API generically.
+    "errorlog.middleware.ErrorLogMiddleware",
 ]
 
 TEMPLATES = [

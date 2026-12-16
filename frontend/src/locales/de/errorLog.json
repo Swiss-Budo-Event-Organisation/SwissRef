@@ -1,0 +1,50 @@
+{
+  "forbidden": "Nur Mitglieder der Kommission sehen das Fehlerprotokoll.",
+  "status": {
+    "read": "Gelesen",
+    "unread": "Ungelesen"
+  },
+  "filter": {
+    "search": "Suche",
+    "searchPlaceholder": "Adresse, Fehler, Benutzer",
+    "status": "Status",
+    "anyStatus": "Jeder Status",
+    "since": "Von",
+    "until": "Bis",
+    "reset": "Zurücksetzen"
+  },
+  "list": {
+    "title": "Fehlerprotokoll",
+    "intro": "Unerwartete Fehler bei Anfragen, die neuesten zuerst. Benutzende sehen nur eine allgemeine Meldung; die Details werden hier aufbewahrt.",
+    "time": "Zeit",
+    "endpoint": "Adresse und Fehler",
+    "user": "Benutzende",
+    "state": "Status",
+    "noUser": "Niemand",
+    "open": "Fehler von {{time}} öffnen",
+    "none": "Keine Fehler aufgezeichnet.",
+    "noneFiltered": "Keine Fehler entsprechen dem Filter.",
+    "loadFailed": "Die Fehler konnten nicht geladen werden.",
+    "showMore": "Ältere Fehler anzeigen",
+    "loadingMore": "Fehler werden geladen…",
+    "searching": "Suche weitere passende Fehler…"
+  },
+  "detail": {
+    "time": "Zeit",
+    "endpoint": "Adresse",
+    "user": "Benutzende",
+    "read": "Gelesen",
+    "readBy": "Als gelesen markiert von {{user}} am {{time}}",
+    "markRead": "Als gelesen markieren",
+    "marked": "Der Fehler wurde als gelesen markiert.",
+    "alreadyRead": "Dieser Fehler wurde bereits von jemand anderem als gelesen markiert.",
+    "markFailed": "Der Fehler konnte nicht als gelesen markiert werden.",
+    "message": "Meldung",
+    "payload": "Nutzdaten",
+    "noPayload": "Keine Nutzdaten.",
+    "stack": "Fehler-Stack",
+    "noStack": "Kein Stack aufgezeichnet.",
+    "notFound": "Dieser Fehler existiert nicht.",
+    "loadFailed": "Der Fehler konnte nicht geladen werden."
+  }
+}
