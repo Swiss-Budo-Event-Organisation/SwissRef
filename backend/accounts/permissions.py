@@ -41,26 +41,6 @@ ASSIGN_GROUPS = "accounts.assign_groups"
 VIEW_FULL_PROFILES = "accounts.view_full_profiles"
 
 
-def is_privileged(user: User) -> bool:
-    """Tell whether the user acts in every category.
-
-    That is an active member of the commission (a staff member) or a
-    superuser. They act beyond their groups.
-
-    Args:
-        user: The user to check.
-
-    Returns:
-        True if the user is privileged.
-    """
-    return bool(
-        user is not None
-        and user.is_authenticated
-        and user.is_active
-        and (user.is_staff or user.is_superuser)
-    )
-
-
 def can_approve(user: User) -> bool:
     """Tell whether the user may approve registrations.
 

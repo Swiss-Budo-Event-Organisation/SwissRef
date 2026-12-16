@@ -297,7 +297,9 @@ describe("the event creation and edit pages", () => {
         (api.delete as Mock).mockResolvedValue({ data: null });
         const getStaff = (getRequest as Mock).getMockImplementation()!;
         (getRequest as Mock).mockImplementation(async (url: string, signal: AbortSignal) =>
-            url === "/api/user/7/" ? { ...(responses[url] as object), is_staff: true } : getStaff(url, signal),
+            url === "/api/user/7/"
+                ? { ...(responses[url] as object), is_staff: true, permissions: ["competition.purge_application"] }
+                : getStaff(url, signal),
         );
         logIn();
         renderApp("/events/1/edit");

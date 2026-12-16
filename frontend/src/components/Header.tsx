@@ -7,7 +7,12 @@ import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeToggle from "./ThemeToggle";
 import { UserContext } from "../layouts/UserContext";
 import { useProfileQuery } from "../features/Profile/hooks/useUserQueries";
-import { useCanViewPendingAccounts, useHasPermission, useIsStaff } from "../hooks/usePermissions";
+import {
+    useCanManageTasks,
+    useCanViewErrors,
+    useCanViewPendingAccounts,
+    useHasPermission,
+} from "../hooks/usePermissions";
 import { useProfileLanguage } from "../features/Profile/hooks/useProfileLanguage";
 import { useProfileTheme } from "../features/Profile/hooks/useProfileTheme";
 import { ADD_USERS } from "../features/UserAdmin/utils/Users";
@@ -209,14 +214,15 @@ function AdminMenu() {
     return <PageMenu id="admin-menu" title={t("nav.admin")} pages={pages} />;
 }
 
-/** The menu of the system pages, for staff members only; left out otherwise. */
+/** The menu of the system pages, for those with the permissions; left out otherwise. */
 function SystemMenu() {
     const { t } = useTranslation();
-    const isStaff = useIsStaff() === true;
+    const canManageTasks = useCanManageTasks() === true;
+    const canViewErrors = useCanViewErrors() === true;
     const pages = [
-        { to: "/worker/schedules", icon: "bi-calendar-week", title: t("nav.scheduledJobs"), show: isStaff },
-        { to: "/worker/history", icon: "bi-clock-history", title: t("nav.jobHistory"), show: isStaff },
-        { to: "/errors", icon: "bi-bug", title: t("nav.errorLog"), show: isStaff },
+        { to: "/worker/schedules", icon: "bi-calendar-week", title: t("nav.scheduledJobs"), show: canManageTasks },
+        { to: "/worker/history", icon: "bi-clock-history", title: t("nav.jobHistory"), show: canManageTasks },
+        { to: "/errors", icon: "bi-bug", title: t("nav.errorLog"), show: canViewErrors },
     ];
     return <PageMenu id="system-menu" title={t("nav.system")} pages={pages} />;
 }

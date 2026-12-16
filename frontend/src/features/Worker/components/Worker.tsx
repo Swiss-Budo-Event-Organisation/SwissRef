@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import LoadError from "../../../components/LoadError";
 import LoadingIndicator from "../../../components/LoadingIndicator";
-import { useIsStaff } from "../../../hooks/usePermissions";
+import { useCanManageTasks } from "../../../hooks/usePermissions";
 import { formatDateTime } from "../../../lib/helper";
 import { useRunNowMutation, useRunsQuery, useSchedulesQuery, useSetEnabledMutation } from "../hooks/useWorkerQueries";
 import { NO_RUN_FILTER, type RunFilter, type RunStatus, type Schedule, STATUSES, type TaskRun } from "../utils/Worker";
@@ -235,9 +235,9 @@ function Runs() {
 
 function StaffOnly({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
     const { t } = useTranslation("worker");
-    const isStaff = useIsStaff();
-    if (isStaff === undefined) return <LoadingIndicator />;
-    if (!isStaff) {
+    const canManageTasks = useCanManageTasks();
+    if (canManageTasks === undefined) return <LoadingIndicator />;
+    if (!canManageTasks) {
         return (
             <>
                 <h1>{title}</h1>

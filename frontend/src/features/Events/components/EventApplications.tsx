@@ -15,7 +15,7 @@ import {
 } from "../hooks/useEventFormQueries";
 import { useRefereesQuery } from "../../../hooks/useQueries";
 import { EventApplicationType } from "../utils/EventForm";
-import { useIsStaff } from "../../../hooks/usePermissions";
+import { useCanPurgeApplications } from "../../../hooks/usePermissions";
 import StatusBadge from "../../../components/StatusBadge";
 import { CANCELLED, DECLINED } from "../utils/Application";
 
@@ -30,7 +30,7 @@ type RemoveProps = { eventId: number; application: EventApplicationType };
  */
 function RemoveApplication({ eventId, application }: RemoveProps) {
     const { t } = useTranslation(["events", "common", "invitations"]);
-    const isStaff = useIsStaff();
+    const canPurge = useCanPurgeApplications();
     const [deleting, setDeleting] = useState(false);
     const mutation = useChangeApplicationMutation(eventId, application.id, {
         onSuccess: (status) => {
@@ -88,7 +88,7 @@ function RemoveApplication({ eventId, application }: RemoveProps) {
                     >
                         {t("applications.setDeclined")}
                     </Dropdown.Item>
-                    {isStaff && (
+                    {canPurge && (
                         <>
                             <Dropdown.Divider />
                             <Dropdown.Item as="button" className="text-danger" onClick={remove}>

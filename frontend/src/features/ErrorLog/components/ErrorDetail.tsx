@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import LoadError from "../../../components/LoadError";
 import LoadingIndicator from "../../../components/LoadingIndicator";
-import { useIsStaff } from "../../../hooks/usePermissions";
+import { useCanViewErrors } from "../../../hooks/usePermissions";
 import { errorMessages, httpStatus } from "../../../lib/errors";
 import { formatDateTime } from "../../../lib/helper";
 import { useRecordTitle } from "../../../layouts/usePageTitle";
@@ -89,9 +89,9 @@ function ErrorDetailView({ pk }: { pk: number }) {
 /** The error of the page, for staff members only. */
 function ErrorDetail({ pk }: { pk: number }) {
     const { t } = useTranslation("errorLog");
-    const isStaff = useIsStaff();
-    if (isStaff === undefined) return <LoadingIndicator />;
-    if (!isStaff) return <Alert variant="warning">{t("forbidden")}</Alert>;
+    const canViewErrors = useCanViewErrors();
+    if (canViewErrors === undefined) return <LoadingIndicator />;
+    if (!canViewErrors) return <Alert variant="warning">{t("forbidden")}</Alert>;
     return <ErrorDetailView pk={pk} />;
 }
 

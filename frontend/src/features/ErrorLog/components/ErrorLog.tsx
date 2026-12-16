@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import LoadError from "../../../components/LoadError";
 import LoadingIndicator from "../../../components/LoadingIndicator";
-import { useIsStaff } from "../../../hooks/usePermissions";
+import { useCanViewErrors } from "../../../hooks/usePermissions";
 import { formatDateTime } from "../../../lib/helper";
 import { useErrorsQuery } from "../hooks/useErrorLogQueries";
 import {
@@ -188,9 +188,9 @@ function Errors() {
 /** The error log, for staff members. */
 export function ErrorLog() {
     const { t } = useTranslation("errorLog");
-    const isStaff = useIsStaff();
-    if (isStaff === undefined) return <LoadingIndicator />;
-    if (!isStaff) {
+    const canViewErrors = useCanViewErrors();
+    if (canViewErrors === undefined) return <LoadingIndicator />;
+    if (!canViewErrors) {
         return (
             <>
                 <h1>{t("list.title")}</h1>

@@ -59,7 +59,7 @@ export type PastEventPageType = {
  */
 export type PastEventsTab = "mine" | "open" | "all";
 
-export const PAST_EVENT_TABS: { key: PastEventsTab; title: string; staffOnly?: boolean }[] = [
+export const PAST_EVENT_TABS: { key: PastEventsTab; title: string; allOnly?: boolean }[] = [
     {
         key: "mine",
         get title() {
@@ -71,7 +71,7 @@ export const PAST_EVENT_TABS: { key: PastEventsTab; title: string; staffOnly?: b
         get title() {
             return i18n.t("events:past.tabs.open");
         },
-        staffOnly: true,
+        allOnly: true,
     },
     {
         key: "all",

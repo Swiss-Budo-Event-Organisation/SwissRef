@@ -35,7 +35,10 @@ const run = {
 };
 
 function open(page: "schedules" | "history" = "schedules", isStaff = true) {
-    (getRequest as Mock).mockResolvedValue({ is_staff: isStaff, permissions: [] });
+    (getRequest as Mock).mockResolvedValue({
+        is_staff: isStaff,
+        permissions: isStaff ? ["errorlog.manage_tasks"] : [],
+    });
     (api.get as Mock).mockImplementation((url: string) =>
         Promise.resolve({ data: url.includes("runs") ? { results: [run], next_before: null } : [schedule] }),
     );

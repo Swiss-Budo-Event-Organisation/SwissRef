@@ -292,7 +292,7 @@ describe("ExaminationDetail", () => {
                     event: 3,
                     event_name: "Open 2026",
                 });
-            return { is_staff: true, permissions: [] };
+            return { is_staff: true, permissions: ["audit.view_logentry"] };
         });
         const { container } = renderWithProviders(
             <main>

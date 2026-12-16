@@ -31,7 +31,7 @@ function entry(id: number, extra: Partial<AuditEntry> = {}): AuditEntry {
 }
 
 function open(isStaff = true) {
-    (getRequest as Mock).mockResolvedValue({ is_staff: isStaff, permissions: [] });
+    (getRequest as Mock).mockResolvedValue({ is_staff: isStaff, permissions: isStaff ? ["audit.view_logentry"] : [] });
     return renderWithProviders(
         <main>
             <AuditLog target="competition.event:3" types={EVENT_LOG_TYPES} />

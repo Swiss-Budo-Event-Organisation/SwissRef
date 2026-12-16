@@ -42,6 +42,9 @@ class ErrorLog(models.Model):
 
     class Meta:
         ordering = ["-id"]
+        permissions = [
+            ("manage_tasks", "Can see and run the background jobs"),
+        ]
 
     def __str__(self) -> str:
         return f"{self.occurred_at:%Y-%m-%d %H:%M} {self.method} {self.endpoint}"

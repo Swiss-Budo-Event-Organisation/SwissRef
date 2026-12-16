@@ -9,7 +9,9 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from audit.permissions import IsStaff
+from audit.permissions import CHANGE_ERRORS
+from audit.permissions import VIEW_ERRORS
+from audit.permissions import has_permission
 from audit.views import _limit
 from audit.views import _moment
 from errorlog.models import ErrorLog
@@ -30,7 +32,7 @@ class ErrorListView(APIView):
     older errors.
     """
 
-    permission_classes = [IsStaff]
+    permission_classes = [has_permission(VIEW_ERRORS)]
 
     def get(self, request: Request) -> Response:
         """List the errors, newest first, with filters.
@@ -82,7 +84,7 @@ class ErrorListView(APIView):
 class ErrorDetailView(APIView):
     """One error with its payload and stack."""
 
-    permission_classes = [IsStaff]
+    permission_classes = [has_permission(VIEW_ERRORS)]
 
     def get(self, request: Request, pk: int) -> Response:
         """Give the error in full.
@@ -102,7 +104,7 @@ class ErrorDetailView(APIView):
 class ErrorReadView(APIView):
     """Mark an error as read, once."""
 
-    permission_classes = [IsStaff]
+    permission_classes = [has_permission(CHANGE_ERRORS)]
 
     @transaction.atomic
     def post(self, request: Request, pk: int) -> Response:

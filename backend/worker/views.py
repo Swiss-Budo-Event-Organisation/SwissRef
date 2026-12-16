@@ -20,7 +20,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from audit.permissions import IsStaff
+from audit.permissions import MANAGE_TASKS
+from audit.permissions import has_permission
 
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 100
@@ -104,7 +105,7 @@ class RunsView(APIView):
     older runs.
     """
 
-    permission_classes = [IsStaff]
+    permission_classes = [has_permission(MANAGE_TASKS)]
 
     def get(self, request: Request) -> Response:
         """List the task runs, newest first, with filters.
@@ -162,7 +163,7 @@ class RunsView(APIView):
 class SchedulesView(APIView):
     """The periodic tasks."""
 
-    permission_classes = [IsStaff]
+    permission_classes = [has_permission(MANAGE_TASKS)]
 
     def get(self, request: Request) -> Response:
         """List the periodic tasks by name.
@@ -180,7 +181,7 @@ class SchedulesView(APIView):
 class ScheduleView(APIView):
     """Switch a periodic task on or off (`enabled`)."""
 
-    permission_classes = [IsStaff]
+    permission_classes = [has_permission(MANAGE_TASKS)]
 
     def patch(self, request: Request, pk: int) -> Response:
         """Enable or disable a periodic task.
@@ -208,7 +209,7 @@ class ScheduleView(APIView):
 class RunScheduleView(APIView):
     """Queue a periodic task now, with its own arguments."""
 
-    permission_classes = [IsStaff]
+    permission_classes = [has_permission(MANAGE_TASKS)]
 
     def post(self, request: Request, pk: int) -> Response:
         """Run a periodic task now, in addition to its schedule.
