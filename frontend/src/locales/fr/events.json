@@ -66,6 +66,12 @@
     "impossible": "L'inscription n'est pas possible.",
     "opens": "Les inscriptions ouvrent le {{date}} à {{time}}.",
     "closed": "Les inscriptions sont closes.",
+    "closedSince": "Les inscriptions sont closes depuis le {{date}} à {{time}}.",
+    "blocked": {
+      "permission": "Vous n'êtes pas autorisé·e à vous inscrire aux compétitions.",
+      "category": "Vous n'appartenez pas à la catégorie de cette compétition.",
+      "license": "Votre licence est inférieure à la licence minimale de cette compétition."
+    },
     "forbidden": "Vous n'êtes pas autorisé·e à vous inscrire.",
     "failed": "Votre candidature n'a pas pu être envoyée. Veuillez réessayer."
   },
@@ -125,7 +131,9 @@
   "list": {
     "loadFailed": "Les événements n'ont pas pu être chargés. Veuillez recharger la page.",
     "noMatch": "Aucun événement ne correspond à « {{term}} ».",
-    "none": "Il n'y a aucun événement à venir."
+    "none": "Il n'y a aucun événement à venir.",
+    "onlyApplicable": "Seulement les événements auxquels je peux m'inscrire",
+    "noneApplicable": "Il n'y a aucun événement à venir auquel vous pouvez vous inscrire."
   },
   "detail": {
     "noDays": "Aucun jour de compétition n'a encore été publié."

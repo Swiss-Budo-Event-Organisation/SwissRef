@@ -84,6 +84,8 @@ export type CompetitionType = {
     modified: string;
     /** Whether the user may apply for the competition (the apply permission and a member group of its categories). */
     can_apply?: boolean;
+    /** Why the user may not apply: no permission, not a member of its categories, or too low a license. */
+    apply_blocked?: "permission" | "category" | "license" | null;
     /** Whether the user may prepare the invitation (its invitor, staff). */
     can_invite?: boolean;
     /** Whether the user may confirm the attendance (admins and head referees of the event, staff). */

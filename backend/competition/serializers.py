@@ -19,6 +19,7 @@ from competition import accommodation as accommodation_requests
 from competition import attendance
 from competition import expenses
 from competition import grades
+from competition.applications import ApplyBlocks
 from competition.assignment import MAX_GRID_COMPETITIONS
 from competition.backends import has_event_perm
 from competition.backends import with_category_roles
@@ -41,7 +42,6 @@ from competition.models import Event
 from competition.models import Grade
 from competition.models import Invitation
 from competition.models import InvitedReferee
-from competition.permissions import can_apply
 from competition.permissions import can_invite
 from helper.models import Address
 from helper.models import Location
@@ -553,6 +553,7 @@ class EventApplicationStatusSerializer(serializers.ModelSerializer):
 
 class CompetitionSerializer(serializers.ModelSerializer):
     can_apply = serializers.SerializerMethodField()
+    apply_blocked = serializers.SerializerMethodField()
     can_invite = serializers.SerializerMethodField()
     can_confirm_attendance = serializers.SerializerMethodField()
     can_enter_grades = serializers.SerializerMethodField()
@@ -580,6 +581,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
             "created",
             "modified",
             "can_apply",
+            "apply_blocked",
             "can_invite",
             "can_confirm_attendance",
             "can_enter_grades",
@@ -588,10 +590,32 @@ class CompetitionSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["created", "modified"]
 
-    def get_can_apply(self, competition: Competition) -> bool:
-        """Whether the requesting user may apply for the competition."""
+    def get_apply_blocked(self, competition: Competition) -> str | None:
+        """Tell why the requesting user may not apply for the competition.
+
+        That is "permission" (no permission to apply), "category" (not a member
+        of one of its categories) or "license" (below the minimum license), the
+        first that applies, None if they may apply. Whether registration is
+        open is up to the client (see the application dates).
+        """
         request = self.context.get("request")
-        return request is not None and can_apply(request.user, competition)
+        if request is None or not request.user.is_authenticated:
+            return "permission"
+        if "apply_blocks" not in self.context:
+            self.context["apply_blocks"] = ApplyBlocks(request.user)
+        return self.context["apply_blocks"].reason(competition)
+
+    def get_can_apply(self, competition: Competition) -> bool:
+        """Whether the requesting user may apply for competitions like this one.
+
+        That is the permission to apply and a member group of one of its
+        categories; the minimum license and the registration period are not
+        part of it (see apply_blocked).
+        """
+        return self.get_apply_blocked(competition) not in (
+            ApplyBlocks.PERMISSION,
+            ApplyBlocks.CATEGORY,
+        )
 
     def get_can_invite(self, competition: Competition) -> bool:
         """Whether the requesting user may prepare the invitation."""
