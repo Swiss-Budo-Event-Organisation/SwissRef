@@ -140,7 +140,7 @@ describe("the event pages", () => {
         }
     });
 
-    it("lists only the events the user may apply for, unless asked for all", async () => {
+    it("lists only the user's own events, unless asked for all", async () => {
         const old = responses["/api/events/future/"];
         const other = { ...competition, can_apply: false, apply_blocked: "category" };
         responses["/api/events/future/"] = [
@@ -154,8 +154,25 @@ describe("the event pages", () => {
             expect(await screen.findByText("Swiss Open")).toBeInTheDocument();
             expect(screen.queryByText("Zurich Cup")).not.toBeInTheDocument();
 
-            await user.click(screen.getByRole("checkbox", { name: "Only events I can apply for" }));
+            await user.click(screen.getByRole("checkbox", { name: "My events" }));
             expect(await screen.findByText("Zurich Cup")).toBeInTheDocument();
+        } finally {
+            responses["/api/events/future/"] = old;
+        }
+    });
+
+    it("lists events in a category the user is a member, admin or observer of", async () => {
+        const old = responses["/api/events/future/"];
+        const blocked = { ...competition, can_apply: false, apply_blocked: "permission" };
+        responses["/api/events/future/"] = [
+            { ...events[0], competitions: [blocked], in_my_categories: false },
+            { ...events[1], competitions: [{ ...blocked, id: 4, event: 2 }], in_my_categories: true },
+        ];
+        try {
+            logIn();
+            renderApp("/events/");
+            expect(await screen.findByText("Zurich Cup")).toBeInTheDocument();
+            expect(screen.queryByText("Swiss Open")).not.toBeInTheDocument();
         } finally {
             responses["/api/events/future/"] = old;
         }

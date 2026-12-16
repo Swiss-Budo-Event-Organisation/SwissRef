@@ -32,12 +32,13 @@ export async function getEvent(pk: number, signal: AbortSignal): Promise<EventTy
 }
 
 /**
- * Whether the event concerns the user: they may apply for one of its
- * competitions (permission and category; the license and the registration
- * period do not matter), have an active application, or manage or invite for it.
+ * Whether the event is one of the user's: it has a category they are a member,
+ * admin or observer of, they may apply for one of its competitions (permission
+ * and category; the license and the registration period do not matter), have an
+ * active application, or manage or invite for it.
  */
-export function isRelevantEvent(event: EventType): boolean {
-    if (event.can_edit) return true;
+export function isMyEvent(event: EventType): boolean {
+    if (event.can_edit || event.in_my_categories) return true;
     return (event.competitions ?? []).some(
         (competition) =>
             competition.can_apply !== false ||

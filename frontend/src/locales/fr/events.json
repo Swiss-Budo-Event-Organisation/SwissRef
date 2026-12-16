@@ -132,8 +132,8 @@
     "loadFailed": "Les événements n'ont pas pu être chargés. Veuillez recharger la page.",
     "noMatch": "Aucun événement ne correspond à « {{term}} ».",
     "none": "Il n'y a aucun événement à venir.",
-    "onlyApplicable": "Seulement les événements auxquels je peux m'inscrire",
-    "noneApplicable": "Il n'y a aucun événement à venir auquel vous pouvez vous inscrire."
+    "mine": "Mes événements",
+    "noneMine": "Il n'y a aucun événement à venir dans vos catégories."
   },
   "detail": {
     "noDays": "Aucun jour de compétition n'a encore été publié."

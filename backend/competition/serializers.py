@@ -8,6 +8,7 @@ from django.db.models import Exists
 from django.db.models import Model
 from django.db.models import OuterRef
 from django.db.models import Prefetch
+from django.db.models import Q
 from django.db.models import QuerySet
 from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
@@ -21,6 +22,7 @@ from competition import expenses
 from competition import grades
 from competition.applications import ApplyBlocks
 from competition.assignment import MAX_GRID_COMPETITIONS
+from competition.backends import event_categories
 from competition.backends import has_event_perm
 from competition.backends import with_category_roles
 from competition.conflicts import InvitationConflicts
@@ -751,6 +753,7 @@ class EventSerializer(serializers.ModelSerializer):
     # The requesting referee's accommodation request, if they made one.
     own_accommodation_request = serializers.SerializerMethodField()
     can_edit = serializers.SerializerMethodField()
+    in_my_categories = serializers.SerializerMethodField()
     can_view_details = serializers.SerializerMethodField()
     can_manage_accommodation = serializers.SerializerMethodField()
     can_download_expenses = serializers.SerializerMethodField()
@@ -773,6 +776,7 @@ class EventSerializer(serializers.ModelSerializer):
             "accommodations",
             "own_accommodation_request",
             "can_edit",
+            "in_my_categories",
             "can_view_details",
             "can_manage_accommodation",
             "can_download_expenses",
@@ -796,6 +800,31 @@ class EventSerializer(serializers.ModelSerializer):
         if request is None:
             return False
         return has_event_perm(request.user, perm, event)
+
+    def get_in_my_categories(self, event: Event) -> bool:
+        """Tell whether the user is in a group of one of the event's categories.
+
+        That is the member, admin or observer group.
+
+        Lists annotate it (see with_category_roles).
+        """
+        request = self.context.get("request")
+        if request is None or not request.user.is_authenticated:
+            return False
+        if hasattr(event, "user_member_category"):
+            return bool(
+                event.user_member_category
+                or event.user_admins_category
+                or event.user_observes_category
+            )
+        groups = request.user.groups.all()
+        return (
+            event_categories(event)
+            .filter(
+                Q(members__in=groups) | Q(admins__in=groups) | Q(observers__in=groups)
+            )
+            .exists()
+        )
 
     def get_can_edit(self, event: Event) -> bool:
         """Whether the requesting user may edit the event."""

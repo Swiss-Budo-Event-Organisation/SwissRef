@@ -128,8 +128,8 @@
     "loadFailed": "The events could not be loaded. Please reload the page.",
     "noMatch": "No events match “{{term}}”.",
     "none": "There are no upcoming events.",
-    "onlyApplicable": "Only events I can apply for",
-    "noneApplicable": "There are no upcoming events you can apply for."
+    "mine": "My events",
+    "noneMine": "There are no upcoming events in your categories."
   },
   "detail": {
     "noDays": "No competition days have been published yet."

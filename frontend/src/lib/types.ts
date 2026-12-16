@@ -11,6 +11,8 @@ export type EventType = {
     start: string;
     end: string | null;
     can_edit?: boolean;
+    /** Whether the user is a member, admin or observer of one of the categories of the event. */
+    in_my_categories?: boolean;
     can_view_details?: boolean;
     /** The accommodation offered at the event. */
     accommodations?: AccommodationOfferType[];

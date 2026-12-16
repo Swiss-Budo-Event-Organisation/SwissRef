@@ -2,7 +2,7 @@ import { Alert, Container, Form } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { type EventType } from "../../../lib/types";
 import LoadingIndicator from "../../../components/LoadingIndicator";
-import { filterWrapperText, isRelevantEvent } from "../utils/Events";
+import { filterWrapperText, isMyEvent } from "../utils/Events";
 import { useSearchParam } from "../../../hooks/useUrlState";
 import { useEventsQuery } from "../hooks/useEventsQueries";
 import EventCard from "./EventCard";
@@ -10,7 +10,7 @@ import EventCard from "./EventCard";
 function EventList({ searchTerm }: { searchTerm: string }) {
     const { t } = useTranslation("events");
     const eventsQuery = useEventsQuery();
-    // Kept in the URL: "all" shows every event, otherwise only those that concern the user.
+    // Kept in the URL: "all" shows every event, otherwise only the user's own.
     const [showAll, setShowAll] = useSearchParam("all");
     if (eventsQuery.isPending) return <LoadingIndicator />;
     if (eventsQuery.isError) {
@@ -22,21 +22,21 @@ function EventList({ searchTerm }: { searchTerm: string }) {
     }
     const events: EventType[] = eventsQuery.data ?? [];
     const everything = showAll === "1";
-    const relevant = everything ? events : events.filter(isRelevantEvent);
+    const relevant = everything ? events : events.filter(isMyEvent);
     const shown = relevant.filter(filterWrapperText(searchTerm));
     const toggle = (
         <Form.Check
             type="switch"
-            id="only-applicable-events"
+            id="my-events"
             className="mt-3"
-            label={t("list.onlyApplicable")}
+            label={t("list.mine")}
             checked={!everything}
             onChange={(e) => setShowAll(e.target.checked ? "" : "1")}
         />
     );
     if (shown.length === 0) {
         const term = searchTerm.trim();
-        const none = relevant.length === 0 && events.length > 0 ? t("list.noneApplicable") : t("list.none");
+        const none = relevant.length === 0 && events.length > 0 ? t("list.noneMine") : t("list.none");
         return (
             <>
                 {toggle}

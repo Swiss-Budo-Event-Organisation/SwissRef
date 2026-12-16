@@ -112,3 +112,24 @@ class TestApplyAgain(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         application.refresh_from_db()
         self.assertEqual(application.status, Application.Status.CANCELLED)
+
+
+class TestInMyCategories(APITestCase):
+    def setUp(self):
+        invitor = make_user("invitor").referee
+        self.event = make_event("Open")
+        make_competition(self.event, invitor, ["Region 1"])
+
+    def mine(self, username, *groups):
+        user = member_of(username, *groups)
+        self.client.force_authenticate(user)
+        response = self.client.get(reverse("event-list-future"))
+        return response.data[0]["in_my_categories"]
+
+    def test_members_admins_and_observers_of_a_category(self):
+        for group in ("Region 1", "Region 1 Admin", "Region 1 Observer"):
+            with self.subTest(group=group):
+                self.assertTrue(self.mine(group.replace(" ", "-"), group))
+
+    def test_others_are_not(self):
+        self.assertFalse(self.mine("other", "Region 2", "Region 2 Admin"))

@@ -128,8 +128,8 @@
     "loadFailed": "Die Anlässe konnten nicht geladen werden. Bitte lade die Seite neu.",
     "noMatch": "Keine Anlässe passen zu «{{term}}».",
     "none": "Es gibt keine kommenden Anlässe.",
-    "onlyApplicable": "Nur Anlässe, für die ich mich anmelden kann",
-    "noneApplicable": "Es gibt keine kommenden Anlässe, für die du dich anmelden kannst."
+    "mine": "Meine Anlässe",
+    "noneMine": "Es gibt keine kommenden Anlässe in deinen Kategorien."
   },
   "detail": {
     "noDays": "Es wurden noch keine Wettkampftage veröffentlicht."
