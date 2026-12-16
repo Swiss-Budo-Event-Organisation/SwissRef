@@ -24,7 +24,7 @@ Values are stored as JSON, foreign keys as the key plus the object's name. Perso
 
 ## Who and where
 
-The middleware (`audit.middleware.AuditMiddleware`) remembers the request; the user is read when the entry is written, because the API authenticates inside the view. Celery tasks log as the system with source `task` and the task's name. For scripts and management commands use `with audit.scope(actor=None, source="system"):`. All entries of one request, task or scope share a `batch_id`.
+The middleware (`audit.middleware.AuditMiddleware`) remembers the request; the user is read when the entry is written, because the API authenticates inside the view. Celery tasks log as the system with source `task` and the task's name, and run in one transaction (`audit.tasks.AtomicTask`, the app's task class), so that a change and its entry are saved together: a request is atomic by `ATOMIC_REQUESTS`, but outside of one Django writes the entry after the change has been committed. For scripts and management commands use `with audit.scope(actor=None, source="system"):` inside `transaction.atomic()`. All entries of one request, task or scope share a `batch_id`.
 
 ## Changes that send no signals
 

@@ -39,7 +39,7 @@ def bulk_update(
     if config is None or context.current().suppressed:
         return queryset.update(**changes)
     objects = list(queryset.select_related(*select_related))
-    before = {obj.pk: signals.snapshot(config, obj) for obj in objects}
+    before = {obj.pk: signals.snapshot(config, obj, lazy=True) for obj in objects}
     count = queryset.model._base_manager.filter(pk__in=[o.pk for o in objects]).update(
         **changes
     )
@@ -53,7 +53,7 @@ def bulk_update(
                 setattr(obj, name, value)
     entries = []
     for obj in objects:
-        new = signals.snapshot(config, obj)
+        new = signals.snapshot(config, obj, lazy=True)
         old = before[obj.pk]
         diffs = signals.diff(config, obj, old, new)
         if not diffs:
@@ -75,7 +75,7 @@ def bulk_create(model: type[Model], objs: Iterable[Model], **kwargs: Any) -> lis
         return created
     entries = []
     for obj in created:
-        new = signals.snapshot(config, obj)
+        new = signals.snapshot(config, obj, lazy=True)
         diffs = signals.diff(
             config, obj, {}, {k: v for k, v in new.items() if v not in (None, "")}
         )
@@ -111,7 +111,7 @@ def bulk_save(objs: Iterable[Model], fields: Iterable[str]) -> int:
     before = {}
     if logged:
         before = {
-            obj.pk: signals.snapshot(config, obj, fields)
+            obj.pk: signals.snapshot(config, obj, fields, lazy=True)
             for obj in model._base_manager.filter(pk__in=[o.pk for o in objs])
         }
     count = model._base_manager.bulk_update(objs, fields)
@@ -119,7 +119,7 @@ def bulk_save(objs: Iterable[Model], fields: Iterable[str]) -> int:
         return count
     entries = []
     for obj in objs:
-        new = signals.snapshot(config, obj, fields)
+        new = signals.snapshot(config, obj, fields, lazy=True)
         old = before.get(obj.pk, {})
         diffs = signals.diff(config, obj, old, new)
         if not diffs:
