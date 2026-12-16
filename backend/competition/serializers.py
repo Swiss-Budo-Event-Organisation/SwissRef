@@ -41,6 +41,7 @@ from competition.models import Event
 from competition.models import Grade
 from competition.models import Invitation
 from competition.models import InvitedReferee
+from competition.permissions import can_apply
 from competition.permissions import can_invite
 from helper.models import Address
 from helper.models import Location
@@ -551,6 +552,7 @@ class EventApplicationStatusSerializer(serializers.ModelSerializer):
 
 
 class CompetitionSerializer(serializers.ModelSerializer):
+    can_apply = serializers.SerializerMethodField()
     can_invite = serializers.SerializerMethodField()
     can_confirm_attendance = serializers.SerializerMethodField()
     can_enter_grades = serializers.SerializerMethodField()
@@ -577,6 +579,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
             "application_close",
             "created",
             "modified",
+            "can_apply",
             "can_invite",
             "can_confirm_attendance",
             "can_enter_grades",
@@ -584,6 +587,11 @@ class CompetitionSerializer(serializers.ModelSerializer):
             "own_application",
         ]
         read_only_fields = ["created", "modified"]
+
+    def get_can_apply(self, competition: Competition) -> bool:
+        """Whether the requesting user may apply for the competition."""
+        request = self.context.get("request")
+        return request is not None and can_apply(request.user, competition)
 
     def get_can_invite(self, competition: Competition) -> bool:
         """Whether the requesting user may prepare the invitation."""

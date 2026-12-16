@@ -107,7 +107,7 @@ function CompetitionDetail({ competition, event }: Props) {
                                 </>
                             ) : closedReason ? (
                                 <p className="text-body-secondary mb-0 me-auto">{closedReason}</p>
-                            ) : (
+                            ) : competition.can_apply === false ? null : (
                                 <SubmitButton
                                     type="button"
                                     busy={apply.isPending}

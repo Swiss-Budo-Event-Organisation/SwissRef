@@ -41,7 +41,11 @@ class TestCategoryGroups(TestCase):
         # Admins grade only if they are observers too.
         self.assertNotIn("change_grade", admin)
         member = Group.objects.get(name="Kata")
-        self.assertFalse(member.permissions.exists())
+        # Members of a category may apply for its competitions, nothing else.
+        self.assertEqual(
+            list(member.permissions.values_list("codename", flat=True)),
+            ["apply_competition"],
+        )
 
     def test_keeps_groups_given_on_creation(self):
         admins = Group.objects.create(name="Kata Team")

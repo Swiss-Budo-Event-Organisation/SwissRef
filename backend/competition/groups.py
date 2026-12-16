@@ -2,8 +2,9 @@
 Groups belonging to a competition category.
 
 Every category has three groups: one with the category's name for its
-members, one with the suffix "Admin" for those managing its competitions and
-one with the suffix "Observer" for those who may view them.
+members (it grants the permission to apply), one with the suffix "Admin" for
+those managing its competitions and one with the suffix "Observer" for those
+who may view them.
 """
 
 from __future__ import annotations
@@ -24,6 +25,10 @@ OBSERVER_SUFFIX = "Observer"
 # Permissions both admin and observer groups grant: they write e-mails to
 # users (see competition.mailing).
 COMMON_PERMISSIONS = [("accounts", "send_email")]
+
+# Permission the member groups of the categories grant: their members may
+# apply for the competitions of the category (see competition.applications).
+MEMBER_PERMISSIONS = [("competition", "apply_competition")]
 
 # Models admins manage (full CRUD) and observers may view.
 MANAGED_MODELS = {
@@ -84,6 +89,11 @@ def _codenames(
     ]
 
 
+def member_codenames() -> list[tuple[str, str]]:
+    """App label and codename of each permission of a member group."""
+    return list(MEMBER_PERMISSIONS)
+
+
 def admin_codenames() -> list[tuple[str, str]]:
     """App label and codename of each permission of an admin group."""
     managed = _codenames(MANAGED_MODELS, ["add", "change", "delete", "view"])
@@ -128,7 +138,12 @@ def create_category_groups(category: CompetitionCategory) -> None:
 
     changes = {}
     if category.members_id is None:
-        changes["members"], _ = Group.objects.get_or_create(name=member_name)
+        member, created = Group.objects.get_or_create(name=member_name)
+        if created:
+            member.permissions.add(
+                *Permission.objects.filter(permissions_query(member_codenames()))
+            )
+        changes["members"] = member
     if category.admins_id is None:
         admin, created = Group.objects.get_or_create(name=admin_name)
         if created:
