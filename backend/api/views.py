@@ -59,6 +59,7 @@ from competition import expense_serializers
 from competition import expense_sheet
 from competition import expenses
 from competition import grades
+from competition import mailing
 from competition.application_search import search_applications
 from competition.applications import check_application
 from competition.conflicts import overlapping_appointments
@@ -111,6 +112,7 @@ from competition.serializers import EventStatusSerializer
 from competition.serializers import ForwardRequestsSerializer
 from competition.serializers import GradeSerializer
 from competition.serializers import InvitationFormSerializer
+from competition.serializers import MailSerializer
 from competition.serializers import OwnApplicationSerializer
 from competition.serializers import PastEventSerializer
 from competition.serializers import PublicGradeSerializer
@@ -1679,6 +1681,94 @@ class EventAccommodationEmailView(EventAccommodationRequestsView):
             event, request.user, data["users"], data["emails"], data["message"]
         )
         return Response({"recipients": sent_to})
+
+
+class MayMail(BasePermission):
+    message = _("Only staff members, admins and observers may send e-mails.")
+
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        """Allow those who may write to users (see competition.mailing)."""
+        return mailing.can_send(request.user)
+
+
+class MailOptionsView(APIView):
+    """
+    What the e-mail form may offer: whether the user may send e-mails
+    (`can_send`), and the user groups to add, with the number of users they
+    would add (`groups`).
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Tell whether the user may send e-mails, and the groups to pick from."""
+        allowed = mailing.can_send(request.user)
+        return Response(
+            {
+                "can_send": allowed,
+                "groups": mailing.groups_with_members() if allowed else [],
+            }
+        )
+
+
+def _id_list(value: str, name: str) -> list[int]:
+    """Read a comma-separated list of ids from a query parameter.
+
+    Args:
+        value: The text.
+        name: The name of the parameter, for the error.
+
+    Returns:
+        The ids.
+
+    Raises:
+        ValidationError: If the text is not a list of ids.
+    """
+    try:
+        return [int(part) for part in value.split(",") if part]
+    except ValueError:
+        raise ValidationError(
+            {name: [_("Enter a comma separated list of ids.")]}
+        ) from None
+
+
+class MailUsersView(APIView):
+    """
+    The users an e-mail may go to, with their current license, by name:
+    `?groups=1,2` narrows them down to the members of those user groups and
+    `?licenses=3` to those whose current license is one of those.
+    """
+
+    permission_classes = [IsAuthenticated, MayMail]
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """List the users to write to."""
+        return Response(
+            mailing.users_for(
+                _id_list(request.query_params.get("groups", ""), "groups"),
+                _id_list(request.query_params.get("licenses", ""), "licenses"),
+            )
+        )
+
+
+class MailView(APIView):
+    """
+    POST sends an e-mail (`subject`, `body`, `users` and `emails`) in the
+    background: each recipient gets their own e-mail, which answers to the
+    sender. Nothing is saved. The answer has the number of recipients.
+    """
+
+    permission_classes = [IsAuthenticated, MayMail]
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Queue the e-mail."""
+        serializer = MailSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        count = mailing.send(
+            request.user, data["subject"], data["body"], data["users"], data["emails"]
+        )
+        return Response({"recipients": count})
 
 
 def load_expense_event(pk: int) -> Event:

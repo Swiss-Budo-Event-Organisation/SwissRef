@@ -92,6 +92,8 @@ export const queryKeys = {
 
     // Assigning referees to several competitions at once.
     assignmentOptions: () => ["assignment", "options"] as const,
+    mailOptions: () => ["mail", "options"] as const,
+    mailUsers: () => ["mail", "users"] as const,
     assignmentCompetitions: () => ["assignment", "competitions"] as const,
     assignment: (competitions: number[], referees: number[], groups: number[]) =>
         ["assignment", "grid", competitions, referees, groups] as const,

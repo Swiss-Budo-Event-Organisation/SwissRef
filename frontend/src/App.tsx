@@ -23,6 +23,7 @@ const EventEdit = lazy(() => import("./pages/EventEdit"));
 const EventSearch = lazy(() => import("./pages/EventSearch"));
 const EventApplicationsOverview = lazy(() => import("./pages/EventApplicationsOverview"));
 const EventExpenses = lazy(() => import("./pages/EventExpenses"));
+const Mail = lazy(() => import("./pages/Mail"));
 const Login = lazy(() => import("./pages/Login"));
 const MainLayout = lazy(() => import("./layouts/MainLayout"));
 const PastEvents = lazy(() => import("./pages/PastEvents"));
@@ -139,6 +140,7 @@ const routes = createRoutesFromElements(
         {protectedRoute("assignment", Assignment)}
         {protectedRoute("assignment/grid", AssignmentGrid)}
         {protectedRoute("assignment/overview", AssignmentOverview)}
+        {protectedRoute("mail", Mail)}
         {protectedRoute("grades", Grades)}
         {protectedRoute("grades/:pk", GradeDetailPage)}
         {protectedRoute("worker/schedules", WorkerSchedules)}

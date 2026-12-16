@@ -74,7 +74,8 @@
     "admin": "Admin",
     "assignment": "Kampfrichter zuteilen",
     "grades": "Noten",
-    "exams": "Prüfungen"
+    "exams": "Prüfungen",
+    "mail": "E-Mail senden"
   },
   "titles": {
     "assignment": "Kampfrichter zuteilen",
@@ -110,6 +111,7 @@
     "exam": "Prüfung",
     "grades": "Noten",
     "grade": "Note",
+    "mail": "E-Mail senden",
     "newExam": "Neue Prüfung",
     "editExam": "Prüfung ändern",
     "workerSchedules": "Wiederkehrende Aufgaben",

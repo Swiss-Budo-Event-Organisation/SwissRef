@@ -74,7 +74,8 @@
     "admin": "Admin",
     "assignment": "Attribuer les arbitres",
     "grades": "Notes",
-    "exams": "Examens"
+    "exams": "Examens",
+    "mail": "Envoyer un e-mail"
   },
   "titles": {
     "assignment": "Attribuer les arbitres",
@@ -110,6 +111,7 @@
     "exam": "Examen",
     "grades": "Notes",
     "grade": "Note",
+    "mail": "Envoyer un e-mail",
     "newExam": "Nouvel examen",
     "editExam": "Modifier l'examen",
     "workerSchedules": "Tâches périodiques",

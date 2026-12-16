@@ -74,7 +74,8 @@
     "admin": "Admin",
     "assignment": "Assign referees",
     "grades": "Grades",
-    "exams": "Exams"
+    "exams": "Exams",
+    "mail": "Send e-mail"
   },
   "titles": {
     "assignment": "Assign referees",
@@ -110,6 +111,7 @@
     "exam": "Exam",
     "grades": "Grades",
     "grade": "Grade",
+    "mail": "Send e-mail",
     "newExam": "New exam",
     "editExam": "Change exam",
     "workerSchedules": "Periodic tasks",

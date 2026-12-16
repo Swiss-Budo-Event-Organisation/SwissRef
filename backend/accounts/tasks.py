@@ -12,7 +12,12 @@ from helper import mail as mailing
 
 @shared_task(bind=True)
 def send_plain_mail(
-    self: Task, subject: str, body: str, to: list[str], html: str = ""
+    self: Task,
+    subject: str,
+    body: str,
+    to: list[str],
+    html: str = "",
+    reply_to: list[str] | None = None,
 ) -> None:
     """Send one e-mail to each recipient.
 
@@ -27,10 +32,13 @@ def send_plain_mail(
         body: The plain text.
         to: The recipients' addresses.
         html: The HTML version, if any.
+        reply_to: The addresses answers go to, if not the sender's.
     """
     messages = []
     for address in to:
-        message = mail.EmailMultiAlternatives(subject, body, to=[address])
+        message = mail.EmailMultiAlternatives(
+            subject, body, to=[address], reply_to=reply_to
+        )
         if html:
             message.attach_alternative(html, "text/html")
         messages.append(message)
@@ -38,6 +46,7 @@ def send_plain_mail(
     if failed and self.request.retries < mailing.MAX_RETRIES:
         raise self.retry(
             args=(subject, body, mailing.recipients(failed), html),
+            kwargs={"reply_to": reply_to},
             countdown=mailing.retry_delay(self.request.retries),
         )
 

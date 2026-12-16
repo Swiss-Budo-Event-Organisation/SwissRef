@@ -10,6 +10,7 @@ import en_events from "../locales/en/events.json";
 import en_exams from "../locales/en/exams.json";
 import en_grades from "../locales/en/grades.json";
 import en_invitations from "../locales/en/invitations.json";
+import en_mail from "../locales/en/mail.json";
 import en_user from "../locales/en/user.json";
 import en_users from "../locales/en/users.json";
 import en_worker from "../locales/en/worker.json";
@@ -23,6 +24,7 @@ import de_events from "../locales/de/events.json";
 import de_exams from "../locales/de/exams.json";
 import de_grades from "../locales/de/grades.json";
 import de_invitations from "../locales/de/invitations.json";
+import de_mail from "../locales/de/mail.json";
 import de_user from "../locales/de/user.json";
 import de_users from "../locales/de/users.json";
 import de_worker from "../locales/de/worker.json";
@@ -36,6 +38,7 @@ import fr_events from "../locales/fr/events.json";
 import fr_exams from "../locales/fr/exams.json";
 import fr_grades from "../locales/fr/grades.json";
 import fr_invitations from "../locales/fr/invitations.json";
+import fr_mail from "../locales/fr/mail.json";
 import fr_user from "../locales/fr/user.json";
 import fr_users from "../locales/fr/users.json";
 import fr_worker from "../locales/fr/worker.json";
@@ -52,6 +55,7 @@ export const resources = {
         exams: en_exams,
         grades: en_grades,
         invitations: en_invitations,
+        mail: en_mail,
         user: en_user,
         users: en_users,
         worker: en_worker,
@@ -67,6 +71,7 @@ export const resources = {
         exams: de_exams,
         grades: de_grades,
         invitations: de_invitations,
+        mail: de_mail,
         user: de_user,
         users: de_users,
         worker: de_worker,
@@ -82,6 +87,7 @@ export const resources = {
         exams: fr_exams,
         grades: fr_grades,
         invitations: fr_invitations,
+        mail: fr_mail,
         user: fr_user,
         users: fr_users,
         worker: fr_worker,
