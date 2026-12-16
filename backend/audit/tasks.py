@@ -5,10 +5,26 @@ from typing import Any
 from celery import Task
 from celery.signals import task_postrun
 from celery.signals import task_prerun
+from django.db import transaction
 
 from audit import context
 
 _scopes: dict = {}
+
+
+class AtomicTask(Task):
+    """
+    A task that runs in one transaction.
+
+    A request is atomic, so a change and its log entry are saved together.
+    A task is not, and Django writes the entry after the change is saved:
+    without this a failing entry would leave the change unlogged.
+    """
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        """Run the task in a transaction, which is undone if it fails."""
+        with transaction.atomic():
+            return super().__call__(*args, **kwargs)
 
 
 def _start(task_id: str | None = None, task: Task = None, **kwargs: Any) -> None:
