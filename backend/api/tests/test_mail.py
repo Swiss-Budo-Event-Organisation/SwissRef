@@ -103,9 +103,7 @@ class MailUsersTests(MailTestCase):
 
         ids = {u["id"] for u in self.client.get(reverse("mail-users")).data}
 
-        self.assertEqual(
-            ids, {self.admin.pk, self.anna.pk, self.ben.pk, self.cleo.pk}
-        )
+        self.assertEqual(ids, {self.admin.pk, self.anna.pk, self.ben.pk, self.cleo.pk})
 
     def test_filter_by_group(self):
         group = Group.objects.get(name="Region 1")
@@ -246,9 +244,15 @@ class SendMailTests(MailTestCase):
         from helper import mail as mailing
 
         with (
-            mock.patch.object(mailing, "send_each", return_value=[mock.Mock(to=["a@example.org"])]),
-            mock.patch.object(send_plain_mail, "retry", side_effect=RuntimeError) as retry,
+            mock.patch.object(
+                mailing, "send_each", return_value=[mock.Mock(to=["a@example.org"])]
+            ),
+            mock.patch.object(
+                send_plain_mail, "retry", side_effect=RuntimeError
+            ) as retry,
         ):
             with self.assertRaises(RuntimeError):
                 send_plain_mail("S", "B", ["a@example.org"], reply_to=["r@example.org"])
-        self.assertEqual(retry.call_args.kwargs["kwargs"], {"reply_to": ["r@example.org"]})
+        self.assertEqual(
+            retry.call_args.kwargs["kwargs"], {"reply_to": ["r@example.org"]}
+        )

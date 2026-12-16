@@ -76,9 +76,7 @@ def groups_with_members() -> list[dict]:
     return [{"id": g.pk, "name": g.name, "count": g.count} for g in groups]
 
 
-def users_for(
-    groups: Iterable[int] = (), licenses: Iterable[int] = ()
-) -> list[dict]:
+def users_for(groups: Iterable[int] = (), licenses: Iterable[int] = ()) -> list[dict]:
     """List the users an e-mail may go to, optionally narrowed down.
 
     Args:
@@ -179,4 +177,3 @@ def send(
         lambda: send_plain_mail.delay(subject, text, to, reply_to=reply_to)
     )
     return len(to)
-
