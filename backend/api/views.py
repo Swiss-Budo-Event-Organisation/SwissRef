@@ -1027,9 +1027,32 @@ class CreateListApplicationView(generics.ListCreateAPIView):
         """Search the applications with the query parameters."""
         return search_applications(queryset, self.request.query_params)
 
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Apply for a competition, again if the application was withdrawn.
+
+        A withdrawn (cancelled) application of the referee for the competition
+        is applied again instead of a second one being created.
+
+        Returns:
+            The application, with status 201.
+        """
+        try:
+            competition = int(request.data.get("competition"))
+        except (TypeError, ValueError):
+            competition = None
+        withdrawn = Application.objects.filter(
+            user__user=request.user,
+            competition=competition,
+            status=Application.Status.CANCELLED,
+        ).first()
+        serializer = self.get_serializer(withdrawn, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
     @transaction.atomic
     def perform_create(self, serializer: BaseSerializer) -> None:
-        """Create the application.
+        """Create the application, or apply again after withdrawing.
 
         Raises:
             ValidationError: If the event was deleted.
@@ -1062,7 +1085,11 @@ class CreateListApplicationView(generics.ListCreateAPIView):
             request = AccommodationRequest.objects.create(
                 event=event, referee=referee, **data
             )
-        serializer.save(user=referee, accommodation_request=request)
+        serializer.save(
+            user=referee,
+            accommodation_request=request,
+            status=Application.Status.APPLIED,
+        )
 
 
 class DetailOwnApplicationView(generics.RetrieveUpdateAPIView):

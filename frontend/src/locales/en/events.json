@@ -66,6 +66,12 @@
     "impossible": "Registration is not possible.",
     "opens": "Registration opens on {{date}} at {{time}}.",
     "closed": "Registration is closed.",
+    "closedSince": "Registration closed on {{date}} at {{time}}.",
+    "blocked": {
+      "permission": "You are not allowed to apply for competitions.",
+      "category": "You are not a member of this competition's category.",
+      "license": "Your license is below the minimum for this competition."
+    },
     "forbidden": "You are not allowed to apply.",
     "failed": "Your application could not be sent. Please try again."
   },
@@ -121,7 +127,9 @@
   "list": {
     "loadFailed": "The events could not be loaded. Please reload the page.",
     "noMatch": "No events match “{{term}}”.",
-    "none": "There are no upcoming events."
+    "none": "There are no upcoming events.",
+    "mine": "My events",
+    "noneMine": "There are no upcoming events in your categories."
   },
   "detail": {
     "noDays": "No competition days have been published yet."

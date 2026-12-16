@@ -9,7 +9,8 @@ import LoadingIndicator from "../../../components/LoadingIndicator";
 import SubmitButton from "../../../components/SubmitButton";
 import { useLicenseQuery } from "../../../hooks/useQueries";
 import { useApplyMutation } from "../hooks/useEventsQueries";
-import { applyErrorMessages, registrationClosedReason } from "../utils/Competition";
+import { isActiveStatus } from "../utils/Application";
+import { applyBlockedReason, applyErrorMessages } from "../utils/Competition";
 import { invitedTo, requestServerErrors, RequestServerErrors } from "../utils/Accommodation";
 import AccommodationRequestModal from "./AccommodationRequestModal";
 import ListGroupItemIfLargerNumber from "./ListGroupItemIfLargerNumber";
@@ -48,7 +49,7 @@ type Props = {
 
 function CompetitionDetail({ competition, event }: Props) {
     const { t } = useTranslation(["events", "common", "grades"]);
-    const closedReason = registrationClosedReason(competition);
+    const blockedReason = applyBlockedReason(competition);
     const day = extractDay(competition.start);
     const own = competition.own_application;
     const [asking, setAsking] = useState(false);
@@ -100,28 +101,43 @@ function CompetitionDetail({ competition, event }: Props) {
                             <LicenseItem competition={competition} />
                         </ListGroup>
                         <div className="d-flex flex-wrap align-items-center gap-2 mt-3">
-                            {own ? (
+                            {own && isActiveStatus(own.status) ? (
                                 <>
                                     <StatusBadge status={own.status} className="fs-6 me-auto" />
                                     {own.can_cancel && <WithdrawButton application={own.id} day={day} />}
                                 </>
-                            ) : closedReason ? (
-                                <p className="text-body-secondary mb-0 me-auto">{closedReason}</p>
-                            ) : competition.can_apply === false ? null : (
-                                <SubmitButton
-                                    type="button"
-                                    busy={apply.isPending}
-                                    busyLabel={
-                                        <>
-                                            {t("competition.applying")}
-                                            <span className="visually-hidden"> {t("competition.forDay", { day })}</span>
-                                        </>
-                                    }
-                                    onClick={startApplying}
-                                >
-                                    {t("competition.apply")}
-                                    <span className="visually-hidden"> {t("competition.forDay", { day })}</span>
-                                </SubmitButton>
+                            ) : (
+                                <>
+                                    {own && <StatusBadge status={own.status} className="fs-6" />}
+                                    {/* Not disabled with the attribute only: the reason stays readable and linked. */}
+                                    <SubmitButton
+                                        type="button"
+                                        busy={apply.isPending}
+                                        disabled={blockedReason !== null}
+                                        aria-describedby={blockedReason ? `apply-blocked-${competition.id}` : undefined}
+                                        busyLabel={
+                                            <>
+                                                {t("competition.applying")}
+                                                <span className="visually-hidden">
+                                                    {" "}
+                                                    {t("competition.forDay", { day })}
+                                                </span>
+                                            </>
+                                        }
+                                        onClick={startApplying}
+                                    >
+                                        {t("competition.apply")}
+                                        <span className="visually-hidden"> {t("competition.forDay", { day })}</span>
+                                    </SubmitButton>
+                                    {blockedReason && (
+                                        <p
+                                            id={`apply-blocked-${competition.id}`}
+                                            className="text-body-secondary mb-0 me-auto"
+                                        >
+                                            {blockedReason}
+                                        </p>
+                                    )}
+                                </>
                             )}
                             {competition.can_invite && (
                                 <Link

@@ -121,10 +121,11 @@ class CategoryPermissionBackend(BaseBackend):
 def with_category_roles(events: QuerySet[Event], user: User) -> QuerySet[Event]:
     """Annotate the user's roles in the categories of the events.
 
-    It marks whether the user is in the admin group (`user_admins_category`)
-    or the observer group (`user_observes_category`) of any category of the
-    event, and whether they are an observer in the invitation sent last for
-    one of its competitions (`user_invited_observer`), in the same query.
+    It marks whether the user is in the admin group (`user_admins_category`),
+    the observer group (`user_observes_category`) or the member group
+    (`user_member_category`) of any category of the event, and whether they
+    are an observer in the invitation sent last for one of its competitions
+    (`user_invited_observer`), in the same query.
     has_event_perm and competition.grades read them; they are only true for
     this user.
 
@@ -145,6 +146,7 @@ def with_category_roles(events: QuerySet[Event], user: User) -> QuerySet[Event]:
     return events.annotate(
         user_admins_category=Exists(categories.filter(admins__in=groups)),
         user_observes_category=Exists(categories.filter(observers__in=groups)),
+        user_member_category=Exists(categories.filter(members__in=groups)),
         user_invited_observer=Exists(invited),
     )
 

@@ -16,8 +16,23 @@ export function registrationClosedReason(competition: CompetitionType, now: Date
         const opens = competition.application_open;
         return i18n.t("events:registration.opens", { date: formatDate(new Date(opens)), time: extractTime(opens) });
     }
-    if (now > new Date(competition.application_close ?? competition.start)) return i18n.t("events:registration.closed");
+    const closes = competition.application_close ?? competition.start;
+    if (now > new Date(closes)) {
+        return i18n.t("events:registration.closedSince", {
+            date: formatDate(new Date(closes)),
+            time: extractTime(closes),
+        });
+    }
     return null;
+}
+
+/**
+ * Why the user cannot apply for the competition now, or null if they can:
+ * what the backend says about them (apply_blocked), then the registration period.
+ */
+export function applyBlockedReason(competition: CompetitionType, now: Date = new Date()): string | null {
+    if (competition.apply_blocked) return i18n.t(`events:registration.blocked.${competition.apply_blocked}`);
+    return registrationClosedReason(competition, now);
 }
 
 /**

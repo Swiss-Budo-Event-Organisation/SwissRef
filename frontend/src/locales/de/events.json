@@ -66,6 +66,12 @@
     "impossible": "Eine Anmeldung ist nicht möglich.",
     "opens": "Die Anmeldung öffnet am {{date}} um {{time}}.",
     "closed": "Die Anmeldung ist geschlossen.",
+    "closedSince": "Die Anmeldung ist seit {{date}} um {{time}} geschlossen.",
+    "blocked": {
+      "permission": "Du darfst dich nicht für Wettkämpfe anmelden.",
+      "category": "Du gehörst nicht zur Kategorie dieses Wettkampfs.",
+      "license": "Deine Lizenz liegt unter der Mindestlizenz dieses Wettkampfs."
+    },
     "forbidden": "Du darfst dich nicht anmelden.",
     "failed": "Deine Anmeldung konnte nicht gesendet werden. Bitte versuche es nochmals."
   },
@@ -121,7 +127,9 @@
   "list": {
     "loadFailed": "Die Anlässe konnten nicht geladen werden. Bitte lade die Seite neu.",
     "noMatch": "Keine Anlässe passen zu «{{term}}».",
-    "none": "Es gibt keine kommenden Anlässe."
+    "none": "Es gibt keine kommenden Anlässe.",
+    "mine": "Meine Anlässe",
+    "noneMine": "Es gibt keine kommenden Anlässe in deinen Kategorien."
   },
   "detail": {
     "noDays": "Es wurden noch keine Wettkampftage veröffentlicht."

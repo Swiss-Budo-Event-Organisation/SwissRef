@@ -16,8 +16,10 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.exceptions import ValidationError
 
 from competition.models import Competition
+from competition.permissions import APPLY
 from competition.permissions import can_apply
 from referee.models import Referee
+from referee.models import linked_licenses
 
 if TYPE_CHECKING:
     from django.contrib.auth.models import User
@@ -56,3 +58,61 @@ def check_application(
                 ]
             }
         )
+
+
+class ApplyBlocks:
+    """Tell why a user may not apply for competitions, for many of them.
+
+    The user's groups and licenses are loaded once, so that a list of
+    competitions takes a constant number of queries. Registration being
+    closed is not part of it (see Competition.registration_open).
+    """
+
+    PERMISSION = "permission"
+    CATEGORY = "category"
+    LICENSE = "license"
+
+    def __init__(self, user: User) -> None:
+        """Load what the checks need.
+
+        Args:
+            user: The user who asks.
+        """
+        self.user = user
+        self.active = bool(user.is_authenticated and user.is_active)
+        self.permitted = self.active and user.has_perm(APPLY)
+        self.group_ids: set[int] = set()
+        self.held: list = []
+        self.licenses: dict = {}
+        if not self.permitted:
+            return
+        self.group_ids = set(user.groups.values_list("pk", flat=True))
+        referee = getattr(user, "referee", None)
+        if referee is not None:
+            self.licenses = linked_licenses()
+            self.held = [
+                self.licenses[pk]
+                for pk in referee.passed_exams.values_list("license_id", flat=True)
+                if pk in self.licenses
+            ]
+
+    def reason(self, competition: Competition) -> str | None:
+        """Give the reason the user may not apply, None if they may.
+
+        Args:
+            competition: The competition.
+
+        Returns:
+            "permission", "category" or "license", the first that applies.
+        """
+        if not self.permitted:
+            return self.PERMISSION
+        if not any(
+            category.members_id in self.group_ids
+            for category in competition.category.all()
+        ):
+            return self.CATEGORY
+        needed = self.licenses.get(competition.minimum_level_id)
+        if needed is not None and not any(held >= needed for held in self.held):
+            return self.LICENSE
+        return None

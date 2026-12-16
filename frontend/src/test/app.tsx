@@ -40,7 +40,8 @@ export const events = [
 export const competition = makeCompetition();
 
 export const responses: Record<string, unknown> = {
-    "/api/events/future/": events,
+    // The competitions tell the list whether the user may apply for the event.
+    "/api/events/future/": events.map((event) => ({ ...event, competitions: [{ ...competition, event: event.id }] })),
     "/api/events/1/": { ...events[0], competitions: [competition] },
     "/api/events/2/": {
         ...events[1],

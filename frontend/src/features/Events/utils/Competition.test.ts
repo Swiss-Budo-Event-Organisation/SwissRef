@@ -8,7 +8,9 @@ const now = new Date("2030-06-01T12:00");
 describe("registrationClosedReason", () => {
     it("is open without dates until the start", () => {
         expect(registrationClosedReason(competition, now)).toBeNull();
-        expect(registrationClosedReason(competition, new Date("2030-12-01T09:01"))).toBe("Registration is closed.");
+        expect(registrationClosedReason(competition, new Date("2030-12-01T09:01"))).toBe(
+            "Registration closed on 1 Dec 2030 at 09:00.",
+        );
     });
 
     it("respects opening and closing dates", () => {
@@ -16,7 +18,7 @@ describe("registrationClosedReason", () => {
             "Registration opens on 1 Jul 2030 at 08:00.",
         );
         expect(registrationClosedReason({ ...competition, application_close: "2030-05-31T23:59" }, now)).toBe(
-            "Registration is closed.",
+            "Registration closed on 31 May 2030 at 23:59.",
         );
         expect(
             registrationClosedReason(

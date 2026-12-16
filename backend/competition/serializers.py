@@ -8,6 +8,7 @@ from django.db.models import Exists
 from django.db.models import Model
 from django.db.models import OuterRef
 from django.db.models import Prefetch
+from django.db.models import Q
 from django.db.models import QuerySet
 from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
@@ -19,7 +20,9 @@ from competition import accommodation as accommodation_requests
 from competition import attendance
 from competition import expenses
 from competition import grades
+from competition.applications import ApplyBlocks
 from competition.assignment import MAX_GRID_COMPETITIONS
+from competition.backends import event_categories
 from competition.backends import has_event_perm
 from competition.backends import with_category_roles
 from competition.conflicts import InvitationConflicts
@@ -41,7 +44,6 @@ from competition.models import Event
 from competition.models import Grade
 from competition.models import Invitation
 from competition.models import InvitedReferee
-from competition.permissions import can_apply
 from competition.permissions import can_invite
 from helper.models import Address
 from helper.models import Location
@@ -553,6 +555,7 @@ class EventApplicationStatusSerializer(serializers.ModelSerializer):
 
 class CompetitionSerializer(serializers.ModelSerializer):
     can_apply = serializers.SerializerMethodField()
+    apply_blocked = serializers.SerializerMethodField()
     can_invite = serializers.SerializerMethodField()
     can_confirm_attendance = serializers.SerializerMethodField()
     can_enter_grades = serializers.SerializerMethodField()
@@ -580,6 +583,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
             "created",
             "modified",
             "can_apply",
+            "apply_blocked",
             "can_invite",
             "can_confirm_attendance",
             "can_enter_grades",
@@ -588,10 +592,32 @@ class CompetitionSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["created", "modified"]
 
-    def get_can_apply(self, competition: Competition) -> bool:
-        """Whether the requesting user may apply for the competition."""
+    def get_apply_blocked(self, competition: Competition) -> str | None:
+        """Tell why the requesting user may not apply for the competition.
+
+        That is "permission" (no permission to apply), "category" (not a member
+        of one of its categories) or "license" (below the minimum license), the
+        first that applies, None if they may apply. Whether registration is
+        open is up to the client (see the application dates).
+        """
         request = self.context.get("request")
-        return request is not None and can_apply(request.user, competition)
+        if request is None or not request.user.is_authenticated:
+            return "permission"
+        if "apply_blocks" not in self.context:
+            self.context["apply_blocks"] = ApplyBlocks(request.user)
+        return self.context["apply_blocks"].reason(competition)
+
+    def get_can_apply(self, competition: Competition) -> bool:
+        """Whether the requesting user may apply for competitions like this one.
+
+        That is the permission to apply and a member group of one of its
+        categories; the minimum license and the registration period are not
+        part of it (see apply_blocked).
+        """
+        return self.get_apply_blocked(competition) not in (
+            ApplyBlocks.PERMISSION,
+            ApplyBlocks.CATEGORY,
+        )
 
     def get_can_invite(self, competition: Competition) -> bool:
         """Whether the requesting user may prepare the invitation."""
@@ -727,6 +753,7 @@ class EventSerializer(serializers.ModelSerializer):
     # The requesting referee's accommodation request, if they made one.
     own_accommodation_request = serializers.SerializerMethodField()
     can_edit = serializers.SerializerMethodField()
+    in_my_categories = serializers.SerializerMethodField()
     can_view_details = serializers.SerializerMethodField()
     can_manage_accommodation = serializers.SerializerMethodField()
     can_download_expenses = serializers.SerializerMethodField()
@@ -749,6 +776,7 @@ class EventSerializer(serializers.ModelSerializer):
             "accommodations",
             "own_accommodation_request",
             "can_edit",
+            "in_my_categories",
             "can_view_details",
             "can_manage_accommodation",
             "can_download_expenses",
@@ -772,6 +800,31 @@ class EventSerializer(serializers.ModelSerializer):
         if request is None:
             return False
         return has_event_perm(request.user, perm, event)
+
+    def get_in_my_categories(self, event: Event) -> bool:
+        """Tell whether the user is in a group of one of the event's categories.
+
+        That is the member, admin or observer group.
+
+        Lists annotate it (see with_category_roles).
+        """
+        request = self.context.get("request")
+        if request is None or not request.user.is_authenticated:
+            return False
+        if hasattr(event, "user_member_category"):
+            return bool(
+                event.user_member_category
+                or event.user_admins_category
+                or event.user_observes_category
+            )
+        groups = request.user.groups.all()
+        return (
+            event_categories(event)
+            .filter(
+                Q(members__in=groups) | Q(admins__in=groups) | Q(observers__in=groups)
+            )
+            .exists()
+        )
 
     def get_can_edit(self, event: Event) -> bool:
         """Whether the requesting user may edit the event."""

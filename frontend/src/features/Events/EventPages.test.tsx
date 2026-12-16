@@ -80,7 +80,7 @@ describe("the event pages", () => {
         expect(await screen.findByText("Your application was received and registered.")).toBeInTheDocument();
     });
 
-    it("shows when registration is closed instead of the apply button", async () => {
+    it("greys out the apply button and says since when registration is closed", async () => {
         responses["/api/events/1/"] = {
             ...events[0],
             competitions: [{ ...competition, application_close: "2020-01-01T00:00" }],
@@ -88,25 +88,115 @@ describe("the event pages", () => {
         try {
             logIn();
             renderApp("/events/1");
-            expect(await screen.findByText("Registration is closed.")).toBeInTheDocument();
-            expect(screen.queryByRole("button", { name: /^Apply/ })).not.toBeInTheDocument();
+            expect(await screen.findByText("Registration closed on 1 Jan 2020 at 00:00.")).toBeInTheDocument();
+            expect(await screen.findByRole("button", { name: /^Apply/ })).toBeDisabled();
         } finally {
             responses["/api/events/1/"] = { ...events[0], competitions: [competition] };
         }
     });
 
-    it("hides the apply button from those who may not apply", async () => {
+    it("greys out the apply button and says why the user may not apply", async () => {
         responses["/api/events/1/"] = {
             ...events[0],
-            competitions: [{ ...competition, can_apply: false }],
+            competitions: [{ ...competition, can_apply: false, apply_blocked: "category" }],
         };
         try {
             logIn();
             renderApp("/events/1");
-            expect(await screen.findByText("License: National B (minimum: Regional)")).toBeInTheDocument();
-            expect(screen.queryByRole("button", { name: /^Apply/ })).not.toBeInTheDocument();
+            expect(await screen.findByText("You are not a member of this competition's category.")).toBeInTheDocument();
+            expect(screen.getByRole("button", { name: /^Apply/ })).toBeDisabled();
         } finally {
             responses["/api/events/1/"] = { ...events[0], competitions: [competition] };
+        }
+    });
+
+    it("opens the opening date of a competition that is not open yet", async () => {
+        responses["/api/events/1/"] = {
+            ...events[0],
+            competitions: [{ ...competition, application_open: "2031-01-01T08:00" }],
+        };
+        try {
+            logIn();
+            renderApp("/events/1");
+            expect(await screen.findByText("Registration opens on 1 Jan 2031 at 08:00.")).toBeInTheDocument();
+            expect(screen.getByRole("button", { name: /^Apply/ })).toBeDisabled();
+        } finally {
+            responses["/api/events/1/"] = { ...events[0], competitions: [competition] };
+        }
+    });
+
+    it("applies again after withdrawing", async () => {
+        responses["/api/events/1/"] = {
+            ...events[0],
+            competitions: [{ ...competition, own_application: { id: 9, status: -2, can_cancel: false } }],
+        };
+        try {
+            logIn();
+            renderApp("/events/1");
+            expect(await screen.findByText("Cancelled")).toBeInTheDocument();
+            expect(screen.getByRole("button", { name: /^Apply/ })).toBeEnabled();
+        } finally {
+            responses["/api/events/1/"] = { ...events[0], competitions: [competition] };
+        }
+    });
+
+    it("lists only the user's own events, unless asked for all", async () => {
+        const old = responses["/api/events/future/"];
+        const other = { ...competition, can_apply: false, apply_blocked: "category" };
+        responses["/api/events/future/"] = [
+            { ...events[0], competitions: [competition] },
+            { ...events[1], competitions: [{ ...other, id: 4, event: 2 }] },
+        ];
+        try {
+            logIn();
+            renderApp("/events/");
+            const user = userEvent.setup();
+            expect(await screen.findByText("Swiss Open")).toBeInTheDocument();
+            expect(screen.queryByText("Zurich Cup")).not.toBeInTheDocument();
+
+            await user.click(screen.getByRole("checkbox", { name: "My events" }));
+            expect(await screen.findByText("Zurich Cup")).toBeInTheDocument();
+        } finally {
+            responses["/api/events/future/"] = old;
+        }
+    });
+
+    it("lists events in a category the user is a member, admin or observer of", async () => {
+        const old = responses["/api/events/future/"];
+        const blocked = { ...competition, can_apply: false, apply_blocked: "permission" };
+        responses["/api/events/future/"] = [
+            { ...events[0], competitions: [blocked], in_my_categories: false },
+            { ...events[1], competitions: [{ ...blocked, id: 4, event: 2 }], in_my_categories: true },
+        ];
+        try {
+            logIn();
+            renderApp("/events/");
+            expect(await screen.findByText("Zurich Cup")).toBeInTheDocument();
+            expect(screen.queryByText("Swiss Open")).not.toBeInTheDocument();
+        } finally {
+            responses["/api/events/future/"] = old;
+        }
+    });
+
+    it("keeps events with an active application in the list", async () => {
+        const old = responses["/api/events/future/"];
+        const blocked = { ...competition, can_apply: false, apply_blocked: "category" };
+        responses["/api/events/future/"] = [
+            { ...events[0], competitions: [blocked] },
+            {
+                ...events[1],
+                competitions: [
+                    { ...blocked, id: 4, event: 2, own_application: { id: 5, status: 0, can_cancel: true } },
+                ],
+            },
+        ];
+        try {
+            logIn();
+            renderApp("/events/");
+            expect(await screen.findByText("Zurich Cup")).toBeInTheDocument();
+            expect(screen.queryByText("Swiss Open")).not.toBeInTheDocument();
+        } finally {
+            responses["/api/events/future/"] = old;
         }
     });
 
