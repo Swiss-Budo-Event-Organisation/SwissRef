@@ -75,7 +75,9 @@ class ForeignKeyNameTests(TestCase):
         (change,) = entry.changes
         self.assertEqual(change["old"]["pk"], self.anna.pk)
         self.assertEqual(change["new"]["pk"], self.bea.pk)
-        self.assertEqual(change["old"]["repr"], str(Referee.objects.get(pk=self.anna.pk)))
+        self.assertEqual(
+            change["old"]["repr"], str(Referee.objects.get(pk=self.anna.pk))
+        )
         self.assertIsNotNone(change["new"]["repr"])
         self.assertNotIn("lazy", change["old"])
 
