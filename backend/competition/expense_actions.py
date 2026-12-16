@@ -34,10 +34,11 @@ STATE_FIELDS = [
 def _flow_errors(error: expense_flow.ExpenseFlowError) -> ValidationError:
     """Turn a refused step into an answer of 400.
 
-    The message is one of the translated sentences of expense_flow, written
-    for the user; unexpected errors never get here, they go to the error log.
+    Only an ExpenseFlowError, a UserFacingError with a sentence written for
+    the user, is shown; any other exception is not caught here and ends in
+    the error log with a generic answer.
     """
-    return ValidationError({"detail": str(error)})
+    return ValidationError({"detail": error.message})
 
 
 def _row_of(event: Event, referee_id: int) -> Expense:

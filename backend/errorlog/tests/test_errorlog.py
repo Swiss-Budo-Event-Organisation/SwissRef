@@ -162,3 +162,12 @@ class ApiTests(TestCase):
         error = ErrorLog.objects.get(pk=self.errors[0].pk)
         self.assertIsNone(error.read_by)
         self.assertEqual(error.read_by_repr, "staff")
+
+
+class UserFacingTests(TestCase):
+    def test_only_user_facing_errors_have_a_message_for_the_user(self):
+        from api.errors import UserFacingError
+        from competition.expense_flow import ExpenseFlowError
+
+        self.assertTrue(issubclass(ExpenseFlowError, UserFacingError))
+        self.assertEqual(ExpenseFlowError("Not now.").message, "Not now.")
