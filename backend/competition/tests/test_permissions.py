@@ -60,7 +60,7 @@ class TestCompetitionPermissions(TestCase):
         staff = make_user("staff", is_staff=True)
         for user in (staff, self.superuser):
             with self.subTest(user=user.username):
-                self.assertTrue(permissions.is_privileged(user))
+                self.assertTrue(permissions.acts_in_all_categories(user))
                 self.assertEqual(
                     permissions.administered_categories(user).count(),
                     CompetitionCategory.objects.count(),
@@ -74,7 +74,7 @@ class TestCompetitionPermissions(TestCase):
 
     def test_inactive_staff_has_no_privileges(self):
         staff = make_user("former", is_staff=True, is_active=False)
-        self.assertFalse(permissions.is_privileged(staff))
+        self.assertFalse(permissions.acts_in_all_categories(staff))
         self.assertFalse(permissions.administered_categories(staff).exists())
         self.assertFalse(permissions.managed_competitions(staff).exists())
         self.assertFalse(permissions.can_invite(staff, self.comp_r1))

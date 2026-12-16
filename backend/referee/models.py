@@ -287,6 +287,9 @@ class Examination(SoftDeleteModel):
         verbose_name = _("Examination")
         verbose_name_plural = _("Examinations")
         ordering = ["-date"]
+        permissions = [
+            ("view_all_examinations", _("Can see all examinations")),
+        ]
 
     def __str__(self) -> str:
         """Describe the exam by license, candidate and result."""

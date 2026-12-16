@@ -78,3 +78,21 @@ def make_competition(event, invitor, category_names=("National",), **kwargs):
         CompetitionCategory.objects.filter(name__in=category_names)
     )
     return competition
+
+
+def join_commission(user):
+    """Add the user to the commission group, as the migration does for staff.
+
+    Not through the relation, which the audit log would record. Returns the
+    user fresh from the database, so that no permissions are cached.
+    """
+    User.groups.through.objects.get_or_create(
+        user=user, group=Group.objects.get(name="Commission")
+    )
+    return User.objects.get(pk=user.pk)
+
+
+def leave_commission(user):
+    """Remove the user from the commission group; see join_commission."""
+    User.groups.through.objects.filter(user=user, group__name="Commission").delete()
+    return User.objects.get(pk=user.pk)

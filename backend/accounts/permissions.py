@@ -15,13 +15,16 @@ Who may manage other users from the user list: Django's add_user,
 change_user and delete_user permissions (auth.add_user, auth.change_user,
 auth.delete_user), granted to a user directly or by a group. Deleting only
 marks the account deleted (see accounts.deletion); every user may delete
-their own account from their profile. Only staff members deactivate and
-reactivate other users. Only superusers may manage superusers.
+their own account from their profile. Only users with the permission to
+deactivate users (accounts.deactivate_user) deactivate and reactivate other
+users. Only superusers may manage superusers.
 
-Only staff members may reset another user's login security: remove their
-second factors or send them a link to set a new password. Only staff
-members who may change users may assign other users to groups, which
-grants them the groups' permissions.
+Only users with the permission to reset security (accounts.reset_security)
+may reset another user's login security: remove their second factors or send
+them a link to set a new password. Only users who may change users and hold
+the permission to assign groups (accounts.assign_groups) may assign other
+users to groups, which grants them the groups' permissions. The commission
+group holds these permissions; being a staff member alone grants none.
 """
 
 from django.contrib.auth.models import Permission
@@ -32,6 +35,10 @@ from django.db.models import QuerySet
 APPROVE = "accounts.approve_account"
 VIEW = "accounts.view_account"
 SEND_EMAIL = "accounts.send_email"
+DEACTIVATE_USERS = "accounts.deactivate_user"
+RESET_SECURITY = "accounts.reset_security"
+ASSIGN_GROUPS = "accounts.assign_groups"
+VIEW_FULL_PROFILES = "accounts.view_full_profiles"
 
 
 def is_privileged(user: User) -> bool:
@@ -138,7 +145,8 @@ def can_delete_user(user: User, other: User) -> bool:
 def can_set_active(user: User, other: User) -> bool:
     """Tell whether the user may deactivate or reactivate another user.
 
-    Staff members may, for others than themselves.
+    Those with the permission to deactivate users may, for others than
+    themselves.
 
     Args:
         user: The acting user.
@@ -147,7 +155,11 @@ def can_set_active(user: User, other: User) -> bool:
     Returns:
         True if the user may do it.
     """
-    return _may_touch(user, other) and user.is_staff and user.pk != other.pk
+    return (
+        _may_touch(user, other)
+        and user.has_perm(DEACTIVATE_USERS)
+        and user.pk != other.pk
+    )
 
 
 def can_add_users(user: User) -> bool:
@@ -171,9 +183,9 @@ def can_reset_security(user: User, other: User) -> bool:
     """Tell whether the user may reset another user's security settings.
 
     That removes the other's second factors (authenticator app, recovery
-    codes and passkeys) and sends them a link to set a new password. Staff
-    members may, for others than themselves, who change their own in their
-    account settings.
+    codes and passkeys) and sends them a link to set a new password. Those with
+    the permission to reset security may, for others than themselves, who
+    change their own in their account settings.
 
     Args:
         user: The acting user.
@@ -182,13 +194,17 @@ def can_reset_security(user: User, other: User) -> bool:
     Returns:
         True if the user may do it.
     """
-    return _may_touch(user, other) and user.is_staff and user.pk != other.pk
+    return (
+        _may_touch(user, other)
+        and user.has_perm(RESET_SECURITY)
+        and user.pk != other.pk
+    )
 
 
 def can_assign_groups(user: User, other: User) -> bool:
     """Tell whether the user may set another user's groups.
 
-    Staff members with the change_user permission may, from the user list,
+    Users with the change_user and assign_groups permissions may, from the user list,
     for others than themselves, so nobody raises their own permissions this
     way.
 
@@ -199,7 +215,11 @@ def can_assign_groups(user: User, other: User) -> bool:
     Returns:
         True if the user may do it.
     """
-    return can_change_user(user, other) and user.is_staff and user.pk != other.pk
+    return (
+        can_change_user(user, other)
+        and user.has_perm(ASSIGN_GROUPS)
+        and user.pk != other.pk
+    )
 
 
 def can_list_groups(user: User) -> bool:
@@ -208,6 +228,6 @@ def can_list_groups(user: User) -> bool:
         user
         and user.is_authenticated
         and user.is_active
-        and user.is_staff
+        and user.has_perm(ASSIGN_GROUPS)
         and user.has_perm(CHANGE_USERS)
     )

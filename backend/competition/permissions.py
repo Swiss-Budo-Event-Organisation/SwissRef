@@ -15,7 +15,7 @@ from django.contrib.auth.models import User
 from django.db.models import Q
 from django.db.models import QuerySet
 
-from accounts.permissions import is_privileged
+from accounts.permissions import VIEW_FULL_PROFILES
 from competition.invitations import INVITE_ANY
 from competition.invitations import users_invited_by
 from competition.models import Application
@@ -278,9 +278,10 @@ def can_invite(user: User, competition: Competition) -> bool:
 def full_profile_users(user: User, read_only: bool) -> QuerySet[User]:
     """List the users whose full profile the user may see.
 
-    That includes the IBAN. It is the user's own, any for staff members, and
-    for reading also those invited to a competition the user invites. Only the
-    user and staff members may change it.
+    That includes the IBAN. It is the user's own, any for those with the
+    permission to see full profiles, and for reading also those invited to a
+    competition the user invites. Only the user and those with that permission
+    may change it.
 
     Args:
         user: The user.
@@ -289,7 +290,7 @@ def full_profile_users(user: User, read_only: bool) -> QuerySet[User]:
     Returns:
         The users.
     """
-    if is_privileged(user):
+    if user.has_perm(VIEW_FULL_PROFILES):
         return User.objects.all()
     ids = {user.pk}
     if read_only:
