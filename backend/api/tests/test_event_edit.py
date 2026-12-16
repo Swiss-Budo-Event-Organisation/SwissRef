@@ -42,7 +42,11 @@ class EventEditTestCase(APITestCase):
 
     def form_data(self):
         """The event as loaded by the edit form, ready to be sent back."""
-        data = self.load()
+        return self.load_form(self.event)
+
+    def load_form(self, event):
+        """The event as loaded by the edit form, ready to be sent back."""
+        data = self.client.get(self.url(event)).data
         for competition in data["competitions"]:
             for field in ("event", "created", "modified"):
                 competition.pop(field)
@@ -55,6 +59,30 @@ class EventEditTestCase(APITestCase):
 
 
 class TestEditEvent(EventEditTestCase):
+    def test_saving_unchanged_days_takes_few_queries_for_each(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        def queries(days):
+            event = make_event(f"Event {days}")
+            for i in range(days):
+                make_competition(
+                    event,
+                    self.admin.referee,
+                    ["Region 1"],
+                    start=event.start + timedelta(days=i),
+                )
+            data = self.load_form(event)
+            self.save(data, event)  # the first save sets what the form derives
+            with CaptureQueriesContext(connection) as captured:
+                response = self.save(self.load_form(event), event)
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            return len(captured)
+
+        # Days that did not change are not saved: only the form's checks and the
+        # answer look at each day.
+        self.assertLessEqual(queries(6) - queries(2), 4 * 10)
+
     def test_saving_the_form_unchanged_logs_nothing(self):
         from audit.models import LogEntry
 

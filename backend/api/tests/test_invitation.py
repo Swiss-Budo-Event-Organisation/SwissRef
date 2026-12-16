@@ -338,6 +338,32 @@ class TestSendInvitation(InvitationTestCase):
         self.assertEqual(self.status_of(self.cleo), Status.DECLINED)
         self.assertIsNotNone(response.data["last_sent"]["sent"])
 
+    def test_the_invitation_is_logged_once_when_saved_and_sent_together(self):
+        from audit.models import LogEntry
+
+        self.send(self.anna, self.ben, head_referee=self.anna)
+
+        entries = LogEntry.objects.filter(target_type__model="invitation")
+        self.assertEqual([e.action for e in entries], ["created"])
+        self.assertIn("sent", {c["field"] for c in entries[0].changes})
+
+    def test_a_draft_that_is_sent_is_logged_once(self):
+        from audit.models import LogEntry
+
+        self.save(self.anna, head_referee=self.anna)
+        before = (
+            LogEntry.objects.order_by("-id").values_list("id", flat=True).first() or 0
+        )
+        self.send(self.anna, self.ben, head_referee=self.anna, subject="Changed")
+
+        entries = LogEntry.objects.filter(
+            target_type__model="invitation", id__gt=before
+        )
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(
+            {c["field"] for c in entries[0].changes} >= {"sent", "sender"}, True
+        )
+
     def test_head_referee_of_the_competition(self):
         self.send(self.anna, self.ben, head_referee=self.ben)
         self.assertEqual(competition_head_referee(self.competition), self.ben)
