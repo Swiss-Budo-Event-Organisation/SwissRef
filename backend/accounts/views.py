@@ -25,6 +25,7 @@ from accounts.guard import FormProblem
 from accounts.guard import Purpose
 from accounts.models import Account
 from accounts.models import pending_users
+from accounts.permissions import RESET_SECURITY
 from accounts.permissions import can_add_users
 from accounts.permissions import can_approve
 from accounts.permissions import can_list_groups
@@ -465,8 +466,8 @@ class MayResetSecurity(BasePermission):
     )
 
     def has_permission(self, request: Request, view: APIView) -> bool:
-        """Allow staff members."""
-        return bool(request.user and request.user.is_staff)
+        """Allow those who may reset the security of users."""
+        return bool(request.user and request.user.has_perm(RESET_SECURITY))
 
     def has_object_permission(self, request: Request, view: APIView, obj: User) -> bool:
         """Allow those who may reset the user's security.

@@ -31,9 +31,9 @@ from referee.models import RefereeLicense
 
 class AccountsTestCase(APITestCase):
     def setUp(self):
-        self.staff = make_user("staff", first_name="Sam", last_name="Staff")
-        self.staff.is_staff = True
-        self.staff.save()
+        self.staff = make_user(
+            "staff", first_name="Sam", last_name="Staff", is_staff=True
+        )
         self.jane = make_user(
             "jane", first_name="Jane", last_name="Roe", email="jane@example.com"
         )

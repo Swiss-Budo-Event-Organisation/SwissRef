@@ -38,11 +38,11 @@ from rest_framework.views import APIView
 import audit
 from accounts import deletion
 from accounts.permissions import CHANGE_USERS
+from accounts.permissions import DEACTIVATE_USERS
 from accounts.permissions import DELETE_USERS
 from accounts.permissions import can_change_user
 from accounts.permissions import can_delete_user
 from accounts.permissions import can_set_active
-from accounts.permissions import is_privileged
 from accounts.serializers import DeleteAccountSerializer
 from accounts.serializers import ManagedUserSerializer
 from accounts.serializers import ProfileSerializer
@@ -312,10 +312,11 @@ def listed_users(requester: User) -> QuerySet[User]:
         requester: The user who asks for the list.
 
     Returns:
-        The active users, and for staff members also the deactivated ones.
+        The active users, and for those who may deactivate users also the
+        deactivated ones.
     """
     users = User.objects.exclude(account__deleted=True)
-    if is_privileged(requester):
+    if requester.has_perm(DEACTIVATE_USERS):
         return users.filter(Q(is_active=True) | Q(account__approved__isnull=False))
     return users.filter(is_active=True)
 
@@ -452,8 +453,8 @@ class MaySetActive(BasePermission):
     message = _("Only members of the commission may deactivate or reactivate users.")
 
     def has_permission(self, request: Request, view: APIView) -> bool:
-        """Allow staff members."""
-        return bool(request.user and request.user.is_staff)
+        """Allow those who may deactivate users."""
+        return bool(request.user and request.user.has_perm(DEACTIVATE_USERS))
 
     def has_object_permission(self, request: Request, view: APIView, obj: User) -> bool:
         """Allow deactivating others than oneself, as the permissions say."""

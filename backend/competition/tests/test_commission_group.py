@@ -126,3 +126,52 @@ class TestCommissionMigration(TransactionTestCase):
         group = apps.get_model("auth", "Group").objects.get(name="Commission")
         self.assertFalse(group.user_set.exists())
         self.assertFalse(group.permissions.exists())
+
+
+class TestCommissionUserPermissions(TestCase):
+    def setUp(self):
+        self.commission = member_of("commission", "Commission", is_staff=True)
+        self.flag_only = make_user("flag", is_staff=True, commission=False)
+        self.other = make_user("other")
+
+    def test_the_commission_holds_the_user_permissions(self):
+        codenames = set(
+            Group.objects.get(name="Commission").permissions.values_list(
+                "codename", flat=True
+            )
+        )
+        self.assertTrue(
+            {
+                "deactivate_user",
+                "reset_security",
+                "assign_groups",
+                "view_full_profiles",
+                "view_all_examinations",
+            }
+            <= codenames
+        )
+        # Not what staff members never had.
+        for codename in ("change_user", "delete_user", "approve_account"):
+            self.assertNotIn(codename, codenames)
+
+    def test_the_staff_flag_alone_grants_nothing(self):
+        from accounts import permissions as accounts_permissions
+
+        user = self.flag_only
+        self.assertFalse(accounts_permissions.can_set_active(user, self.other))
+        self.assertFalse(accounts_permissions.can_reset_security(user, self.other))
+        self.assertFalse(accounts_permissions.can_list_groups(user))
+        self.assertTrue(
+            accounts_permissions.can_set_active(self.commission, self.other)
+        )
+        self.assertTrue(
+            accounts_permissions.can_reset_security(self.commission, self.other)
+        )
+
+    def test_nobody_else_holds_them(self):
+        groups = Group.objects.filter(
+            permissions__codename__in=["deactivate_user", "reset_security"]
+        )
+        self.assertEqual(
+            list(groups.values_list("name", flat=True).distinct()), ["Commission"]
+        )

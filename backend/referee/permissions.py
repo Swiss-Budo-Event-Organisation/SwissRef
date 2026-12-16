@@ -21,6 +21,9 @@ if TYPE_CHECKING:
     from competition.models import CompetitionCategory
 
 
+VIEW_ALL_EXAMINATIONS = "referee.view_all_examinations"
+
+
 def examinable_licenses(user: User) -> QuerySet[RefereeLicense]:
     """List the licenses the user may examine.
 
@@ -106,8 +109,9 @@ def viewable_examinations(user: User) -> QuerySet:
 
     These are:
 
-    - everything for staff members and superusers (the admin groups of the
-      categories hold the view permission too, so it doesn't widen this);
+    - everything for those who may view all examinations (the commission group
+      holds the permission, and superusers have it; the groups of the
+      categories hold only the view permission, which is not enough);
     - the examinations for the licenses (levels) the user is an examiner of;
     - the examinations of the regions the user administers: those of
       candidates who are members of the member group of one of the
@@ -125,11 +129,9 @@ def viewable_examinations(user: User) -> QuerySet:
     """
     from django.db.models import Q
 
-    from accounts.permissions import is_privileged
-
     if not user.is_authenticated or not user.is_active:
         return Examination.objects.none()
-    if is_privileged(user):
+    if user.has_perm(VIEW_ALL_EXAMINATIONS):
         return Examination.objects.all()
     categories = _administered_categories(user)
     members = categories.exclude(members=None).values("members")
@@ -142,12 +144,10 @@ def viewable_examinations(user: User) -> QuerySet:
 
 def can_view_examinations(user: User) -> bool:
     """May the user open the list of examinations? It may be empty."""
-    from accounts.permissions import is_privileged
-
     if user is None or not user.is_authenticated or not user.is_active:
         return False
     return bool(
-        is_privileged(user)
+        user.has_perm(VIEW_ALL_EXAMINATIONS)
         or examinable_licenses(user).exists()
         or _administered_categories(user).exists()
     )

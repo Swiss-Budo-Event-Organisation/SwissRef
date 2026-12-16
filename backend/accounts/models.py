@@ -155,6 +155,10 @@ class Account(models.Model):
         permissions = [
             ("approve_account", _("Can approve accounts")),
             ("send_email", _("Can send e-mails to users")),
+            ("deactivate_user", _("Can deactivate and reactivate users")),
+            ("reset_security", _("Can reset the login security of users")),
+            ("assign_groups", _("Can assign users to groups")),
+            ("view_full_profiles", _("Can see and change the full profiles of users")),
         ]
 
     def __str__(self) -> str:
