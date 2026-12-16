@@ -1,21 +1,28 @@
 from datetime import timedelta
 
+from celery import Task
 from celery import shared_task
 from django.core import mail
 from django.utils import timezone
 
 from accounts.models import PENDING_DAYS
 from accounts.models import UNCONFIRMED_HOURS
+from helper import mail as mailing
 
 
-@shared_task
-def send_plain_mail(subject: str, body: str, to: list[str], html: str = "") -> None:
+@shared_task(bind=True)
+def send_plain_mail(
+    self: Task, subject: str, body: str, to: list[str], html: str = ""
+) -> None:
     """Send one e-mail to each recipient.
 
     It is the plain text, with the HTML version as an alternative if there is
-    one. The name stays for the tasks queued before.
+    one. Each recipient gets theirs on its own, so one address that fails does
+    not lose the others; the task tries again, with a longer wait each time,
+    for those that failed. The name stays for the tasks queued before.
 
     Args:
+        self: The task.
         subject: The subject line.
         body: The plain text.
         to: The recipients' addresses.
@@ -27,7 +34,12 @@ def send_plain_mail(subject: str, body: str, to: list[str], html: str = "") -> N
         if html:
             message.attach_alternative(html, "text/html")
         messages.append(message)
-    mail.get_connection().send_messages(messages)
+    failed = mailing.send_each(messages)
+    if failed and self.request.retries < mailing.MAX_RETRIES:
+        raise self.retry(
+            args=(subject, body, mailing.recipients(failed), html),
+            countdown=mailing.retry_delay(self.request.retries),
+        )
 
 
 @shared_task

@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.db import transaction
 from django.http import Http404
 from django.http import HttpResponse
 from django.urls import reverse
@@ -15,6 +16,7 @@ from calendars.feed import build
 from calendars.models import CalendarFeed
 from calendars.models import new_token
 from calendars.serializers import CalendarFeedSerializer
+from calendars.tasks import build_feed
 
 
 def _feed_data(request: Request, feed: CalendarFeed) -> dict:
@@ -60,7 +62,7 @@ class CalendarFeedView(APIView):
     def put(self, request: Request) -> Response:
         """Switch the user's feed on or off.
 
-        Switching it on builds it right away.
+        Switching it on builds it in the background.
 
         Args:
             request: The current request, with `enabled`.
@@ -74,7 +76,9 @@ class CalendarFeedView(APIView):
         feed.enabled = serializer.validated_data["enabled"]
         feed.save(update_fields=["enabled"])
         if feed.enabled:
-            build(feed)
+            # Built in the background; calendar apps that fetch it first build
+            # it themselves (see CalendarFeedFileView).
+            transaction.on_commit(lambda: build_feed.delay(feed.pk))
         return Response(_feed_data(request, feed))
 
 

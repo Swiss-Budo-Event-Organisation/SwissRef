@@ -12,6 +12,7 @@ from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.tasks import send_plain_mail
 from api.tests.helpers import admin_login_data
 from competition.models import Accommodation
 from competition.models import AccommodationRequest
@@ -21,7 +22,6 @@ from competition.models import ExpenseDay
 from competition.models import ExpenseSettings
 from competition.models import Grade
 from competition.models import Invitation
-from competition.tasks import send_mails
 from helper.models import Address
 from ref_sys.tests.factories import make_competition
 from ref_sys.tests.factories import make_event
@@ -134,18 +134,16 @@ class TestRefereeSignal(TestCase):
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class TestSendMails(TestCase):
-    def test_send_mails_task(self):
-        messages = [
-            mail.EmailMessage("Subject 1", "Body", to=["a@example.com"]),
-            mail.EmailMessage("Subject 2", "Body", to=["b@example.com"]),
-        ]
-        send_mails(messages)
-        self.assertEqual([m.subject for m in mail.outbox], ["Subject 1", "Subject 2"])
+    def test_send_mail_task_writes_to_each_recipient(self):
+        send_plain_mail.delay("Subject", "Body", ["a@example.com", "b@example.com"])
+        self.assertEqual(
+            [m.to for m in mail.outbox], [["a@example.com"], ["b@example.com"]]
+        )
 
     def test_task_is_registered_with_celery(self):
         from ref_sys.celery import app
 
-        self.assertIn("competition.tasks.send_mails", app.tasks)
+        self.assertIn("accounts.tasks.send_plain_mail", app.tasks)
         self.assertEqual(app.conf.result_backend, "django-db")
         self.assertTrue(app.conf.result_extended)
 

@@ -159,8 +159,8 @@ class TestStatusChanged(TestCase):
         self.assertFalse(PushSubscription.objects.exists())
 
     def test_other_failures_keep_the_device(self, webpush):
-        response = mock.Mock(status_code=500)
-        webpush.side_effect = WebPushException("Server error", response=response)
+        response = mock.Mock(status_code=400)
+        webpush.side_effect = WebPushException("Bad request", response=response)
         # The on-commit callbacks run when captureOnCommitCallbacks exits,
         # so assertLogs has to enclose it to see the warning.
         with (
@@ -174,9 +174,19 @@ class TestStatusChanged(TestCase):
             logs.output,
             [
                 f"WARNING:push.tasks:Push to subscription {subscription.pk} "
-                "of anna failed (HTTP 500), keeping it: Server error"
+                "of anna failed (HTTP 400), keeping it: Bad request"
             ],
         )
+
+    def test_server_errors_are_tried_again_for_those_devices(self, webpush):
+        from celery.exceptions import Retry
+
+        response = mock.Mock(status_code=503)
+        webpush.side_effect = WebPushException("Unavailable", response=response)
+        with self.assertRaises(Retry):
+            with self.captureOnCommitCallbacks(execute=True):
+                notify.status_changed(self.application)
+        self.assertTrue(PushSubscription.objects.exists())
 
 
 @override_settings(**KEYS)

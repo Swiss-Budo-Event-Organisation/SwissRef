@@ -315,6 +315,10 @@ CELERY_BROKER_URL = env.str("CELERY_BROKER_URL", default="redis://valkey:6379/0"
 CELERY_RESULT_BACKEND = "django-db"
 CELERY_RESULT_EXTENDED = True
 CELERY_TIMEZONE = "Europe/Zurich"
+# A task that hangs, e.g. on an unreachable mail server, does not hold a
+# worker for ever.
+CELERY_TASK_SOFT_TIME_LIMIT = 540
+CELERY_TASK_TIME_LIMIT = 600
 # The database scheduler of django_celery_beat picks these up.
 CELERY_BEAT_SCHEDULE = {
     "pending-accounts-daily-digest": {

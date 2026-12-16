@@ -3,57 +3,75 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
+from celery import Task
 from celery import shared_task
 from django.core import mail
+
+from helper import mail as mailing
 
 if TYPE_CHECKING:
     from competition.models import Event
 
 
-@shared_task
-def send_mails(messages: list[mail.EmailMessage]) -> None:
-    """Send e-mails over one connection.
+def _only(messages: list[mail.EmailMessage], only: list[str] | None) -> list:
+    """Keep the e-mails to the addresses, all of them if none are given."""
+    if only is None:
+        return messages
+    return [m for m in messages if set(m.to) & set(only)]
+
+
+@shared_task(bind=True)
+def send_invitation_mails(
+    self: Task, invitation_id: int, only: list[str] | None = None
+) -> None:
+    """E-mail a sent invitation to everyone it concerns.
+
+    Each e-mail goes out on its own. The task tries again, with a longer wait
+    each time, for the addresses that failed (`only` when it does).
 
     Args:
-        messages: The e-mails.
+        self: The task.
+        invitation_id: The id of the invitation.
+        only: The addresses to write to, everyone if left out.
     """
-    connection = mail.get_connection()
-    connection.send_messages(messages)
-
-
-@shared_task
-def send_invitation_mails(invitation_id: int) -> None:
-    """E-mail a sent invitation to everyone it concerns."""
     from competition.invitations import invitation_mails
     from competition.models import Invitation
 
     invitation = Invitation.objects.select_related(
         "competition__event__location__address", "sender__account"
     ).get(pk=invitation_id)
-    messages = invitation_mails(invitation)
-    if messages:
-        mail.get_connection().send_messages(messages)
+    failed = mailing.send_each(_only(invitation_mails(invitation), only))
+    if failed and self.request.retries < mailing.MAX_RETRIES:
+        raise self.retry(
+            args=(invitation_id, mailing.recipients(failed)),
+            countdown=mailing.retry_delay(self.request.retries),
+        )
 
 
-@shared_task
+@shared_task(bind=True)
 def send_accommodation_mails(
+    self: Task,
     event_id: int,
     sender_id: int | None,
     user_ids: list[int],
     emails: list[str],
     message: str = "",
+    only: list[str] | None = None,
 ) -> None:
     """E-mail the booking list of an event to the users and addresses.
 
     See competition.accommodation.request_mails. It takes plain values: the
-    e-mail is not saved.
+    e-mail is not saved. Each e-mail goes out on its own, and the task tries
+    again, with a longer wait each time, for the addresses that failed.
 
     Args:
+        self: The task.
         event_id: The id of the event.
         sender_id: The id of the user who sends it.
         user_ids: The ids of the users to write to.
         emails: Further addresses.
         message: The sender's message.
+        only: The addresses to write to, everyone if left out.
     """
     from django.contrib.auth.models import User
 
@@ -65,9 +83,14 @@ def send_accommodation_mails(
         return
     sender = User.objects.select_related("account").filter(pk=sender_id).first()
     users = User.objects.select_related("account").filter(pk__in=user_ids)
-    messages = request_mails(event, sender, users, emails, message)
-    if messages:
-        mail.get_connection().send_messages(messages)
+    messages = _only(request_mails(event, sender, users, emails, message), only)
+    failed = mailing.send_each(messages)
+    if failed and self.request.retries < mailing.MAX_RETRIES:
+        raise self.retry(
+            args=(event_id, sender_id, user_ids, emails, message),
+            kwargs={"only": mailing.recipients(failed)},
+            countdown=mailing.retry_delay(self.request.retries),
+        )
 
 
 # Events are archived this many months after they ended.
