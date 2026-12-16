@@ -9,9 +9,7 @@ function EventExpensesPage() {
     if (id === undefined) return <NotFound />;
     return (
         <>
-            <div className="mb-3">
-                <BackButton fallback={`/events/${id}`} />
-            </div>
+            <BackButton fallback={`/events/${id}`} />
             <OwnExpenses event={id} />
         </>
     );

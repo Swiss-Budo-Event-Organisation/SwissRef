@@ -8,9 +8,7 @@ function ErrorLogDetailPage() {
     const pk = Number(useParams().pk);
     return (
         <>
-            <div className="mb-3">
-                <BackButton fallback="/errors" />
-            </div>
+            <BackButton fallback="/errors" />
             <h1 className="mb-3">{t("titles.error")}</h1>
             {Number.isInteger(pk) ? <ErrorDetail pk={pk} /> : null}
         </>
