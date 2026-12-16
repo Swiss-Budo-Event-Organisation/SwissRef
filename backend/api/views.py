@@ -72,7 +72,6 @@ from competition.invitations import invitation_overview
 from competition.invitations import missing_emails
 from competition.invitations import received_invitation
 from competition.invitations import save_invitation
-from competition.invitations import send_invitation
 from competition.invitations import with_has_invitation
 from competition.invitations import with_head_referee_user
 from competition.models import AccommodationRequest
@@ -264,8 +263,16 @@ def _save_and_notify(serializer: BaseSerializer, user: User) -> None:
         serializer: The validated serializer of the application.
         user: The user who changes it.
     """
-    before = serializer.instance.status
-    application = serializer.save()
+    instance = serializer.instance
+    before = instance.status
+    after = serializer.validated_data.get("status", before)
+    extra = {}
+    if after != before and after not in accommodation.INACTIVE:
+        # Saved with the status, so that the application is logged once.
+        request = accommodation.request_of(instance.user, instance.competition.event)
+        if request is not None and instance.accommodation_request_id != request.pk:
+            extra["accommodation_request"] = request
+    application = serializer.save(**extra)
     if application.status != before:
         transaction.on_commit(
             lambda: notify_status_changed.delay([application.pk], user.pk)
@@ -274,8 +281,6 @@ def _save_and_notify(serializer: BaseSerializer, user: User) -> None:
             accommodation.drop_if_unused(
                 application.user, application.competition.event
             )
-        else:
-            accommodation.link_request(application)
 
 
 class DetailUserView(generics.RetrieveUpdateAPIView):
@@ -1197,6 +1202,7 @@ class CompetitionInvitationView(APIView):
 
     permission_classes = [IsAuthenticated]
     send = False
+    email = True
 
     def get_competition(self) -> Competition:
         """Find the competition of the URL, if the user may invite for it.
@@ -1231,7 +1237,7 @@ class CompetitionInvitationView(APIView):
             competition: The competition to invite for.
 
         Returns:
-            The saved invitation.
+            The saved invitation, sent if this view sends it.
         """
         ensure_not_archived(competition.event)
         serializer = InvitationFormSerializer(
@@ -1246,7 +1252,12 @@ class CompetitionInvitationView(APIView):
         serializer.is_valid(raise_exception=True)
         # Sending gives the applications their final status.
         return save_invitation(
-            competition, **serializer.validated_data, update_statuses=not self.send
+            competition,
+            **serializer.validated_data,
+            update_statuses=not self.send,
+            send=self.send,
+            sender=request.user,
+            email=self.email,
         )
 
     def put(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -1270,7 +1281,7 @@ class SendCompetitionInvitationView(CompetitionInvitationView):
     def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Save the invitation and send it, with the referees without an address."""
         competition = self.get_competition()
-        invitation = send_invitation(self.save(request, competition), request.user)
+        invitation = self.save(request, competition)
         data = invitation_overview(competition, request.user)
         data["missing_email"] = missing_emails(invitation)
         return Response(data)
@@ -1285,15 +1296,14 @@ class MarkCompetitionInvitationSentView(CompetitionInvitationView):
     """
 
     send = True
+    email = False
     http_method_names = ["post", "options"]
 
     @transaction.atomic(savepoint=False)
     def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Save the invitation as sent without e-mails, and give the text to send."""
         competition = self.get_competition()
-        invitation = send_invitation(
-            self.save(request, competition), request.user, email=False
-        )
+        invitation = self.save(request, competition)
         data = invitation_overview(competition, request.user)
         data["email"] = invitation_email_text(invitation)
         return Response(data)

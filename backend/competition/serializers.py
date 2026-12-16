@@ -1431,7 +1431,10 @@ class EventFormSerializer(serializers.ModelSerializer):
         if accommodations is not None:
             self._save_accommodations(instance, accommodations)
         # The days were checked in validate().
-        existing = {c.pk: c for c in instance.competitions.all()}
+        existing = {c.pk: c for c in instance.competitions.prefetch_related("category")}
+        for competition in existing.values():
+            # Known already, so that logging a change doesn't query for it.
+            competition.event = instance
         ids = {c.get("id") for c in competitions}
         removed = [c for pk, c in existing.items() if pk not in ids]
 
@@ -1451,9 +1454,16 @@ class EventFormSerializer(serializers.ModelSerializer):
                 competition = Competition.objects.create(event=instance, **data)
             else:
                 competition = existing[pk]
-                for field, value in data.items():
-                    setattr(competition, field, value)
-                competition.save()
+                # Days that are the same as saved are left alone, which also
+                # keeps them out of the log and out of the calendar feeds.
+                if any(getattr(competition, f) != v for f, v in data.items()):
+                    for field, value in data.items():
+                        setattr(competition, field, value)
+                    competition.save()
+                if {c.pk for c in competition.category.all()} == {
+                    c.pk for c in categories
+                }:
+                    continue
             competition.category.set(categories)
         return instance
 
@@ -1461,8 +1471,12 @@ class EventFormSerializer(serializers.ModelSerializer):
         """Add the event's days and accommodations to the representation."""
         data = super().to_representation(instance)
         # With the context, or the fields that depend on the user are empty.
+        request = self.context.get("request")
+        competitions = instance.competitions.all()
+        if request is not None and request.user.is_authenticated:
+            competitions = _competitions_with_what_they_show(competitions, request.user)
         data["competitions"] = CompetitionSerializer(
-            instance.competitions.all(), many=True, context=self.context
+            competitions, many=True, context=self.context
         ).data
         data["accommodations"] = NestedAccommodationSerializer(
             instance.accommodations.select_related("address"), many=True
@@ -1699,6 +1713,39 @@ class CreateGradesSerializer(GradesFormSerializer):
 
     competition = serializers.PrimaryKeyRelatedField(
         queryset=Competition.objects.select_related("event")
+    )
+
+
+def _competitions_with_what_they_show(
+    competitions: QuerySet[Competition], user: User
+) -> QuerySet[Competition]:
+    """Load what CompetitionSerializer shows of the competitions in few queries.
+
+    Args:
+        competitions: The competitions.
+        user: The requesting user.
+
+    Returns:
+        The competitions with their categories, invitor, whether an invitation
+        was sent and the user's own application loaded.
+    """
+    return (
+        with_head_referee_user(competitions.select_related("invitor"))
+        .annotate(
+            has_sent_invitation=Exists(
+                Invitation.objects.filter(
+                    competition=OuterRef("pk"), sent__isnull=False
+                )
+            )
+        )
+        .prefetch_related(
+            "category",
+            Prefetch(
+                "applications",
+                queryset=Application.objects.filter(user__user=user),
+                to_attr="own_applications",
+            ),
+        )
     )
 
 

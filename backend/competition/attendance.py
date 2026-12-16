@@ -31,7 +31,8 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from competition.grades import attended
+import audit
+from competition.grades import attended_ids
 from competition.grades import can_confirm_attendance
 from competition.grades import can_edit_admin_note
 from competition.grades import can_grade
@@ -154,14 +155,14 @@ def attendance_rows(competition: Competition) -> list[Row]:
     invited_ids = set()
     if invitation is not None:
         for invited in invitation.invited_referees.select_related(
-            "application__user__user"
+            "application__user__user", "application__competition__event"
         ):
             rows.append(Row(invited.application, invited.role, invited=True))
             invited_ids.add(invited.application_id)
     added = (
         competition.applications.filter(status__in=ADDED_STATUSES)
         .exclude(pk__in=invited_ids)
-        .select_related("user__user")
+        .select_related("user__user", "competition__event")
     )
     rows += [Row(application, Role.REFEREE, invited=False) for application in added]
     return sorted(rows, key=lambda row: name_key(row.referee))
@@ -212,6 +213,8 @@ def save_attendance(
     """
     rows = {row.application.pk: row for row in attendance_rows(competition)}
     errors = []
+    now = timezone.now()
+    changed = []
     for entry in entries:
         row = rows.get(entry["application"])
         if row is None:
@@ -219,7 +222,9 @@ def save_attendance(
         status = STATUS_OF[entry["attendance"]]
         if row.application.status != status:
             row.application.status = status
-            row.application.save(update_fields=["status", "modified"])
+            row.application.modified = now
+            changed.append(row.application)
+    audit.bulk_save(changed, ["status", "modified"])
 
     listed = {row.referee.pk for row in rows.values()}
     for referee in added:
@@ -260,17 +265,28 @@ def _remove_grades_of_absent(
         AttendanceError: If an entry is locked, after rolling back.
     """
     event = competition.event
+    rows = list(rows)
+    ids = [row.referee.pk for row in rows]
+    exams: dict[int, list[Examination]] = {}
+    for exam in Examination.objects.filter(
+        competition=competition, candidate__in=ids
+    ).select_related("license", "candidate__user"):
+        exams.setdefault(exam.candidate_id, []).append(exam)
+    event_grades: dict[int, list[Grade]] = {}
+    for grade in Grade.objects.filter(event=event, referee__in=ids).select_related(
+        "event", "referee__user"
+    ):
+        event_grades.setdefault(grade.referee_id, []).append(grade)
+    present = attended_ids(event, ids)
     removed = []
     errors = []
     for row in rows:
         referee = row.referee
         doomed = []
         if row.application.status != Status.PARTICIPATED:
-            doomed += Examination.objects.filter(
-                competition=competition, candidate=referee
-            )
-        if not attended(referee, event):
-            doomed += Grade.objects.filter(event=event, referee=referee)
+            doomed += exams.get(referee.pk, [])
+        if referee.pk not in present:
+            doomed += event_grades.get(referee.pk, [])
         if user is not None and any(is_locked(user, entry) for entry in doomed):
             errors.append(
                 f"{referee.name}: "
@@ -310,6 +326,24 @@ def save_grades(competition: Competition, entries: list[dict], user: User) -> No
     event = competition.event
     rows = {row.application.pk: row for row in attendance_rows(competition)}
     may_admin = can_edit_admin_note(user, event)
+    # What is saved already, looked up once for all of them.
+    ids = [row.referee.pk for row in rows.values()]
+    known = Known(
+        grades={
+            grade.referee_id: grade
+            for grade in Grade.objects.filter(event=event, referee__in=ids)
+            .select_related("event", "referee__user")
+            .order_by("-pk")
+        },
+        exams={},
+        attended=attended_ids(event, ids),
+    )
+    for exam in (
+        Examination.objects.filter(competition=competition, candidate__in=ids)
+        .select_related("license", "candidate__user")
+        .order_by("-pk")
+    ):
+        known.exams[exam.candidate_id] = exam
     errors = []
     for entry in entries:
         row = rows.get(entry["application"])
@@ -319,12 +353,12 @@ def save_grades(competition: Competition, entries: list[dict], user: User) -> No
         if row.application.status != Status.PARTICIPATED:
             errors.append(f"{referee.name}: Only referees who attended get a grade.")
             continue
-        error = save_grade(event, referee, entry, user, may_admin)
+        error = save_grade(event, referee, entry, user, may_admin, known)
         if error is None and "exam" in entry:
-            error = _save_exam(competition, row, entry["exam"], user)
+            error = _save_exam(competition, row, entry["exam"], user, known)
         if error is None:
             # A new or removed grade changes the grade the exam links to.
-            _link_exam_grade(competition, referee)
+            _link_exam_grade(competition, referee, known)
         if error is not None:
             errors.append(f"{referee.name}: {error}")
     if errors:
@@ -362,12 +396,33 @@ def next_licenses(referees: Iterable[Referee]) -> dict[int, RefereeLicense | Non
     return result
 
 
-def _link_exam_grade(competition: Competition, referee: Referee) -> None:
+@dataclass
+class Known:
+    """
+    The grades and exams saved before the grades are saved, by referee id,
+    which the saving keeps up to date, so that it takes the same queries for
+    any number of referees.
+    """
+
+    grades: dict[int, Grade]
+    exams: dict[int, Examination]
+    attended: set[int]
+
+
+def _link_exam_grade(
+    competition: Competition, referee: Referee, known: Known | None = None
+) -> None:
     """Link the exam recorded for the competition to the current grade."""
-    exam = competition_exam(competition, referee)
+    if known is None:
+        exam = competition_exam(competition, referee)
+    else:
+        exam = known.exams.get(referee.pk)
     if exam is None:
         return
-    grade = Grade.objects.filter(event=competition.event, referee=referee).first()
+    if known is None:
+        grade = Grade.objects.filter(event=competition.event, referee=referee).first()
+    else:
+        grade = known.grades.get(referee.pk)
     if exam.grade_id != (grade.pk if grade is not None else None):
         exam.grade = grade
         exam.save(update_fields=["grade"])
@@ -389,7 +444,11 @@ def _unchanged(exam: Examination, data: dict[str, Any]) -> bool:
 
 
 def _save_exam(
-    competition: Competition, row: Row, data: dict[str, Any] | None, user: User
+    competition: Competition,
+    row: Row,
+    data: dict[str, Any] | None,
+    user: User,
+    known: Known | None = None,
 ) -> str | None:
     """Save the exam result of an exam candidate.
 
@@ -401,12 +460,16 @@ def _save_exam(
         row: The row of the candidate.
         data: The exam, None to remove it.
         user: The user who saves it.
+        known: What is saved already, if the caller looked it up.
 
     Returns:
         What is wrong, None if the exam was saved.
     """
     referee = row.referee
-    exam = competition_exam(competition, referee)
+    if known is None:
+        exam = competition_exam(competition, referee)
+    else:
+        exam = known.exams.get(referee.pk)
     if row.role != Role.EXAM_CANDIDATE:
         return _("Only exam candidates get an exam result.") if data else None
     if (data is None and exam is None) or (data is not None and _unchanged(exam, data)):
@@ -422,6 +485,8 @@ def _save_exam(
             ) % {"license": license}
     if data is None:
         exam.delete()
+        if known is not None:
+            known.exams.pop(referee.pk, None)
         return None
     if exam is None:
         head = head_referee(competition)
@@ -433,13 +498,25 @@ def _save_exam(
     exam.license = data["license"]
     exam.passed = data["passed"]
     exam.date = timezone.localdate(competition.start)
-    exam.grade = Grade.objects.filter(event=competition.event, referee=referee).first()
+    if known is None:
+        exam.grade = Grade.objects.filter(
+            event=competition.event, referee=referee
+        ).first()
+    else:
+        exam.grade = known.grades.get(referee.pk)
     exam.save()
+    if known is not None:
+        known.exams[referee.pk] = exam
     return None
 
 
 def save_grade(
-    event: Event, referee: Referee, entry: dict[str, Any], user: User, may_admin: bool
+    event: Event,
+    referee: Referee,
+    entry: dict[str, Any],
+    user: User,
+    may_admin: bool,
+    known: Known | None = None,
 ) -> str | None:
     """Save the grade of one entry.
 
@@ -452,13 +529,17 @@ def save_grade(
         entry: The sent grade and notes.
         user: The user who saves it.
         may_admin: Whether the user may write the admin note.
+        known: What is saved already, if the caller looked it up.
 
     Returns:
         What is wrong, None if the grade was saved.
     """
     if not {"grade", "feedback_note", "admin_note"} & entry.keys():
         return None
-    grade = Grade.objects.filter(event=event, referee=referee).first()
+    if known is None:
+        grade = Grade.objects.filter(event=event, referee=referee).first()
+    else:
+        grade = known.grades.get(referee.pk)
     old_value = grade.grade if grade is not None else None
     old_feedback = grade.feedback_note if grade is not None else ""
     old_admin_note = grade.admin_note if grade is not None else ""
@@ -485,10 +566,14 @@ def save_grade(
                 grade.save()
             else:
                 grade.delete()
+                if known is not None:
+                    known.grades.pop(referee.pk, None)
         return None
 
     if grade is None or (new_value and value is not None):
-        problem = grade_problem(event, referee)
+        problem = grade_problem(
+            event, referee, known.attended if known is not None else None
+        )
         if problem is not None:
             return problem
     if grade is None:
@@ -501,6 +586,8 @@ def save_grade(
     grade.feedback_note = feedback
     grade.admin_note = admin_note
     grade.save()
+    if known is not None:
+        known.grades[referee.pk] = grade
     return None
 
 

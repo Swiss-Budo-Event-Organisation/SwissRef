@@ -55,6 +55,12 @@ _AUDIT_RELATED = (
     "accommodation_request__referee__user",
 )
 Role = InvitedReferee.Role
+# What the log entries of an invited referee describe it with.
+_ROW_RELATED = (
+    "invitation__competition__event",
+    "application__competition__event",
+    "application__user__user",
+)
 
 # The order in which the roles are listed, with the heading of each group.
 ROLE_ORDER = [
@@ -438,11 +444,22 @@ def _set_invited(
         travel: The travel group of each referee id, if any.
     """
     travel = travel or {}
-    existing = {row.application_id: row for row in invitation.invited_referees.all()}
+    existing = {
+        row.application_id: row
+        for row in invitation.invited_referees.select_related(
+            "application__competition__event", "application__user__user"
+        )
+    }
+    for row in existing.values():
+        # Known already, so that logging a change doesn't query for it.
+        row.invitation = invitation
     keep = {application.pk for application in wanted}
-    for application_id, row in existing.items():
-        if application_id not in keep:
-            row.delete()
+    audit.bulk_delete(
+        InvitedReferee.objects.filter(
+            pk__in=[row.pk for pk, row in existing.items() if pk not in keep]
+        ),
+        select_related=_ROW_RELATED,
+    )
     # The head referee last: there is only one per invitation.
     changed = [
         (existing[application.pk], role, travel.get(application.user_id))
@@ -453,10 +470,14 @@ def _set_invited(
             or existing[application.pk].travel_group != travel.get(application.user_id)
         )
     ]
-    for row, role, group in sorted(changed, key=lambda c: c[1] == Role.HEAD_REFEREE):
-        row.role = role
-        row.travel_group = group
-        row.save()
+    for head in (False, True):
+        rows = []
+        for row, role, group in changed:
+            if (role == Role.HEAD_REFEREE) == head:
+                row.role = role
+                row.travel_group = group
+                rows.append(row)
+        audit.bulk_save(rows, ["role", "travel_group"])
     audit.bulk_create(
         InvitedReferee,
         [
@@ -483,8 +504,11 @@ def save_invitation(
     travel_groups: int = 0,
     travel_group_of: dict[Referee, int] | None = None,
     update_statuses: bool = True,
+    send: bool = False,
+    sender: User | None = None,
+    email: bool = True,
 ) -> Invitation:
-    """Save the draft of the invitation.
+    """Save the draft of the invitation, and send it if asked to.
 
     Selected applications become selected, the others not selected. Referees
     who were already invited stay invited until the changed invitation is
@@ -503,9 +527,14 @@ def save_invitation(
         update_statuses: Whether to mark the applications as selected or not
             selected. Left out when the draft is sent right away, which
             gives them their final status.
+        send: Whether to send the invitation as it is saved, see
+            `send_invitation`. The invitation is saved once, as sent, so the
+            audit log shows one entry for it.
+        sender: The invitor who sends it.
+        email: Whether to e-mail the referees when sending.
 
     Returns:
-        The draft.
+        The draft, or the sent invitation.
     """
     roles = _with_roles(referees)
 
@@ -518,12 +547,19 @@ def save_invitation(
     invitation.message = message
     invitation.copy_emails = _unique_emails(copy_emails)
     invitation.travel_groups = travel_groups
+    if send:
+        invitation.sent = timezone.now()
+        invitation.sender = sender
+        invitation.emailed = email
     invitation.save()
     invitation.send_copy.set(copy_users)
 
     invited = _applications(competition, roles)
     travel = {r.pk: group for r, group in (travel_group_of or {}).items()}
     _set_invited(invitation, dict(zip(invited, roles.values(), strict=True)), travel)
+    if send:
+        _after_sending(invitation, sender, email)
+        return invitation
     if not update_statuses:
         return invitation
     _update_statuses(
@@ -561,12 +597,26 @@ def send_invitation(
     """
     if invitation.is_sent:
         raise ValueError(_("This invitation was already sent."))
-    competition = invitation.competition
     invitation.sent = timezone.now()
     invitation.sender = sender
     invitation.emailed = email
     invitation.save(update_fields=["sent", "sender", "emailed", "modified"])
+    _after_sending(invitation, sender, email)
+    return invitation
 
+
+def _after_sending(invitation: Invitation, sender: User | None, email: bool) -> None:
+    """Do what sending an invitation causes, once it is saved as sent.
+
+    The invited applications become invited, all others declined, the
+    referees are told, and their calendar feeds rebuilt.
+
+    Args:
+        invitation: The invitation, saved as sent.
+        sender: The invitor.
+        email: Whether to e-mail the referees.
+    """
+    competition = invitation.competition
     invited = list(
         invitation.invited.select_related("user__user__account", "competition__event")
     )
@@ -606,7 +656,6 @@ def send_invitation(
     schedule_rebuild(
         Referee.objects.filter(pk__in=referee_ids).values_list("user_id", flat=True)
     )
-    return invitation
 
 
 @transaction.atomic

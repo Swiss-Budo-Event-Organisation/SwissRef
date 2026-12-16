@@ -146,6 +146,44 @@ class TestApplyWithRequest(AccommodationTestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("departure", response.data["accommodation_request"])
 
+    def test_reactivating_logs_status_and_link_in_one_entry(self):
+        from audit.models import LogEntry
+
+        withdrawn = Application.objects.create(
+            user=self.anna.referee,
+            competition=self.day2,
+            status=Application.Status.CANCELLED,
+        )
+        request = AccommodationRequest.objects.create(
+            event=self.event, referee=self.anna.referee
+        )
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            reverse("application-manage", args=[withdrawn.pk]),
+            {"status": Application.Status.APPLIED},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        withdrawn.refresh_from_db()
+        self.assertEqual(withdrawn.accommodation_request, request)
+        entry = LogEntry.objects.filter(
+            target_type__model="application", target_id=str(withdrawn.pk)
+        ).latest("id")
+        self.assertEqual(entry.action, "updated")
+        self.assertEqual(
+            {c["field"] for c in entry.changes}, {"status", "accommodation_request"}
+        )
+        self.assertEqual(
+            LogEntry.objects.filter(
+                target_type__model="application",
+                target_id=str(withdrawn.pk),
+                batch_id=entry.batch_id,
+            ).count(),
+            1,
+        )
+
     def test_stay_must_fit_the_offer(self):
         # Check-in from 15:00 the day before, check-out until 11:00.
         self.hotel.start = at(self.first_day - timedelta(days=1), 15)

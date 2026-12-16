@@ -426,6 +426,27 @@ class TestAssignmentWithInvitations(AssignmentTestCase):
         # taken out of the grid.
         self.assertEqual(self.status_in(self.ben, self.competition), Status.APPLIED)
 
+    def test_each_application_is_logged_once_with_its_final_status(self):
+        from audit.models import LogEntry
+
+        self.save(self.anna, self.ben, head_referee=self.anna)
+        before = LogEntry.objects.count()
+        self.pick({self.competition: [self.anna, self.cleo]})
+
+        entries = LogEntry.objects.filter(
+            target_type__model="application", id__gt=before
+        )
+        changes = [
+            (e.target_id, c["old"], c["new"])
+            for e in entries
+            for c in e.changes
+            if c["field"] == "status"
+        ]
+        ids = [change[0] for change in changes]
+        self.assertEqual(len(ids), len(set(ids)))
+        ben = Application.objects.get(user=self.ben, competition=self.competition)
+        self.assertIn((str(ben.pk), Status.SELECTED, Status.APPLIED), changes)
+
     def test_a_draft_keeps_the_travel_groups_of_those_who_stay(self):
         self.save(
             self.anna,
