@@ -30,7 +30,10 @@ function entry(id: number, extra: Partial<ErrorEntry> = {}): ErrorEntry {
 }
 
 function open(ui: React.ReactElement, isStaff = true) {
-    (getRequest as Mock).mockResolvedValue({ is_staff: isStaff, permissions: [] });
+    (getRequest as Mock).mockResolvedValue({
+        is_staff: isStaff,
+        permissions: isStaff ? ["errorlog.view_errorlog"] : [],
+    });
     return renderWithProviders(<main>{ui}</main>, { user: 1 });
 }
 

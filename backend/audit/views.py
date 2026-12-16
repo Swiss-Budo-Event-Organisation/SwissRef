@@ -10,7 +10,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from audit.models import LogEntry
-from audit.permissions import IsStaff
+from audit.permissions import VIEW_LOG
+from audit.permissions import has_permission
 from audit.serializers import LogEntrySerializer
 from audit.serializers import target_content_type
 
@@ -33,7 +34,7 @@ class LogView(APIView):
     seen>. The answer has `next_before` while there are older entries.
     """
 
-    permission_classes = [IsStaff]
+    permission_classes = [has_permission(VIEW_LOG)]
 
     def get(self, request: Request) -> Response:
         """List the log entries, newest first, with filters.

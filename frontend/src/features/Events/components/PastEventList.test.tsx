@@ -41,7 +41,12 @@ function event(id: number, name: string, daysAgo: number, open: { id: number; he
 }
 
 function staff(is_staff: boolean) {
-    responses["/api/user/9/"] = { id: 9, username: "hanna", is_staff, permissions: [] };
+    responses["/api/user/9/"] = {
+        id: 9,
+        username: "hanna",
+        is_staff,
+        permissions: is_staff ? ["competition.grade_all_events"] : [],
+    };
 }
 
 beforeEach(() => {

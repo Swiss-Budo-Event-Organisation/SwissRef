@@ -27,9 +27,35 @@ export function useHasPermission(permission: string): boolean | undefined {
     return useCurrentUser((user) => (user.permissions ?? []).includes(permission));
 }
 
-/** Whether the logged-in user is a staff member. */
-export function useIsStaff(): boolean | undefined {
-    return useCurrentUser((user) => Boolean(user.is_staff));
+export const VIEW_LOG = "audit.view_logentry";
+export const VIEW_ERRORS = "errorlog.view_errorlog";
+export const MANAGE_TASKS = "errorlog.manage_tasks";
+export const GRADE_ALL_EVENTS = "competition.grade_all_events";
+export const PURGE_APPLICATION = "competition.purge_application";
+
+/** Whether the user may read the audit log. */
+export function useCanViewLog(): boolean | undefined {
+    return useHasPermission(VIEW_LOG);
+}
+
+/** Whether the user may read the error log. */
+export function useCanViewErrors(): boolean | undefined {
+    return useHasPermission(VIEW_ERRORS);
+}
+
+/** Whether the user may see and run the background jobs. */
+export function useCanManageTasks(): boolean | undefined {
+    return useHasPermission(MANAGE_TASKS);
+}
+
+/** Whether the user may see the open attendance of all competitions. */
+export function useCanSeeAllAttendance(): boolean | undefined {
+    return useHasPermission(GRADE_ALL_EVENTS);
+}
+
+/** Whether the user may delete applications from the database. */
+export function useCanPurgeApplications(): boolean | undefined {
+    return useHasPermission(PURGE_APPLICATION);
 }
 
 export const APPROVE_ACCOUNTS = "accounts.approve_account";

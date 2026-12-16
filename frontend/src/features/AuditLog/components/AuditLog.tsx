@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import CollapsibleCard from "../../../components/CollapsibleCard";
 import LoadError from "../../../components/LoadError";
 import LoadingIndicator from "../../../components/LoadingIndicator";
-import { useIsStaff } from "../../../hooks/usePermissions";
+import { useCanViewLog } from "../../../hooks/usePermissions";
 import { formatDateTime } from "../../../lib/helper";
 import { useAuditLogQuery } from "../hooks/useAuditLogQuery";
 import {
@@ -263,9 +263,9 @@ type AuditLogProps = {
  */
 function AuditLog({ target, types, className }: AuditLogProps) {
     const { t } = useTranslation("auditLog");
-    const isStaff = useIsStaff();
+    const canViewLog = useCanViewLog();
     const [open, setOpen] = useState(false);
-    if (!isStaff) return null;
+    if (!canViewLog) return null;
     return (
         <div className={className}>
             <CollapsibleCard title={t("title")} open={open} onToggle={setOpen}>

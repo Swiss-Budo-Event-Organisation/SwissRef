@@ -151,7 +151,7 @@ describe("Header", () => {
     });
 
     it("shows the job pages in a system menu to staff members", async () => {
-        renderHeader([], [], "/worker/history", undefined, true);
+        renderHeader(["errorlog.manage_tasks", "errorlog.view_errorlog"], [], "/worker/history", undefined, true);
         await userEvent.setup().click(await screen.findByRole("button", { name: "System" }));
         const menu = within(document.getElementById("system-menu")!.nextElementSibling as HTMLElement);
         expect(menu.getByRole("link", { name: "Scheduled jobs" })).toHaveAttribute("href", "/worker/schedules");

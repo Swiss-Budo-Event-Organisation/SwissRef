@@ -5,7 +5,7 @@ import LoadingIndicator from "../../../components/LoadingIndicator";
 import { errorMessages } from "../../../lib/errors";
 import { useDebounce } from "../../../hooks/useDebounce";
 import { useFilterParams, useSearchParam } from "../../../hooks/useUrlState";
-import { useIsStaff } from "../../../hooks/usePermissions";
+import { useCanSeeAllAttendance } from "../../../hooks/usePermissions";
 import { usePastEventsQuery } from "../hooks/useEventsQueries";
 import {
     ATTENDANCE_STATE,
@@ -55,8 +55,8 @@ function TabCount({ count }: { count: number | undefined }) {
  */
 function PastEventList() {
     const { t } = useTranslation(["events", "common"]);
-    const isStaff = useIsStaff();
-    const tabs = useMemo(() => PAST_EVENT_TABS.filter((item) => !item.staffOnly || isStaff), [isStaff]);
+    const canSeeAll = useCanSeeAllAttendance();
+    const tabs = useMemo(() => PAST_EVENT_TABS.filter((item) => !item.allOnly || canSeeAll), [canSeeAll]);
     // Kept in the URL: going back from an event shows the list as it was left.
     const [search, setSearch] = useSearchParam("q");
     const debounced = useDebounce(search, search, 400);
@@ -66,7 +66,7 @@ function PastEventList() {
 
     // The unfiltered open tabs, for their counts and to pick the first tab.
     const mineQuery = usePastEventsQuery("mine");
-    const openQuery = usePastEventsQuery("open", "", NO_FILTER, Boolean(isStaff));
+    const openQuery = usePastEventsQuery("open", "", NO_FILTER, Boolean(canSeeAll));
     const counts: Partial<Record<PastEventsTab, number>> = {
         mine: mineQuery.data?.pages[0]?.count,
         open: openQuery.data?.pages[0]?.count,
