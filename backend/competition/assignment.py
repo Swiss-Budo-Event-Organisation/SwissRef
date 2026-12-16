@@ -552,13 +552,12 @@ def _change_draft(
     current: dict[int, str],
 ) -> None:
     """Save the draft with the picked referees, keeping the rest of `source`."""
-    before = {a.pk: a.status for a in competition.applications.all()}
     travel = {
         row.application.user: row.travel_group
         for row in source.invited_referees.select_related("application__user__user")
         if row.travel_group and row.application.user_id in referees
     }
-    save_invitation(
+    invitation = save_invitation(
         competition,
         referees=[
             (referees[pk], current.get(pk, Role.REFEREE)) for pk in sorted(referees)
@@ -569,12 +568,17 @@ def _change_draft(
         copy_emails=source.copy_emails,
         travel_groups=source.travel_groups,
         travel_group_of=travel,
+        update_statuses=False,
     )
-    # Saving a draft marks everyone left out as not selected. Referees who
-    # only applied are no worse off for not being picked.
-    for application in competition.applications.filter(
-        status=Status.NOTSELECTED
-    ).exclude(user__in=referees):
-        if before.get(application.pk) in (Status.APPLIED, Status.SELECTED):
-            application.status = Status.APPLIED
-            application.save(update_fields=["status", "modified"])
+    # Those picked are selected. Referees who only applied are no worse off for
+    # not being picked: they go back to applied, not to not selected, in one
+    # change, so that the log shows no status that was never kept.
+    _update_statuses(
+        competition,
+        list(invitation.invited.all()),
+        selected_status=lambda a: (
+            Status.INVITED if a.status == Status.INVITED else Status.SELECTED
+        ),
+        other_status=Status.APPLIED,
+        others=[Status.SELECTED],
+    )

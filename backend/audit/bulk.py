@@ -130,3 +130,42 @@ def bulk_save(objs: Iterable[Model], fields: Iterable[str]) -> int:
         entries.append(signals.build_entry(obj, action, diffs, config))
     signals.write_many(entries)
     return count
+
+
+@transaction.atomic(savepoint=False)
+def bulk_delete(queryset: QuerySet, select_related: Iterable[str] = ()) -> int:
+    """`queryset.delete()`, with an entry for each deleted object.
+
+    Models that nothing else points to are deleted with one query and their
+    entries written with one more. Those with related objects, or whose log
+    goes with them, are deleted one by one, as `Model.delete()` does.
+
+    Args:
+        queryset: The objects to delete.
+        select_related: The relations to load with the objects, which the
+            description and the related object of the entries use.
+
+    Returns:
+        The number of deleted objects.
+    """
+    model = queryset.model
+    objects = list(queryset.select_related(*select_related))
+    if not objects:
+        return 0
+    config = registry.get(model)
+    alone = not model._meta.related_objects and not model._meta.many_to_many
+    if not alone or (config is not None and config.purge_on_delete):
+        for obj in objects:
+            obj.delete()
+        return len(objects)
+    entries = []
+    if config is not None and not context.current().suppressed:
+        for obj in objects:
+            old = signals.snapshot(config, obj, lazy=True)
+            diffs = signals.diff(config, obj, old, {k: None for k in old})
+            entries.append(
+                signals.build_entry(obj, LogEntry.Action.DELETED, diffs, config)
+            )
+    model._base_manager.filter(pk__in=[o.pk for o in objects])._raw_delete(queryset.db)
+    signals.write_many(entries)
+    return len(objects)

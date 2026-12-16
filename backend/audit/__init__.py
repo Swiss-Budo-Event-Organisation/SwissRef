@@ -30,6 +30,7 @@ if TYPE_CHECKING:
 __all__ = [
     "audited",
     "bulk_create",
+    "bulk_delete",
     "bulk_save",
     "bulk_update",
     "purge",
@@ -88,6 +89,22 @@ def bulk_save(objs: Iterable[Model], fields: Iterable[str]) -> int:
     from audit import bulk
 
     return bulk.bulk_save(objs, fields)
+
+
+def bulk_delete(queryset: QuerySet, select_related: Iterable[str] = ()) -> int:
+    """Delete the objects and log an entry for each.
+
+    Args:
+        queryset: The objects to delete.
+        select_related: The relations to load for the entries, which describe
+            the objects.
+
+    Returns:
+        The number of deleted objects.
+    """
+    from audit import bulk
+
+    return bulk.bulk_delete(queryset, select_related)
 
 
 def purge(*objects: Any) -> int:

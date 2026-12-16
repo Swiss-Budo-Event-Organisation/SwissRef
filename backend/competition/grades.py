@@ -50,6 +50,7 @@ Who may do what with a grade:
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -263,6 +264,27 @@ def attended(referee: Referee, event: Event) -> bool:
     ).exists()
 
 
+def attended_ids(event: Event, referee_ids: Iterable[int]) -> set[int]:
+    """The ids of the referees who attended at least one day of the event.
+
+    Like `attended` for many referees with one query.
+
+    Args:
+        event: The event.
+        referee_ids: The ids of the referees to check.
+
+    Returns:
+        The ids of those who attended.
+    """
+    return set(
+        Application.objects.filter(
+            user__in=list(referee_ids),
+            competition__event=event,
+            status=Status.PARTICIPATED,
+        ).values_list("user_id", flat=True)
+    )
+
+
 def can_grade(user: User, event: Event, referee: Referee) -> bool:
     """Tell whether the user may enter or change the grade of the referee.
 
@@ -313,9 +335,22 @@ def can_delete_grade(user: User, grade: Grade) -> bool:
     return _active(user) and user.has_perm("competition.delete_grade")
 
 
-def grade_problem(event: Event, referee: Referee) -> str | None:
-    """Why the referee can't get a grade for the event, or None if they can."""
-    if not attended(referee, event):
+def grade_problem(
+    event: Event, referee: Referee, attended_ids: set[int] | None = None
+) -> str | None:
+    """Why the referee can't get a grade for the event, or None if they can.
+
+    Args:
+        event: The event.
+        referee: The referee.
+        attended_ids: The ids of the referees who attended, if the caller
+            has them already (saves a query).
+    """
+    if attended_ids is not None:
+        present = referee.pk in attended_ids
+    else:
+        present = attended(referee, event)
+    if not present:
         return _("Only referees who attended the event can get a grade.")
     return None
 

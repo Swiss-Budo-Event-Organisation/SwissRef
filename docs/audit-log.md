@@ -28,7 +28,7 @@ The middleware (`audit.middleware.AuditMiddleware`) remembers the request; the u
 
 ## Changes that send no signals
 
-`queryset.update()` and `bulk_create()` are not logged. On audited models use `audit.bulk_update(queryset, **changes)` and `audit.bulk_create(Model, objs)` instead.
+`queryset.update()` and `bulk_create()` are not logged. On audited models use `audit.bulk_update(queryset, **changes)`, `audit.bulk_create(Model, objs)` and `audit.bulk_delete(queryset)` instead (`audit.bulk_save(objs, fields)` saves objects changed in memory).
 
 ## Immutability
 

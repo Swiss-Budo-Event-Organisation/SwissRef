@@ -105,3 +105,57 @@ class TaskTransactionTests(TransactionTestCase):
         rename_event.delay(event.pk)
         entry = LogEntry.objects.get(action="updated", target_id=str(event.pk))
         self.assertEqual(entry.source, "task")
+
+
+class BulkDeleteTests(TestCase):
+    def setUp(self):
+        from competition.invitations import save_invitation
+        from competition.models import InvitedReferee
+        from ref_sys.tests.factories import make_competition
+
+        self.invitor = make_user("invitor").referee
+        self.anna = make_user("anna").referee
+        self.bea = make_user("bea").referee
+        competition = make_competition(make_event("Open"), self.invitor)
+        save_invitation(competition, [self.anna, self.bea], "Invitation")
+        self.rows = InvitedReferee.objects.all()
+
+    def test_one_entry_for_each_deleted_object(self):
+        import audit
+
+        before = (
+            LogEntry.objects.order_by("-id").values_list("id", flat=True).first() or 0
+        )
+        with audit.scope(source="system"):
+            count = audit.bulk_delete(self.rows)
+
+        self.assertEqual(count, 2)
+        self.assertFalse(self.rows.exists())
+        entries = LogEntry.objects.filter(id__gt=before)
+        self.assertEqual(
+            [(e.target_type.model, e.action) for e in entries],
+            [("invitedreferee", "deleted")] * 2,
+        )
+        self.assertEqual(len({e.batch_id for e in entries}), 1)
+        self.assertEqual(entries[0].related_type.model, "competition")
+
+    def test_deleting_nothing_logs_nothing(self):
+        import audit
+
+        before = LogEntry.objects.count()
+        self.assertEqual(audit.bulk_delete(self.rows.none()), 0)
+        self.assertEqual(LogEntry.objects.count(), before)
+
+    def test_models_with_related_objects_are_deleted_one_by_one(self):
+        import audit
+        from competition.models import Invitation
+
+        before = LogEntry.objects.count()
+        audit.bulk_delete(Invitation.objects.all())
+
+        actions = [
+            (e.target_type.model, e.action)
+            for e in LogEntry.objects.filter(id__gt=before)
+        ]
+        self.assertIn(("invitation", "deleted"), actions)
+        self.assertEqual(actions.count(("invitedreferee", "deleted")), 2)
