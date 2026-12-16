@@ -55,6 +55,9 @@ class CompetitionCategory(Category):
     class Meta:
         verbose_name = _("Competition category")
         verbose_name_plural = _("Competition categories")
+        permissions = [
+            ("manage_all_categories", _("Can act in all categories")),
+        ]
 
 
 class Event(models.Model):
@@ -420,6 +423,7 @@ class Application(models.Model):
         verbose_name_plural = _("Applications")
         permissions = [
             ("apply_competition", _("Can apply for competitions")),
+            ("purge_application", _("Can delete applications from the database")),
         ]
 
     def __str__(self) -> str:
@@ -515,6 +519,9 @@ class Invitation(models.Model):
 
     class Meta:
         ordering = ["created", "sent"]
+        permissions = [
+            ("invite_any_competition", _("Can invite for any competition")),
+        ]
 
     def __str__(self) -> str:
         """Describe the invitation by id and subject."""
@@ -667,6 +674,13 @@ class Grade(SoftDeleteModel):
         ordering = ["-event__start", "referee__user__last_name"]
         verbose_name = _("Grade")
         verbose_name_plural = _("Grades")
+        permissions = [
+            ("grade_all_events", _("Can grade and confirm attendance at any event")),
+            (
+                "edit_locked_records",
+                _("Can change grades and exams after the edit window"),
+            ),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=["event", "referee"],

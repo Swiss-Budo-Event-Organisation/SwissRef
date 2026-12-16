@@ -126,6 +126,25 @@ def permissions_query(codenames: list[tuple[str, str]]) -> Q:
     return query
 
 
+# The commission group acts in every category: it holds the model permissions
+# on events and competitions, which the permission to act in all categories
+# extends to every category (see competition.backends), the permissions to
+# act beyond the categories, and the addresses. Staff members are added to it
+# by a migration and by hand later; being staff alone grants nothing.
+COMMISSION_GROUP = "Commission"
+COMMISSION_PERMISSIONS = [
+    *_codenames(
+        {"competition": ["event", "competition"]}, ["add", "change", "delete", "view"]
+    ),
+    *_codenames({"helper": ["address"]}, ["add", "change", "delete"]),
+    ("competition", "manage_all_categories"),
+    ("competition", "invite_any_competition"),
+    ("competition", "grade_all_events"),
+    ("competition", "edit_locked_records"),
+    ("competition", "purge_application"),
+]
+
+
 def create_category_groups(category: CompetitionCategory) -> None:
     """Create the three groups of a category and link them to it.
 

@@ -3,8 +3,10 @@ Category-scoped permissions for competitions.
 
 Members of a category's admin group manage the competitions in that category;
 members of its observer group may view those competitions and their
-applications. Admins can also see everything they manage. Staff members
-(the commission) and superusers can do everything (``is_privileged``).
+applications. Admins can also see everything they manage. Users with the
+permission to act in all categories (``competition.manage_all_categories``,
+which the commission group grants, and superusers have anyway) act in every
+category.
 """
 
 from collections.abc import Iterable
@@ -14,12 +16,44 @@ from django.db.models import Q
 from django.db.models import QuerySet
 
 from accounts.permissions import is_privileged
+from competition.invitations import INVITE_ANY
 from competition.invitations import users_invited_by
 from competition.models import Application
 from competition.models import Competition
 from competition.models import CompetitionCategory
 
 APPLY = "competition.apply_competition"
+ALL_CATEGORIES = "competition.manage_all_categories"
+
+
+def acts_in_all_categories(user: User) -> bool:
+    """Tell whether the user acts in every category.
+
+    That is the permission to act in all categories, granted to a group
+    (the commission) or a user, and held by superusers.
+
+    Args:
+        user: The user.
+
+    Returns:
+        True if the user does.
+    """
+    return bool(
+        user is not None
+        and user.is_authenticated
+        and user.is_active
+        and user.has_perm(ALL_CATEGORIES)
+    )
+
+
+def can_invite_any(user: User) -> bool:
+    """Tell whether the user may invite for any competition."""
+    return bool(
+        user is not None
+        and user.is_authenticated
+        and user.is_active
+        and user.has_perm(INVITE_ANY)
+    )
 
 
 def administered_categories(user: User) -> QuerySet[CompetitionCategory]:
@@ -29,12 +63,13 @@ def administered_categories(user: User) -> QuerySet[CompetitionCategory]:
         user: The user.
 
     Returns:
-        All for staff members, those of the user's admin groups for others,
+        Every category for those who act in all
+        categories, those of the user's admin groups for others,
         none for inactive users.
     """
     if not user.is_authenticated or not user.is_active:
         return CompetitionCategory.objects.none()
-    if is_privileged(user):
+    if acts_in_all_categories(user):
         return CompetitionCategory.objects.all()
     return CompetitionCategory.objects.filter(admins__in=user.groups.all())
 
@@ -46,12 +81,13 @@ def observed_categories(user: User) -> QuerySet[CompetitionCategory]:
         user: The user.
 
     Returns:
-        All for staff members, those of the user's admin and observer groups
+        Every category for those who act in all
+        categories, those of the user's admin and observer groups
         for others, none for inactive users.
     """
     if not user.is_authenticated or not user.is_active:
         return CompetitionCategory.objects.none()
-    if is_privileged(user):
+    if acts_in_all_categories(user):
         return CompetitionCategory.objects.all()
     groups = user.groups.all()
     return CompetitionCategory.objects.filter(
@@ -82,9 +118,10 @@ def managed_competitions(user: User) -> QuerySet[Competition]:
         user: The user.
 
     Returns:
-        All for staff members, those of administered categories for others.
+        Every category for those who act in all
+        categories, those of administered categories for others.
     """
-    if is_privileged(user):
+    if acts_in_all_categories(user):
         return Competition.objects.all()
     return Competition.objects.filter(
         category__in=administered_categories(user)
@@ -98,9 +135,10 @@ def observed_competitions(user: User) -> QuerySet[Competition]:
         user: The user.
 
     Returns:
-        All for staff members, those of observed categories for others.
+        Every category for those who act in all
+        categories, those of observed categories for others.
     """
-    if is_privileged(user):
+    if acts_in_all_categories(user):
         return Competition.objects.all()
     return Competition.objects.filter(category__in=observed_categories(user)).distinct()
 
@@ -188,8 +226,8 @@ def can_create_event(user: User, categories: Iterable[CompetitionCategory]) -> b
 
 
 def administers_any(user: User, categories: Iterable[CompetitionCategory]) -> bool:
-    """Is the user staff or in the admin group of one of the categories?"""
-    if is_privileged(user):
+    """Does the user act in all categories or administer one of them?"""
+    if acts_in_all_categories(user):
         return True
     pks = {category.pk for category in categories}
     return administered_categories(user).filter(pk__in=pks).exists()
@@ -221,7 +259,7 @@ def can_apply(user: User, competition: Competition) -> bool:
 def can_invite(user: User, competition: Competition) -> bool:
     """Tell whether the user may prepare and send the invitation.
 
-    The competition's invitor and staff members may.
+    The competition's invitor and those who may invite for any competition may.
 
     Args:
         user: The user.
@@ -232,7 +270,7 @@ def can_invite(user: User, competition: Competition) -> bool:
     """
     if not user.is_authenticated or not user.is_active:
         return False
-    if is_privileged(user):
+    if can_invite_any(user):
         return True
     return competition.invitor.user_id == user.pk
 

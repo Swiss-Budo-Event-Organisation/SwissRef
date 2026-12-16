@@ -99,6 +99,7 @@ class TestQueryCounts(AssignmentTestCase):
             self.assertEqual(response.status_code, status.HTTP_200_OK)
             return len(queries)
 
+        count()  # The user's permissions are loaded once and then cached.
         base = count()
         for index in range(6):
             Group.objects.create(name=f"Group {index}").user_set.add(self.anna.user)
