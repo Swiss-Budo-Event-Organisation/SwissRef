@@ -75,6 +75,7 @@
     "assignment": "Kampfrichter zuteilen",
     "grades": "Noten",
     "exams": "Prüfungen",
+    "mail": "E-Mail senden",
     "errorLog": "Fehlerprotokoll"
   },
   "titles": {
@@ -111,6 +112,7 @@
     "exam": "Prüfung",
     "grades": "Noten",
     "grade": "Note",
+    "mail": "E-Mail senden",
     "newExam": "Neue Prüfung",
     "editExam": "Prüfung ändern",
     "workerSchedules": "Wiederkehrende Aufgaben",

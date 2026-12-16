@@ -1629,3 +1629,23 @@ msgstr "Bitte prüfe und bestätige deine Spesen für %(event)s."
 #, python-format
 msgid "%(name)s changed their expenses for %(event)s."
 msgstr "%(name)s hat die Spesen für %(event)s geändert."
+
+msgid "You may not send e-mails."
+msgstr "Du darfst keine E-Mails senden."
+
+msgid "The subject must not have several lines."
+msgstr "Der Betreff darf nicht mehrere Zeilen haben."
+
+msgid "Some of the users cannot be written to."
+msgstr "Einigen der Benutzenden kann nicht geschrieben werden."
+
+#, python-format
+msgid "An e-mail goes to at most %(count)d recipients."
+msgstr "Eine E-Mail geht an höchstens %(count)d Empfangende."
+
+#, python-format
+msgid "Sent by %(name)s through SwissRef."
+msgstr "Gesendet von %(name)s über SwissRef."
+
+msgid "Can send e-mails to users"
+msgstr "Darf Benutzern E-Mails senden"

@@ -75,6 +75,7 @@
     "assignment": "Assign referees",
     "grades": "Grades",
     "exams": "Exams",
+    "mail": "Send e-mail",
     "errorLog": "Error log"
   },
   "titles": {
@@ -111,6 +112,7 @@
     "exam": "Exam",
     "grades": "Grades",
     "grade": "Grade",
+    "mail": "Send e-mail",
     "newExam": "New exam",
     "editExam": "Change exam",
     "workerSchedules": "Periodic tasks",

@@ -75,6 +75,7 @@
     "assignment": "Attribuer les arbitres",
     "grades": "Notes",
     "exams": "Examens",
+    "mail": "Envoyer un e-mail",
     "errorLog": "Journal des erreurs"
   },
   "titles": {
@@ -111,6 +112,7 @@
     "exam": "Examen",
     "grades": "Notes",
     "grade": "Note",
+    "mail": "Envoyer un e-mail",
     "newExam": "Nouvel examen",
     "editExam": "Modifier l'examen",
     "workerSchedules": "Tâches périodiques",

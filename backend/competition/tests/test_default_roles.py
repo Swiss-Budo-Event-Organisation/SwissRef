@@ -47,6 +47,15 @@ class TestDefaultCategoriesAndRoles(TestCase):
             ).exists()
         )
 
+    def test_admin_and_observer_groups_may_send_emails(self):
+        groups = Group.objects.filter(permissions__codename="send_email")
+        categories = CompetitionCategory.objects.all()
+        self.assertEqual(
+            set(groups.values_list("name", flat=True)),
+            set(categories.values_list("admins__name", flat=True))
+            | set(categories.values_list("observers__name", flat=True)),
+        )
+
     def test_only_observer_groups_may_change_grades(self):
         groups = Group.objects.filter(permissions__codename="change_grade")
         self.assertEqual(

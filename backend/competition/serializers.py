@@ -28,6 +28,9 @@ from competition.invitations import current_invitation
 from competition.invitations import locked_referees
 from competition.invitations import observer_referees
 from competition.invitations import with_head_referee_user
+from competition.mailing import MAX_RECIPIENTS
+from competition.mailing import addresses
+from competition.mailing import mailable_users
 from competition.models import MAX_TRAVEL_GROUPS
 from competition.models import Accommodation
 from competition.models import AccommodationRequest
@@ -282,6 +285,96 @@ class ForwardRequestsSerializer(serializers.Serializer):
         if not attrs["users"] and not attrs["emails"]:
             raise serializers.ValidationError(
                 {"users": [_("Choose at least one recipient.")]}
+            )
+        return attrs
+
+
+class MailSerializer(serializers.Serializer):
+    """
+    An e-mail to users and further addresses: the recipients, subject and
+    text. The users must be ones an e-mail may go to (see
+    competition.mailing.mailable_users).
+    """
+
+    subject = serializers.CharField(max_length=150)
+    body = serializers.CharField(max_length=20000)
+    users = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.all(), many=True, required=False, default=list
+    )
+    emails = serializers.ListField(
+        child=serializers.EmailField(),
+        required=False,
+        default=list,
+        max_length=MAX_RECIPIENTS,
+    )
+
+    def validate_subject(self, subject: str) -> str:
+        """Check that the subject is one line.
+
+        Args:
+            subject: The subject.
+
+        Returns:
+            The subject.
+
+        Raises:
+            ValidationError: If it has several lines.
+        """
+        if "\n" in subject or "\r" in subject:
+            raise serializers.ValidationError(
+                _("The subject must not have several lines.")
+            )
+        return subject
+
+    def validate_users(self, users: list[User]) -> list[User]:
+        """Check that every user may be written to.
+
+        Args:
+            users: The users.
+
+        Returns:
+            The users.
+
+        Raises:
+            ValidationError: If a user is not one an e-mail may go to.
+        """
+        allowed = set(
+            mailable_users()
+            .filter(pk__in=[u.pk for u in users])
+            .values_list("pk", flat=True)
+        )
+        if any(user.pk not in allowed for user in users):
+            raise serializers.ValidationError(
+                _("Some of the users cannot be written to.")
+            )
+        return users
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Check that there are recipients, and not too many.
+
+        Args:
+            attrs: The validated fields.
+
+        Returns:
+            The fields.
+
+        Raises:
+            ValidationError: If there is no recipient or too many.
+        """
+        attrs = super().validate(attrs)
+        count = len(addresses(attrs["users"], attrs["emails"]))
+        if count == 0:
+            raise serializers.ValidationError(
+                {"users": [_("Choose at least one recipient.")]}
+            )
+        if count > MAX_RECIPIENTS:
+            raise serializers.ValidationError(
+                {
+                    "users": [
+                        _("An e-mail goes to at most %(count)d recipients.")
+                        % {"count": MAX_RECIPIENTS}
+                    ]
+                }
             )
         return attrs
 

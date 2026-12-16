@@ -67,6 +67,9 @@ from api.views import ListLocationsView
 from api.views import ListPastEventsView
 from api.views import ListProfilesView
 from api.views import ListRefereesView
+from api.views import MailOptionsView
+from api.views import MailUsersView
+from api.views import MailView
 from api.views import ManageApplicationView
 from api.views import ManageUserView
 from api.views import MarkCompetitionInvitationSentView
@@ -252,6 +255,9 @@ urlpatterns = [
         CompetitionInvitationConflictsView.as_view(),
         name="competition-invitation-conflicts",
     ),
+    path("mail/", MailView.as_view(), name="mail"),
+    path("mail/options/", MailOptionsView.as_view(), name="mail-options"),
+    path("mail/users/", MailUsersView.as_view(), name="mail-users"),
     path(
         "competition/<int:pk>/invitation/email/",
         CompetitionInvitationEmailView.as_view(),

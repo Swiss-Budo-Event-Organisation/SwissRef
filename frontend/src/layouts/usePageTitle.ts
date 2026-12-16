@@ -24,6 +24,7 @@ const TITLES: [RegExp, string][] = [
     [/^\/assignment$/, "assignment"],
     [/^\/grades\/\d+$/, "grade"],
     [/^\/grades$/, "grades"],
+    [/^\/mail$/, "mail"],
     [/^\/history$/, "history"],
     [/^\/worker\/schedules$/, "workerSchedules"],
     [/^\/worker\/history$/, "workerRuns"],
