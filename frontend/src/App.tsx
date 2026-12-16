@@ -36,6 +36,8 @@ const ExaminationEdit = lazy(() => import("./pages/ExaminationEdit"));
 const ExaminationDetailPage = lazy(() => import("./pages/ExaminationDetail"));
 const Grades = lazy(() => import("./pages/Grades"));
 const GradeDetailPage = lazy(() => import("./pages/GradeDetail"));
+const ErrorLogPage = lazy(() => import("./pages/ErrorLog"));
+const ErrorLogDetailPage = lazy(() => import("./pages/ErrorLogDetail"));
 const WorkerHistory = lazy(() => import("./pages/WorkerHistory"));
 const ProtectedRoute = lazy(() => import("./components/ProtectedRoute"));
 const Register = lazy(() => import("./pages/Register"));
@@ -143,6 +145,8 @@ const routes = createRoutesFromElements(
         {protectedRoute("grades/:pk", GradeDetailPage)}
         {protectedRoute("worker/schedules", WorkerSchedules)}
         {protectedRoute("worker/history", WorkerHistory)}
+        {protectedRoute("errors", ErrorLogPage)}
+        {protectedRoute("errors/:pk", ErrorLogDetailPage)}
         <Route path="confirm-email" element={<ConfirmEmail />} />
         <Route path="set-password" element={<SetPassword />} />
         <Route path="forgot-password" element={<ForgotPassword />} />

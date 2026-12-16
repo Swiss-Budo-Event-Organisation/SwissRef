@@ -24,6 +24,22 @@ from rest_framework.response import Response
 API_PREFIXES = ("/api/", "/_allauth/")
 
 
+class UserFacingError(ValueError):
+    """An error whose message is written for the user and may be shown to them.
+
+    This is the only kind of exception whose text reaches a user. Raise it
+    with a short, translated sentence that helps them (what was refused and
+    why), and turn it into an answer with `.message`, never `str()` of an
+    arbitrary exception. Everything else is unexpected: the user gets the
+    generic "Server error." and the details go to the error log (errorlog).
+    """
+
+    @property
+    def message(self) -> str:
+        """Give the sentence for the user."""
+        return str(self.args[0]) if self.args else ""
+
+
 def is_api(request: HttpRequest) -> bool:
     """Tell whether a request is for the API."""
     return request.path.startswith(API_PREFIXES)

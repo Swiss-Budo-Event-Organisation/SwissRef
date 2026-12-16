@@ -212,6 +212,7 @@ function SystemMenu() {
     const pages = [
         { to: "/worker/schedules", icon: "bi-calendar-week", title: t("nav.scheduledJobs"), show: isStaff },
         { to: "/worker/history", icon: "bi-clock-history", title: t("nav.jobHistory"), show: isStaff },
+        { to: "/errors", icon: "bi-bug", title: t("nav.errorLog"), show: isStaff },
     ];
     return <PageMenu id="system-menu" title={t("nav.system")} pages={pages} />;
 }

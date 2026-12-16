@@ -74,7 +74,8 @@
     "admin": "Admin",
     "assignment": "Kampfrichter zuteilen",
     "grades": "Noten",
-    "exams": "Prüfungen"
+    "exams": "Prüfungen",
+    "errorLog": "Fehlerprotokoll"
   },
   "titles": {
     "assignment": "Kampfrichter zuteilen",
@@ -115,7 +116,9 @@
     "workerSchedules": "Wiederkehrende Aufgaben",
     "workerRuns": "Ausführungen",
     "expenses": "Deine Spesen",
-    "notFound": "Seite nicht gefunden"
+    "notFound": "Seite nicht gefunden",
+    "errors": "Fehlerprotokoll",
+    "error": "Fehler"
   },
   "notFound": {
     "title": "Seite nicht gefunden",

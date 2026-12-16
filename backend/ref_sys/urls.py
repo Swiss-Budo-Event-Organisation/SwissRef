@@ -34,6 +34,7 @@ urlpatterns = [
     path("api/", include("api.urls")),
     path("api/", include("audit.urls")),
     path("api/", include("worker.urls")),
+    path("api/", include("errorlog.urls")),
     # Login, second factors and tokens (django-allauth, headless). The
     # password change comes first: it also hands out new tokens. So do
     # logging out the other sessions and the login, which is guarded against

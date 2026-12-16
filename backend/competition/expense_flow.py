@@ -20,13 +20,17 @@ from decimal import Decimal
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from api.errors import UserFacingError
 from competition.models import Expense
 
 Status = Expense.Status
 
 
-class ExpenseFlowError(ValueError):
-    """A step that the status of the row or the locks do not allow."""
+class ExpenseFlowError(UserFacingError):
+    """A step that the status of the row or the locks do not allow.
+
+    The message is shown to the user (see UserFacingError).
+    """
 
 
 def field_names(expense: Expense) -> set[str]:

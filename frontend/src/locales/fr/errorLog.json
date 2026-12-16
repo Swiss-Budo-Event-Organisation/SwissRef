@@ -1,0 +1,50 @@
+{
+  "forbidden": "Seuls les membres du personnel peuvent voir le journal des erreurs.",
+  "status": {
+    "read": "Lue",
+    "unread": "Non lue"
+  },
+  "filter": {
+    "search": "Recherche",
+    "searchPlaceholder": "Adresse, erreur, utilisateur",
+    "status": "État",
+    "anyStatus": "Tous les états",
+    "since": "Du",
+    "until": "Au",
+    "reset": "Réinitialiser"
+  },
+  "list": {
+    "title": "Journal des erreurs",
+    "intro": "Erreurs inattendues des requêtes, les plus récentes en premier. Les utilisateurs ne voient qu'un message général ; les détails sont conservés ici.",
+    "time": "Heure",
+    "endpoint": "Adresse et erreur",
+    "user": "Utilisateur",
+    "state": "État",
+    "noUser": "Personne",
+    "open": "Ouvrir l'erreur du {{time}}",
+    "none": "Aucune erreur enregistrée.",
+    "noneFiltered": "Aucune erreur ne correspond au filtre.",
+    "loadFailed": "Les erreurs n'ont pas pu être chargées.",
+    "showMore": "Afficher les erreurs plus anciennes",
+    "loadingMore": "Chargement des erreurs…",
+    "searching": "Recherche d'autres erreurs correspondantes…"
+  },
+  "detail": {
+    "time": "Heure",
+    "endpoint": "Adresse",
+    "user": "Utilisateur",
+    "read": "Lecture",
+    "readBy": "Marquée comme lue par {{user}} le {{time}}",
+    "markRead": "Marquer comme lue",
+    "marked": "L'erreur a été marquée comme lue.",
+    "alreadyRead": "Quelqu'un d'autre a déjà marqué cette erreur comme lue.",
+    "markFailed": "L'erreur n'a pas pu être marquée comme lue.",
+    "message": "Message",
+    "payload": "Données envoyées",
+    "noPayload": "Aucune donnée.",
+    "stack": "Pile d'erreur",
+    "noStack": "Aucune pile enregistrée.",
+    "notFound": "Cette erreur n'existe pas.",
+    "loadFailed": "L'erreur n'a pas pu être chargée."
+  }
+}
