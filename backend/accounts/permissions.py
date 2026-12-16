@@ -7,6 +7,10 @@ subscribe to the e-mail about them. The view permission
 (accounts.view_account) only lets them see the registrations. Neither lets
 them edit other users' profiles.
 
+The send e-mail permission (accounts.send_email) lets a user write e-mails
+to users and further addresses (see competition.mailing). The admin and
+observer groups of every category grant it; superusers have it anyway.
+
 Who may manage other users from the user list: Django's add_user,
 change_user and delete_user permissions (auth.add_user, auth.change_user,
 auth.delete_user), granted to a user directly or by a group. Deleting only
@@ -27,6 +31,7 @@ from django.db.models import QuerySet
 
 APPROVE = "accounts.approve_account"
 VIEW = "accounts.view_account"
+SEND_EMAIL = "accounts.send_email"
 
 
 def is_privileged(user: User) -> bool:

@@ -21,6 +21,10 @@ if TYPE_CHECKING:
 ADMIN_SUFFIX = "Admin"
 OBSERVER_SUFFIX = "Observer"
 
+# Permissions both admin and observer groups grant: they write e-mails to
+# users (see competition.mailing).
+COMMON_PERMISSIONS = [("accounts", "send_email")]
+
 # Models admins manage (full CRUD) and observers may view.
 MANAGED_MODELS = {
     "competition": [
@@ -83,11 +87,15 @@ def _codenames(
 def admin_codenames() -> list[tuple[str, str]]:
     """App label and codename of each permission of an admin group."""
     managed = _codenames(MANAGED_MODELS, ["add", "change", "delete", "view"])
-    return [
-        (app_label, codename)
-        for app_label, codename in managed
-        if codename not in CATEGORY_PERMISSIONS
-    ] + _codenames(VIEW_ONLY_MODELS, ["view"])
+    return (
+        [
+            (app_label, codename)
+            for app_label, codename in managed
+            if codename not in CATEGORY_PERMISSIONS
+        ]
+        + _codenames(VIEW_ONLY_MODELS, ["view"])
+        + COMMON_PERMISSIONS
+    )
 
 
 def observer_codenames() -> list[tuple[str, str]]:
@@ -96,6 +104,7 @@ def observer_codenames() -> list[tuple[str, str]]:
         _codenames(MANAGED_MODELS, ["view"])
         + _codenames(VIEW_ONLY_MODELS, ["view"])
         + OBSERVER_ONLY_PERMISSIONS
+        + COMMON_PERMISSIONS
     )
 
 

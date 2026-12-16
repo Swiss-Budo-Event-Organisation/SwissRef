@@ -8,6 +8,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from accounts.tasks import send_plain_mail
+from ref_sys.tests.factories import grant
 from ref_sys.tests.factories import make_superuser
 from ref_sys.tests.factories import make_user
 from ref_sys.tests.factories import member_of
@@ -50,7 +51,7 @@ class MailPermissionTests(MailTestCase):
             self.admin,
             member_of("obs", "Region 1 Observer"),
             make_superuser(),
-            make_user("commission", is_staff=True),
+            grant(make_user("granted"), "send_email"),
         ]
         for user in allowed:
             with self.subTest(user=user.username):
@@ -62,7 +63,9 @@ class MailPermissionTests(MailTestCase):
                 )
 
     def test_others_may_not(self):
-        for user in (self.anna, self.cleo):
+        # Being a staff member is not enough, nor is a category's member group.
+        staff = make_user("commission", is_staff=True)
+        for user in (self.anna, self.cleo, staff):
             with self.subTest(user=user.username):
                 self.client.force_authenticate(user)
                 options = self.client.get(reverse("mail-options"))

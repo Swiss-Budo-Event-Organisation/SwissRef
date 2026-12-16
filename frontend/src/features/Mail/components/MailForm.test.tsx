@@ -48,7 +48,7 @@ describe("MailForm", () => {
         answer({ can_send: false, groups: [] });
         renderWithProviders(<MailForm />, { toasts: true });
 
-        expect(await screen.findByText(/Only staff members, admins and observers/)).toBeInTheDocument();
+        expect(await screen.findByText(/You may not send e-mails/)).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Send e-mail" })).not.toBeInTheDocument();
     });
 

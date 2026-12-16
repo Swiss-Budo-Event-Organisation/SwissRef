@@ -1,7 +1,7 @@
 {
   "intro": "Schreibe eine E-Mail an Benutzer und weitere Adressen. Jede Empfängerin und jeder Empfänger bekommt eine eigene E-Mail, sodass niemand die Adressen der anderen sieht, und Antworten gehen an dich. Die E-Mail wird nicht gespeichert, sondern im Hintergrund gesendet.",
   "loadFailed": "Das E-Mail-Formular konnte nicht geladen werden.",
-  "notAllowed": "Nur Mitglieder der Kommission sowie Admins und Beobachter dürfen E-Mails senden.",
+  "notAllowed": "Du darfst keine E-Mails senden.",
   "addMany": "Mehrere Benutzer hinzufügen",
   "group": "Benutzergruppe",
   "anyGroup": "Jede Gruppe",

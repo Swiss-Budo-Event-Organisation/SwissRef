@@ -1,7 +1,7 @@
 {
   "intro": "Write an e-mail to users and further addresses. Each recipient gets their own e-mail, so nobody sees the others' addresses, and answers go to you. The e-mail is not saved; it is sent in the background.",
   "loadFailed": "The e-mail form could not be loaded.",
-  "notAllowed": "Only staff members, admins and observers may send e-mails.",
+  "notAllowed": "You may not send e-mails.",
   "addMany": "Add several users",
   "group": "User group",
   "anyGroup": "Any group",

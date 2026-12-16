@@ -1684,7 +1684,7 @@ class EventAccommodationEmailView(EventAccommodationRequestsView):
 
 
 class MayMail(BasePermission):
-    message = _("Only staff members, admins and observers may send e-mails.")
+    message = _("You may not send e-mails.")
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         """Allow those who may write to users (see competition.mailing)."""

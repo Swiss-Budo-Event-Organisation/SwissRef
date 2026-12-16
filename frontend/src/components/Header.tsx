@@ -191,8 +191,8 @@ function UsersMenu() {
  * members and invitors (see competition.assignment.can_assign), all grades, for staff members and the admins and observers
  * of a category (see competition.permissions.can_list_grades), and the
  * examinations, for those who may see them (see
- * referee.permissions.viewable_examinations), and the e-mail form, for staff members and the admins and observers of a
- * category (see competition.mailing.can_send).
+ * referee.permissions.viewable_examinations), and the e-mail form, for those with the send e-mail permission (see
+ * competition.mailing.can_send).
  */
 function AdminMenu() {
     const { t } = useTranslation();

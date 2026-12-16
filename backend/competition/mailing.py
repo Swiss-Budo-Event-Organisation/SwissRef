@@ -21,8 +21,8 @@ from django.db.models import Q
 from django.db.models import QuerySet
 from django.utils.translation import gettext as _
 
+from accounts.permissions import SEND_EMAIL
 from accounts.users import display_name
-from competition.permissions import observed_categories
 from referee.models import Examination
 from referee.models import RefereeLicense
 from referee.models import highest_license
@@ -35,8 +35,9 @@ MAX_RECIPIENTS = 500
 def can_send(user: User) -> bool:
     """Tell whether the user may write e-mails to other users.
 
-    Staff members and superusers may, and the admins and observers of a
-    category.
+    That takes the send e-mail permission (see accounts.permissions), which
+    the admin and observer groups of the categories grant, and superusers
+    have.
 
     Args:
         user: The user.
@@ -44,7 +45,7 @@ def can_send(user: User) -> bool:
     Returns:
         True if the user may.
     """
-    return observed_categories(user).exists()
+    return bool(user and user.is_authenticated and user.has_perm(SEND_EMAIL))
 
 
 def mailable_users() -> QuerySet[User]:

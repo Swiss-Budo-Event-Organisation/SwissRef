@@ -152,7 +152,10 @@ class Account(models.Model):
     class Meta:
         verbose_name = _("Account")
         verbose_name_plural = _("Accounts")
-        permissions = [("approve_account", _("Can approve accounts"))]
+        permissions = [
+            ("approve_account", _("Can approve accounts")),
+            ("send_email", _("Can send e-mails to users")),
+        ]
 
     def __str__(self) -> str:
         """Return the name of the account's user."""

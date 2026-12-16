@@ -1,7 +1,7 @@
 {
   "intro": "Écrivez un e-mail à des utilisateurs et à d'autres adresses. Chaque destinataire reçoit son propre e-mail, personne ne voit donc les adresses des autres, et les réponses vous sont adressées. L'e-mail n'est pas enregistré ; il est envoyé en arrière-plan.",
   "loadFailed": "Le formulaire d'e-mail n'a pas pu être chargé.",
-  "notAllowed": "Seuls les membres de la commission, les admins et les observateurs peuvent envoyer des e-mails.",
+  "notAllowed": "Vous ne pouvez pas envoyer d'e-mails.",
   "addMany": "Ajouter plusieurs utilisateurs",
   "group": "Groupe d'utilisateurs",
   "anyGroup": "N'importe quel groupe",

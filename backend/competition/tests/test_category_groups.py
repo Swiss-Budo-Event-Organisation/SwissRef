@@ -31,10 +31,12 @@ class TestCategoryGroups(TestCase):
         )
         self.assertIn("view_competition", observer)
         self.assertIn("view_address", observer)
-        # Observers only view, apart from entering grades.
+        # Observers only view, apart from entering grades and sending e-mails.
         self.assertEqual(
-            {c for c in observer if not c.startswith("view_")}, {"change_grade"}
+            {c for c in observer if not c.startswith("view_")},
+            {"change_grade", "send_email"},
         )
+        self.assertIn("send_email", admin)
         self.assertIn("view_grade", observer)
         # Admins grade only if they are observers too.
         self.assertNotIn("change_grade", admin)
