@@ -8,9 +8,7 @@ function ExaminationDetailPage() {
     const pk = Number(useParams().pk);
     return (
         <>
-            <div className="mb-3">
-                <BackButton fallback="/exams" />
-            </div>
+            <BackButton fallback="/exams" />
             <h1 className="mb-3">{t("titles.exam")}</h1>
             {Number.isInteger(pk) ? <ExaminationDetail pk={pk} /> : null}
         </>

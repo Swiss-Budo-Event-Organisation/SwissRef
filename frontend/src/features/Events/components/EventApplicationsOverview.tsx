@@ -137,13 +137,13 @@ function OverviewPage({ event }: { event: EventType }) {
 
     return (
         <div className="mb-5">
+            <BackButton fallback={`/events/${event.id}`} />
             <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                 <div>
                     <h1 className="mb-1">{event.name}</h1>
                     <EventSummary event={event} />
                 </div>
                 <div className="d-flex flex-wrap gap-2">
-                    <BackButton fallback={`/events/${event.id}`} />
                     {event.can_edit && (
                         <Link to={`/events/${event.id}/edit`} className="btn btn-outline-primary">
                             <i className="bi bi-pencil" aria-hidden="true" /> {t("common:actions.edit")}
