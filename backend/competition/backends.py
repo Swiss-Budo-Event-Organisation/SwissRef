@@ -5,14 +5,16 @@ categories assigned to an event.
 Use it through Django's permission API, for example
 ``user.has_perm("competition.change_event", event)``:
 
-- Staff members have every permission on events and competitions.
+- Users with the permission to act in all categories (competition.
+  manage_all_categories, which the commission group grants) have the model
+  permissions they hold on every event and competition.
 - Members of the admin group of any category of an event may change and
   delete the event, and add, change and delete its competitions.
 - Members of the observer or admin group of any category of an event may
   view the event and its competitions.
 
-Apart from staff, users also need the model permission itself, which the
-admin and observer groups grant (see competition.groups).
+Users always need the model permission itself, which the admin and observer
+groups and the commission group grant (see competition.groups).
 """
 
 from __future__ import annotations
@@ -26,7 +28,6 @@ from django.db.models import OuterRef
 from django.db.models import Q
 from django.db.models import QuerySet
 
-from accounts.permissions import is_privileged
 from competition.invitations import current_invited_as
 
 from .models import Competition
@@ -37,6 +38,7 @@ from .models import InvitedReferee
 if TYPE_CHECKING:
     from django.contrib.auth.models import User
 
+ALL_CATEGORIES = "competition.manage_all_categories"
 ACTIONS = ("add", "change", "delete", "view")
 MODELS = ("event", "competition")
 PERMISSIONS = frozenset(
@@ -69,25 +71,24 @@ class CategoryPermissionBackend(BaseBackend):
     def get_all_permissions(self, user_obj: User, obj: Model | None = None) -> set[str]:
         """List the permissions of the user that hold without an object.
 
+        Those without an object are the model permissions of Django's own
+        backend, so there is nothing to add here.
+
         Args:
             user_obj: The user.
-            obj: Not used: only permissions without an object are listed.
+            obj: Not used.
 
         Returns:
-            All of ours for staff members and superusers, else none.
+            An empty set.
         """
-        if obj is not None or not user_obj.is_active or user_obj.is_anonymous:
-            return set()
-        if is_privileged(user_obj):
-            return set(PERMISSIONS)
         return set()
 
     def has_perm(self, user_obj: User, perm: str, obj: Model | None = None) -> bool:
         """Tell whether the user holds the permission, for an event or competition.
 
-        Staff members and superusers may. Others need the permission of their
-        groups and a category of the event they administer, or observe for
-        viewing.
+        The user needs the model permission, from a group or directly. Then
+        the permission to act in all categories is enough; others need a
+        category of the event they administer, or observe for viewing.
 
         Args:
             user_obj: The user.
@@ -100,15 +101,16 @@ class CategoryPermissionBackend(BaseBackend):
         if perm not in PERMISSIONS or not user_obj.is_active:
             return False
         if obj is None:
-            return perm in self.get_all_permissions(user_obj)
+            # The model permission itself is up to Django's own backend.
+            return False
         event = _event_of(obj)
         if event is None or user_obj.is_anonymous:
             return False
-        if is_privileged(user_obj):
-            return True
         # The model permission granted by the user's groups (ModelBackend).
         if not user_obj.has_perm(perm):
             return False
+        if user_obj.has_perm(ALL_CATEGORIES):
+            return True
         groups = user_obj.groups.all()
         allowed = Q(admins__in=groups)
         if perm.split(".")[1].startswith("view_"):
@@ -169,10 +171,10 @@ def has_event_perm(user: User, perm: str, event: Event) -> bool:
         return True
     if perm not in PERMISSIONS:
         return False
-    if is_privileged(user):
-        return True
     if not user.has_perm(perm):
         return False
+    if user.has_perm(ALL_CATEGORIES):
+        return True
     if perm.split(".")[1].startswith("view_"):
         return event.user_admins_category or event.user_observes_category
     return event.user_admins_category

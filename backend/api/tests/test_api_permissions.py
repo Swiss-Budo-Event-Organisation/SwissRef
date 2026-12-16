@@ -115,9 +115,7 @@ class TestCompetitionApi(PermissionTestCase):
         self.assertEqual(self.comp1.event, other)
 
     def test_staff_changes_any_competition(self):
-        staff = member_of("staff")
-        staff.is_staff = True
-        staff.save()
+        staff = member_of("staff", "Commission", is_staff=True)
         self.client.force_authenticate(staff)
         url = reverse("competition-detail", args=[self.comp2.pk])
         response = self.client.patch(url, {"info": "x", "category": [self.region1.pk]})
@@ -211,9 +209,7 @@ class TestApplicationApi(PermissionTestCase):
         application = Application.objects.create(
             user=self.referee.referee, competition=self.comp2
         )
-        staff = member_of("staff")
-        staff.is_staff = True
-        staff.save()
+        staff = member_of("staff", "Commission", is_staff=True)
         staff = grant(staff, "change_application")
         self.client.force_authenticate(staff)
 

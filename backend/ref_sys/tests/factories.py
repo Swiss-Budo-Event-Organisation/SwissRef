@@ -19,7 +19,17 @@ from referee.models import RefereeLicense
 
 
 def make_user(username="john", password="s3cret-Pa55word", **kwargs):
-    return User.objects.create_user(username=username, password=password, **kwargs)
+    """Create a user. Staff members join the commission group, as staff
+    members do after the migration; use `commission=False` to leave them out."""
+    commission = kwargs.pop("commission", True)
+    user = User.objects.create_user(username=username, password=password, **kwargs)
+    if user.is_staff and commission:
+        # Not through the relation, which the audit log would record.
+        User.groups.through.objects.create(
+            user=user, group=Group.objects.get(name="Commission")
+        )
+        user = User.objects.get(pk=user.pk)
+    return user
 
 
 def make_superuser(username="root", password="s3cret-Pa55word", **kwargs):

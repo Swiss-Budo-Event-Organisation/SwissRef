@@ -2,7 +2,7 @@
 Attendance and grades of the referees of an event.
 
 Once a competition (tournament day) has started, the admins of the event's
-categories, the head referees of the event and staff members confirm which
+categories, the head referees of the event and the commission confirm which
 of the invited referees attended: their application becomes participated
 or no show. A referee who attended any day of the
 event may get one grade for the whole event, a decimal number from 1 to 10
@@ -28,17 +28,17 @@ Who may do what with a grade:
   (competition.change_grade). Staff members may always. Nobody may grade
   themselves. Whoever may grade at an event may grade every referee who
   attended one of its days. Grades of exams held outside an event are for
-  staff members and the examiners of the exam.
+  the commission and the examiners of the exam.
 - The administrative note may be read and changed by the admins of the
-  event's categories, its head referees and staff members.
+  event's categories, its head referees and the commission.
 - The note from the head referee (the public note) may be read by the
   graded referee, those who may grade, the head referees of the event,
-  the admins of its categories and staff members; those who may grade may
+  the admins of its categories and the commission; those who may grade may
   change it.
 - The personal note is the graded referee's own: only they may read and
   change it.
 - Grades and exams can be changed for EDIT_WINDOW after they were
-  recorded. After that, only staff members may change them; the personal
+  recorded. After that, only the commission may change them; the personal
   note can always be changed. The exception: those who record exams may
   change an exam and its grade through the exam's page at any time (see
   referee.permissions.can_edit_examination); the change log shows who did.
@@ -61,7 +61,7 @@ from django.db.models import QuerySet
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from accounts.permissions import is_privileged
+from competition.backends import ALL_CATEGORIES
 from competition.backends import has_event_perm
 from competition.invitations import current_invited_as
 from competition.invitations import head_referee_user_id
@@ -99,9 +99,17 @@ def _active(user: User) -> bool:
     return user is not None and user.is_authenticated and user.is_active
 
 
-def is_staff(user: User) -> bool:
-    """Kept for the callers here; see ``accounts.permissions.is_privileged``."""
-    return is_privileged(user)
+GRADE_ALL_EVENTS = "competition.grade_all_events"
+EDIT_LOCKED = "competition.edit_locked_records"
+
+
+def grades_everywhere(user: User) -> bool:
+    """Tell whether the user may grade and confirm attendance at any event.
+
+    That is the permission to grade at any event (the commission group grants
+    it), which superusers have as well.
+    """
+    return _active(user) and user.has_perm(GRADE_ALL_EVENTS)
 
 
 def is_locked(user: User, recorded: Grade | Examination | None) -> bool:
@@ -120,7 +128,9 @@ def is_locked(user: User, recorded: Grade | Examination | None) -> bool:
     """
     if recorded is None or recorded.created is None:
         return False
-    return recorded.created <= timezone.now() - EDIT_WINDOW and not is_staff(user)
+    return recorded.created <= timezone.now() - EDIT_WINDOW and not (
+        _active(user) and user.has_perm(EDIT_LOCKED)
+    )
 
 
 def head_referee_competitions(user: User, event: Event) -> list[Competition]:
@@ -208,7 +218,7 @@ def may_grade_event(user: User, event: Event) -> bool:
     """
     if not _active(user):
         return False
-    if is_staff(user) or is_invited_observer_of_event(user, event):
+    if grades_everywhere(user) or is_invited_observer_of_event(user, event):
         return True
     return observes_event_category(user, event) and (
         is_event_admin(user, event) or is_head_referee_of_event(user, event)
@@ -223,7 +233,7 @@ def _started(competition: Competition) -> bool:
 def can_confirm_attendance(user: User, competition: Competition) -> bool:
     """Tell whether the user may confirm the attendance at the competition.
 
-    The admins of the event's categories, its head referees and staff members
+    The admins of the event's categories, its head referees and the commission
     may, once the competition has started.
 
     Args:
@@ -307,7 +317,7 @@ def can_change_grade(user: User, grade: Grade) -> bool:
     """Tell whether the user may change the grade.
 
     See can_grade for grades of an event; grades of exams outside an event
-    are for staff members and the examiners of the exam's license. See
+    are for the commission and the examiners of the exam's license. See
     is_locked for older grades.
 
     Args:
@@ -325,7 +335,7 @@ def can_change_grade(user: User, grade: Grade) -> bool:
         return _grades_event_of(user, grade)
     if not _active(user) or grade.referee.user_id == user.pk:
         return False
-    return is_staff(user) or any(
+    return grades_everywhere(user) or any(
         can_examine(user, exam.license) for exam in grade.examinations.all()
     )
 
@@ -356,16 +366,17 @@ def grade_problem(
 
 
 def is_event_admin(user: User, event: Event | None) -> bool:
-    """Staff members and the admins of one of the event's categories."""
+    """Those who may change the event: admins of one of its categories, and
+    those who act in all categories."""
     if not _active(user):
         return False
-    if is_staff(user):
-        return True
-    return event is not None and has_event_perm(user, "competition.change_event", event)
+    if event is None:
+        return grades_everywhere(user)
+    return has_event_perm(user, "competition.change_event", event)
 
 
 def can_edit_admin_note(user: User, event: Event | None) -> bool:
-    """The admins of the event, its head referees and staff members."""
+    """The admins of the event, its head referees and the commission."""
     if is_event_admin(user, event):
         return True
     return event is not None and is_head_referee_of_event(user, event)
@@ -384,9 +395,9 @@ def _admins_event_of(user: User, grade: Grade) -> bool:
         return is_event_admin(user, grade.event)
     if not _active(user):
         return False
-    return is_staff(user) or (
-        grade.user_admins_event and user.has_perm("competition.change_event")
-    )
+    if not user.has_perm("competition.change_event"):
+        return False
+    return grade.user_admins_event or user.has_perm(ALL_CATEGORIES)
 
 
 def _grades_event_of(user: User, grade: Grade) -> bool:
@@ -395,7 +406,7 @@ def _grades_event_of(user: User, grade: Grade) -> bool:
         return False
     if not hasattr(grade, "user_invited_observer"):
         return may_grade_event(user, grade.event)
-    if is_staff(user) or grade.user_invited_observer:
+    if grades_everywhere(user) or grade.user_invited_observer:
         return True
     observes = user.has_perm(GRADE_PERMISSION) and grade.user_observes_category
     return observes and (_admins_event_of(user, grade) or _heads_event_of(user, grade))

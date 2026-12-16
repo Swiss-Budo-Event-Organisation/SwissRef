@@ -84,6 +84,7 @@ from competition.models import Expense
 from competition.models import Grade
 from competition.past_events import past_events
 from competition.past_events import search_past_events
+from competition.permissions import acts_in_all_categories
 from competition.permissions import administers_any
 from competition.permissions import can_assign_categories
 from competition.permissions import can_create_event
@@ -149,15 +150,15 @@ if TYPE_CHECKING:
 class CompetitionPermission(DjangoModelPermissions):
     """
     Model permissions plus the category check: changing or deleting a
-    competition requires administering one of its categories, or being a
-    staff member.
+    competition requires administering one of its categories, or acting in
+    all categories.
     """
 
     def has_object_permission(
         self, request: Request, view: APIView, obj: Competition
     ) -> bool:
         """Allow reading to all, and changing to those who manage the competition."""
-        if request.method in SAFE_METHODS or is_privileged(request.user):
+        if request.method in SAFE_METHODS or acts_in_all_categories(request.user):
             return True
         return can_manage_competition(request.user, obj)
 
@@ -202,7 +203,7 @@ def _check_categories(
     """
     if categories is None:
         return
-    if is_privileged(user):
+    if acts_in_all_categories(user):
         if not categories:
             raise ValidationError({"category": [_("Choose at least one category.")]})
         return
@@ -777,7 +778,7 @@ class EventApplicationDetailView(EventApplicationsView, generics.UpdateAPIView):
         Raises:
             PermissionDenied: If the user is not a member of the commission.
         """
-        if not is_privileged(request.user):
+        if not request.user.has_perm("competition.purge_application"):
             raise PermissionDenied(
                 detail=_(
                     "Only members of the commission may delete applications. "
