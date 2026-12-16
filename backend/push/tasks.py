@@ -1,10 +1,13 @@
 import json
 import logging
 
+from celery import Task
 from celery import shared_task
 from django.conf import settings
 from pywebpush import WebPushException
 from pywebpush import webpush
+
+from helper import mail as mailing
 
 logger = logging.getLogger(__name__)
 
@@ -14,15 +17,21 @@ TIME_TO_LIVE = 24 * 60 * 60
 # Answers of a push service for subscriptions that no longer exist.
 GONE = {404, 410}
 
+# Answers that say to try again later.
+TRANSIENT = {408, 429} | set(range(500, 600))
 
-@shared_task
-def send_push(subscriptions: list[int], payload: dict) -> int:
+
+@shared_task(bind=True)
+def send_push(self: Task, subscriptions: list[int], payload: dict) -> int:
     """Send the notification to the subscriptions.
 
     Subscriptions the push service no longer knows are deleted (see
-    push.notify).
+    push.notify). Those the push service could not be reached for, or that
+    answered with a server error or "too many requests", are tried again with
+    a longer wait each time, and only those.
 
     Args:
+        self: The task.
         subscriptions: The ids of the subscriptions.
         payload: The notification as the service worker gets it.
 
@@ -33,6 +42,7 @@ def send_push(subscriptions: list[int], payload: dict) -> int:
 
     data = json.dumps(payload)
     sent = 0
+    retry = []
     for subscription in PushSubscription.objects.filter(pk__in=subscriptions):
         try:
             webpush(
@@ -48,6 +58,8 @@ def send_push(subscriptions: list[int], payload: dict) -> int:
             if response is not None and response.status_code in GONE:
                 subscription.delete()
             else:
+                if response is None or response.status_code in TRANSIENT:
+                    retry.append(subscription.pk)
                 logger.warning(
                     "Push to subscription %s of %s failed (HTTP %s), keeping it: %s",
                     subscription.pk,
@@ -57,6 +69,10 @@ def send_push(subscriptions: list[int], payload: dict) -> int:
                 )
         else:
             sent += 1
+    if retry and self.request.retries < mailing.MAX_RETRIES:
+        raise self.retry(
+            args=(retry, payload), countdown=mailing.retry_delay(self.request.retries)
+        )
     return sent
 
 

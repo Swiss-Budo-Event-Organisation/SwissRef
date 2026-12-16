@@ -43,7 +43,8 @@ class TestCalendarFeedApi(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_turn_on(self):
-        response = self.enable()
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.enable()
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         feed = CalendarFeed.objects.get(user=self.user)
         self.assertTrue(response.data["enabled"])

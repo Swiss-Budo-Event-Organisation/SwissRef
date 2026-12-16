@@ -79,7 +79,7 @@ class Event(models.Model):
 
     name = models.CharField(max_length=240, verbose_name=_("Name"))
     location = models.ForeignKey(Location, on_delete=models.PROTECT)
-    start = models.DateTimeField()
+    start = models.DateTimeField(db_index=True)
     end = models.DateTimeField(blank=True, null=True, default=None)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
@@ -205,7 +205,7 @@ class Competition(models.Model):
         on_delete=models.PROTECT,
         related_name="+",
     )
-    start = models.DateTimeField()
+    start = models.DateTimeField(db_index=True)
     duration = models.DurationField()
     competition_fields = models.IntegerField(
         validators=[MaxValueValidator(25), MinValueValidator(0)],

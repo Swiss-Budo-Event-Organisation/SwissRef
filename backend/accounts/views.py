@@ -23,6 +23,7 @@ from accounts import emails
 from accounts import guard
 from accounts.guard import FormProblem
 from accounts.guard import Purpose
+from accounts.models import Account
 from accounts.models import pending_users
 from accounts.permissions import can_add_users
 from accounts.permissions import can_approve
@@ -37,6 +38,7 @@ from accounts.serializers import PendingAccountSerializer
 from accounts.serializers import RegistrationSerializer
 from accounts.serializers import SetPasswordSerializer
 from accounts.serializers import TokenSerializer
+from accounts.tasks import send_pending_digest
 from accounts.tokens import check_email_change_token
 from accounts.tokens import check_registration_token
 from accounts.tokens import check_token
@@ -340,7 +342,9 @@ class ConfirmEmailView(APIView):
         if not registration:
             return Response({"detail": _("Your e-mail address is confirmed.")})
         if newly_confirmed:
-            emails.notify_staff_now()
+            transaction.on_commit(
+                lambda: send_pending_digest.delay(Account.Notifications.IMMEDIATE)
+            )
             transaction.on_commit(notify_accounts_pending.delay)
         return Response(
             {
