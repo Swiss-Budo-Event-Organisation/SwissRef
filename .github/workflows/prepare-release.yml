@@ -5,8 +5,8 @@ name: Prepare release
 # Run it from the Actions tab on main, with the version such as 0.5.0-alpha.2.
 # git-cliff (cliff.toml) takes the Conventional Commits since the previous tag
 # and writes them in the groups of Keep a Changelog 1.1.0. Copy the section
-# from the summary to the top of CHANGELOG.md (below the introduction) and
-# commit it with a pull request. Then tag the merge commit with the notes as
+# from the summary into CHANGELOG.md below "## [Unreleased]", add the compare
+# link of the version at the end, and commit it with a pull request. Then tag the merge commit with the notes as
 # the tag message (the summary has the commands) and push the tag, which starts
 # the Release workflow.
 on:
@@ -50,7 +50,7 @@ jobs:
           {
             echo "## Changelog section and release notes of v${VERSION}"
             echo
-            echo "Copy this to the top of \`CHANGELOG.md\`, below the introduction. It is also the GitHub release description and the tag message."
+            echo "Copy this into \`CHANGELOG.md\` below \`## [Unreleased]\` and add the compare link of the version at the end of the file. It is also the GitHub release description and the tag message."
             echo
             echo "~~~~markdown"
             cat RELEASE_NOTES.md

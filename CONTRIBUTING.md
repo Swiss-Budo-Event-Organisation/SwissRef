@@ -41,7 +41,7 @@ Releases are cut from `main`. A release that needs fixes after the cut gets a `r
 
 `CHANGELOG.md` follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and is written by [git-cliff](https://git-cliff.org) from the commit subjects (`cliff.toml`), so a subject should read as a changelog entry. `feat` becomes _Added_, `fix` _Fixed_, `perf` and `refactor` _Changed_, `revert` _Removed_, a subject that starts with `deprecate` _Deprecated_ and the scope `security` _Security_. Other types (`chore`, `ci`, `docs`, `test`, `build`, `style`) are left out.
 
-1. Run the **Prepare release** workflow on `main` with the version (such as `0.5.0-alpha.2`). Its summary shows the section of the version, which also is the artifact `release-notes-v<version>`. Copy it to the top of `CHANGELOG.md`, below the introduction, and merge that change in a pull request.
+1. Run the **Prepare release** workflow on `main` with the version (such as `0.5.0-alpha.2`). Its summary shows the section of the version, which also is the artifact `release-notes-v<version>`. Copy it into `CHANGELOG.md` below `## [Unreleased]` (moving what is listed there into it and keeping the section's compare link at the end of the file in line) and merge that change in a pull request.
 2. Tag the merge commit with the notes as the tag message and push the tag:
    ```sh
    git cliff --unreleased --tag v0.5.0-alpha.2 --strip all > notes.md
