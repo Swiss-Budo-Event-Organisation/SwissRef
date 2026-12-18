@@ -37,6 +37,19 @@ uv run manage.py test       # tests, no other services needed
 
 Releases are cut from `main`. A release that needs fixes after the cut gets a `release/<major>.<minor>` branch, such as `release/0.4`, created by a maintainer.
 
+### Changelog and release notes
+
+`CHANGELOG.md` follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and is written by [git-cliff](https://git-cliff.org) from the commit subjects (`cliff.toml`), so a subject should read as a changelog entry. `feat` becomes _Added_, `fix` _Fixed_, `perf` and `refactor` _Changed_, `revert` _Removed_, a subject that starts with `deprecate` _Deprecated_ and the scope `security` _Security_. Other types (`chore`, `ci`, `docs`, `test`, `build`, `style`) are left out.
+
+1. Run the **Prepare release** workflow on `main` with the version (such as `0.5.0-alpha.2`). It opens a pull request that adds the section of the version to `CHANGELOG.md`; merge it.
+2. Tag the merge commit with the notes as the tag message and push the tag:
+   ```sh
+   git cliff --unreleased --tag v0.5.0-alpha.2 --strip all > notes.md
+   git tag -a v0.5.0-alpha.2 -F notes.md --cleanup=verbatim
+   git push origin v0.5.0-alpha.2
+   ```
+3. The **Release** workflow publishes the images and creates the GitHub release with the notes of the tag's section as its description.
+
 - **Nobody pushes to a `release/*` branch directly.** Branch off the release branch, give the branch a descriptive name such as `fix/<short-topic>`, and open the pull request against the release branch instead of `main`.
 - **CI** runs on every push and pull request to `main` and to `release/**`, with the same checks as in [Checks](#checks).
 - **Fix `main` first**, when the bug exists there too, and then port the fix to the release branch (`git cherry-pick -x`), so that it isn't lost in the next release.

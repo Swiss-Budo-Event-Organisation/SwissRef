@@ -11,8 +11,10 @@ name: Release
 # Each image also gets an SBOM (CycloneDX JSON, made by Syft through
 # anchore/sbom-action), named like swissref-backend-0.2.0-alpha.1.cdx.json.
 # The SBOMs are kept as workflow artifacts and attached to the GitHub release
-# of the tag. If the release doesn't exist yet, it is created with generated
-# notes, as a pre-release for tags such as v0.2.0-alpha.1.
+# of the tag. If the release doesn't exist yet, it is created as a pre-release
+# for tags such as v0.2.0-alpha.1. Its notes are the section of the tag in
+# CHANGELOG.md, written by git-cliff from the commits since the previous tag
+# (cliff.toml). The tag's message is not used, since the tag already exists.
 on:
   push:
     tags: ["v*"]
@@ -27,6 +29,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # git-cliff reads the history and the previous tags
       - name: Settings for reading the compose file
         # Bake reads docker-compose.production.yml, which needs these values
         # and the env file to exist. None of them ends up in the images.
@@ -87,13 +91,21 @@ jobs:
           output-file: swissref-frontend-${{ env.SWISSREF_VERSION }}.cdx.json
           artifact-name: swissref-frontend-${{ env.SWISSREF_VERSION }}.cdx.json
           upload-release-assets: false
+      - name: Release notes
+        # The commits since the previous tag, in the groups of Keep a Changelog.
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --latest --strip all
+        env:
+          OUTPUT: RELEASE_NOTES.md
       - name: Attach the SBOMs to the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            create=(--verify-tag --generate-notes)
+            create=(--verify-tag --notes-file RELEASE_NOTES.md)
             if [[ "$GITHUB_REF_NAME" == *-* ]]; then create+=(--prerelease); fi
             gh release create "$GITHUB_REF_NAME" "${create[@]}"
           fi

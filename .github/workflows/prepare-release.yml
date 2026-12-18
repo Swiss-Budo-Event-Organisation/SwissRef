@@ -1,0 +1,89 @@
+name: Prepare release
+
+# Writes the changelog of a release and opens a pull request with it.
+# Run it from the Actions tab on main, with the version such as 0.5.0-alpha.2.
+# git-cliff (cliff.toml) takes the Conventional Commits since the previous tag
+# and adds them to CHANGELOG.md in the groups of Keep a Changelog 1.1.0.
+# After the pull request is merged, tag the merge commit with the notes as the
+# tag message and push the tag, which starts the Release workflow:
+#   git cliff --unreleased --tag v<version> --strip all > notes.md
+#   git tag -a v<version> -F notes.md --cleanup=verbatim
+#   git push origin v<version>
+# Pull requests opened with the GITHUB_TOKEN don't start CI; push an empty
+# change or close and reopen it by hand if the branch rules ask for the checks.
+# The repository setting "Allow GitHub Actions to create and approve pull
+# requests" has to be on.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version without the "v", e.g. 0.5.0-alpha.2
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  changelog:
+    name: Changelog pull request
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the input and the branch
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::'$VERSION' is not a semantic version without the leading v"
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_NAME" != "main" ]]; then
+            echo "::error::Run this workflow on main"
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Notes of the release
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --unreleased --tag v${{ inputs.version }} --strip all
+        env:
+          OUTPUT: RELEASE_NOTES.md
+      - name: Add the notes to CHANGELOG.md
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          notes = Path("RELEASE_NOTES.md").read_text().strip()
+          changelog = Path("CHANGELOG.md").read_text()
+          # New section above the newest one, below the introduction.
+          match = re.search(r"^## ", changelog, re.MULTILINE)
+          at = match.start() if match else len(changelog)
+          Path("CHANGELOG.md").write_text(
+              changelog[:at] + notes + "\n\n" + changelog[at:]
+          )
+          PY
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          branch="chore/changelog-v${VERSION}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add CHANGELOG.md
+          git commit -m "chore(release): write the changelog of v${VERSION}"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "chore(release): write the changelog of v${VERSION}" \
+            --body-file RELEASE_NOTES.md
+      - name: Notes for the tag message
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes-v${{ inputs.version }}
+          path: RELEASE_NOTES.md
