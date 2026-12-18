@@ -1,0 +1,73 @@
+# git-cliff configuration: writes CHANGELOG.md in the Keep a Changelog 1.1.0
+# format from the Conventional Commits on main (see CONTRIBUTING.md).
+# https://git-cliff.org/docs/configuration
+# https://keepachangelog.com/en/1.1.0/
+
+[changelog]
+header = """
+# Changelog
+
+All notable changes to SwissRef are listed here. \
+Versions follow [Semantic Versioning](https://semver.org); \
+the backend writes pre-releases in the form of [PEP 440](https://peps.python.org/pep-0440/) \
+(`0.2.0a1` for `0.2.0-alpha.1`).
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+"""
+# One section per version: dated, with the groups of Keep a Changelog.
+body = """
+{% if version -%}
+## [{{ version | trim_start_matches(pat="v") }}] - {{ timestamp | date(format="%Y-%m-%d") }}
+{%- else -%}
+## [Unreleased]
+{%- endif %}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim | upper_first }}
+{% for commit in commits %}
+- {{ commit.message | split(pat="\n") | first | upper_first | trim }}\
+
+{%- endfor %}
+{% endfor %}
+"""
+# Compare links at the end of the file, as Keep a Changelog asks for.
+footer = """
+{% for release in releases -%}
+  {% if release.version -%}
+    {% if release.previous.version -%}
+[{{ release.version | trim_start_matches(pat="v") }}]: https://github.com/Swiss-Budo-Event-Organisation/SwissRef/compare/{{ release.previous.version }}...{{ release.version }}
+    {% else -%}
+[{{ release.version | trim_start_matches(pat="v") }}]: https://github.com/Swiss-Budo-Event-Organisation/SwissRef/releases/tag/{{ release.version }}
+    {% endif -%}
+  {% else -%}
+[Unreleased]: https://github.com/Swiss-Budo-Event-Organisation/SwissRef/compare/{{ release.previous.version }}...HEAD
+  {% endif -%}
+{% endfor %}
+"""
+trim = true
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+split_commits = false
+protect_breaking_commits = true
+filter_commits = true
+topo_order = false
+sort_commits = "oldest"
+tag_pattern = "v[0-9].*"
+# The PR number "(#241)" that squash merges append to the title becomes a link.
+commit_preprocessors = [
+  { pattern = '(?m)\(#(\d+)\)[ \t]*$', replace = "([#$1](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/pull/$1))" },
+]
+# The first parser that matches wins. The groups are those of Keep a
+# Changelog; types such as chore, ci, docs, test, build and style are left out.
+commit_parsers = [
+  { message = '^\w+(\(.+\))?!?: [Dd]eprecate', group = "Deprecated" },
+  { message = '^\w+\(security\)', group = "Security" },
+  { message = '^security', group = "Security" },
+  { message = '^revert', group = "Removed" },
+  { message = '^feat', group = "Added" },
+  { message = '^fix', group = "Fixed" },
+  { message = '^(perf|refactor)', group = "Changed" },
+  { message = '.*', skip = true },
+]
