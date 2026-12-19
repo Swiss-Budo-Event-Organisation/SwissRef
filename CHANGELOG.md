@@ -4,12 +4,6 @@ All notable changes to SwissRef are listed here. Versions follow [Semantic Versi
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
-
-### Fixed
-
-- **My events switch:** the _My events_ switch of the upcoming events page sits above the search field instead of beside the event list.
-
 ## [0.6.0-alpha.1] - 2026-12-17
 
 The fifth alpha release. SwissRef is still a work in progress: features, structure and setup can change without notice.
@@ -160,7 +154,6 @@ The first alpha release. SwissRef is still a work in progress: features, structu
 - Docker setup for development and production, with healthchecks and limited secrets; Valkey instead of Redis; the backend served from a domain of its own.
 - CI runs the backend tests on SQLite and Postgres, checks for missing migrations, lints, formats and tests the frontend, and builds and smoke-tests the production stack.
 
-[Unreleased]: https://github.com/Swiss-Budo-Event-Organisation/SwissRef/compare/v0.6.0-alpha.1...HEAD
 [0.6.0-alpha.1]: https://github.com/Swiss-Budo-Event-Organisation/SwissRef/compare/v0.5.0-alpha.1...v0.6.0-alpha.1
 [0.5.0-alpha.1]: https://github.com/Swiss-Budo-Event-Organisation/SwissRef/compare/v0.4.0-alpha.1...v0.5.0-alpha.1
 [0.4.0-alpha.1]: https://github.com/Swiss-Budo-Event-Organisation/SwissRef/compare/v0.3.0-alpha.1...v0.4.0-alpha.1

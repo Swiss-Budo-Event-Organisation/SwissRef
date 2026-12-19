@@ -142,6 +142,7 @@ services:
         # its own domain. The published image is built without it, so a
         # separate API domain needs --build.
         VITE_API_URL: ${API_DOMAIN:+https://${API_DOMAIN}}
+        SWISSREF_VERSION: ${SWISSREF_VERSION}
     image: ghcr.io/swiss-budo-event-organisation/swissref-frontend:${SWISSREF_VERSION?set SWISSREF_VERSION in .env.prod}
     restart: unless-stopped
     security_opt:

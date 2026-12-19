@@ -1,42 +1,119 @@
 name: Release
 
-# Builds the production images and publishes them on GitHub's registry
-# when a version tag such as v0.2.0-alpha.1 is pushed:
-#   ghcr.io/swiss-budo-event-organisation/swissref-backend:0.2.0-alpha.1
-#   ghcr.io/swiss-budo-event-organisation/swissref-frontend:0.2.0-alpha.1
-# The names come from docker-compose.production.yml, with SWISSREF_VERSION
-# set to the tag without the "v". The frontend image is built without
-# API_DOMAIN, for the one-domain setup.
+# Manual, on main, for the admins of the repository. semantic-release
+# (.releaserc.json) works out the next version from the Conventional Commits
+# since the last tag, writes the section of the release (release-notes-generator
+# with the conventionalcommits preset), adds it to CHANGELOG.md, commits the file, tags the commit
+# (v0.7.0) and creates the GitHub release with the same notes. Nothing in the
+# repository holds the version: it is the tag, and is handed to the image
+# builds as SWISSREF_VERSION. Without commits that call for a release (feat,
+# fix, perf, refactor, revert or a breaking change), nothing is released.
+#
+# The images are built from the tag afterwards and published on GitHub's
+# registry:
+#   ghcr.io/swiss-budo-event-organisation/swissref-backend:0.7.0
+#   ghcr.io/swiss-budo-event-organisation/swissref-frontend:0.7.0
+# The names come from docker-compose.production.yml. The frontend image is
+# built without API_DOMAIN, for the one-domain setup.
 #
 # Each image also gets an SBOM (CycloneDX JSON, made by Syft through
-# anchore/sbom-action), named like swissref-backend-0.2.0-alpha.1.cdx.json.
-# The SBOMs are kept as workflow artifacts and attached to the GitHub release
-# of the tag. If the release doesn't exist yet, it is created as a pre-release
-# for tags such as v0.2.0-alpha.1. Its notes are the section of the tag in
-# CHANGELOG.md, written by git-cliff from the commits since the previous tag
-# (cliff.toml). The tag's message is not used, since the tag already exists.
+# anchore/sbom-action), named like swissref-backend-0.7.0.cdx.json. The SBOMs
+# are kept as workflow artifacts and attached to the GitHub release.
+#
+# The commit of CHANGELOG.md goes straight to main, which the ruleset of the
+# repository only allows for the release app (variable RELEASE_APP_CLIENT_ID, secret
+# RELEASE_APP_PRIVATE_KEY), a bypass actor of the ruleset with write access to
+# the contents of the repository.
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only show the next version and the release notes
+        type: boolean
+        default: false
+
+# Two releases at once would work from the same last tag.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
-  contents: write # create the release and attach the SBOMs
-  packages: write
+  contents: read
 
 jobs:
+  release:
+    name: Version, changelog and tag
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write # commit CHANGELOG.md, push the tag, create the release
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - name: Only repository admins
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          permission=$(gh api "repos/${GH_REPO}/collaborators/${ACTOR}/permission" --jq .permission)
+          if [[ "$permission" != "admin" ]]; then
+            echo "::error::${ACTOR} has the permission '${permission}'; only admins of the repository may release."
+            exit 1
+          fi
+      - name: Token of the release app
+        # The ruleset of main lets only this app push, so the commit of the
+        # changelog and the tag are made with its token instead of GITHUB_TOKEN.
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@v7
+        with:
+          # The history and the tags, to find the last release and its commits.
+          fetch-depth: 0
+          # Pushes with the token of the app.
+          token: ${{ steps.app-token.outputs.token }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: semantic-release
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: npx semantic-release $DRY_RUN
+
   images:
     name: Publish production images
     runs-on: ubuntu-latest
+    needs: release
+    # Empty when there was nothing to release, and in a dry run.
+    if: needs.release.outputs.version != ''
+    permissions:
+      contents: write # attach the SBOMs to the release
+      packages: write
+    env:
+      SWISSREF_VERSION: ${{ needs.release.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # git-cliff reads the history and the previous tags
+          # The tag, with the commit of the changelog.
+          ref: v${{ needs.release.outputs.version }}
       - name: Settings for reading the compose file
         # Bake reads docker-compose.production.yml, which needs these values
         # and the env file to exist. None of them ends up in the images.
         run: |
           {
-            echo "SWISSREF_VERSION=${GITHUB_REF_NAME#v}"
+            echo "REVISION=$(git rev-parse HEAD)"
             echo "DOMAIN=localhost"
             echo "POSTGRES_DB=unused"
             echo "POSTGRES_USER=unused"
@@ -61,7 +138,7 @@ jobs:
           set: |
             *.labels.org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             *.labels.org.opencontainers.image.version=${{ env.SWISSREF_VERSION }}
-            *.labels.org.opencontainers.image.revision=${{ github.sha }}
+            *.labels.org.opencontainers.image.revision=${{ env.REVISION }}
             *.labels.org.opencontainers.image.licenses=AGPL-3.0-only
             django.cache-from=type=gha,scope=production-django
             django.cache-to=type=gha,scope=production-django,mode=max,ignore-error=true
@@ -91,24 +168,11 @@ jobs:
           output-file: swissref-frontend-${{ env.SWISSREF_VERSION }}.cdx.json
           artifact-name: swissref-frontend-${{ env.SWISSREF_VERSION }}.cdx.json
           upload-release-assets: false
-      - name: Release notes
-        # The commits since the previous tag, in the groups of Keep a Changelog.
-        uses: orhun/git-cliff-action@v4
-        with:
-          config: cliff.toml
-          args: --latest --strip all
-        env:
-          OUTPUT: RELEASE_NOTES.md
       - name: Attach the SBOMs to the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            create=(--verify-tag --notes-file RELEASE_NOTES.md)
-            if [[ "$GITHUB_REF_NAME" == *-* ]]; then create+=(--prerelease); fi
-            gh release create "$GITHUB_REF_NAME" "${create[@]}"
-          fi
-          gh release upload "$GITHUB_REF_NAME" --clobber \
+          gh release upload "v${SWISSREF_VERSION}" --clobber \
             "swissref-backend-${SWISSREF_VERSION}.cdx.json" \
             "swissref-frontend-${SWISSREF_VERSION}.cdx.json"

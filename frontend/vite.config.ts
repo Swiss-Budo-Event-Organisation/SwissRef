@@ -1,10 +1,11 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
-import packageJson from "./package.json" with { type: "json" };
 
 // Node's process, without needing @types/node.
 const { env } = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process;
 const usePolling = env.VITE_USE_POLLING === "true";
+// Set by the release (SWISSREF_VERSION build argument of the image); "dev" otherwise.
+const version = env.SWISSREF_VERSION || "dev";
 
 /** A short hash of the text, to tell builds apart. */
 function hash(text: string): string {
@@ -35,7 +36,7 @@ function serviceWorker(): Plugin {
                 .map((name) => `/${name}`);
             worker.code = worker.code
                 .replace(/(["'`])__SWISSREF_PRECACHE__\1/, JSON.stringify(JSON.stringify(files)))
-                .replaceAll("__SWISSREF_VERSION__", `${packageJson.version}-${hash(files.join("\n"))}`);
+                .replaceAll("__SWISSREF_VERSION__", `${version}-${hash(files.join("\n"))}`);
         },
     };
 }
@@ -44,9 +45,9 @@ function serviceWorker(): Plugin {
 export default defineConfig({
     base: "/",
     plugins: [react(), serviceWorker()],
-    // The version shown in the footer, from package.json.
+    // The version shown in the footer, from the SWISSREF_VERSION environment variable.
     define: {
-        __APP_VERSION__: JSON.stringify(packageJson.version),
+        __APP_VERSION__: JSON.stringify(version),
     },
     build: {
         rolldownOptions: {
