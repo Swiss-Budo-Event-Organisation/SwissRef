@@ -35,18 +35,18 @@ uv run manage.py test       # tests, no other services needed
 
 ## Releases and hotfixes
 
-Releases are cut from `main`. A release that needs fixes after the cut gets a `release/<major>.<minor>` branch, such as `release/0.4`, created by a maintainer.
+Releases are cut from `main`. A release that needs fixes after the cut gets a `release/<major>.<minor>` branch, such as `release/1.0`, created by a maintainer.
 
 ### Changelog and release notes
 
-Releases are made by the **Release** workflow, which an admin of the repository starts by hand from the Actions tab on `main` (nobody else, and no other branch, can run it). [semantic-release](https://semantic-release.org) (`.releaserc.json`) takes the commit subjects since the last tag and works out the version: `feat` raises the minor version, `fix`, `perf`, `refactor` and `revert` the patch version, and a breaking change (`!` or a `BREAKING CHANGE:` footer) the major version. The first release is 1.0.0. Without such a commit, nothing is released. The _dry-run_ input only shows the next version and the notes.
+Releases are made by the **Release** workflow, which an admin of the repository starts by hand from the Actions tab on `main` (nobody else, and no other branch, can run it). [semantic-release](https://semantic-release.org) (`.releaserc.json`) takes the commit subjects since the last tag and works out the version: `feat` raises the minor version, `fix`, `perf`, `refactor` and `revert` the patch version, and a breaking change (`!` or a `BREAKING CHANGE:` footer) the major version. The first stable release is 1.0.0. From then on the project follows [Semantic Versioning](https://semver.org): a breaking change is only released with a new major version, so mark one with `!` or a `BREAKING CHANGE:` footer only when it is meant to ship as such. Without such a commit, nothing is released. The _dry-run_ input only shows the next version and the notes.
 
 `CHANGELOG.md` is written by semantic-release (`@semantic-release/release-notes-generator` and `@semantic-release/changelog` with the `conventionalcommits` preset, configured in `.releaserc.json`) from the commit subjects, so a subject should read as a changelog entry. The types are grouped as in [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/): `feat` becomes _Added_, `fix` _Fixed_, `perf` and `refactor` _Changed_ and `revert` _Removed_. Other types (`chore`, `ci`, `docs`, `test`, `build`, `style`) are left out. The preset has no group for _Deprecated_ and _Security_; the generated headings are the preset's own.
 
 The workflow then
 
 1. adds the section of the version at the top of `CHANGELOG.md` and commits the file directly to `main` as `chore(release): <version>`,
-2. tags that commit `v<version>` and creates the GitHub release with the same notes (a pre-release for versions with a suffix), and
+2. tags that commit `v<version>` and creates the GitHub release with the same notes, and
 3. builds the images from the tag, publishes them as `<version>` and attaches their SBOMs to the release.
 
 The version is written nowhere in the repository: the backend's `version` in `pyproject.toml` is a placeholder, and the frontend takes it from the `SWISSREF_VERSION` build argument of the image (`dev` otherwise).
@@ -73,7 +73,7 @@ Commit messages and PR titles follow [Conventional Commits 1.0.0](https://www.co
 - **Scope:** optional, the part that changed, such as `backend` or `frontend`.
 - **Description:** short and in the imperative, such as `feat(backend): add export of applications`.
 - **Body:** explain the reason when it isn't obvious.
-- **Breaking changes:** add `!` before the colon, or a `BREAKING CHANGE:` footer that says what breaks.
+- **Breaking changes:** add `!` before the colon, or a `BREAKING CHANGE:` footer that says what breaks. This raises the major version, so use it only for a change that really breaks existing setups or the API.
 
 The tests should pass after every commit. The PR is squashed in the end, but working commits keep it easy to review and let `git bisect` find a fault within the PR.
 

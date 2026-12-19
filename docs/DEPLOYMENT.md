@@ -1,10 +1,10 @@
-# SwissRef v0.6.0-alpha.1 – Deployment on a VPS
+# SwissRef v1.0.0 – Deployment on a VPS
 
-This guide deploys release `v0.6.0-alpha.1` on one VPS with two domains: the frontend on `ref.example.org` and the backend (API, admin) on `api.example.org`. Replace both with the real domains. For the one-domain setup with the published images, see [Deployment in the README](../README.md#deployment).
+This guide deploys release `v1.0.0` on one VPS with two domains: the frontend on `ref.example.org` and the backend (API, admin) on `api.example.org`. Replace both with the real domains. For the one-domain setup with the published images, see [Deployment in the README](../README.md#deployment).
 
 ## Overview
 
-SwissRef runs as one Docker Compose stack on the VPS, built from the release tag `v0.6.0-alpha.1`. Caddy is the only public entry point and gets the HTTPS certificates for both domains automatically.
+SwissRef runs as one Docker Compose stack on the VPS, built from the release tag `v1.0.0`. Caddy is the only public entry point and gets the HTTPS certificates for both domains automatically.
 
 > **Important:** with two domains, the frontend image must be **built on the server** (`--build`). The published `swissref-frontend` image is built for the one-domain setup and would call the API on `ref.example.org`, where it doesn't exist.
 
@@ -69,7 +69,7 @@ No MX record is needed for sending; it only matters if replies to the sender add
 Clone exactly the release tag into `/opt/swissref` and create the settings file from the template.
 
 ```sh
-sudo git clone --branch v0.6.0-alpha.1 --depth 1 \
+sudo git clone --branch v1.0.0 --depth 1 \
   https://github.com/Swiss-Budo-Event-Organisation/SwissRef.git /opt/swissref
 sudo chown -R $USER: /opt/swissref
 cd /opt/swissref
@@ -106,7 +106,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 | awk 'NF {printf "
 **The file** (replace every `<…>`; keep the lines on one line each, no quotes needed):
 
 ```sh
-SWISSREF_VERSION=0.6.0-alpha.1
+SWISSREF_VERSION=1.0.0
 
 # Leave CADDYFILE unset: the Caddyfile is mounted from its place in the clone.
 
@@ -209,7 +209,7 @@ The test mail must arrive, and not in spam. If the command hangs or fails, see T
 
 Tick these off before handing the system over.
 
-- [ ] `https://ref.example.org` shows the app with a valid certificate; the footer shows version 0.6.0-alpha.1
+- [ ] `https://ref.example.org` shows the app with a valid certificate; the footer shows version 1.0.0
 - [ ] `http://ref.example.org` redirects to HTTPS
 - [ ] `https://api.example.org/admin/` opens the admin login, and the administrator can log in (or 403 from addresses outside `ADMIN_ALLOWED_IPS`, if set)
 - [ ] `https://api.example.org/` and `https://ref.example.org/api/` both answer 404 (expected: each domain serves only its own part)

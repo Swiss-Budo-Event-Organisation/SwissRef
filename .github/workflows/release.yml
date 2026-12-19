@@ -4,20 +4,20 @@ name: Release
 # (.releaserc.json) works out the next version from the Conventional Commits
 # since the last tag, writes the section of the release (release-notes-generator
 # with the conventionalcommits preset), adds it to CHANGELOG.md, commits the file, tags the commit
-# (v0.7.0) and creates the GitHub release with the same notes. Nothing in the
+# (v1.1.0) and creates the GitHub release with the same notes. Nothing in the
 # repository holds the version: it is the tag, and is handed to the image
 # builds as SWISSREF_VERSION. Without commits that call for a release (feat,
 # fix, perf, refactor, revert or a breaking change), nothing is released.
 #
 # The images are built from the tag afterwards and published on GitHub's
 # registry:
-#   ghcr.io/swiss-budo-event-organisation/swissref-backend:0.7.0
-#   ghcr.io/swiss-budo-event-organisation/swissref-frontend:0.7.0
+#   ghcr.io/swiss-budo-event-organisation/swissref-backend:1.1.0
+#   ghcr.io/swiss-budo-event-organisation/swissref-frontend:1.1.0
 # The names come from docker-compose.production.yml. The frontend image is
 # built without API_DOMAIN, for the one-domain setup.
 #
 # Each image also gets an SBOM (CycloneDX JSON, made by Syft through
-# anchore/sbom-action), named like swissref-backend-0.7.0.cdx.json. The SBOMs
+# anchore/sbom-action), named like swissref-backend-1.1.0.cdx.json. The SBOMs
 # are kept as workflow artifacts and attached to the GitHub release.
 #
 # The commit of CHANGELOG.md goes straight to main, which the ruleset of the
