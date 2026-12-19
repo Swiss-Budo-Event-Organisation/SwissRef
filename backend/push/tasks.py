@@ -1,6 +1,7 @@
 import json
 import logging
 
+import requests
 from celery import Task
 from celery import shared_task
 from django.conf import settings
@@ -8,6 +9,7 @@ from pywebpush import WebPushException
 from pywebpush import webpush
 
 from helper import mail as mailing
+from push.endpoints import is_allowed
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +21,19 @@ GONE = {404, 410}
 
 # Answers that say to try again later.
 TRANSIENT = {408, 429} | set(range(500, 600))
+
+
+# Seconds a push service has to answer.
+TIMEOUT = 10
+
+
+class NoRedirectSession(requests.Session):
+    """A session that does not follow redirects: a push service answers itself."""
+
+    def request(self, *args, **kwargs):
+        """Send the request without following redirects."""
+        kwargs["allow_redirects"] = False
+        return super().request(*args, **kwargs)
 
 
 @shared_task(bind=True)
@@ -43,7 +58,17 @@ def send_push(self: Task, subscriptions: list[int], payload: dict) -> int:
     data = json.dumps(payload)
     sent = 0
     retry = []
+    session = NoRedirectSession()
     for subscription in PushSubscription.objects.filter(pk__in=subscriptions):
+        if not is_allowed(subscription.endpoint):
+            # Saved before only push services were accepted.
+            logger.warning(
+                "Push subscription %s of %s is not a known push service, deleted.",
+                subscription.pk,
+                subscription.user,
+            )
+            subscription.delete()
+            continue
         try:
             webpush(
                 subscription_info=subscription.info,
@@ -52,6 +77,8 @@ def send_push(self: Task, subscriptions: list[int], payload: dict) -> int:
                 # A new dict each time: webpush adds the audience to it.
                 vapid_claims={"sub": settings.VAPID_SUBJECT},
                 ttl=TIME_TO_LIVE,
+                timeout=TIMEOUT,
+                requests_session=session,
             )
         except WebPushException as error:
             response = error.response
