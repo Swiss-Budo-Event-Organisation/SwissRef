@@ -2003,8 +2003,8 @@ class EventOwnExpensesView(APIView):
 class EventOwnExpensesConfirmView(EventOwnExpensesView):
     """The referee confirms their expenses as they are."""
 
-    get = None
-    patch = None
+    # `get = None` would make DRF call None: a 500 instead of a 405.
+    http_method_names = ["post", "options"]
 
     def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Confirm and show the row."""

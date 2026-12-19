@@ -66,6 +66,23 @@ class FilledFormTests(ExpensesTestCase):
         self.assertIsNone(ben.travel)
         self.assertIsNone(ben.total)
 
+    def test_xlsx_does_not_turn_names_into_formulas(self):
+        self.anna.user.first_name = '=HYPERLINK("https://evil.example","x")'
+        self.anna.user.save()
+        self.event.name = "=1+1"
+        self.event.save()
+
+        sheet = self.sheet()
+
+        cells = [c for row in sheet.iter_rows() for c in row if c.value]
+        formulas = [c.value for c in cells if c.data_type == "f"]
+        # Only the totals are formulas.
+        self.assertTrue(formulas)
+        self.assertTrue(all(f.startswith("=SUM(") for f in formulas), formulas)
+        names = [c.value for c in cells if "HYPERLINK" in str(c.value)]
+        self.assertEqual(len(names), 1)
+        self.assertIn("=1+1", [c.value for c in cells])
+
     def test_xlsx_has_numbers_and_all_columns(self):
         sheet = self.sheet()
         row = next(r for r in sheet.iter_rows() if r[0].value == "Anna Arm")
