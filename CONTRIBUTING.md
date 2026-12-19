@@ -39,16 +39,19 @@ Releases are cut from `main`. A release that needs fixes after the cut gets a `r
 
 ### Changelog and release notes
 
-`CHANGELOG.md` follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and is written by [git-cliff](https://git-cliff.org) from the commit subjects (`cliff.toml`), so a subject should read as a changelog entry. `feat` becomes _Added_, `fix` _Fixed_, `perf` and `refactor` _Changed_, `revert` _Removed_, a subject that starts with `deprecate` _Deprecated_ and the scope `security` _Security_. Other types (`chore`, `ci`, `docs`, `test`, `build`, `style`) are left out.
+Releases are made by the **Release** workflow, which an admin of the repository starts by hand from the Actions tab on `main` (nobody else, and no other branch, can run it). [semantic-release](https://semantic-release.org) (`.releaserc.json`) takes the commit subjects since the last tag and works out the version: `feat` raises the minor version, `fix`, `perf`, `refactor` and `revert` the patch version, and a breaking change (`!` or a `BREAKING CHANGE:` footer) the minor version while the major version is 0. Without such a commit, nothing is released. The _dry-run_ input only shows the next version and the notes.
 
-1. Run the **Prepare release** workflow on `main` with the version (such as `0.5.0-alpha.2`). Its summary shows the section of the version, which also is the artifact `release-notes-v<version>`. Copy it into `CHANGELOG.md` below `## [Unreleased]` (moving what is listed there into it and keeping the section's compare link at the end of the file in line) and merge that change in a pull request.
-2. Tag the merge commit with the notes as the tag message and push the tag:
-   ```sh
-   git cliff --unreleased --tag v0.5.0-alpha.2 --strip all > notes.md
-   git tag -a v0.5.0-alpha.2 -F notes.md --cleanup=verbatim
-   git push origin v0.5.0-alpha.2
-   ```
-3. The **Release** workflow publishes the images and creates the GitHub release with the notes of the tag's section as its description.
+`CHANGELOG.md` follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). The section of a release is written by [git-cliff](https://git-cliff.org) from the commit subjects (`cliff.toml`), so a subject should read as a changelog entry. `feat` becomes _Added_, `fix` _Fixed_, `perf` and `refactor` _Changed_, `revert` _Removed_, a subject that starts with `deprecate` _Deprecated_ and the scope `security` _Security_. Other types (`chore`, `ci`, `docs`, `test`, `build`, `style`) are left out.
+
+The workflow then
+
+1. adds the section below `## [Unreleased]` (which stays empty, as the section of a release replaces what was listed there) and the compare links, with `scripts/update_changelog.py`, and commits `CHANGELOG.md` directly to `main` as `chore(release): <version>`,
+2. tags that commit `v<version>` and creates the GitHub release with the same notes (a pre-release for versions with a suffix), and
+3. builds the images from the tag, publishes them as `<version>` and attaches their SBOMs to the release.
+
+The version is written nowhere in the repository: the backend's `version` in `pyproject.toml` is a placeholder, and the frontend takes it from the `SWISSREF_VERSION` build argument of the image (`dev` otherwise).
+
+The commit to `main` needs GitHub Actions as a bypass actor of the ruleset _Protect main and release/\*_ (Settings > Rules > Rulesets).
 
 - **Nobody pushes to a `release/*` branch directly.** Branch off the release branch, give the branch a descriptive name such as `fix/<short-topic>`, and open the pull request against the release branch instead of `main`.
 - **CI** runs on every push and pull request to `main` and to `release/**`, with the same checks as in [Checks](#checks).

@@ -1,0 +1,11 @@
+{
+  "name": "swissref-release",
+  "private": true,
+  "description": "Tooling of the release workflow (semantic-release and git-cliff). The app is in backend/ and frontend/.",
+  "devDependencies": {
+    "@semantic-release/exec": "^7.1.0",
+    "@semantic-release/git": "^11.0.1",
+    "semantic-release": "^25.0.9",
+    "git-cliff": "^2.14.2"
+  }
+}

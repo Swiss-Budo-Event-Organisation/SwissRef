@@ -1,20 +1,12 @@
-# git-cliff configuration: writes CHANGELOG.md in the Keep a Changelog 1.1.0
-# format from the Conventional Commits on main (see CONTRIBUTING.md).
+# git-cliff configuration: writes the section of a release in the Keep a
+# Changelog 1.1.0 format from the Conventional Commits on main. The release
+# workflow (.releaserc.json) adds it to CHANGELOG.md with
+# scripts/update_changelog.py, which also keeps the compare links; the same
+# text is the description of the GitHub release (see CONTRIBUTING.md).
 # https://git-cliff.org/docs/configuration
 # https://keepachangelog.com/en/1.1.0/
 
 [changelog]
-header = """
-# Changelog
-
-All notable changes to SwissRef are listed here. \
-Versions follow [Semantic Versioning](https://semver.org); \
-the backend writes pre-releases in the form of [PEP 440](https://peps.python.org/pep-0440/) \
-(`0.2.0a1` for `0.2.0-alpha.1`).
-
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-
-"""
 # One section per version: dated, with the groups of Keep a Changelog.
 body = """
 {% if version -%}
@@ -28,20 +20,6 @@ body = """
 - {{ commit.message | split(pat="\n") | first | upper_first | trim }}\
 
 {%- endfor %}
-{% endfor %}
-"""
-# Compare links at the end of the file, as Keep a Changelog asks for.
-footer = """
-{% for release in releases -%}
-  {% if release.version -%}
-    {% if release.previous.version -%}
-[{{ release.version | trim_start_matches(pat="v") }}]: https://github.com/Swiss-Budo-Event-Organisation/SwissRef/compare/{{ release.previous.version }}...{{ release.version }}
-    {% else -%}
-[{{ release.version | trim_start_matches(pat="v") }}]: https://github.com/Swiss-Budo-Event-Organisation/SwissRef/releases/tag/{{ release.version }}
-    {% endif -%}
-  {% else -%}
-[Unreleased]: https://github.com/Swiss-Budo-Event-Organisation/SwissRef/compare/{{ release.previous.version }}...HEAD
-  {% endif -%}
 {% endfor %}
 """
 trim = true

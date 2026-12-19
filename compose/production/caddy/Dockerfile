@@ -16,6 +16,9 @@ COPY . .
 # has a domain of its own.
 ARG VITE_API_URL=""
 ENV VITE_API_URL=$VITE_API_URL
+# The version of the release, shown in the footer and in the service worker.
+ARG SWISSREF_VERSION=""
+ENV SWISSREF_VERSION=$SWISSREF_VERSION
 RUN npm run build
 
 

@@ -1,6 +1,8 @@
 [project]
 name = "referee-backend"
-version = "0.6.0a1"
+# Placeholder: the version of a release is set by semantic-release (see
+# .releaserc.json) and only exists as the git tag and the image version.
+version = "0.0.0"
 description = "Django backend for a referee registration system."
 license = {text = "AGPL-3.0-only"}
 authors = [
