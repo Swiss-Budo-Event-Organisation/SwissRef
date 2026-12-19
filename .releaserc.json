@@ -45,32 +45,32 @@
             {
               "type": "docs",
               "section": "docs",
-              "hidden": true
+              "effect": "hidden"
             },
             {
               "type": "style",
               "section": "style",
-              "hidden": true
+              "effect": "hidden"
             },
             {
               "type": "chore",
               "section": "chore",
-              "hidden": true
+              "effect": "hidden"
             },
             {
               "type": "build",
               "section": "build",
-              "hidden": true
+              "effect": "hidden"
             },
             {
               "type": "ci",
               "section": "ci",
-              "hidden": true
+              "effect": "hidden"
             },
             {
               "type": "test",
               "section": "test",
-              "hidden": true
+              "effect": "hidden"
             }
           ]
         }
