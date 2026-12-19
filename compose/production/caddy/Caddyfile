@@ -1,4 +1,4 @@
-# DOMAIN, API_DOMAIN and ADMIN_ALLOWED_IPS come from .env.prod (see
+# DOMAIN, API_DOMAIN, ADMIN_ALLOWED_IPS and SECURE_HSTS_SECONDS come from .env.prod (see
 # docker-compose.production.yml, which mounts this file into the caddy
 # container). API_DOMAIN defaults to DOMAIN. Caddy gets and renews the HTTPS
 # certificates automatically and redirects HTTP to HTTPS.
@@ -16,6 +16,10 @@
 		?X-Content-Type-Options nosniff
 		?X-Frame-Options DENY
 		?Referrer-Policy strict-origin-when-cross-origin
+		?Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		# The same lifetime as Django's, for the frontend's responses too
+		# (SECURE_HSTS_SECONDS in .env.prod; 60 seconds until it is raised).
+		?Strict-Transport-Security "max-age={$SECURE_HSTS_SECONDS:60}; includeSubDomains"
 		-Server
 	}
 }
@@ -53,6 +57,12 @@
 		root * /srv
 		@assets path /assets/*
 		header @assets Cache-Control "public, max-age=31536000, immutable"
+		# Content Security Policy, report-only for now: a violation shows in the
+		# browser's console and blocks nothing. Once a release ran without any,
+		# change the name to Content-Security-Policy to enforce it. The app
+		# loads only its own scripts and styles; style attributes need
+		# 'unsafe-inline'. connect-src is the API's domain.
+		header Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://{$API_DOMAIN}; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		try_files {path} /index.html
 		file_server
 	}

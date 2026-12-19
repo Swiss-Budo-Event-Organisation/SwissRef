@@ -219,11 +219,13 @@ Tick these off before handing the system over.
 
 ## 9. After it works
 
-**HSTS.** Django starts with a 60-second HSTS header, so a mistake with HTTPS is quickly undone. Once everything in step 8 works, add this line to `.env.prod` and apply it with `up -d` (no `--build` needed):
+**HSTS.** Django and Caddy (for the frontend) start with a 60-second HSTS header, so a mistake with HTTPS is quickly undone. It covers subdomains too. Once everything in step 8 works, add this line to `.env.prod` and apply it with `up -d` (no `--build` needed):
 
 ```sh
 SECURE_HSTS_SECONDS=31536000
 ```
+
+**Content Security Policy.** Caddy sends the frontend's policy as `Content-Security-Policy-Report-Only`, so a violation only shows in the browser's console (open the developer tools, log in, and visit the events, grades, expense sheet and downloads). When none is reported, change the header's name in the `Caddyfile` to `Content-Security-Policy` and run `up -d caddy`.
 
 **Admin behind a VPN (recommended).** The Django admin can change every user, group and permission, so keep it off the open internet even though its login asks for the second factor. Make it reachable only through a VPN: set `ADMIN_ALLOWED_IPS` in `.env.prod` to the address range your VPN gives its clients, then apply it with `up -d`:
 
