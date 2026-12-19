@@ -5,6 +5,7 @@ Settings for the test suite: fast, self-contained and with no outside services.
 """
 
 from .base import *  # noqa: F403
+from .base import PUSH_ALLOWED_HOSTS
 from .base import env
 
 # Core
