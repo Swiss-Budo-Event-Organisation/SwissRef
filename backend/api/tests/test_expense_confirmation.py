@@ -83,6 +83,14 @@ class ConfirmationTests(SheetTestCase):
         self.client.force_authenticate(self.anna)
         self.assertEqual(self.ask().status_code, 403)
 
+    def test_confirming_answers_only_to_post(self):
+        self.ask()
+        self.client.force_authenticate(self.anna)
+        for method in ("get", "patch", "put", "delete"):
+            with self.subTest(method=method):
+                response = getattr(self.client, method)(self.confirm)
+                self.assertEqual(response.status_code, 405)
+
     def test_referee_confirms_unchanged_and_locks_the_row(self):
         self.ask()
         self.client.force_authenticate(self.anna)

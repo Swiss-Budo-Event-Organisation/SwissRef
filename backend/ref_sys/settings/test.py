@@ -36,6 +36,11 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 # Passkeys over plain http in tests, as in development.
 MFA_WEBAUTHN_ALLOW_INSECURE_ORIGIN = True
 
+# CORS
+# ------------------------------------------------------------------------------
+# The tests of the CORS middleware (ref_sys.tests.test_middleware).
+CORS_ALLOW_ALL_ORIGINS = True
+
 # REST API
 # ------------------------------------------------------------------------------
 REGISTRATION_THROTTLE_RATE = None

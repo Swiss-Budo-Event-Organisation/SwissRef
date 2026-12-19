@@ -290,7 +290,10 @@ ALTCHA_COST = 2000
 # after which the login also needs a solved challenge.
 LOGIN_CHALLENGE_AFTER = 3
 
-CORS_ALLOW_ALL_ORIGINS = True
+# Off unless a settings module turns it on (local and test do): with
+# credentials, any website could otherwise call the API as the logged-in user
+# in a deployment that starts without the production settings.
+CORS_ALLOW_ALL_ORIGINS = False
 # The app sends the refresh token cookie to tokens/refresh (see
 # accounts.refresh_cookie), also from another origin than the API's.
 CORS_ALLOW_CREDENTIALS = True
