@@ -21,7 +21,9 @@ name: Release
 # are kept as workflow artifacts and attached to the GitHub release.
 #
 # The commit of CHANGELOG.md goes straight to main, which the ruleset of the
-# repository only allows with GitHub Actions as a bypass actor.
+# repository only allows for the release app (variable RELEASE_APP_ID, secret
+# RELEASE_APP_PRIVATE_KEY), a bypass actor of the ruleset with write access to
+# the contents of the repository.
 on:
   workflow_dispatch:
     inputs:
@@ -59,10 +61,20 @@ jobs:
             echo "::error::${ACTOR} has the permission '${permission}'; only admins of the repository may release."
             exit 1
           fi
+      - name: Token of the release app
+        # The ruleset of main lets only this app push, so the commit of the
+        # changelog and the tag are made with its token instead of GITHUB_TOKEN.
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
       - uses: actions/checkout@v7
         with:
           # The history and the tags, to find the last release and its commits.
           fetch-depth: 0
+          # Pushes with the token of the app.
+          token: ${{ steps.app-token.outputs.token }}
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
@@ -72,7 +84,7 @@ jobs:
       - name: semantic-release
         id: release
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           GIT_AUTHOR_NAME: github-actions[bot]
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]

@@ -51,7 +51,7 @@ The workflow then
 
 The version is written nowhere in the repository: the backend's `version` in `pyproject.toml` is a placeholder, and the frontend takes it from the `SWISSREF_VERSION` build argument of the image (`dev` otherwise).
 
-The commit to `main` needs GitHub Actions as a bypass actor of the ruleset _Protect main and release/\*_ (Settings > Rules > Rulesets).
+The commit to `main` is made with the token of a GitHub App (repository variable `RELEASE_APP_ID`, secret `RELEASE_APP_PRIVATE_KEY`), which needs write access to the contents of the repository and has to be a bypass actor of the ruleset _Protect main and release/\*_ (Settings > Rules > Rulesets).
 
 - **Nobody pushes to a `release/*` branch directly.** Branch off the release branch, give the branch a descriptive name such as `fix/<short-topic>`, and open the pull request against the release branch instead of `main`.
 - **CI** runs on every push and pull request to `main` and to `release/**`, with the same checks as in [Checks](#checks).
