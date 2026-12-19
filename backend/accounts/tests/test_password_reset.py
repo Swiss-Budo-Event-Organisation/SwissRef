@@ -4,6 +4,7 @@ from unittest import mock
 from urllib.parse import unquote
 
 from django.core import mail
+from django.core.cache import cache
 from rest_framework.test import APITestCase
 
 from ref_sys.tests.factories import make_user
@@ -15,6 +16,8 @@ NEW_PASSWORD = "an0ther-Pa55word"
 
 class TestPasswordReset(APITestCase):
     def setUp(self):
+        # allauth's rate limits live in the cache, which the tests share.
+        cache.clear()
         self.user = make_user(
             "jane", first_name="Jane", last_name="Roe", email="jane@example.com"
         )
@@ -23,6 +26,16 @@ class TestPasswordReset(APITestCase):
         # The e-mail is queued once the request's transaction commits.
         with self.captureOnCommitCallbacks(execute=True):
             return self.client.post(REQUEST, {"email": email}, format="json")
+
+    def test_unknown_address_gets_the_same_answer_and_no_mail(self):
+        known = self.request_link()
+        sent = len(mail.outbox)
+
+        unknown = self.request_link("nobody@example.com")
+
+        self.assertEqual(unknown.status_code, 200)
+        self.assertEqual(unknown.json(), known.json())
+        self.assertEqual(len(mail.outbox), sent)
 
     def link_key(self):
         link = next(
