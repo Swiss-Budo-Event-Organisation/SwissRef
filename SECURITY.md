@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-SwissRef is a work in progress and has only pre-releases. Security fixes are made for the latest release, which is the only supported version. Update to it before reporting a problem, if you can.
+Security fixes are made for the latest release, which is the only supported version. Update to it before reporting a problem, if you can.
 
 | Version | Supported |
 |---|---|

@@ -2,15 +2,15 @@
 
 [![CI](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/actions/workflows/django.yml/badge.svg?branch=main)](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/actions/workflows/django.yml?query=branch%3Amain)
 [![Release](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/actions/workflows/release.yml/badge.svg)](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/actions/workflows/release.yml)
-[![Latest release](https://img.shields.io/github/v/release/Swiss-Budo-Event-Organisation/SwissRef?include_prereleases&sort=semver)](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/releases)
+[![Latest release](https://img.shields.io/github/v/release/Swiss-Budo-Event-Organisation/SwissRef?sort=semver)](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/releases)
 [![Docker images](https://img.shields.io/badge/ghcr.io-images-2496ED?logo=docker&logoColor=white)](https://github.com/orgs/Swiss-Budo-Event-Organisation/packages?repo_name=SwissRef)
 
-> [!WARNING]
-> **Work in progress.** This project is under active development and not yet stable. Features, structure and setup can change at any time, including breaking changes, without prior notice.
+SwissRef is a web application for organising referees at budo (judo) events. Referees apply for events, and organisers manage applications, invitations and referee qualifications.
 
-A web application for organising referees at budo (judo) events. Referees apply for events, and organisers manage applications, invitations and referee qualifications.
+> [!NOTE]
+> **First stable release.** SwissRef 1.0.0 is the first stable version. The project follows [Semantic Versioning](https://semver.org): from now on, changes that break existing setups come only with a new major version, and minor and patch releases are safe to update to.
 
-The project consists of a Django backend with a REST API and a React frontend. Everything runs in Docker containers.
+SwissRef consists of a Django backend with a REST API and a React frontend. Everything runs in Docker containers.
 
 ## Getting started
 
@@ -72,7 +72,7 @@ The production setup runs the published images from GitHub's registry and serves
 - `ghcr.io/swiss-budo-event-organisation/swissref-backend`: Django, the Celery worker and beat
 - `ghcr.io/swiss-budo-event-organisation/swissref-frontend`: Caddy with the built frontend
 
-Each [release](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/releases) publishes both with its version as the tag, such as `0.6.0-alpha.1`. The release also lists the software in each image as an SBOM in CycloneDX JSON, such as `swissref-backend-0.6.0-alpha.1.cdx.json`.
+Each [release](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/releases) publishes both with its version as the tag, such as `1.0.0`. The release also lists the software in each image as an SBOM in CycloneDX JSON, such as `swissref-backend-1.0.0.cdx.json`.
 
 1. Put these files from the release you deploy into one folder on the server:
    - [`docker-compose.production.yml`](docker-compose.production.yml)
