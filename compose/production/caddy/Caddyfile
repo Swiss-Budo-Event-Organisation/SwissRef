@@ -61,8 +61,9 @@
 		# browser's console and blocks nothing. Once a release ran without any,
 		# change the name to Content-Security-Policy to enforce it. The app
 		# loads only its own scripts and styles; style attributes need
-		# 'unsafe-inline'. connect-src is the API's domain.
-		header Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://{$API_DOMAIN}; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		# 'unsafe-inline'. connect-src is the API's domain. worker-src allows blob:
+		# for the workers of the ALTCHA widget (registration and login).
+		header Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://{$API_DOMAIN}; manifest-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		try_files {path} /index.html
 		file_server
 	}
