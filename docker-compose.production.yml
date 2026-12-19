@@ -154,6 +154,7 @@ services:
       DOMAIN: ${DOMAIN?run docker compose with --env-file .env.prod}
       API_DOMAIN: ${API_DOMAIN:-${DOMAIN}}
       ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-0.0.0.0/0 ::/0}
+      SECURE_HSTS_SECONDS: ${SECURE_HSTS_SECONDS:-60}
     ports:
       - "80:80"
       - "443:443"
