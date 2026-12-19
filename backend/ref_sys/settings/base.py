@@ -181,6 +181,11 @@ ACCOUNT_EMAIL_SUBJECT_PREFIX = ""
 # The link works for 24 hours, like the other links to set a password
 # (accounts.tokens.PASSWORD_MAX_AGE).
 PASSWORD_RESET_TIMEOUT = 24 * 60 * 60
+# An unknown address gets no e-mail: allauth would send it a sign-up link,
+# which needs a frontend URL that does not exist (sign-up is by registration
+# and approval), and the request would fail for unknown addresses only. All
+# addresses get the same answer.
+ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False
 # allauth's built-in rate limits (login, failed logins, MFA codes) stay on.
 
 # The admin signs in through allauth's server-rendered login and second
