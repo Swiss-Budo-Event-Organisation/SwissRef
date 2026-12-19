@@ -188,6 +188,13 @@ PRINT_MFA_SETTINGS = (
 )
 
 
+class TestBaseSettings(SimpleTestCase):
+    def test_no_cors_for_every_origin_by_default(self):
+        from ref_sys.settings import base
+
+        self.assertFalse(base.CORS_ALLOW_ALL_ORIGINS)
+
+
 class TestLocalSettings(SimpleTestCase):
     def test_passkeys_over_http(self):
         result = run_manage(

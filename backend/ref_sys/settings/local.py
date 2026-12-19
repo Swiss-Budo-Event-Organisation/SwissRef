@@ -63,6 +63,11 @@ if env("USE_DOCKER", default="no") == "yes":
     hostname, _, ips = socket.gethostbyname_ex(socket.gethostname())
     INTERNAL_IPS += [".".join([*ip.split(".")[:-1], "1"]) for ip in ips]
 
+# CORS
+# ------------------------------------------------------------------------------
+# The frontend runs on another port than the API.
+CORS_ALLOW_ALL_ORIGINS = True
+
 # REST API
 # ------------------------------------------------------------------------------
 # The browsable API, for development only. Production answers JSON alone.
