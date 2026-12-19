@@ -21,7 +21,7 @@ name: Release
 # are kept as workflow artifacts and attached to the GitHub release.
 #
 # The commit of CHANGELOG.md goes straight to main, which the ruleset of the
-# repository only allows for the release app (variable RELEASE_APP_ID, secret
+# repository only allows for the release app (variable RELEASE_APP_CLIENT_ID, secret
 # RELEASE_APP_PRIVATE_KEY), a bypass actor of the ruleset with write access to
 # the contents of the repository.
 on:
@@ -67,7 +67,7 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ vars.RELEASE_APP_ID }}
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
       - uses: actions/checkout@v7
         with:
