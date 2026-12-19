@@ -43,6 +43,7 @@ from competition.models import ExpenseSettings
 from competition.models import Invitation
 from competition.models import InvitedReferee
 from competition.permissions import can_invite
+from helper.spreadsheet import set_text
 from referee.models import Referee
 
 if TYPE_CHECKING:
@@ -619,7 +620,7 @@ def render_xlsx(form: Form) -> bytes:
     row += 1
     for label, value in event_lines(form.event):
         sheet.cell(row, 1, label).font = bold
-        sheet.cell(row, 2, value)
+        set_text(sheet.cell(row, 2), value)
         row += 1
     row += 1
 
@@ -664,7 +665,7 @@ def render_xlsx(form: Form) -> bytes:
             for col, text in enumerate(
                 person_cells(person, form.include_iban, form.include_address), 1
             ):
-                sheet.cell(row, col, text)
+                set_text(sheet.cell(row, col), text)
             for key, col in (
                 ("travel", n_fixed + 1),
                 ("accommodation_meals", n_fixed + 2),
