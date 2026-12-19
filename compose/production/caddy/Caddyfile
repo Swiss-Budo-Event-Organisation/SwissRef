@@ -1,4 +1,4 @@
-# DOMAIN, API_DOMAIN and ADMIN_ALLOWED_IPS come from .env.prod (see
+# DOMAIN, API_DOMAIN, ADMIN_ALLOWED_IPS and SECURE_HSTS_SECONDS come from .env.prod (see
 # docker-compose.production.yml, which mounts this file into the caddy
 # container). API_DOMAIN defaults to DOMAIN. Caddy gets and renews the HTTPS
 # certificates automatically and redirects HTTP to HTTPS.
