@@ -290,7 +290,10 @@ ALTCHA_COST = 2000
 # after which the login also needs a solved challenge.
 LOGIN_CHALLENGE_AFTER = 3
 
-CORS_ALLOW_ALL_ORIGINS = True
+# Off unless a settings module turns it on (local and test do): with
+# credentials, any website could otherwise call the API as the logged-in user
+# in a deployment that starts without the production settings.
+CORS_ALLOW_ALL_ORIGINS = False
 # The app sends the refresh token cookie to tokens/refresh (see
 # accounts.refresh_cookie), also from another origin than the API's.
 CORS_ALLOW_CREDENTIALS = True
@@ -316,6 +319,17 @@ vars().update(EMAIL_CONFIG)
 VAPID_PUBLIC_KEY = env.str("VAPID_PUBLIC_KEY", default="")
 VAPID_PRIVATE_KEY = env.str("VAPID_PRIVATE_KEY", default="")
 VAPID_SUBJECT = env.str("VAPID_SUBJECT", default="")
+# The hosts of the push services that subscriptions may name (see
+# push.endpoints); "*." stands for any subdomain. Chrome and Edge (FCM),
+# Firefox, Safari and Windows.
+PUSH_ALLOWED_HOSTS = [
+    "fcm.googleapis.com",
+    "updates.push.services.mozilla.com",
+    "*.push.services.mozilla.com",
+    "web.push.apple.com",
+    "*.push.apple.com",
+    "*.notify.windows.com",
+]
 
 # Celery
 # ------------------------------------------------------------------------------

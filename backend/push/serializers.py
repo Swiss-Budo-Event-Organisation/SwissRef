@@ -1,6 +1,8 @@
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
+from push.endpoints import is_allowed
+
 
 class KeysSerializer(serializers.Serializer):
     p256dh = serializers.CharField(max_length=200)
@@ -14,7 +16,7 @@ class PushSubscriptionSerializer(serializers.Serializer):
     keys = KeysSerializer()
 
     def validate_endpoint(self, endpoint: str) -> str:
-        """Check that the push service is reached over https.
+        """Check that the endpoint belongs to a known push service, over https.
 
         Args:
             endpoint: The endpoint of the subscription.
@@ -23,12 +25,14 @@ class PushSubscriptionSerializer(serializers.Serializer):
             The endpoint.
 
         Raises:
-            ValidationError: If the endpoint is not an https URL.
+            ValidationError: If the endpoint is not an https URL of a push service.
         """
         if not endpoint.startswith("https://"):
             raise serializers.ValidationError(
                 _("Push services are reached over https.")
             )
+        if not is_allowed(endpoint):
+            raise serializers.ValidationError(_("This is not a known push service."))
         return endpoint
 
 
