@@ -316,6 +316,17 @@ vars().update(EMAIL_CONFIG)
 VAPID_PUBLIC_KEY = env.str("VAPID_PUBLIC_KEY", default="")
 VAPID_PRIVATE_KEY = env.str("VAPID_PRIVATE_KEY", default="")
 VAPID_SUBJECT = env.str("VAPID_SUBJECT", default="")
+# The hosts of the push services that subscriptions may name (see
+# push.endpoints); "*." stands for any subdomain. Chrome and Edge (FCM),
+# Firefox, Safari and Windows.
+PUSH_ALLOWED_HOSTS = [
+    "fcm.googleapis.com",
+    "updates.push.services.mozilla.com",
+    "*.push.services.mozilla.com",
+    "web.push.apple.com",
+    "*.push.apple.com",
+    "*.notify.windows.com",
+]
 
 # Celery
 # ------------------------------------------------------------------------------

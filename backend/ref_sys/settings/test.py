@@ -58,6 +58,11 @@ CELERY_BROKER_URL = "memory://"
 CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
 
+# Push notifications
+# ------------------------------------------------------------------------------
+# The push service the tests subscribe to.
+PUSH_ALLOWED_HOSTS = [*PUSH_ALLOWED_HOSTS, "push.example.com"]
+
 # Storage
 # ------------------------------------------------------------------------------
 STORAGES = {
