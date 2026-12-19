@@ -2,8 +2,8 @@ name: Release
 
 # Manual, on main, for the admins of the repository. semantic-release
 # (.releaserc.json) works out the next version from the Conventional Commits
-# since the last tag, writes the section of the release with git-cliff
-# (cliff.toml), adds it to CHANGELOG.md, commits the file, tags the commit
+# since the last tag, writes the section of the release (release-notes-generator
+# with the conventionalcommits preset), adds it to CHANGELOG.md, commits the file, tags the commit
 # (v0.7.0) and creates the GitHub release with the same notes. Nothing in the
 # repository holds the version: it is the tag, and is handed to the image
 # builds as SWISSREF_VERSION. Without commits that call for a release (feat,

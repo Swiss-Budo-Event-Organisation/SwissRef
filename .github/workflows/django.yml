@@ -66,9 +66,6 @@ jobs:
         # manage.py test uses ref_sys.settings.test (SQLite, no services).
         working-directory: ./backend
         run: uv run coverage run manage.py test
-      - name: Test the release scripts
-        working-directory: ./scripts
-        run: python3 -m unittest discover
       - name: Coverage report
         # The summary goes on the run's page, the HTML report into an
         # artifact; 3.14 is the version of development and the images.

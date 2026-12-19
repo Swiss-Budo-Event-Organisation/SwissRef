@@ -1,25 +1,100 @@
 {
-  "branches": ["main"],
+  "branches": [
+    "main"
+  ],
   "tagFormat": "v${version}",
   "plugins": [
     [
       "@semantic-release/commit-analyzer",
       {
-        "releaseRules": [{ "type": "refactor", "release": "patch" }]
+        "preset": "conventionalcommits",
+        "releaseRules": [
+          {
+            "type": "refactor",
+            "release": "patch"
+          }
+        ]
+      }
+    ],
+    [
+      "@semantic-release/release-notes-generator",
+      {
+        "preset": "conventionalcommits",
+        "presetConfig": {
+          "types": [
+            {
+              "type": "feat",
+              "section": "Added"
+            },
+            {
+              "type": "fix",
+              "section": "Fixed"
+            },
+            {
+              "type": "perf",
+              "section": "Changed"
+            },
+            {
+              "type": "refactor",
+              "section": "Changed"
+            },
+            {
+              "type": "revert",
+              "section": "Removed"
+            },
+            {
+              "type": "docs",
+              "section": "docs",
+              "hidden": true
+            },
+            {
+              "type": "style",
+              "section": "style",
+              "hidden": true
+            },
+            {
+              "type": "chore",
+              "section": "chore",
+              "hidden": true
+            },
+            {
+              "type": "build",
+              "section": "build",
+              "hidden": true
+            },
+            {
+              "type": "ci",
+              "section": "ci",
+              "hidden": true
+            },
+            {
+              "type": "test",
+              "section": "test",
+              "hidden": true
+            }
+          ]
+        }
+      }
+    ],
+    [
+      "@semantic-release/changelog",
+      {
+        "changelogFile": "CHANGELOG.md",
+        "changelogTitle": "# Changelog\n\nAll notable changes to SwissRef are listed here. Versions follow [Semantic Versioning](https://semver.org); the backend writes pre-releases in the form of [PEP 440](https://peps.python.org/pep-0440/) (`0.2.0a1` for `0.2.0-alpha.1`).\n\nThe format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)."
       }
     ],
     [
       "@semantic-release/exec",
       {
-        "generateNotesCmd": "npx git-cliff --unreleased --tag ${nextRelease.gitTag} --strip all",
-        "prepareCmd": "npx git-cliff --unreleased --tag ${nextRelease.gitTag} --strip all --output \"$RUNNER_TEMP/section.md\" && python3 scripts/update_changelog.py \"$RUNNER_TEMP/section.md\" ${nextRelease.gitTag} \"${lastRelease.gitTag}\"",
         "successCmd": "echo \"version=${nextRelease.version}\" >> \"$GITHUB_OUTPUT\""
       }
     ],
     [
       "@semantic-release/git",
       {
-        "assets": ["CHANGELOG.md"],
+        "assets": [
+          "CHANGELOG.md"
+        ],
         "message": "chore(release): ${nextRelease.version} [skip ci]"
       }
     ],
