@@ -527,6 +527,20 @@ class TestBookingList(AccommodationTestCase):
         self.assertEqual(rows[1][:2], [self.anna.referee.name, "Hotel"])
         self.assertEqual(len(rows), 2)
 
+    def test_csv_does_not_turn_text_into_formulas(self):
+        user = self.anna
+        user.first_name = '=HYPERLINK("https://evil.example")'
+        user.save()
+        AccommodationRequest.objects.filter(referee=user.referee).update(
+            remark="@SUM(1+1)"
+        )
+
+        response = self.client.get(self.url("csv"))
+
+        rows = list(csv.reader(io.StringIO(response.content.decode())))
+        self.assertTrue(rows[1][0].startswith("'=HYPERLINK"))
+        self.assertEqual(rows[1][5], "'@SUM(1+1)")
+
     def test_email_to_users_and_addresses_is_not_saved(self):
         with self.captureOnCommitCallbacks(execute=True):
             response = self.client.post(

@@ -1036,6 +1036,15 @@ class CreateListApplicationView(generics.ListCreateAPIView):
         Returns:
             The application, with status 201.
         """
+        # Before any other check: whether another referee already applied must
+        # not show in the answer (see check_application).
+        applicant = request.data.get("user")
+        if applicant not in (None, "") and str(applicant) != str(
+            request.user.referee.pk
+        ):
+            raise PermissionDenied(
+                detail=_("You are not allowed to apply someone else.")
+            )
         try:
             competition = int(request.data.get("competition"))
         except (TypeError, ValueError):
@@ -1994,8 +2003,8 @@ class EventOwnExpensesView(APIView):
 class EventOwnExpensesConfirmView(EventOwnExpensesView):
     """The referee confirms their expenses as they are."""
 
-    get = None
-    patch = None
+    # `get = None` would make DRF call None: a 500 instead of a 405.
+    http_method_names = ["post", "options"]
 
     def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Confirm and show the row."""
