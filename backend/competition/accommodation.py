@@ -49,6 +49,7 @@ from competition.models import AccommodationRequest
 from competition.models import Application
 from competition.models import Event
 from competition.permissions import can_invite
+from helper.spreadsheet import csv_text
 from referee.models import Referee
 
 if TYPE_CHECKING:
@@ -330,7 +331,7 @@ def requests_csv(
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(_header())
-    writer.writerows(_rows(requests))
+    writer.writerows([csv_text(cell) for cell in row] for row in _rows(requests))
     return output.getvalue()
 
 
