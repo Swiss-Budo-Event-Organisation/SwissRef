@@ -772,6 +772,26 @@ class TestApplications(AuthenticatedTestCase):
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
+    def test_applying_for_someone_else_is_refused_before_anything_else(self):
+        other = self.member("jane")
+        other_competition = make_competition(self.event, self.user.referee)
+        Application.objects.create(user=other.referee, competition=other_competition)
+        self.client.force_authenticate(self.user)
+
+        answers = []
+        for competition in (self.competition, other_competition):
+            response = self.client.post(
+                reverse("application-create-list"),
+                {"user": other.referee.pk, "competition": competition.pk},
+                format="json",
+            )
+            answers.append((response.status_code, response.data["detail"]))
+
+        # The same answer whether the other referee applied already or not.
+        self.assertEqual(answers[0], answers[1])
+        self.assertEqual(answers[0][0], status.HTTP_403_FORBIDDEN)
+        self.assertEqual(Application.objects.filter(user=other.referee).count(), 1)
+
     def test_apply_for_competition(self):
         response = self.client.post(
             reverse("application-create-list"),
