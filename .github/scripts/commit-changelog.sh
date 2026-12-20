@@ -9,7 +9,7 @@
 # The local checkout is then moved to the new commit, so that semantic-release
 # tags it (and not the commit before it) and pushes only the tag.
 #
-# Usage: commit-changelog.sh <version>
+# Usage: bash commit-changelog.sh <version>
 # Environment: GITHUB_TOKEN (token of the release app), GITHUB_REPOSITORY,
 # BRANCH (default: main).
 set -euo pipefail

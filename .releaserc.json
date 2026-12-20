@@ -86,7 +86,7 @@
     [
       "@semantic-release/exec",
       {
-        "prepareCmd": ".github/scripts/commit-changelog.sh ${nextRelease.version}",
+        "prepareCmd": "bash .github/scripts/commit-changelog.sh ${nextRelease.version}",
         "successCmd": "echo \"version=${nextRelease.version}\" >> \"$GITHUB_OUTPUT\""
       }
     ],
