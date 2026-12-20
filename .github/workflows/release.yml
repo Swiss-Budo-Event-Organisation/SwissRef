@@ -4,7 +4,8 @@ name: Release
 # (.releaserc.json) works out the next version from the Conventional Commits
 # since the last tag, writes the section of the release (release-notes-generator
 # with the conventionalcommits preset), adds it to CHANGELOG.md, commits the file, tags the commit
-# (v1.1.0) and creates the GitHub release with the same notes. Nothing in the
+# (v1.1.0) and creates the GitHub release with the same notes. The commit is made
+# through the API (.github/scripts/commit-changelog.sh), so that GitHub signs it. Nothing in the
 # repository holds the version: it is the tag, and is handed to the image
 # builds as SWISSREF_VERSION. Without commits that call for a release (feat,
 # fix, perf, refactor, revert or a breaking change), nothing is released.
@@ -20,8 +21,8 @@ name: Release
 # anchore/sbom-action), named like swissref-backend-1.1.0.cdx.json. The SBOMs
 # are kept as workflow artifacts and attached to the GitHub release.
 #
-# The commit of CHANGELOG.md goes straight to main, which the ruleset of the
-# repository only allows for the release app (variable RELEASE_APP_CLIENT_ID, secret
+# The commit of CHANGELOG.md goes straight to main and is signed by GitHub (it
+# shows as Verified); the ruleset of the repository only allows it for the release app (variable RELEASE_APP_CLIENT_ID, secret
 # RELEASE_APP_PRIVATE_KEY), a bypass actor of the ruleset with write access to
 # the contents of the repository.
 on:
@@ -64,6 +65,7 @@ jobs:
       - name: Token of the release app
         # The ruleset of main lets only this app push, so the commit of the
         # changelog and the tag are made with its token instead of GITHUB_TOKEN.
+        # Commits that an app creates through the API are signed by GitHub.
         id: app-token
         uses: actions/create-github-app-token@v3
         with:

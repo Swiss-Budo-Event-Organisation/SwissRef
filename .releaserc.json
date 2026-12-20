@@ -86,16 +86,8 @@
     [
       "@semantic-release/exec",
       {
+        "prepareCmd": "bash .github/scripts/commit-changelog.sh ${nextRelease.version}",
         "successCmd": "echo \"version=${nextRelease.version}\" >> \"$GITHUB_OUTPUT\""
-      }
-    ],
-    [
-      "@semantic-release/git",
-      {
-        "assets": [
-          "CHANGELOG.md"
-        ],
-        "message": "chore(release): ${nextRelease.version} [skip ci]"
       }
     ],
     [
