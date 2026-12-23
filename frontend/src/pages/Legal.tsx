@@ -9,9 +9,9 @@ import { LegalNoticeType } from "../lib/types";
 
 /** What is processed, who sees it, what leaves the app: a heading and the paragraphs or points under it. */
 const PRIVACY_SECTIONS = [
-    { name: "data", list: true, texts: ["account", "profile", "activity", "technical"] },
+    { name: "data", list: true, texts: ["account", "activity", "technical"] },
     { name: "purpose", list: false, texts: ["text"] },
-    { name: "visible", list: true, texts: ["everyone", "organisers", "notes", "admins"] },
+    { name: "visible", list: true, texts: ["everyone", "organisers", "notes"] },
     {
         name: "sent",
         list: true,

@@ -19,8 +19,7 @@
     "controller": "Verantwortlich für deine Daten ist die im Impressum genannte Organisation. Wende dich mit Fragen zu dieser Erklärung an sie.",
     "data": {
       "title": "Welche Daten bearbeitet werden",
-      "account": "Dein Konto: Benutzername, Name, E-Mail-Adresse, Passwort (nur als Hash gespeichert), Sprache, Farbschema und die zweiten Faktoren, die du einrichtest.",
-      "profile": "Dein Profil, soweit du es ausfüllst: Adresse, Geburtsdatum, Telefonnummern und IBAN.",
+      "account": "Dein Konto und Profil: Benutzername, Name, E-Mail-Adresse, Passwort (nur als Hash gespeichert), Sprache, Farbschema und die zweiten Faktoren, die du einrichtest, sowie, soweit du sie ausfüllst, Adresse, Geburtsdatum, Telefonnummern und IBAN.",
       "activity": "Deine Tätigkeit als Kampfrichter: Lizenzen, Prüfungen, Noten und Notizen, Anmeldungen, Aufgebote, Anwesenheit, Unterkunftswünsche und Spesen.",
       "technical": "Technische Aufzeichnungen: deine angemeldeten Sitzungen mit IP-Adresse und Browser, ein Protokoll der Änderungen und wer sie gemacht hat, ein Fehlerprotokoll mit der auslösenden Anfrage, Serverprotokolle und die Geräte, auf denen du Benachrichtigungen aktiviert hast."
     },
@@ -31,9 +30,8 @@
     "visible": {
       "title": "Wer sie in SwissRef sieht",
       "everyone": "Alle angemeldeten Personen sehen deinen Namen, Benutzernamen und deine höchste Lizenz sowie deine Noten mit dem Anlass. E-Mail-Adresse, Telefonnummern, Geburtsdatum und Adresse werden nur angezeigt, wenn du es in deinem Profil erlaubst.",
-      "organisers": "Wer einen Wettkampf organisiert, leitet oder beobachtet, sieht, was dafür nötig ist, etwa Anmeldungen, Anwesenheit, Unterkunftswünsche und Spesen. Deine IBAN sehen nur Mitglieder der Kommission und diejenigen, die dich zu einem Wettkampf aufbieten.",
-      "notes": "Notizen zu Noten sind eingeschränkt: Du siehst das an dich gerichtete Feedback, interne Notizen nur, wer den Anlass verwaltet oder leitet.",
-      "admins": "Die Administratoren dieser Installation können auf alle Daten zugreifen."
+      "organisers": "Wer einen Wettkampf organisiert, leitet oder beobachtet, sieht, was dafür nötig ist, etwa Anmeldungen, Anwesenheit, Unterkunftswünsche und Spesen. Mitglieder der Kommission sehen dein vollständiges Profil, und wer dich zu einem Wettkampf aufbietet, deine IBAN.",
+      "notes": "Notizen zu Noten sind eingeschränkt: Du siehst das an dich gerichtete Feedback, interne Notizen nur, wer den Anlass verwaltet oder leitet."
     },
     "sent": {
       "title": "Was SwissRef verlässt",

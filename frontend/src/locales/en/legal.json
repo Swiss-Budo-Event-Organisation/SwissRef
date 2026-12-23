@@ -19,8 +19,7 @@
     "controller": "The organisation named in the imprint is responsible for your data. Contact it with any question about this notice.",
     "data": {
       "title": "What data is processed",
-      "account": "Your account: username, name, e-mail address, password (stored only as a hash), language, theme and the second factors you set up.",
-      "profile": "Your profile, as far as you fill it in: address, date of birth, phone numbers and IBAN.",
+      "account": "Your account and profile: username, name, e-mail address, password (stored only as a hash), language, theme and the second factors you set up, and, as far as you fill them in, address, date of birth, phone numbers and IBAN.",
       "activity": "Your work as a referee: licences, exams, grades and notes, applications, invitations, attendance, accommodation requests and expenses.",
       "technical": "Technical records: your signed-in sessions with IP address and browser, a log of changes and of who made them, a log of errors with the request that caused them, server logs, and the devices you turned notifications on for."
     },
@@ -31,9 +30,8 @@
     "visible": {
       "title": "Who sees it in SwissRef",
       "everyone": "Every signed-in user sees your name, username and highest licence, and your grades with the event. E-mail address, phone numbers, date of birth and address are shown only if you allow it in your profile.",
-      "organisers": "Those who organise, lead or observe a competition see what they need for it, such as applications, attendance, accommodation requests and expenses. Your IBAN is visible only to members of the commission and to the invitors of your competitions.",
-      "notes": "Notes on grades are limited: you see the feedback written to you, internal notes only those who administer or lead the event.",
-      "admins": "Administrators of this installation can access all data."
+      "organisers": "Those who organise, lead or observe a competition see what they need for it, such as applications, attendance, accommodation requests and expenses. Members of the commission can see your full profile, and the invitors of your competitions your IBAN.",
+      "notes": "Notes on grades are limited: you see the feedback written to you, internal notes only those who administer or lead the event."
     },
     "sent": {
       "title": "What is sent outside SwissRef",

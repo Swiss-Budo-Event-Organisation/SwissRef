@@ -19,8 +19,7 @@
     "controller": "L’organisation indiquée dans les mentions légales est responsable de vos données. Adressez-lui toute question sur cette déclaration.",
     "data": {
       "title": "Quelles données sont traitées",
-      "account": "Votre compte : nom d’utilisateur, nom, adresse e-mail, mot de passe (enregistré uniquement sous forme de hachage), langue, thème et les seconds facteurs que vous configurez.",
-      "profile": "Votre profil, dans la mesure où vous le remplissez : adresse, date de naissance, numéros de téléphone et IBAN.",
+      "account": "Votre compte et votre profil : nom d’utilisateur, nom, adresse e-mail, mot de passe (enregistré uniquement sous forme de hachage), langue, thème et les seconds facteurs que vous configurez, ainsi que, dans la mesure où vous les indiquez, adresse, date de naissance, numéros de téléphone et IBAN.",
       "activity": "Votre activité d’arbitre : licences, examens, notes et commentaires, inscriptions, invitations, présences, demandes d’hébergement et frais.",
       "technical": "Enregistrements techniques : vos sessions ouvertes avec adresse IP et navigateur, un journal des modifications et de leurs auteurs, un journal des erreurs avec la requête en cause, les journaux du serveur et les appareils sur lesquels vous avez activé les notifications."
     },
@@ -31,9 +30,8 @@
     "visible": {
       "title": "Qui les voit dans SwissRef",
       "everyone": "Toute personne connectée voit votre nom, votre nom d’utilisateur, votre licence la plus élevée et vos notes avec l’événement. L’adresse e-mail, les numéros de téléphone, la date de naissance et l’adresse ne sont affichés que si vous l’autorisez dans votre profil.",
-      "organisers": "Les personnes qui organisent, dirigent ou observent une compétition voient ce qui est nécessaire, comme les inscriptions, les présences, les demandes d’hébergement et les frais. Seuls les membres de la commission et les invitants de vos compétitions voient votre IBAN.",
-      "notes": "Les commentaires sur les notes sont limités : vous voyez le retour qui vous est adressé, les commentaires internes uniquement les personnes qui administrent ou dirigent l’événement.",
-      "admins": "Les administrateurs de cette installation ont accès à toutes les données."
+      "organisers": "Les personnes qui organisent, dirigent ou observent une compétition voient ce qui est nécessaire, comme les inscriptions, les présences, les demandes d’hébergement et les frais. Les membres de la commission voient votre profil complet, et les invitants de vos compétitions votre IBAN.",
+      "notes": "Les commentaires sur les notes sont limités : vous voyez le retour qui vous est adressé, les commentaires internes uniquement les personnes qui administrent ou dirigent l’événement."
     },
     "sent": {
       "title": "Ce qui sort de SwissRef",
