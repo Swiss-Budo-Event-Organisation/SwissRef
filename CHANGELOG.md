@@ -4,6 +4,14 @@ All notable changes to SwissRef are listed here. Versions follow [Semantic Versi
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.1](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/compare/v1.0.0...v1.0.1) (2026-12-23)
+
+### Fixed
+
+* **deploy:** let the CSP allow the workers of the ALTCHA widget ([#258](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/258)) ([7ca98af](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/7ca98afc75caf9156a09a11789cb90a775e48b24))
+* **frontend:** translate chief referee as Hauptkampfrichter in German ([#261](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/261)) ([8f245ea](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/8f245ea605b1a1b090e0395c95a1086e9c0a7fe7))
+* **frontend:** use arbitre en chef for head referee in French ([#268](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/268)) ([3f4953d](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/3f4953de45b33d3955b3eb636ff236b69b3f0e88))
+
 ## 1.0.0 (2026-12-19)
 
 ### Added
