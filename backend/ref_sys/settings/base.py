@@ -44,9 +44,10 @@ ORGANISATION_EMAIL = env.str("ORGANISATION_EMAIL", default="").strip()
 DATA_LOCATION = env.str("DATA_LOCATION", default="").strip()
 # Who runs a changed version has to offer its source to its users (AGPL-3.0,
 # section 13).
-SOURCE_CODE_URL = env.str("SOURCE_CODE_URL", default="").strip() or (
-    "https://github.com/Swiss-Budo-Event-Organisation/SwissRef"
-)
+SOURCE_CODE_URL = env.str(
+    "SOURCE_CODE_URL",
+    default="https://github.com/Swiss-Budo-Event-Organisation/SwissRef"
+).strip()
 
 # Applications, middleware and templates
 # ------------------------------------------------------------------------------
