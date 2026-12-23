@@ -46,7 +46,7 @@ DATA_LOCATION = env.str("DATA_LOCATION", default="").strip()
 # section 13).
 SOURCE_CODE_URL = env.str(
     "SOURCE_CODE_URL",
-    default="https://github.com/Swiss-Budo-Event-Organisation/SwissRef"
+    default="https://github.com/Swiss-Budo-Event-Organisation/SwissRef",
 ).strip()
 
 # Applications, middleware and templates
