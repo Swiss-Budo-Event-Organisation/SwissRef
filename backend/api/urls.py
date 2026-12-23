@@ -13,6 +13,7 @@ from accounts.views import RemoveSecondFactorsView
 from accounts.views import SendConfirmationView
 from accounts.views import SendPasswordLinkView
 from accounts.views import SetPasswordView
+from api.legal import LegalNoticeView
 from api.views import AddressView
 from api.views import AssignmentCompetitionsView
 from api.views import AssignmentOptionsView
@@ -89,6 +90,7 @@ from push.views import PushSubscriptionView
 
 urlpatterns = [
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
+    path("legal/", LegalNoticeView.as_view(), name="legal"),
     path("user/register/", RegisterView.as_view(), name="user-register"),
     path("user/form-guard/", FormGuardView.as_view(), name="form-guard"),
     path("user/challenge/", ChallengeView.as_view(), name="challenge"),

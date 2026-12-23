@@ -24,6 +24,7 @@ const EventSearch = lazy(() => import("./pages/EventSearch"));
 const EventApplicationsOverview = lazy(() => import("./pages/EventApplicationsOverview"));
 const EventExpenses = lazy(() => import("./pages/EventExpenses"));
 const Mail = lazy(() => import("./pages/Mail"));
+const Legal = lazy(() => import("./pages/Legal"));
 const Login = lazy(() => import("./pages/Login"));
 const MainLayout = lazy(() => import("./layouts/MainLayout"));
 const PastEvents = lazy(() => import("./pages/PastEvents"));
@@ -153,6 +154,7 @@ const routes = createRoutesFromElements(
         <Route path="set-password" element={<SetPassword />} />
         <Route path="forgot-password" element={<ForgotPassword />} />
         <Route path="reset-password" element={<ResetPassword />} />
+        <Route path="legal" element={<Legal />} />
         <Route path="login" element={<Login />} />
         <Route path="logout" element={<Logout />} />
         <Route path="register" element={<RegisterandLogout />} />

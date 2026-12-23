@@ -1,0 +1,67 @@
+{
+  "intro": "Wer diese Installation von SwissRef betreibt und was mit deinen Daten geschieht.",
+  "loadError": "Die Angaben zum Betreiber konnten nicht geladen werden.",
+  "notProvided": "Vom Betreiber dieser Installation noch nicht angegeben.",
+  "imprint": {
+    "title": "Impressum",
+    "operator": "Betreiber",
+    "address": "Postadresse",
+    "email": "E-Mail",
+    "location": "Speicherort der Daten"
+  },
+  "source": {
+    "title": "Quellcode",
+    "text": "SwissRef ist freie Software unter der GNU Affero General Public License, Version 3.",
+    "link": "Quellcode von SwissRef"
+  },
+  "privacy": {
+    "title": "Datenschutzerklärung",
+    "controller": "Verantwortlich für deine Daten ist die im Impressum genannte Organisation. Wende dich mit Fragen zu dieser Erklärung an sie.",
+    "data": {
+      "title": "Welche Daten bearbeitet werden",
+      "account": "Dein Konto: Benutzername, Name, E-Mail-Adresse, Passwort (nur als Hash gespeichert), Sprache, Farbschema und die zweiten Faktoren, die du einrichtest.",
+      "profile": "Dein Profil, soweit du es ausfüllst: Adresse, Geburtsdatum, Telefonnummern und IBAN.",
+      "activity": "Deine Tätigkeit als Kampfrichter: Lizenzen, Prüfungen, Noten und Notizen, Anmeldungen, Aufgebote, Anwesenheit, Unterkunftswünsche und Spesen.",
+      "technical": "Technische Aufzeichnungen: deine angemeldeten Sitzungen mit IP-Adresse und Browser, ein Protokoll der Änderungen und wer sie gemacht hat, ein Fehlerprotokoll mit der auslösenden Anfrage, Serverprotokolle und die Geräte, auf denen du Benachrichtigungen aktiviert hast."
+    },
+    "purpose": {
+      "title": "Wozu sie verwendet werden",
+      "text": "Um dein Konto zu verwalten, Wettkämpfe und Prüfungen zu organisieren, Kampfrichter zuzuteilen und aufzubieten, Anwesenheit und Noten zu erfassen, Unterkünfte zu buchen, Spesen zu vergüten, dich darüber zu informieren und die Anwendung zu schützen."
+    },
+    "visible": {
+      "title": "Wer sie in SwissRef sieht",
+      "everyone": "Alle angemeldeten Personen sehen deinen Namen, Benutzernamen und deine höchste Lizenz sowie deine Noten mit dem Anlass. E-Mail-Adresse, Telefonnummern, Geburtsdatum und Adresse werden nur angezeigt, wenn du es in deinem Profil erlaubst.",
+      "organisers": "Wer einen Wettkampf organisiert, leitet oder beobachtet, sieht, was dafür nötig ist, etwa Anmeldungen, Anwesenheit, Unterkunftswünsche und Spesen. Deine IBAN sehen nur Mitglieder der Kommission und diejenigen, die dich zu einem Wettkampf aufbieten.",
+      "notes": "Notizen zu Noten sind eingeschränkt: Du siehst das an dich gerichtete Feedback, interne Notizen nur, wer den Anlass verwaltet oder leitet.",
+      "admins": "Die Administratoren dieser Installation können auf alle Daten zugreifen."
+    },
+    "sent": {
+      "title": "Was SwissRef verlässt",
+      "email": "E-Mails über den E-Mail-Server der Organisation: Bestätigungen, Passwort-Links, Benachrichtigungen und Nachrichten der Organisatoren. Eine Antwort auf deren Nachricht geht an ihre E-Mail-Adresse.",
+      "invitations": "Aufgebote zu einem Wettkampf enthalten Namen, Rollen und Fahrgemeinschaften aller aufgebotenen Kampfrichter. Sie gehen an die Aufgebotenen und an weitere Adressen, die beim Aufgebot gewählt werden.",
+      "accommodation": "Buchungslisten für Unterkünfte (Name, Unterkunft, Zimmertyp, An- und Abreise und deine Bemerkung) gehen an die Personen und Adressen, die die Organisatoren wählen, zum Beispiel ein Hotel.",
+      "documents": "Organisatoren können Spesenformulare mit Namen, Beträgen und bei Bedarf Adressen und IBAN herunterladen und zur Vergütung weitergeben.",
+      "push": "Benachrichtigungen auf deinem Gerät, nur wenn du sie aktivierst: Sie laufen über den Push-Dienst des Browser-Herstellers (zum Beispiel Google, Mozilla, Apple oder Microsoft). Der Text ist für dein Gerät verschlüsselt; der Dienst sieht, welches Gerät wann eine Nachricht erhält.",
+      "calendar": "Dein Kalender-Abo, nur wenn du es aktivierst: Wer den Link kennt, kann deine Wettkämpfe mit Status, Rolle, Ort, Informationen und Aufgebotstext lesen. Die Kalender-App oder der Anbieter, bei dem du ihn hinzufügst, ruft ihn ab.",
+      "abroad": "Push-Dienste und Kalenderanbieter können Daten ausserhalb der Schweiz bearbeiten, zum Beispiel in den USA.",
+      "processors": "Wer für die Organisation den Server und den E-Mail-Server betreibt, bearbeitet Daten in ihrem Auftrag.",
+      "none": "SwissRef enthält weder Werbung noch Analysewerkzeuge, und die Seiten laden nichts von anderen Firmen."
+    },
+    "stored": {
+      "title": "Was dein Browser speichert",
+      "text": "Ein Cookie hält dich angemeldet. Dein Browser merkt sich ausserdem, wer bis wann angemeldet ist, deine Sprache und dein Farbschema, und speichert Dateien der Anwendung, damit sie schneller lädt. Es gibt keine Tracking-Cookies."
+    },
+    "kept": {
+      "title": "Wie lange sie aufbewahrt werden",
+      "registrations": "Registrierungen, die nicht innert einer Stunde bestätigt oder nicht innert 30 Tagen freigegeben werden, werden gelöscht.",
+      "accounts": "Ein gelöschtes Konto wird nach einem Jahr anonymisiert: Name, Kontaktangaben, Adresse, Geburtsdatum, IBAN und Noten werden entfernt. Die Prüfung deiner höchsten Lizenz sowie deine Anmeldungen und Aufgebote bleiben ohne deinen Namen erhalten.",
+      "deleted": "Gelöschte Anlässe, Noten und Prüfungen werden nach einem Jahr endgültig entfernt.",
+      "sessions": "Aufzeichnungen zu Sitzungen werden entfernt, sobald diese abgelaufen sind.",
+      "logs": "Änderungs- und Fehlerprotokoll werden nicht automatisch gelöscht. Das Änderungsprotokoll deines Kontos und Profils wird bei der Anonymisierung entfernt."
+    },
+    "rights": {
+      "title": "Deine Rechte",
+      "text": "Du kannst Auskunft über deine gespeicherten Daten verlangen, falsche Daten berichtigen lassen und eine Kopie oder die Löschung verlangen. Schreibe dazu an die im Impressum genannte Organisation. Die meisten Angaben kannst du in deinem Profil selbst ändern und dort auch dein Konto löschen."
+    }
+  }
+}

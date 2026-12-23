@@ -39,7 +39,8 @@
     },
     "submit": "S'inscrire",
     "registering": "Inscription…",
-    "haveAccount": "Vous avez déjà un compte ?"
+    "haveAccount": "Vous avez déjà un compte ?",
+    "privacy": "Comment vos données sont utilisées (s’ouvre dans un nouvel onglet)"
   },
   "exams": {
     "licensesFailed": "Les licences n'ont pas pu être chargées ; aucun examen ne peut donc être saisi maintenant.",

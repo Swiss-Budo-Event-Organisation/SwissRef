@@ -114,6 +114,12 @@ function RegisterForm() {
                 </Row>
                 <Honeypot id="register-website" />
                 <BotCheck key={check} onSolved={setSolution} />
+                <p className="text-body-secondary">
+                    {/* In a new tab, so the form keeps what was typed. */}
+                    <Link to="/legal" target="_blank">
+                        {t("register.privacy")}
+                    </Link>
+                </p>
                 <SubmitButton busy={saving} busyLabel={t("register.registering")}>
                     {t("register.submit")}
                 </SubmitButton>

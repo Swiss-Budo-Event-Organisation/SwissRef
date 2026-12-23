@@ -1,0 +1,67 @@
+{
+  "intro": "Who runs this installation of SwissRef, and what happens to your data.",
+  "loadError": "The details of the operator could not be loaded.",
+  "notProvided": "Not yet provided by the operator of this installation.",
+  "imprint": {
+    "title": "Imprint",
+    "operator": "Operated by",
+    "address": "Postal address",
+    "email": "E-mail",
+    "location": "Where the data is stored"
+  },
+  "source": {
+    "title": "Source code",
+    "text": "SwissRef is free software under the GNU Affero General Public License, version 3.",
+    "link": "Source code of SwissRef"
+  },
+  "privacy": {
+    "title": "Privacy notice",
+    "controller": "The organisation named in the imprint is responsible for your data. Contact it with any question about this notice.",
+    "data": {
+      "title": "What data is processed",
+      "account": "Your account: username, name, e-mail address, password (stored only as a hash), language, theme and the second factors you set up.",
+      "profile": "Your profile, as far as you fill it in: address, date of birth, phone numbers and IBAN.",
+      "activity": "Your work as a referee: licences, exams, grades and notes, applications, invitations, attendance, accommodation requests and expenses.",
+      "technical": "Technical records: your signed-in sessions with IP address and browser, a log of changes and of who made them, a log of errors with the request that caused them, server logs, and the devices you turned notifications on for."
+    },
+    "purpose": {
+      "title": "What it is used for",
+      "text": "To manage your account, to organise competitions and exams, to assign and invite referees, to record attendance and grades, to book accommodation, to reimburse expenses, to send you messages about these, and to keep the application secure."
+    },
+    "visible": {
+      "title": "Who sees it in SwissRef",
+      "everyone": "Every signed-in user sees your name, username and highest licence, and your grades with the event. E-mail address, phone numbers, date of birth and address are shown only if you allow it in your profile.",
+      "organisers": "Those who organise, lead or observe a competition see what they need for it, such as applications, attendance, accommodation requests and expenses. Your IBAN is visible only to members of the commission and to the invitors of your competitions.",
+      "notes": "Notes on grades are limited: you see the feedback written to you, internal notes only those who administer or lead the event.",
+      "admins": "Administrators of this installation can access all data."
+    },
+    "sent": {
+      "title": "What is sent outside SwissRef",
+      "email": "E-mails, through the organisation's e-mail server: confirmations, password links, notifications and messages from organisers. A reply to an organiser's message goes to their e-mail address.",
+      "invitations": "Invitations to a competition list the names, roles and travel groups of all invited referees. They go to the invited referees and to further addresses the invitor chooses.",
+      "accommodation": "Accommodation booking lists (name, accommodation, room type, arrival, departure and your remark) go to the people and addresses the organiser chooses, for example a hotel.",
+      "documents": "Organisers can download expense forms with names, amounts and, if needed, addresses and IBANs, and pass them on to reimburse you.",
+      "push": "Notifications on your device, only if you turn them on: they go through the push service of your browser's maker (for example Google, Mozilla, Apple or Microsoft). The text is encrypted for your device; the service sees which device gets a message and when.",
+      "calendar": "Your calendar feed, only if you turn it on: anyone who knows its link can read your competitions with status, role, location, information and invitation message. The calendar app or provider you add it to fetches it.",
+      "abroad": "Push services and calendar providers may process data outside Switzerland, for example in the United States.",
+      "processors": "Whoever hosts the server and the e-mail server for the organisation processes data on its behalf.",
+      "none": "SwissRef has no advertising and no analytics, and its pages load nothing from other companies."
+    },
+    "stored": {
+      "title": "What your browser stores",
+      "text": "A cookie keeps you signed in. Your browser also remembers who is signed in and until when, your language and theme, and keeps files of the app so that it loads faster. There are no tracking cookies."
+    },
+    "kept": {
+      "title": "How long it is kept",
+      "registrations": "Registrations that are not confirmed within one hour, or not approved within 30 days, are deleted.",
+      "accounts": "A deleted account is anonymised after one year: name, contact details, address, date of birth, IBAN and grades are removed. The exam of your highest licence, and your applications and invitations, stay without your name.",
+      "deleted": "Deleted events, grades and exams are removed for good after one year.",
+      "sessions": "Records of sessions are removed once they have expired.",
+      "logs": "The logs of changes and errors are not deleted automatically. The change log of your account and profile is removed when the account is anonymised."
+    },
+    "rights": {
+      "title": "Your rights",
+      "text": "You can ask what data is stored about you, have wrong data corrected, and ask for a copy or for deletion, by writing to the organisation named in the imprint. You can change most details in your profile and delete your account there yourself."
+    }
+  }
+}

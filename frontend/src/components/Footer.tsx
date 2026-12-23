@@ -1,8 +1,10 @@
-import { Trans } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
 const LINK_CLASS = "link-body-emphasis link-underline-opacity-25 link-underline-opacity-100-hover";
 
 export function Footer() {
+    const { t } = useTranslation();
     return (
         <footer className="bg-body-tertiary border-top text-body-secondary mt-5">
             <div className="container py-3 py-xl-4">
@@ -24,6 +26,12 @@ export function Footer() {
                     }}
                 />
                 <span> · v{__APP_VERSION__}</span>
+                <span>
+                    {" · "}
+                    <Link to="/legal" className={LINK_CLASS}>
+                        {t("titles.legal")}
+                    </Link>
+                </span>
             </div>
         </footer>
     );

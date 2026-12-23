@@ -43,6 +43,7 @@ const TITLES: [RegExp, string][] = [
     [/^\/set-password$/, "setPassword"],
     [/^\/forgot-password$/, "forgotPassword"],
     [/^\/reset-password$/, "resetPassword"],
+    [/^\/legal$/, "legal"],
     [/^\/login$/, "login"],
     [/^\/logout$/, "logout"],
     [/^\/register$/, "register"],

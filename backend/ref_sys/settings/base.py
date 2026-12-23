@@ -31,6 +31,23 @@ WSGI_APPLICATION = "ref_sys.wsgi.application"
 # Where the React app runs, for links in e-mails.
 FRONTEND_URL = env.str("FRONTEND_URL", default="http://localhost:8080").rstrip("/")
 
+# Operator of this installation (see api.legal)
+# ------------------------------------------------------------------------------
+# Shown on the imprint and privacy page. Empty values are shown as not provided.
+ORGANISATION_NAME = env.str("ORGANISATION_NAME", default="").strip()
+# Lines are separated by \n.
+ORGANISATION_ADDRESS = (
+    env.str("ORGANISATION_ADDRESS", default="").replace("\\n", "\n").strip()
+)
+ORGANISATION_EMAIL = env.str("ORGANISATION_EMAIL", default="").strip()
+# Where the data is stored, e.g. a country.
+DATA_LOCATION = env.str("DATA_LOCATION", default="").strip()
+# Who runs a changed version has to offer its source to its users (AGPL-3.0,
+# section 13).
+SOURCE_CODE_URL = env.str("SOURCE_CODE_URL", default="").strip() or (
+    "https://github.com/Swiss-Budo-Event-Organisation/SwissRef"
+)
+
 # Applications, middleware and templates
 # ------------------------------------------------------------------------------
 INSTALLED_APPS = [
