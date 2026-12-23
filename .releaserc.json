@@ -43,6 +43,16 @@
               "section": "Removed"
             },
             {
+              "type": "chore",
+              "scope": "deps",
+              "section": "Dependencies"
+            },
+            {
+              "type": "chore",
+              "scope": "deps-dev",
+              "section": "Dependencies"
+            },
+            {
               "type": "docs",
               "section": "docs",
               "effect": "hidden"

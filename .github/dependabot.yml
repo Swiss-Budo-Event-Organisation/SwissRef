@@ -10,7 +10,6 @@ updates:
     commit-message:
       prefix: "chore(deps)"
       prefix-development: "chore(deps-dev)"
-      include: "scope"
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -22,7 +21,6 @@ updates:
     commit-message:
       prefix: "chore(deps)"
       prefix-development: "chore(deps-dev)"
-      include: "scope"
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -39,7 +37,6 @@ updates:
     commit-message:
       prefix: "chore(deps)"
       prefix-development: "chore(deps-dev)"
-      include: "scope"
     # The images stay on Python 3.14; CI also tests 3.13 and 3.15.
     # Dependabot can't move the
     # builder's uv image along with the runtime image, so newer versions of
@@ -60,7 +57,6 @@ updates:
     commit-message:
       prefix: "chore(deps)"
       prefix-development: "chore(deps-dev)"
-      include: "scope"
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -72,7 +68,6 @@ updates:
     commit-message:
       prefix: "chore(deps)"
       prefix-development: "chore(deps-dev)"
-      include: "scope"
     groups:
       minor-and-patch:
         update-types: [minor, patch]
