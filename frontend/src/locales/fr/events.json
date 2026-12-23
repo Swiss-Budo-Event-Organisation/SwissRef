@@ -452,12 +452,12 @@
     },
     "own": {
       "title": "Vos frais",
-      "intro": "Veuillez vérifier les montants et les confirmer. Vous pouvez modifier les montants qui ne sont pas verrouillés ; le chef arbitre doit ensuite confirmer votre modification.",
-      "waiting": "Vous avez modifié vos frais. Ils sont confirmés dès que le chef arbitre confirme votre modification.",
+      "intro": "Veuillez vérifier les montants et les confirmer. Vous pouvez modifier les montants qui ne sont pas verrouillés ; l'arbitre en chef doit ensuite confirmer votre modification.",
+      "waiting": "Vous avez modifié vos frais. Ils sont confirmés dès que l'arbitre en chef confirme votre modification.",
       "done": "Vos frais sont confirmés.",
-      "locked": "Verrouillé par le chef arbitre",
+      "locked": "Verrouillé par l'arbitre en chef",
       "iban": "Votre IBAN",
-      "ibanHelp": "Le chef arbitre l'a demandé pour vous rembourser.",
+      "ibanHelp": "L'arbitre en chef l'a demandé pour vous rembourser.",
       "confirm": "Confirmer",
       "confirming": "Confirmation…",
       "saved": "Modifications enregistrées.",
@@ -467,7 +467,7 @@
       "loadFailed": "Vos frais n'ont pas pu être chargés.",
       "none": "Vous n'avez pas de frais à confirmer ici.",
       "toEvent": "Retour à l'événement",
-      "sent": "Vos modifications ont été envoyées. Le chef arbitre doit les confirmer."
+      "sent": "Vos modifications ont été envoyées. L'arbitre en chef doit les confirmer."
     }
   }
 }
