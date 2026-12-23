@@ -13,6 +13,8 @@ import type { EventSearchType } from "../features/Events/utils/EventSearch";
 import type { PastEventsFilterType, PastEventsTab } from "../features/Events/utils/PastEvents";
 
 export const queryKeys = {
+    // The operator's details of the imprint and privacy page.
+    legal: () => ["legal"] as const,
     // Lookups shared by the forms.
     licenses: () => ["licenses"] as const,
     referees: () => ["referees"] as const,

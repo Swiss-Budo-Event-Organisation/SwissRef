@@ -120,7 +120,8 @@
     "expenses": "Vos frais",
     "notFound": "Page introuvable",
     "errors": "Journal des erreurs",
-    "error": "Erreur"
+    "error": "Erreur",
+    "legal": "Mentions légales et confidentialité"
   },
   "notFound": {
     "title": "Page introuvable",

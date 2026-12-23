@@ -143,6 +143,19 @@ Rules for the values:
 - `POSTGRES_PASSWORD` only takes effect when the database volume is first created. Changing it later needs `ALTER USER` in Postgres too.
 - **Back up `.env.prod` securely** (password manager or vault). Losing `MFA_ENCRYPTION_KEYS` makes every authenticator app and recovery code unusable; changing `JWT_PRIVATE_KEY` logs everyone out.
 
+**Imprint and privacy page.** The app shows a public page at `/legal`, linked in the footer and on the registration form, with your organisation as the one responsible for the data. Set it before users register:
+
+```sh
+ORGANISATION_NAME=Example Association
+ORGANISATION_ADDRESS="Example Street 1\n3000 Bern"
+ORGANISATION_EMAIL=office@example.org
+DATA_LOCATION=Switzerland
+```
+
+Values left empty are shown as not provided. `DATA_LOCATION` is shown as written, in every language. After a change, run `up -d`; no build is needed. If you run a changed version of SwissRef, also set `SOURCE_CODE_URL` to where its source is (AGPL-3.0, section 13).
+
+Have the text of the privacy notice checked before going live. It describes what the software does; you have to know and, where needed, add what only you know, such as your hosting and e-mail providers, the countries they process data in, and how long you keep backups and server logs.
+
 ## 5. SMTP settings
 
 SwissRef needs an SMTP account that may send as the address in `DEFAULT_FROM_EMAIL`. Registration confirmation, account approval, invitations, password resets, e-mail changes and the notices about pending accounts all go out this way, sent by the `django` and `celeryworker` containers. Without working mail, nobody can register or reset a password.

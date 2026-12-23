@@ -120,7 +120,8 @@
     "expenses": "Deine Spesen",
     "notFound": "Seite nicht gefunden",
     "errors": "Fehlerprotokoll",
-    "error": "Fehler"
+    "error": "Fehler",
+    "legal": "Impressum und Datenschutz"
   },
   "notFound": {
     "title": "Seite nicht gefunden",

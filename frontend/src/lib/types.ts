@@ -171,3 +171,10 @@ export type ThemeLiteral = "light" | "dark";
 
 /** A referee as offered in a form (api/referees/). */
 export type RefereeOptionType = { id: number; name: string; /** Id of the referee's user. */ user?: number };
+
+/** The operator of this installation, as configured on the server; values not set are empty. */
+export type LegalNoticeType = {
+    organisation: { name: string; address: string; email: string };
+    data_location: string;
+    source_code_url: string;
+};

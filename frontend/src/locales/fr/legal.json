@@ -1,0 +1,65 @@
+{
+  "intro": "Qui exploite cette installation de SwissRef et ce qu’il advient de vos données.",
+  "loadError": "Les informations sur l’exploitant n’ont pas pu être chargées.",
+  "notProvided": "Pas encore indiqué par l’exploitant de cette installation.",
+  "imprint": {
+    "title": "Mentions légales",
+    "operator": "Exploité par",
+    "address": "Adresse postale",
+    "email": "E-mail",
+    "location": "Lieu de stockage des données"
+  },
+  "source": {
+    "title": "Code source",
+    "text": "SwissRef est un logiciel libre sous la licence GNU Affero General Public License, version 3.",
+    "link": "Code source de SwissRef"
+  },
+  "privacy": {
+    "title": "Déclaration de confidentialité",
+    "controller": "L’organisation indiquée dans les mentions légales est responsable de vos données. Adressez-lui toute question sur cette déclaration.",
+    "data": {
+      "title": "Quelles données sont traitées",
+      "account": "Votre compte et votre profil : nom d’utilisateur, nom, adresse e-mail, mot de passe (enregistré uniquement sous forme de hachage), langue, thème et les seconds facteurs que vous configurez, ainsi que, dans la mesure où vous les indiquez, adresse, date de naissance, numéros de téléphone et IBAN.",
+      "activity": "Votre activité d’arbitre : licences, examens, notes et commentaires, inscriptions, invitations, présences, demandes d’hébergement et frais.",
+      "technical": "Enregistrements techniques : vos sessions ouvertes avec adresse IP et navigateur, un journal des modifications et de leurs auteurs, un journal des erreurs avec la requête en cause, les journaux du serveur et les appareils sur lesquels vous avez activé les notifications."
+    },
+    "purpose": {
+      "title": "À quoi elles servent",
+      "text": "À gérer votre compte, organiser les compétitions et les examens, désigner et inviter les arbitres, saisir les présences et les notes, réserver l’hébergement, rembourser les frais, vous informer à ce sujet et protéger l’application."
+    },
+    "visible": {
+      "title": "Qui les voit dans SwissRef",
+      "everyone": "Toute personne connectée voit votre nom, votre nom d’utilisateur, votre licence la plus élevée et vos notes avec l’événement. L’adresse e-mail, les numéros de téléphone, la date de naissance et l’adresse ne sont affichés que si vous l’autorisez dans votre profil.",
+      "organisers": "Les personnes qui organisent, dirigent ou observent une compétition voient ce qui est nécessaire, comme les inscriptions, les présences, les demandes d’hébergement et les frais. Les membres de la commission voient votre profil complet, et les invitants de vos compétitions votre IBAN.",
+      "notes": "Les commentaires sur les notes sont limités : vous voyez le retour qui vous est adressé, les commentaires internes uniquement les personnes qui administrent ou dirigent l’événement."
+    },
+    "sent": {
+      "title": "Ce qui sort de SwissRef",
+      "email": "E-mails, par le serveur de messagerie de l’organisation : confirmations, liens de mot de passe, notifications et messages des organisateurs. Une réponse à leur message va à leur adresse e-mail.",
+      "invitations": "Les invitations à une compétition indiquent les noms, les rôles et les groupes de covoiturage de tous les arbitres invités. Elles sont envoyées aux invités et aux autres adresses choisies par l’invitant.",
+      "accommodation": "Les listes de réservation d’hébergement (nom, hébergement, type de chambre, arrivée, départ et votre remarque) sont envoyées aux personnes et adresses choisies par l’organisateur, par exemple un hôtel.",
+      "documents": "Les organisateurs peuvent télécharger des formulaires de frais avec les noms, les montants et, au besoin, les adresses et les IBAN, et les transmettre pour le remboursement.",
+      "push": "Notifications sur votre appareil, seulement si vous les activez : elles passent par le service push de l’éditeur de votre navigateur (par exemple Google, Mozilla, Apple ou Microsoft). Le texte est chiffré pour votre appareil ; le service voit quel appareil reçoit un message et quand.",
+      "calendar": "Votre flux de calendrier, seulement si vous l’activez : toute personne qui connaît le lien peut lire vos compétitions avec statut, rôle, lieu, informations et message d’invitation. L’application ou le fournisseur de calendrier auquel vous l’ajoutez le récupère.",
+      "abroad": "Les services push et les fournisseurs de calendrier peuvent traiter des données hors de Suisse, par exemple aux États-Unis.",
+      "processors": "Les prestataires qui hébergent le serveur et la messagerie pour l’organisation traitent des données pour son compte.",
+      "none": "SwissRef ne contient ni publicité ni outils d’analyse, et ses pages ne chargent rien auprès d’autres entreprises."
+    },
+    "stored": {
+      "title": "Ce que votre navigateur enregistre",
+      "text": "Un cookie vous garde connecté. Votre navigateur retient aussi qui est connecté et jusqu’à quand, votre langue et votre thème, et conserve des fichiers de l’application pour qu’elle se charge plus vite. Il n’y a pas de cookies de suivi."
+    },
+    "kept": {
+      "title": "Combien de temps elles sont conservées",
+      "registrations": "Les inscriptions non confirmées dans l’heure, ou non approuvées dans les 30 jours, sont supprimées.",
+      "accounts": "Un compte supprimé est anonymisé après un an : nom, coordonnées, adresse, date de naissance, IBAN et notes sont effacés. L’examen de votre licence la plus élevée, vos inscriptions et vos invitations sont conservés sans votre nom.",
+      "deleted": "Les événements, notes et examens supprimés sont définitivement effacés après un an.",
+      "sessions": "Les enregistrements des sessions sont effacés une fois celles-ci expirées.",
+      "logs": "Les journaux des modifications et des erreurs ne sont pas effacés automatiquement. Le journal des modifications de votre compte et de votre profil est effacé lors de l’anonymisation."
+    },
+    "rights": {
+      "title": "Vos droits",
+      "text": "Vous pouvez demander quelles données sont enregistrées à votre sujet, faire rectifier les données inexactes et demander une copie ou l’effacement, en écrivant à l’organisation indiquée dans les mentions légales. Vous pouvez modifier la plupart des informations dans votre profil et y supprimer vous-même votre compte."
+    }
+  }
+}

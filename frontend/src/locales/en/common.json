@@ -120,7 +120,8 @@
     "expenses": "Your expenses",
     "notFound": "Page not found",
     "errors": "Error log",
-    "error": "Error"
+    "error": "Error",
+    "legal": "Imprint and privacy"
   },
   "notFound": {
     "title": "Page not found",

@@ -39,7 +39,8 @@
     },
     "submit": "Registrieren",
     "registering": "Wird registriert…",
-    "haveAccount": "Hast du schon ein Konto?"
+    "haveAccount": "Hast du schon ein Konto?",
+    "privacy": "Wie deine Daten verwendet werden (öffnet in neuem Tab)"
   },
   "exams": {
     "licensesFailed": "Die Lizenzen konnten nicht geladen werden, daher kann jetzt keine Prüfung erfasst werden.",
