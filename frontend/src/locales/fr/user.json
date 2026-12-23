@@ -110,8 +110,8 @@
     "attendance": "Quand la présence à une compétition dont je suis arbitre en chef n'est toujours pas confirmée 5 jours après l'événement",
     "weekly_invitations": "Un récapitulatif des compétitions de la semaine auxquelles je suis convoqué·e",
     "due_invitations": "Quand une compétition dont j'envoie la convocation commence dans 14 ou 7 jours et que la convocation n'est pas encore envoyée",
-    "expenses": "Quand le chef arbitre me demande de confirmer mes frais d'un événement",
-    "expenses_review": "Quand un arbitre a modifié ses frais d'un événement dont je suis chef arbitre ou responsable des convocations"
+    "expenses": "Quand l'arbitre en chef me demande de confirmer mes frais d'un événement",
+    "expenses_review": "Quand un arbitre a modifié ses frais d'un événement dont je suis arbitre en chef ou responsable des convocations"
   },
   "deleteAccount": {
     "title": "Supprimer le compte",
