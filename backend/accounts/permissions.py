@@ -50,14 +50,12 @@ def can_approve(user: User) -> bool:
     Returns:
         True if the user holds the approve permission.
     """
-    return bool(user and user.is_authenticated and user.has_perm(APPROVE))
+    return user.has_perm(APPROVE)
 
 
 def can_view_pending(user: User) -> bool:
     """Approving includes seeing the registrations."""
-    return can_approve(user) or bool(
-        user and user.is_authenticated and user.has_perm(VIEW)
-    )
+    return can_approve(user) or user.has_perm(VIEW)
 
 
 def approvers() -> QuerySet[User]:
@@ -82,9 +80,11 @@ DELETE_USERS = "auth.delete_user"
 
 
 def _may_touch(user: User, other: User) -> bool:
-    """Only superusers may manage superusers."""
-    if not (user and user.is_authenticated and user.is_active):
-        return False
+    """Only superusers may manage superusers.
+
+    It only narrows the permissions, which the callers check: those rule out
+    inactive and anonymous users.
+    """
     return user.is_superuser or not other.is_superuser
 
 
@@ -154,9 +154,7 @@ def can_add_users(user: User) -> bool:
     Returns:
         True if the user may create users.
     """
-    return bool(
-        user and user.is_authenticated and user.is_active and user.has_perm(ADD_USERS)
-    )
+    return user.has_perm(ADD_USERS)
 
 
 def can_reset_security(user: User, other: User) -> bool:
@@ -204,10 +202,4 @@ def can_assign_groups(user: User, other: User) -> bool:
 
 def can_list_groups(user: User) -> bool:
     """Those who assign groups on approval or from the user list see them."""
-    return can_approve(user) or bool(
-        user
-        and user.is_authenticated
-        and user.is_active
-        and user.has_perm(ASSIGN_GROUPS)
-        and user.has_perm(CHANGE_USERS)
-    )
+    return can_approve(user) or user.has_perms([ASSIGN_GROUPS, CHANGE_USERS])

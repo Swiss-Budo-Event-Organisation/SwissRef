@@ -100,7 +100,7 @@ STAFF_MANAGED = MANAGED | {Status.CANCELLED}
 
 def invitable_statuses(user: User | None = None) -> frozenset:
     """The statuses of the applications the user may invite."""
-    if user is not None and user.is_authenticated and user.has_perm(INVITE_ANY):
+    if user is not None and user.has_perm(INVITE_ANY):
         return STAFF_MANAGED
     return MANAGED
 

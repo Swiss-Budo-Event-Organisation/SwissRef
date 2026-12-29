@@ -467,7 +467,7 @@ class MayResetSecurity(BasePermission):
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         """Allow those who may reset the security of users."""
-        return bool(request.user and request.user.has_perm(RESET_SECURITY))
+        return request.user.has_perm(RESET_SECURITY)
 
     def has_object_permission(self, request: Request, view: APIView, obj: User) -> bool:
         """Allow those who may reset the user's security.

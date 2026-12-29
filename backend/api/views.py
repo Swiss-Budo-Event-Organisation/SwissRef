@@ -16,6 +16,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from django.utils.functional import cached_property
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from rest_framework import generics
@@ -87,7 +88,6 @@ from competition.past_events import search_past_events
 from competition.permissions import acts_in_all_categories
 from competition.permissions import administers_any
 from competition.permissions import can_assign_categories
-from competition.permissions import can_create_event
 from competition.permissions import can_create_events
 from competition.permissions import can_invite
 from competition.permissions import can_list_grades
@@ -129,7 +129,6 @@ from referee.models import Examination
 from referee.models import Referee
 from referee.models import RefereeLicense
 from referee.models import linked_licenses
-from referee.permissions import can_delete_examination
 from referee.permissions import can_edit_examination
 from referee.permissions import can_examine
 from referee.permissions import can_view_examinations
@@ -158,7 +157,7 @@ class CompetitionPermission(DjangoModelPermissions):
         self, request: Request, view: APIView, obj: Competition
     ) -> bool:
         """Allow reading to all, and changing to those who manage the competition."""
-        if request.method in SAFE_METHODS or acts_in_all_categories(request.user):
+        if request.method in SAFE_METHODS:
             return True
         return can_manage_competition(request.user, obj)
 
@@ -454,7 +453,7 @@ class MaySetActive(BasePermission):
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         """Allow those who may deactivate users."""
-        return bool(request.user and request.user.has_perm(DEACTIVATE_USERS))
+        return request.user.has_perm(DEACTIVATE_USERS)
 
     def has_object_permission(self, request: Request, view: APIView, obj: User) -> bool:
         """Allow deactivating others than oneself, as the permissions say."""
@@ -545,7 +544,7 @@ class CreateEventWithCompetitionsView(generics.CreateAPIView):
         Raises:
             PermissionDenied: If the user administers none of the categories.
         """
-        if not can_create_event(self.request.user, _form_categories(serializer)):
+        if not administers_any(self.request.user, _form_categories(serializer)):
             raise PermissionDenied(detail=NOT_CATEGORY_ADMIN)
         serializer.save(creator=self.request.user)
 
@@ -2293,7 +2292,7 @@ class CanDeleteExamination(BasePermission):
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         """Allow those who may delete examinations."""
-        return can_delete_examination(request.user)
+        return request.user.has_perm("referee.delete_examination")
 
 
 class CanEditExamination(BasePermission):
@@ -2474,11 +2473,16 @@ class ListCreateGradesView(generics.ListCreateAPIView):
     pagination_class = GradePagination
     http_method_names = ["get", "post", "head", "options"]
 
+    @cached_property
+    def may_list_all(self) -> bool:
+        """Whether the user gets every grade with all details."""
+        return can_list_grades(self.request.user)
+
     def get_serializer_class(self) -> type[BaseSerializer]:
         """Pick the serializer: to create, the full one to list, else the public one."""
         if self.request.method == "POST":
             return CreateGradesSerializer
-        if can_list_grades(self.request.user):
+        if self.may_list_all:
             return GradeSerializer
         return PublicGradeSerializer
 
@@ -2487,7 +2491,7 @@ class ListCreateGradesView(generics.ListCreateAPIView):
         found = search_grades(
             grades.visible_grades(self.request.user), self.request.query_params
         )
-        if not can_list_grades(self.request.user):
+        if not self.may_list_all:
             found = found.filter(grade__isnull=False)
         return found.order_by("-date", "-pk")
 
@@ -2604,6 +2608,8 @@ class GradeDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     permission_classes = [IsAuthenticated, GradePermission]
     http_method_names = ["get", "patch", "delete", "options"]
+    #: Whether the user manages the grade, set once it is loaded.
+    manages = False
 
     def get_queryset(self) -> QuerySet:
         """Give the grades the user may see."""
@@ -2618,17 +2624,14 @@ class GradeDetailView(generics.RetrieveUpdateDestroyAPIView):
             Http404: If the grade is hidden from the user.
         """
         grade = super().get_object()
-        self.grade = grade
-        if grade.grade is None and not grades.can_manage_grade(
-            self.request.user, grade
-        ):
+        self.manages = grades.can_manage_grade(self.request.user, grade)
+        if grade.grade is None and not self.manages:
             raise Http404
         return grade
 
     def get_serializer_class(self) -> type[BaseSerializer]:
         """Use the full serializer to manage the grade, else the public one."""
-        grade = getattr(self, "grade", None)
-        if grade is not None and grades.can_manage_grade(self.request.user, grade):
+        if self.manages:
             return GradeSerializer
         return PublicGradeSerializer
 

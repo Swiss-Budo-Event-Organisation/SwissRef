@@ -45,7 +45,7 @@ def can_send(user: User) -> bool:
     Returns:
         True if the user may.
     """
-    return bool(user and user.is_authenticated and user.has_perm(SEND_EMAIL))
+    return user.has_perm(SEND_EMAIL)
 
 
 def mailable_users() -> QuerySet[User]:

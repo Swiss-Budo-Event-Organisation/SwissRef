@@ -27,8 +27,7 @@ def has_permission(permission: str) -> type[BasePermission]:
     class HasPermission(BasePermission):
         def has_permission(self, request: Request, view: APIView) -> bool:
             """Allow active users who hold the permission."""
-            user = request.user
-            return bool(user and user.is_authenticated and user.has_perm(permission))
+            return request.user.has_perm(permission)
 
     HasPermission.__name__ = f"Has_{permission.replace('.', '_')}"
     return HasPermission

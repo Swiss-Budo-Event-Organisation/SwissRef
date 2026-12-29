@@ -42,7 +42,7 @@ class TestCommissionGroup(TestCase):
             set(CompetitionCategory.objects.all()),
         )
         self.assertTrue(permissions.can_invite(user, self.day))
-        self.assertTrue(permissions.can_create_event(user, [self.region2]))
+        self.assertTrue(permissions.administers_any(user, [self.region2]))
 
     def test_the_scope_of_a_category_admin_stays(self):
         self.assertFalse(self.admin.has_perm("competition.change_event", self.event))

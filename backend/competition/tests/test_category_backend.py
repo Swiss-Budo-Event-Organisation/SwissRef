@@ -116,13 +116,13 @@ class TestCreateAndApply(TestCase):
 
     def test_can_create_event_needs_one_administered_category(self):
         admin = member_of("a", "Region 1 Admin")
-        self.assertTrue(permissions.can_create_event(admin, [self.region1]))
+        self.assertTrue(permissions.administers_any(admin, [self.region1]))
         self.assertTrue(
-            permissions.can_create_event(admin, [self.region1, self.region2])
+            permissions.administers_any(admin, [self.region1, self.region2])
         )
-        self.assertFalse(permissions.can_create_event(admin, [self.region2]))
+        self.assertFalse(permissions.administers_any(admin, [self.region2]))
         staff = member_of("s", is_staff=True)
-        self.assertTrue(permissions.can_create_event(staff, [self.region2]))
+        self.assertTrue(permissions.administers_any(staff, [self.region2]))
 
     def test_only_the_member_group_may_apply(self):
         self.assertTrue(
