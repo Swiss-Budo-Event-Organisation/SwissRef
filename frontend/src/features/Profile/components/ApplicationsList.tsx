@@ -1,7 +1,7 @@
 import { ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { Alert, Button, Card, CardBody, CardHeader, CardText, CardTitle, Form, InputGroup, Nav } from "react-bootstrap";
+import { Alert, Button, Card, CardBody, CardHeader, CardText, CardTitle, Nav } from "react-bootstrap";
 import { ApplicationType, CompetitionOverviewType } from "../../../lib/types";
 import { extractDay, extractTime, formattedDateRange } from "../../../lib/helper";
 import LoadingIndicator from "../../../components/LoadingIndicator";
@@ -18,6 +18,8 @@ import InvitationModal from "./InvitationModal";
 import ShowGrade from "../../Grades/components/ShowGrade";
 import { useOwnGradesQuery } from "../../Grades/hooks/useGradeQueries";
 import { GradeType } from "../../Grades/utils/Grades";
+import LoadError from "../../../components/LoadError";
+import SearchInput from "../../../components/SearchInput";
 
 function Browse() {
     const { t } = useTranslation(["user", "common"]);
@@ -59,36 +61,19 @@ function ApplicationsList({ user }: { user: number }) {
     if (applicationQuery.data == null) {
         // Also while the query waits to start, so the page never stays empty.
         if (!applicationQuery.isError) return <LoadingIndicator />;
-        return (
-            <Alert variant="danger" className="d-flex flex-wrap align-items-center gap-2">
-                <span className="me-auto">{t("applications.loadFailed")}</span>
-                <Button variant="outline-danger" size="sm" onClick={() => applicationQuery.refetch()}>
-                    {t("common:actions.tryAgain")}
-                </Button>
-            </Alert>
-        );
+        return <LoadError message={t("applications.loadFailed")} onRetry={() => applicationQuery.refetch()} />;
     }
     const term = search.trim();
     const total = pages?.[0]?.count ?? 0;
     return (
         <>
-            <InputGroup className="mb-3">
-                <InputGroup.Text>
-                    <i className="bi bi-search" aria-hidden="true" />
-                </InputGroup.Text>
-                <Form.Control
-                    type="search"
-                    placeholder={t("applications.searchPlaceholder")}
-                    aria-label={t("applications.searchLabel")}
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                />
-                {search && (
-                    <Button variant="outline-secondary" onClick={() => setSearch("")}>
-                        {t("common:actions.clear")}
-                    </Button>
-                )}
-            </InputGroup>
+            <SearchInput
+                className="mb-3"
+                value={search}
+                onChange={setSearch}
+                label={t("applications.searchLabel")}
+                placeholder={t("applications.searchPlaceholder")}
+            />
             <Nav
                 variant="tabs"
                 activeKey={tab}

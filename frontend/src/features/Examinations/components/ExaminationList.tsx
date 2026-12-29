@@ -18,6 +18,7 @@ import {
     NO_FILTER,
 } from "../utils/Examinations";
 import ResultBadge from "./ResultBadge";
+import LoadError from "../../../components/LoadError";
 
 /** Below this many matches among the loaded exams, the server is asked for more. */
 const FEW = 3;
@@ -73,12 +74,10 @@ function ExaminationList() {
         content = <LoadingIndicator />;
     } else if (query.isError) {
         content = (
-            <Alert variant="danger" className="d-flex flex-wrap align-items-center gap-2">
-                <span className="me-auto">{errorMessages(query.error, t("loadFailed")).join(" ")}</span>
-                <Button variant="outline-danger" size="sm" onClick={() => query.refetch()}>
-                    {t("common:actions.tryAgain")}
-                </Button>
-            </Alert>
+            <LoadError
+                message={errorMessages(query.error, t("loadFailed")).join(" ")}
+                onRetry={() => query.refetch()}
+            />
         );
     } else if (exams.length === 0) {
         content = (

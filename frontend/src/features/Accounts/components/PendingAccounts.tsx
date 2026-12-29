@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Button, Table } from "react-bootstrap";
+import { Button, Table } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
@@ -12,6 +12,7 @@ import { useDeleteAccountMutation, usePendingAccountsQuery } from "../hooks/useA
 import { PendingAccountType } from "../utils/Accounts";
 import { fieldErrors } from "../../../lib/errors";
 import ApproveModal from "./ApproveModal";
+import RestrictedPage from "../../../components/RestrictedPage";
 
 const fullName = (a: PendingAccountType) => `${a.first_name} ${a.last_name}`.trim() || a.username;
 
@@ -84,21 +85,13 @@ function PendingAccounts() {
     const canApprove = useCanApproveAccounts() === true;
     const accounts = usePendingAccountsQuery(canView === true);
 
-    if (canView === undefined) return <LoadingIndicator />;
-    if (!canView) {
-        return (
-            <>
-                <h1>{t("common:titles.pendingAccounts")}</h1>
-                <Alert variant="warning">{t("pending.forbidden")}</Alert>
-            </>
-        );
-    }
     return (
-        <>
-            <h1>{t("common:titles.pendingAccounts")}</h1>
-            <p className="text-body-secondary">
-                <Trans t={t} i18nKey="pending.intro" components={{ anchor: <Link to="/profile" /> }} />
-            </p>
+        <RestrictedPage
+            allowed={canView}
+            title={t("common:titles.pendingAccounts")}
+            intro={<Trans t={t} i18nKey="pending.intro" components={{ anchor: <Link to="/profile" /> }} />}
+            forbidden={t("pending.forbidden")}
+        >
             {accounts.isLoading && <LoadingIndicator />}
             {accounts.isError && <LoadError message={t("pending.loadFailed")} onRetry={() => accounts.refetch()} />}
             {accounts.data?.length === 0 && <p>{t("pending.none")}</p>}
@@ -126,7 +119,7 @@ function PendingAccounts() {
                     </tbody>
                 </Table>
             )}
-        </>
+        </RestrictedPage>
     );
 }
 

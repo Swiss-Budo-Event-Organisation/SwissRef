@@ -13,6 +13,7 @@ import { getUser } from "../../../lib/auth";
 import { guardFields } from "../../../lib/guard";
 import { passwordHelp, setPassword } from "../utils/Accounts";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
+import ErrorSummary from "../../../components/ErrorSummary";
 
 type State = { name: "form" } | { name: "login"; username: string; onboarded: boolean };
 
@@ -110,11 +111,7 @@ function SetPasswordForm({ token }: { token: string | null }) {
                 className="mt-3"
                 aria-label={t("common:titles.setPassword")}
             >
-                {errors.general?.map((message) => (
-                    <Alert key={message} variant="danger" tabIndex={-1} data-error-summary>
-                        {message}
-                    </Alert>
-                ))}
+                <ErrorSummary messages={errors.general} />
                 <Row xs={1} md={2}>
                     <FormField
                         id="set-password"

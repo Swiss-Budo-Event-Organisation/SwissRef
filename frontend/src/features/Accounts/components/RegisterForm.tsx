@@ -11,6 +11,7 @@ import { useFormToken } from "../../../hooks/useFormToken";
 import { guardFields } from "../../../lib/guard";
 import { passwordHelp, register, RegistrationData } from "../utils/Accounts";
 import { errorCode, FieldErrors, fieldErrors } from "../../../lib/errors";
+import ErrorSummary from "../../../components/ErrorSummary";
 
 const FIELDS: { name: keyof RegistrationData; type: string; autoComplete: string }[] = [
     { name: "first_name", type: "text", autoComplete: "given-name" },
@@ -86,11 +87,7 @@ function RegisterForm() {
             <h1>{t("common:titles.register")}</h1>
             <p className="text-body-secondary">{t("register.intro")}</p>
             <Form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-3">
-                {errors.general?.map((message) => (
-                    <Alert key={message} variant="danger" tabIndex={-1} data-error-summary>
-                        {message}
-                    </Alert>
-                ))}
+                <ErrorSummary messages={errors.general} />
                 <Row xs={1} md={2}>
                     {FIELDS.map(({ name, type, autoComplete }) => (
                         <FormField

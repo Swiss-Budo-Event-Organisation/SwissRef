@@ -1,7 +1,7 @@
 import BackButton from "../../../components/BackButton";
 import { useRecordTitle } from "../../../layouts/usePageTitle";
 import { useState } from "react";
-import { Alert, Button, Card, Col, Form, InputGroup, Row } from "react-bootstrap";
+import { Alert, Card, Col, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import LoadError from "../../../components/LoadError";
@@ -16,6 +16,7 @@ import EventSummary from "./EventSummary";
 import CompetitionDay, { ApplicationStatus } from "./CompetitionDay";
 import ExpenseForm from "./ExpenseForm";
 import BookingList from "./BookingList";
+import SearchInput from "../../../components/SearchInput";
 
 /** Status counts over all days, in the order of the list. */
 function StatusSummary({ applications }: { applications: EventApplicationType[] }) {
@@ -74,23 +75,12 @@ function EventDetailsContent({ event }: { event: EventType }) {
                 <Card.Body>
                     <Row className="g-3 align-items-center">
                         <Col md={7}>
-                            <InputGroup>
-                                <InputGroup.Text>
-                                    <i className="bi bi-search" aria-hidden="true" />
-                                </InputGroup.Text>
-                                <Form.Control
-                                    type="search"
-                                    placeholder={t("details.searchPlaceholder")}
-                                    aria-label={t("details.searchLabel")}
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                />
-                                {search && (
-                                    <Button variant="outline-secondary" onClick={() => setSearch("")}>
-                                        {t("common:actions.clear")}
-                                    </Button>
-                                )}
-                            </InputGroup>
+                            <SearchInput
+                                value={search}
+                                onChange={setSearch}
+                                label={t("details.searchLabel")}
+                                placeholder={t("details.searchPlaceholder")}
+                            />
                             {term && (
                                 <div className="small mt-2" role="status">
                                     {matches.length === 0
