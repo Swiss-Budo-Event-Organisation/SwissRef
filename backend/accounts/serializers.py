@@ -69,6 +69,46 @@ class AccountSerializer(serializers.ModelSerializer):
         }
 
 
+def _check_username(username: str, taken_by: QuerySet[User]) -> None:
+    """Check that the username is valid and not in use.
+
+    Args:
+        username: The username.
+        taken_by: The users whose usernames are in use.
+
+    Raises:
+        ValidationError: If it is invalid or in use.
+    """
+    for validator in User._meta.get_field("username").validators:
+        try:
+            validator(username)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(list(error.messages)) from error
+    if taken_by.filter(username__iexact=username).exists():
+        raise serializers.ValidationError(_("This username is already in use."))
+
+
+def _check_new_password(password: str, repeat: str, user: User) -> None:
+    """Check a password that is set for the first time or anew.
+
+    Args:
+        password: The password.
+        repeat: The password entered a second time.
+        user: The user it is for.
+
+    Raises:
+        ValidationError: If the passwords differ or the password is too weak.
+    """
+    if password != repeat:
+        raise serializers.ValidationError(
+            {"password_repeat": [_("The passwords do not match.")]}
+        )
+    try:
+        password_validation.validate_password(password, user)
+    except DjangoValidationError as error:
+        raise serializers.ValidationError({"password": list(error.messages)}) from error
+
+
 class RegistrationSerializer(serializers.ModelSerializer):
     """
     A new user: inactive until a staff member approves them. The password is
@@ -121,13 +161,7 @@ class RegistrationSerializer(serializers.ModelSerializer):
         Raises:
             ValidationError: If it is invalid or in use.
         """
-        for validator in User._meta.get_field("username").validators:
-            try:
-                validator(username)
-            except DjangoValidationError as error:
-                raise serializers.ValidationError(list(error.messages)) from error
-        if self.others().filter(username__iexact=username).exists():
-            raise serializers.ValidationError(_("This username is already in use."))
+        _check_username(username, self.others())
         return username
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
@@ -142,22 +176,14 @@ class RegistrationSerializer(serializers.ModelSerializer):
         Raises:
             ValidationError: If the passwords differ or the password is too weak.
         """
-        if attrs["password"] != attrs.pop("password_repeat"):
-            raise serializers.ValidationError(
-                {"password_repeat": [_("The passwords do not match.")]}
-            )
+        repeat = attrs.pop("password_repeat")
         candidate = User(
             username=attrs["username"],
             email=attrs["email"],
             first_name=attrs["first_name"],
             last_name=attrs["last_name"],
         )
-        try:
-            password_validation.validate_password(attrs["password"], candidate)
-        except DjangoValidationError as error:
-            raise serializers.ValidationError(
-                {"password": list(error.messages)}
-            ) from error
+        _check_new_password(attrs["password"], repeat, candidate)
         return attrs
 
     def create(self, validated_data: dict[str, Any]) -> User:
@@ -335,15 +361,8 @@ class CreateUserSerializer(serializers.ModelSerializer):
             ValidationError: If it is invalid or in use.
         """
         username = username.strip()
-        if not username:
-            return username
-        for validator in User._meta.get_field("username").validators:
-            try:
-                validator(username)
-            except DjangoValidationError as error:
-                raise serializers.ValidationError(list(error.messages)) from error
-        if User.objects.filter(username__iexact=username).exists():
-            raise serializers.ValidationError(_("This username is already in use."))
+        if username:
+            _check_username(username, User.objects.all())
         return username
 
     def validate_examinations(
@@ -438,16 +457,7 @@ class SetPasswordSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 {"token": [_("This link is invalid, has expired or was already used.")]}
             )
-        if attrs["password"] != attrs["password_repeat"]:
-            raise serializers.ValidationError(
-                {"password_repeat": [_("The passwords do not match.")]}
-            )
-        try:
-            password_validation.validate_password(attrs["password"], user)
-        except DjangoValidationError as error:
-            raise serializers.ValidationError(
-                {"password": list(error.messages)}
-            ) from error
+        _check_new_password(attrs["password"], attrs["password_repeat"], user)
         attrs["user"] = user
         return attrs
 
