@@ -50,34 +50,8 @@ from helper.models import Location
 from helper.serializers import AddressSerializer
 from helper.serializers import LocationSerializer
 from helper.serializers import NewLocationSerializer
-from helper.serializers import public_address
 from referee.models import Referee
 from referee.models import RefereeLicense
-
-
-class AccommodationSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Accommodation
-        fields = ["id", "event", "name", "start", "end", "address", "info", "type"]
-        validators = [
-            UniqueTogetherValidator(
-                Accommodation.objects.all(),
-                fields=["name", "event"],
-                message=_("The accommodation name must be unique for each event."),
-            )
-        ]
-
-    def validate_address(self, address: Address) -> Address | None:
-        """Check that the address is public.
-
-        Args:
-            address: The address.
-
-        Returns:
-            The address.
-        """
-        return public_address(address)
-
 
 MAX_FORWARD_EMAILS = 20
 
@@ -225,30 +199,17 @@ class RequestSummarySerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class BookingRequestSerializer(serializers.ModelSerializer):
+class BookingRequestSerializer(RequestSummarySerializer):
     """A request on the booking list of an event (see competition.accommodation)."""
 
     name = serializers.CharField(source="referee.name", read_only=True)
-    accommodation_name = serializers.CharField(
-        source="accommodation.name", read_only=True
-    )
     type_display = serializers.CharField(
         source="accommodation.get_type_display", read_only=True
     )
 
-    class Meta:
-        model = AccommodationRequest
-        fields = [
-            "id",
-            "referee",
-            "name",
-            "accommodation",
-            "accommodation_name",
-            "type_display",
-            "arrival",
-            "departure",
-            "remark",
-        ]
+    class Meta(RequestSummarySerializer.Meta):
+        fields = [*RequestSummarySerializer.Meta.fields, "referee", "name"]
+        fields += ["type_display"]
         read_only_fields = fields
 
 
@@ -713,18 +674,8 @@ class OpenAttendanceSerializer(serializers.ModelSerializer):
         return name or competition.head_referee_username
 
 
-class PastEventSerializer(serializers.ModelSerializer):
-    """
-    A past event for the list of past events, with its competitions with
-    open attendance data that the user may confirm (see
-    competition.past_events).
-    """
-
-    location = LocationSerializer(read_only=True)
-    open_competitions = OpenAttendanceSerializer(many=True, read_only=True)
-    # Whether the attendance of every started competition is recorded,
-    # whoever their head referee is.
-    attendance_complete = serializers.BooleanField(read_only=True)
+class EventOverviewSerializer(serializers.ModelSerializer):
+    location = LocationSerializer(many=False, read_only=True)
 
     class Meta:
         model = Event
@@ -734,6 +685,24 @@ class PastEventSerializer(serializers.ModelSerializer):
             "location",
             "start",
             "end",
+        ]
+
+
+class PastEventSerializer(EventOverviewSerializer):
+    """
+    A past event for the list of past events, with its competitions with
+    open attendance data that the user may confirm (see
+    competition.past_events).
+    """
+
+    open_competitions = OpenAttendanceSerializer(many=True, read_only=True)
+    # Whether the attendance of every started competition is recorded,
+    # whoever their head referee is.
+    attendance_complete = serializers.BooleanField(read_only=True)
+
+    class Meta(EventOverviewSerializer.Meta):
+        fields = [
+            *EventOverviewSerializer.Meta.fields,
             "info",
             "attendance_complete",
             "open_competitions",
@@ -911,25 +880,19 @@ class EventStatusSerializer(serializers.ModelSerializer):
         extra_kwargs = {"status": {"required": True}}
 
 
-class EventSearchSerializer(serializers.ModelSerializer):
+class EventSearchSerializer(EventOverviewSerializer):
     """
     An event found by the search, with the categories of its competitions
     and what the user may do with it.
     """
 
-    location = LocationSerializer(read_only=True)
     categories = serializers.SerializerMethodField()
     can_edit = serializers.SerializerMethodField()
     can_delete = serializers.SerializerMethodField()
 
-    class Meta:
-        model = Event
+    class Meta(EventOverviewSerializer.Meta):
         fields = [
-            "id",
-            "name",
-            "location",
-            "start",
-            "end",
+            *EventOverviewSerializer.Meta.fields,
             "status",
             "categories",
             "can_edit",
@@ -945,39 +908,13 @@ class EventSearchSerializer(serializers.ModelSerializer):
         }
         return sorted(names)
 
-    def _user_may(self, perm: str, event: Event) -> bool:
-        """Tell whether the requesting user holds the permission for the event.
-
-        Args:
-            perm: The permission.
-            event: The event.
-
-        Returns:
-            True if the user does.
-        """
-        return self.context["request"].user.has_perm(perm, event)
-
     def get_can_edit(self, event: Event) -> bool:
         """Tell whether the requesting user may change the event."""
-        return self._user_may("competition.change_event", event)
+        return self.context["request"].user.has_perm("competition.change_event", event)
 
     def get_can_delete(self, event: Event) -> bool:
         """Tell whether the requesting user may delete the event."""
-        return self._user_may("competition.delete_event", event)
-
-
-class EventOverviewSerializer(serializers.ModelSerializer):
-    location = LocationSerializer(many=False, read_only=True)
-
-    class Meta:
-        model = Event
-        fields = [
-            "id",
-            "name",
-            "location",
-            "start",
-            "end",
-        ]
+        return self.context["request"].user.has_perm("competition.delete_event", event)
 
 
 class CompetitionOverviewSerializer(serializers.ModelSerializer):
@@ -1638,17 +1575,39 @@ class EventFormSerializer(serializers.ModelSerializer):
         return data
 
 
-class GradeSerializer(serializers.ModelSerializer):
+class PublicGradeSerializer(serializers.ModelSerializer):
+    """A grade with minimal information: the score, who got it and for what."""
+
+    event_name = serializers.CharField(
+        source="event.name", read_only=True, default=None
+    )
+    event_start = serializers.DateTimeField(
+        source="event.start", read_only=True, default=None
+    )
+    referee_name = serializers.CharField(source="referee.name", read_only=True)
+
+    class Meta:
+        model = Grade
+        fields = [
+            "id",
+            "event",
+            "event_name",
+            "event_start",
+            "referee",
+            "referee_name",
+            "grade",
+        ]
+        read_only_fields = fields
+
+
+class GradeSerializer(PublicGradeSerializer):
     """
     A grade as the requesting user may see it: the notes they may not read
     are left out (see competition.grades). The `can_edit_*` flags tell which
     parts the user may change.
     """
 
-    event_name = serializers.SerializerMethodField()
-    event_start = serializers.SerializerMethodField()
     examinations = serializers.SerializerMethodField()
-    referee_name = serializers.CharField(source="referee.name", read_only=True)
     entered_by_name = serializers.SerializerMethodField()
     grade = serializers.DecimalField(
         max_digits=4,
@@ -1693,16 +1652,6 @@ class GradeSerializer(serializers.ModelSerializer):
             return self.context["user"]
         request = self.context.get("request")
         return request.user if request is not None else None
-
-    def get_event_name(self, grade: Grade) -> str | None:
-        """Give the name of the grade's event, None for an exam without one."""
-        return grade.event.name if grade.event is not None else None
-
-    def get_event_start(self, grade: Grade) -> str | None:
-        """Give the start of the grade's event, None for an exam without one."""
-        if grade.event is None:
-            return None
-        return serializers.DateTimeField().to_representation(grade.event.start)
 
     def get_examinations(self, grade: Grade) -> list[dict]:
         """The exams this grade counts for."""
@@ -1758,27 +1707,6 @@ class GradeSerializer(serializers.ModelSerializer):
         if not grades.can_edit_personal_note(user, instance):
             data.pop("personal_note")
         return data
-
-
-class PublicGradeSerializer(serializers.ModelSerializer):
-    """A grade with minimal information: the score, who got it and for what."""
-
-    event_name = serializers.CharField(source="event.name", default=None)
-    event_start = serializers.DateTimeField(source="event.start", default=None)
-    referee_name = serializers.CharField(source="referee.name")
-
-    class Meta:
-        model = Grade
-        fields = [
-            "id",
-            "event",
-            "event_name",
-            "event_start",
-            "referee",
-            "referee_name",
-            "grade",
-        ]
-        read_only_fields = fields
 
 
 class AttendanceEntrySerializer(serializers.Serializer):
@@ -1854,20 +1782,17 @@ class GradeEntrySerializer(serializers.Serializer):
     exam = ExamResultSerializer(allow_null=True, required=False)
 
 
-class GradesFormSerializer(serializers.Serializer):
+class CreateGradesSerializer(serializers.Serializer):
+    """The grades of a competition, saved as step 2 of the attendance form."""
+
     referees = GradeEntrySerializer(many=True)
+    competition = serializers.PrimaryKeyRelatedField(
+        queryset=Competition.objects.select_related("event")
+    )
 
     def validate_referees(self, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Check that every referee is listed once."""
         return _unique_applications(entries)
-
-
-class CreateGradesSerializer(GradesFormSerializer):
-    """The grades of a competition, saved as step 2 of the attendance form."""
-
-    competition = serializers.PrimaryKeyRelatedField(
-        queryset=Competition.objects.select_related("event")
-    )
 
 
 def _competitions_with_what_they_show(
