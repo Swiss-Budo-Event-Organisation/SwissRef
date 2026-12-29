@@ -20,6 +20,7 @@ import SecuritySection from "./SecuritySection";
 import AuditLog from "../../AuditLog/components/AuditLog";
 import { USER_LOG_TYPES } from "../../AuditLog/utils/AuditLog";
 import { ManagedUserData, ManagedUserType, UserProfileType } from "../utils/Users";
+import LoadError from "../../../components/LoadError";
 
 type FieldProps = {
     name: Exclude<keyof ManagedUserData, "language" | "groups">;
@@ -222,12 +223,7 @@ function EditUserModal({ user, show, onHide }: { user: UserProfileType; show: bo
             </ModalHeader>
             {query.isError && (
                 <Modal.Body>
-                    <Alert variant="danger" className="d-flex flex-wrap align-items-center gap-2 mb-0">
-                        <span className="me-auto">{t("edit.loadFailed")}</span>
-                        <Button variant="outline-danger" size="sm" onClick={() => query.refetch()}>
-                            {t("common:actions.tryAgain")}
-                        </Button>
-                    </Alert>
+                    <LoadError className="mb-0" message={t("edit.loadFailed")} onRetry={() => query.refetch()} />
                 </Modal.Body>
             )}
             {query.isPending && !query.isError && (

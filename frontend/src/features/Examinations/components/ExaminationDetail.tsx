@@ -1,6 +1,6 @@
 import { useRecordTitle } from "../../../layouts/usePageTitle";
 import { ReactNode } from "react";
-import { Alert, Button, Card, Col, Row } from "react-bootstrap";
+import { Alert, Card, Col, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import LoadingIndicator from "../../../components/LoadingIndicator";
@@ -11,6 +11,7 @@ import AuditLog from "../../AuditLog/components/AuditLog";
 import { EXAMINATION_LOG_TYPES } from "../../AuditLog/utils/AuditLog";
 import { useExaminationQuery } from "../hooks/useExaminationQueries";
 import ResultBadge from "./ResultBadge";
+import LoadError from "../../../components/LoadError";
 
 function Address({ id }: { id: number }) {
     const { t } = useTranslation("exams");
@@ -38,17 +39,12 @@ function ExaminationDetail({ pk }: { pk: number }) {
     if (query.isPending) return <LoadingIndicator />;
     if (query.isError) {
         const gone = httpStatus(query.error) === 404 || httpStatus(query.error) === 403;
+        if (gone) return <Alert variant="warning">{t("notFound")}</Alert>;
         return (
-            <Alert variant={gone ? "warning" : "danger"} className="d-flex flex-wrap align-items-center gap-2">
-                <span className="me-auto">
-                    {gone ? t("notFound") : errorMessages(query.error, t("loadFailed")).join(" ")}
-                </span>
-                {!gone && (
-                    <Button variant="outline-danger" size="sm" onClick={() => query.refetch()}>
-                        {t("common:actions.tryAgain")}
-                    </Button>
-                )}
-            </Alert>
+            <LoadError
+                message={errorMessages(query.error, t("loadFailed")).join(" ")}
+                onRetry={() => query.refetch()}
+            />
         );
     }
     const exam = query.data;

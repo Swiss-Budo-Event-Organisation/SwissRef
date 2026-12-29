@@ -1,5 +1,5 @@
 import { useRecordTitle } from "../../../layouts/usePageTitle";
-import { Alert, Button, Card } from "react-bootstrap";
+import { Alert, Card } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import LoadingIndicator from "../../../components/LoadingIndicator";
@@ -7,6 +7,7 @@ import { errorMessages, httpStatus } from "../../../lib/errors";
 import { useGradeQuery } from "../hooks/useGradeQueries";
 import DeleteGradeButton from "./DeleteGradeButton";
 import GradeSummary from "./GradeSummary";
+import LoadError from "../../../components/LoadError";
 
 /**
  * One grade as the user may read it, with the notes they may change. Grades
@@ -19,17 +20,12 @@ function GradeDetail({ pk }: { pk: number }) {
     if (query.isPending) return <LoadingIndicator />;
     if (query.isError) {
         const gone = httpStatus(query.error) === 404 || httpStatus(query.error) === 403;
+        if (gone) return <Alert variant="warning">{t("list.notFound")}</Alert>;
         return (
-            <Alert variant={gone ? "warning" : "danger"} className="d-flex flex-wrap align-items-center gap-2">
-                <span className="me-auto">
-                    {gone ? t("list.notFound") : errorMessages(query.error, t("list.loadOneFailed")).join(" ")}
-                </span>
-                {!gone && (
-                    <Button variant="outline-danger" size="sm" onClick={() => query.refetch()}>
-                        {t("common:actions.tryAgain")}
-                    </Button>
-                )}
-            </Alert>
+            <LoadError
+                message={errorMessages(query.error, t("list.loadOneFailed")).join(" ")}
+                onRetry={() => query.refetch()}
+            />
         );
     }
     const grade = query.data;

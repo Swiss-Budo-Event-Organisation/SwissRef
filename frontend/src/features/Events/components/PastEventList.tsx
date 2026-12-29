@@ -1,5 +1,5 @@
 import { ReactNode, useMemo } from "react";
-import { Alert, Button, Form, InputGroup, Nav } from "react-bootstrap";
+import { Button, Form, Nav } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import { errorMessages } from "../../../lib/errors";
@@ -17,6 +17,8 @@ import {
 } from "../utils/PastEvents";
 import PastEventCard from "./PastEventCard";
 import PastEventFilterForm from "./PastEventFilterForm";
+import LoadError from "../../../components/LoadError";
+import SearchInput from "../../../components/SearchInput";
 
 /** What the colours of the events mean, also in words for those who can't tell them apart. */
 function Legend() {
@@ -92,12 +94,10 @@ function PastEventList() {
         content = <LoadingIndicator />;
     } else if (query.isError) {
         content = (
-            <Alert variant="danger" className="d-flex flex-wrap align-items-center gap-2">
-                <span className="me-auto">{errorMessages(query.error, t("events:past.loadFailed")).join(" ")}</span>
-                <Button variant="outline-danger" size="sm" onClick={() => query.refetch()}>
-                    {t("common:actions.tryAgain")}
-                </Button>
-            </Alert>
+            <LoadError
+                message={errorMessages(query.error, t("events:past.loadFailed")).join(" ")}
+                onRetry={() => query.refetch()}
+            />
         );
     } else if (events.length === 0) {
         const term = debounced.trim();
@@ -134,23 +134,12 @@ function PastEventList() {
     return (
         <>
             <Form onSubmit={(e) => e.preventDefault()} role="search" className="mb-3">
-                <InputGroup>
-                    <InputGroup.Text>
-                        <i className="bi bi-search" aria-hidden="true" />
-                    </InputGroup.Text>
-                    <Form.Control
-                        type="search"
-                        placeholder={t("past.searchPlaceholder")}
-                        aria-label={t("past.searchLabel")}
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value.trimStart())}
-                    />
-                    {search && (
-                        <Button variant="outline-secondary" onClick={() => setSearch("")}>
-                            {t("common:actions.clear")}
-                        </Button>
-                    )}
-                </InputGroup>
+                <SearchInput
+                    value={search}
+                    onChange={(value) => setSearch(value.trimStart())}
+                    label={t("past.searchLabel")}
+                    placeholder={t("past.searchPlaceholder")}
+                />
             </Form>
             <Nav
                 variant="tabs"
