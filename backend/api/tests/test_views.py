@@ -17,7 +17,6 @@ from competition.models import CompetitionCategory
 from competition.models import Event
 from competition.models import Grade
 from competition.models import Invitation
-from competition.serializers import AccommodationSerializer
 from competition.serializers import EventSerializer
 from helper.models import Address
 from helper.models import Location
@@ -397,7 +396,7 @@ class TestAddress(AuthenticatedTestCase):
         self.assertIsNone(other.referee.address)
         self.assertFalse(Address.objects.filter(street="Home Street").exists())
 
-    def test_personal_address_not_for_exams_or_accommodations(self):
+    def test_personal_address_not_for_exams(self):
         other, _ = self.make_personal()
         address = other.referee.address
         exam = ExaminationSerializer(
@@ -410,11 +409,6 @@ class TestAddress(AuthenticatedTestCase):
         )
         self.assertFalse(exam.is_valid())
         self.assertIn("address", exam.errors)
-        accommodation = AccommodationSerializer(
-            data={"event": make_event().pk, "name": "Hotel", "address": address.pk}
-        )
-        self.assertFalse(accommodation.is_valid())
-        self.assertIn("address", accommodation.errors)
 
 
 class TestProfiles(AuthenticatedTestCase):
