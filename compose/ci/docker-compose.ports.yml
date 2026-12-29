@@ -1,0 +1,10 @@
+# Used by CI only, on top of docker-compose.production.yml: publishes Caddy on
+# 127.0.0.1 instead of every address. Some runners have a proxy listening on
+# 127.0.0.2:443, which makes binding 0.0.0.0:443 fail.
+services:
+  caddy:
+    # !override replaces the published ports instead of adding to them.
+    ports: !override
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+      - "127.0.0.1:443:443/udp"
