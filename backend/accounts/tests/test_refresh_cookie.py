@@ -70,7 +70,8 @@ class TestRefreshTokenCookie(APITestCase):
         # The access token works, and the rotated cookie refreshes again.
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {data['access_token']}")
         self.assertEqual(
-            self.client.get(reverse("event-list")).status_code, status.HTTP_200_OK
+            self.client.get(reverse("event-list-future")).status_code,
+            status.HTTP_200_OK,
         )
         self.client.credentials()
         again = self.refresh(HTTP_X_REQUESTED_WITH="XMLHttpRequest")

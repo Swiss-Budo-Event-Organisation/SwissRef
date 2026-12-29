@@ -18,7 +18,6 @@ from django.db.models import QuerySet
 from accounts.permissions import VIEW_FULL_PROFILES
 from competition.invitations import INVITE_ANY
 from competition.invitations import users_invited_by
-from competition.models import Application
 from competition.models import Competition
 from competition.models import CompetitionCategory
 
@@ -180,18 +179,6 @@ def can_assign_categories(
     changed = new ^ {category.pk for category in current}
     allowed = set(administered_categories(user).values_list("pk", flat=True))
     return changed <= allowed
-
-
-def managed_applications(user: User) -> QuerySet[Application]:
-    """List the applications the user may manage.
-
-    Args:
-        user: The user.
-
-    Returns:
-        The applications for competitions the user manages.
-    """
-    return Application.objects.filter(competition__in=managed_competitions(user))
 
 
 def can_create_events(user: User) -> bool:

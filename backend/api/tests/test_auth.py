@@ -131,12 +131,12 @@ class TestLogin(AllauthClient):
 
     def test_access_token_authenticates_api_requests(self):
         self.bearer(self.login().json()["meta"]["access_token"])
-        response = self.client.get(reverse("event-list"))
+        response = self.client.get(reverse("event-list-future"))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_invalid_token_is_rejected(self):
         self.bearer("not-a-token")
-        response = self.client.get(reverse("event-list"))
+        response = self.client.get(reverse("event-list-future"))
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_refresh_rotates_the_refresh_token(self):
@@ -160,7 +160,7 @@ class TestLogin(AllauthClient):
         response = self.client.delete(f"{APP}/auth/session")
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
-        response = self.client.get(reverse("event-list"))
+        response = self.client.get(reverse("event-list-future"))
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
         self.bearer()
         response = self.client.post(
@@ -172,7 +172,7 @@ class TestLogin(AllauthClient):
 
     def test_session_auth_is_not_accepted_by_api(self):
         self.client.force_login(self.user)
-        response = self.client.get(reverse("event-list"))
+        response = self.client.get(reverse("event-list-future"))
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_passkeys_are_bound_to_the_configured_domain(self):
@@ -270,7 +270,8 @@ class TestTOTP(AllauthClient):
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.json())
         self.bearer(response.json()["meta"]["access_token"])
         self.assertEqual(
-            self.client.get(reverse("event-list")).status_code, status.HTTP_200_OK
+            self.client.get(reverse("event-list-future")).status_code,
+            status.HTTP_200_OK,
         )
 
     def test_code_still_works_when_the_period_changes_before_the_check(self):
@@ -292,7 +293,7 @@ class TestTOTP(AllauthClient):
     def test_session_token_alone_does_not_open_the_api(self):
         session_token = self.login().json()["meta"]["session_token"]
         response = self.client.get(
-            reverse("event-list"), HTTP_X_SESSION_TOKEN=session_token
+            reverse("event-list-future"), HTTP_X_SESSION_TOKEN=session_token
         )
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
@@ -340,7 +341,8 @@ class TestPasswordChange(AllauthClient):
         self.assertTrue(self.user.check_password("N3w-Pa55word!x"))
         self.bearer(meta["access_token"])
         self.assertEqual(
-            self.client.get(reverse("event-list")).status_code, status.HTTP_200_OK
+            self.client.get(reverse("event-list-future")).status_code,
+            status.HTTP_200_OK,
         )
         self.bearer()
         refreshed = self.client.post(
@@ -356,7 +358,7 @@ class TestPasswordChange(AllauthClient):
         self.assertEqual(self.change().status_code, status.HTTP_200_OK)
 
         self.bearer(other["access_token"])
-        response = self.client.get(reverse("event-list"))
+        response = self.client.get(reverse("event-list-future"))
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
         self.bearer()
         response = self.client.post(

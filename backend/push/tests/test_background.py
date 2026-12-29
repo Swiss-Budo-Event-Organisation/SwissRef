@@ -57,7 +57,7 @@ class TestNotificationsInBackground(TestCase):
         self.assertEqual(payload["title"], "New invitation")
 
     def test_status_change_view_queues_the_task(self, webpush):
-        from api.views import _save_and_notify
+        from api.views import EventApplicationDetailView
 
         application = Application.objects.create(
             user=self.anna.referee, competition=self.competition, status=Status.APPLIED
@@ -72,7 +72,9 @@ class TestNotificationsInBackground(TestCase):
 
         serializer.save = save
         with self.captureOnCommitCallbacks(execute=False) as callbacks:
-            _save_and_notify(serializer, make_user("admin"))
+            view = EventApplicationDetailView()
+            view.request = mock.Mock(user=make_user("admin"))
+            view.perform_update(serializer)
         webpush.assert_not_called()
         self.assertEqual(len(callbacks), 1)
         with self.captureOnCommitCallbacks(execute=True):

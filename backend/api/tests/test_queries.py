@@ -93,44 +93,20 @@ class TestEventListQueries(QueryCountTestCase):
         competition = make_competition(event, self.invitor, ["National", "Region 1"])
         Application.objects.create(user=self.user.referee, competition=competition)
 
-    def test_events(self):
-        self.assert_constant(reverse("event-list"), self.add_event)
-
     def test_future_events(self):
         self.assert_constant(reverse("event-list-future"), self.add_event)
 
     def test_events_for_staff(self):
         self.client.force_authenticate(make_user("staff", is_staff=True))
-        self.assert_constant(reverse("event-list"), self.add_event)
+        self.assert_constant(reverse("event-list-future"), self.add_event)
 
     def test_events_for_category_admin(self):
         self.user.groups.add(Group.objects.get(name="Region 1 Admin"))
-        self.assert_constant(reverse("event-list"), self.add_event)
+        self.assert_constant(reverse("event-list-future"), self.add_event)
 
     def test_events_for_category_observer(self):
         self.user.groups.add(Group.objects.get(name="Region 1 Observer"))
-        self.assert_constant(reverse("event-list"), self.add_event)
-
-    def add_started_event(self):
-        """An event that has started, with John as its head referee."""
-        start = timezone.now() - timedelta(hours=1)
-        event = make_event("Swiss Open", start=start, end=start + timedelta(days=1))
-        competition = make_competition(event, self.invitor, start=start)
-        referees = [(self.user.referee, Role.HEAD_REFEREE), self.new_user().referee]
-        invitation = save_invitation(competition, referees, "Invitation")
-        send_invitation(invitation, self.invitor.user, email=False)
-
-    def test_started_events(self):
-        url = reverse("event-list")
-        self.assert_constant(url, self.add_started_event)
-        response = self.client.get(url)
-        self.assertTrue(
-            all(
-                c["can_confirm_attendance"]
-                for e in self.rows(response)
-                for c in e["competitions"]
-            )
-        )
+        self.assert_constant(reverse("event-list-future"), self.add_event)
 
 
 class TestOwnApplicationQueries(QueryCountTestCase):
@@ -237,13 +213,6 @@ class TestApplicationQueries(QueryCountTestCase):
 
     def test_event_applications(self):
         url = reverse("event-applications", args=[self.event.pk])
-        self.assert_constant(url, self.add_application)
-
-    def test_competition_applications(self):
-        observer = make_user("observer")
-        observer.groups.add(Group.objects.get(name="Region 1 Observer"))
-        self.client.force_authenticate(observer)
-        url = reverse("competition-applications", args=[self.competition.pk])
         self.assert_constant(url, self.add_application)
 
 

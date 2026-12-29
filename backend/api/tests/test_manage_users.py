@@ -34,9 +34,9 @@ class ManageUsersTestCase(APITestCase):
         return reverse("user-manage", args=[(user or self.other).pk])
 
     def profile(self, user):
-        response = self.client.get(reverse("profile-detail", args=[user.pk]))
+        response = self.client.get(reverse("profile-list"))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        return response.data
+        return next(p for p in response.data if p["id"] == user.pk)
 
 
 class TestProfileFlags(ManageUsersTestCase):

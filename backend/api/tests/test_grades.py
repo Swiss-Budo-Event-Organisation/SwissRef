@@ -212,14 +212,12 @@ class TestAttendanceAccess(GradeTestCase):
         )
 
     def test_competition_flag(self):
-        response = self.client.get(reverse("event-list"))
-        event = next(e for e in response.data if e["id"] == self.event.pk)
+        event = self.client.get(reverse("event-detail", args=[self.event.pk])).data
         flags = {c["id"]: c["can_confirm_attendance"] for c in event["competitions"]}
         # Hanna heads the event, so she confirms both days.
         self.assertEqual(flags, {self.day1.pk: True, self.day2.pk: True})
         self.client.force_authenticate(self.anna.user)
-        response = self.client.get(reverse("event-list"))
-        event = next(e for e in response.data if e["id"] == self.event.pk)
+        event = self.client.get(reverse("event-detail", args=[self.event.pk])).data
         self.assertFalse(
             any(c["can_confirm_attendance"] for c in event["competitions"])
         )
@@ -496,8 +494,7 @@ class TestWhoGrades(GradeTestCase):
 
     def test_competition_flags(self):
         self.as_user(self.oscar.user)
-        response = self.client.get(reverse("event-list"))
-        event = next(e for e in response.data if e["id"] == self.event.pk)
+        event = self.client.get(reverse("event-detail", args=[self.event.pk])).data
         for competition in event["competitions"]:
             self.assertFalse(competition["can_confirm_attendance"])
             self.assertTrue(competition["can_enter_grades"])
