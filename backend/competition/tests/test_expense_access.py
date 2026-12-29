@@ -24,9 +24,9 @@ class AccessTests(TestCase):
         make_competition(self.event, self.invitor.referee)
 
     def test_who_manages(self):
-        self.assertTrue(expenses.can_manage(self.invitor, self.event))
-        self.assertTrue(expenses.can_manage(make_superuser(), self.event))
-        self.assertFalse(expenses.can_manage(self.anna, self.event))
+        self.assertTrue(expenses.can_download(self.invitor, self.event))
+        self.assertTrue(expenses.can_download(make_superuser(), self.event))
+        self.assertFalse(expenses.can_download(self.anna, self.event))
 
     def test_referee_sees_own_row_only_once_requested(self):
         expense = Expense.objects.create(event=self.event, referee=self.anna.referee)

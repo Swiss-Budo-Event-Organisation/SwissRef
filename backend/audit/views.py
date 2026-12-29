@@ -11,9 +11,9 @@ from rest_framework.views import APIView
 
 from audit.models import LogEntry
 from audit.permissions import VIEW_LOG
-from audit.permissions import has_permission
 from audit.serializers import LogEntrySerializer
 from audit.serializers import target_content_type
+from helper.permissions import has_permission
 
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 100

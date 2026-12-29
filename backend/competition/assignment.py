@@ -34,6 +34,7 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import ValidationError
 
 from competition.conflicts import appointments_outside
+from competition.invitations import INVITE_ANY
 from competition.invitations import _applications
 from competition.invitations import _update_statuses
 from competition.invitations import draft
@@ -47,7 +48,6 @@ from competition.models import Competition
 from competition.models import Event
 from competition.models import Invitation
 from competition.models import InvitedReferee
-from competition.permissions import can_invite_any
 from referee.models import Referee
 
 if TYPE_CHECKING:
@@ -108,7 +108,7 @@ def can_assign(user: User) -> bool:
 
     if not user.is_authenticated or not user.is_active:
         return False
-    if can_invite_any(user):
+    if user.has_perm(INVITE_ANY):
         return True
     return Competition.objects.filter(
         invitor__user=user,
@@ -186,7 +186,7 @@ def assignable_competitions(
     # The same rule as can_invite, decided by the database.
     if not user.is_authenticated or not user.is_active:
         return []
-    if not can_invite_any(user):
+    if not user.has_perm(INVITE_ANY):
         competitions = competitions.filter(invitor__user=user)
     return list(competitions.order_by("start", "pk"))
 

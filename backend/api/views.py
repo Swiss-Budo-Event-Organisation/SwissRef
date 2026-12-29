@@ -41,6 +41,7 @@ from accounts import deletion
 from accounts.permissions import CHANGE_USERS
 from accounts.permissions import DEACTIVATE_USERS
 from accounts.permissions import DELETE_USERS
+from accounts.permissions import SEND_EMAIL
 from accounts.permissions import can_change_user
 from accounts.permissions import can_delete_user
 from accounts.permissions import can_set_active
@@ -63,6 +64,7 @@ from competition import grades
 from competition import mailing
 from competition.application_search import search_applications
 from competition.applications import check_application
+from competition.backends import ALL_CATEGORIES
 from competition.conflicts import overlapping_appointments
 from competition.event_search import search_events
 from competition.grade_search import search_grades
@@ -85,10 +87,8 @@ from competition.models import Expense
 from competition.models import Grade
 from competition.past_events import past_events
 from competition.past_events import search_past_events
-from competition.permissions import acts_in_all_categories
 from competition.permissions import administers_any
 from competition.permissions import can_assign_categories
-from competition.permissions import can_create_events
 from competition.permissions import can_invite
 from competition.permissions import can_list_grades
 from competition.permissions import can_manage_competition
@@ -120,7 +120,8 @@ from competition.serializers import PublicGradeSerializer
 from competition.serializers import events_for_list
 from helper.models import Address
 from helper.models import Location
-from helper.permissions import may_manage_addresses
+from helper.permissions import has_object_permission
+from helper.permissions import has_permission
 from helper.serializers import AddressSerializer
 from helper.serializers import LocationSerializer
 from helper.serializers import NewAddressSerializer
@@ -202,7 +203,7 @@ def _check_categories(
     """
     if categories is None:
         return
-    if acts_in_all_categories(user):
+    if user.has_perm(ALL_CATEGORIES):
         if not categories:
             raise ValidationError({"category": [_("Choose at least one category.")]})
         return
@@ -210,6 +211,24 @@ def _check_categories(
         raise PermissionDenied(
             detail=_("You may only assign categories you administer.")
         )
+
+
+CanCreateEvents = has_permission(
+    "competition.add_event", _("You may not create events.")
+)
+CanChangeEvent = has_object_permission(
+    "competition.change_event", _("You may not edit this event.")
+)
+CanDeleteEvent = has_object_permission(
+    "competition.delete_event", _("You may not delete this event.")
+)
+MayDeleteEvents = has_permission(
+    "competition.delete_event", _("You may not search the events.")
+)
+MayMail = has_permission(SEND_EMAIL, _("You may not send e-mails."))
+CanDeleteExamination = has_permission(
+    "referee.delete_examination", _("You may not delete this examination.")
+)
 
 
 class EventArchived(APIException):
@@ -518,14 +537,6 @@ class UserInUse(APIException):
         )
 
 
-class CanCreateEvents(BasePermission):
-    message = _("You may not create events.")
-
-    def has_permission(self, request: Request, view: APIView) -> bool:
-        """Allow those who may create events."""
-        return can_create_events(request.user)
-
-
 class CreateEventWithCompetitionsView(generics.CreateAPIView):
     """
     Create an event together with its competitions from a single form.
@@ -566,30 +577,6 @@ def _form_categories(serializer: BaseSerializer) -> list[CompetitionCategory]:
         for competition in serializer.validated_data["competitions"]
         for category in competition["category"]
     ]
-
-
-class CanChangeEvent(BasePermission):
-    """The user may change the event, see competition.backends."""
-
-    message = _("You may not edit this event.")
-
-    def has_object_permission(
-        self, request: Request, view: APIView, obj: Event
-    ) -> bool:
-        """Allow those who may change the event."""
-        return request.user.has_perm("competition.change_event", obj)
-
-
-class CanDeleteEvent(BasePermission):
-    """The user may delete the event, see competition.backends."""
-
-    message = _("You may not delete this event.")
-
-    def has_object_permission(
-        self, request: Request, view: APIView, obj: Event
-    ) -> bool:
-        """Allow those who may delete the event."""
-        return request.user.has_perm("competition.delete_event", obj)
 
 
 class EditEventWithCompetitionsView(generics.RetrieveUpdateDestroyAPIView):
@@ -666,14 +653,6 @@ class EventStatusView(generics.GenericAPIView):
             raise PermissionDenied(detail=message)
         serializer.save()
         return Response(serializer.data)
-
-
-class MayDeleteEvents(BasePermission):
-    message = _("You may not search the events.")
-
-    def has_permission(self, request: Request, view: APIView) -> bool:
-        """Allow those who may delete events."""
-        return request.user.has_perm("competition.delete_event")
 
 
 class SearchEventsView(generics.ListAPIView):
@@ -1720,14 +1699,6 @@ class EventAccommodationEmailView(EventAccommodationRequestsView):
         return Response({"recipients": sent_to})
 
 
-class MayMail(BasePermission):
-    message = _("You may not send e-mails.")
-
-    def has_permission(self, request: Request, view: APIView) -> bool:
-        """Allow those who may write to users (see competition.mailing)."""
-        return mailing.can_send(request.user)
-
-
 class MailOptionsView(APIView):
     """
     What the e-mail form may offer: whether the user may send e-mails
@@ -1739,7 +1710,7 @@ class MailOptionsView(APIView):
 
     def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Tell whether the user may send e-mails, and the groups to pick from."""
-        allowed = mailing.can_send(request.user)
+        allowed = request.user.has_perm(SEND_EMAIL)
         return Response(
             {
                 "can_send": allowed,
@@ -1908,7 +1879,7 @@ class EventExpenseSheetView(APIView):
             PermissionDenied: If the user may not.
         """
         event = load_expense_event(self.kwargs["pk"])
-        if not expenses.can_manage(self.request.user, event):
+        if not expenses.can_download(self.request.user, event):
             raise PermissionDenied(
                 detail=_("You may not enter the expenses of this event.")
             )
@@ -2059,7 +2030,7 @@ class CreateAddressView(generics.CreateAPIView):
         """
         personal = serializer.validated_data.pop("personal")
         user = self.request.user
-        if not personal and not may_manage_addresses(user, "add"):
+        if not personal and not user.has_perm("helper.add_address"):
             raise PermissionDenied(_("You may only create your personal address."))
         address = serializer.save()
         if personal:
@@ -2104,7 +2075,7 @@ class AddressView(generics.RetrieveUpdateDestroyAPIView):
                 action, message = "delete", _("You may not delete public addresses.")
             else:
                 action, message = "change", _("You may not change public addresses.")
-            if may_manage_addresses(self.request.user, action):
+            if self.request.user.has_perm(f"helper.{action}_address"):
                 return address
             raise PermissionDenied(message)
         if (
@@ -2285,14 +2256,6 @@ class ExaminationOptionsView(APIView):
                 "examinable_licenses": sorted(licenses.values_list("pk", flat=True)),
             }
         )
-
-
-class CanDeleteExamination(BasePermission):
-    message = _("You may not delete this examination.")
-
-    def has_permission(self, request: Request, view: APIView) -> bool:
-        """Allow those who may delete examinations."""
-        return request.user.has_perm("referee.delete_examination")
 
 
 class CanEditExamination(BasePermission):
@@ -2564,7 +2527,7 @@ class GradePermission(BasePermission):
         if not grades.can_manage_grade(user, obj):
             return False
         if request.method == "DELETE":
-            return grades.can_delete_grade(user, obj)
+            return user.has_perm("competition.delete_grade")
         fields = GRADE_FIELD_RULES.keys() & request.data.keys()
         allowed = {f for f, rule in GRADE_FIELD_RULES.items() if rule(user, obj)}
         return bool(allowed) and fields <= allowed

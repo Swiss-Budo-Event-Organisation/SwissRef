@@ -103,15 +103,6 @@ GRADE_ALL_EVENTS = "competition.grade_all_events"
 EDIT_LOCKED = "competition.edit_locked_records"
 
 
-def grades_everywhere(user: User) -> bool:
-    """Tell whether the user may grade and confirm attendance at any event.
-
-    That is the permission to grade at any event (the commission group grants
-    it), which superusers have as well.
-    """
-    return user.has_perm(GRADE_ALL_EVENTS)
-
-
 def is_locked(user: User, recorded: Grade | Examination | None) -> bool:
     """Tell whether a recorded grade or exam is read only for the user.
 
@@ -218,7 +209,7 @@ def may_grade_event(user: User, event: Event) -> bool:
     """
     if not _active(user):
         return False
-    if grades_everywhere(user) or is_invited_observer_of_event(user, event):
+    if user.has_perm(GRADE_ALL_EVENTS) or is_invited_observer_of_event(user, event):
         return True
     return observes_event_category(user, event) and (
         is_event_admin(user, event) or is_head_referee_of_event(user, event)
@@ -333,14 +324,9 @@ def can_change_grade(user: User, grade: Grade) -> bool:
         return False
     if grade.event is not None:
         return _grades_event_of(user, grade)
-    return grades_everywhere(user) or any(
+    return user.has_perm(GRADE_ALL_EVENTS) or any(
         can_examine(user, exam.license) for exam in grade.examinations.all()
     )
-
-
-def can_delete_grade(user: User, grade: Grade) -> bool:
-    """See the module docstring: Django's delete permission."""
-    return user.has_perm("competition.delete_grade")
 
 
 def grade_problem(
@@ -369,7 +355,7 @@ def is_event_admin(user: User, event: Event | None) -> bool:
     if not _active(user):
         return False
     if event is None:
-        return grades_everywhere(user)
+        return user.has_perm(GRADE_ALL_EVENTS)
     return has_event_perm(user, "competition.change_event", event)
 
 
@@ -402,7 +388,7 @@ def _grades_event_of(user: User, grade: Grade) -> bool:
         return False
     if not hasattr(grade, "user_invited_observer"):
         return may_grade_event(user, grade.event)
-    if grades_everywhere(user) or grade.user_invited_observer:
+    if user.has_perm(GRADE_ALL_EVENTS) or grade.user_invited_observer:
         return True
     observes = user.has_perm(GRADE_PERMISSION) and grade.user_observes_category
     return observes and (_admins_event_of(user, grade) or _heads_event_of(user, grade))

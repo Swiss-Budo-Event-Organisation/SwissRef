@@ -106,13 +106,16 @@ class TestCreateAndApply(TestCase):
         )
 
     def test_can_create_events(self):
-        self.assertTrue(permissions.can_create_events(member_of("a", "Region 1 Admin")))
-        self.assertTrue(permissions.can_create_events(member_of("s", is_staff=True)))
-        self.assertFalse(
-            permissions.can_create_events(member_of("o", "Region 1 Observer"))
+        self.assertTrue(
+            member_of("a", "Region 1 Admin").has_perm("competition.add_event")
         )
-        self.assertFalse(permissions.can_create_events(member_of("m", "Region 1")))
-        self.assertFalse(permissions.can_create_events(AnonymousUser()))
+        staff = member_of("s", is_staff=True)
+        self.assertTrue(staff.has_perm("competition.add_event"))
+        self.assertFalse(
+            member_of("o", "Region 1 Observer").has_perm("competition.add_event")
+        )
+        self.assertFalse(member_of("m", "Region 1").has_perm("competition.add_event"))
+        self.assertFalse(AnonymousUser().has_perm("competition.add_event"))
 
     def test_can_create_event_needs_one_administered_category(self):
         admin = member_of("a", "Region 1 Admin")
