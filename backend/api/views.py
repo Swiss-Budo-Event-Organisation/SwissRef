@@ -1305,7 +1305,7 @@ class AssignmentView(APIView):
         assignment.save_assignment(competitions, picks, request.user)
         return Response(
             assignment.assignment_overview(
-                self._competitions(list(picks)),
+                competitions,
                 {pk for referees in picks.values() for pk in referees},
             )
         )
