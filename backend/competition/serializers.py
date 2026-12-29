@@ -1738,7 +1738,7 @@ class GradeSerializer(serializers.ModelSerializer):
 
     def get_can_delete(self, grade: Grade) -> bool:
         """Tell whether the user may delete the grade."""
-        return grades.can_delete_grade(self._user(), grade)
+        return self._user().has_perm("competition.delete_grade")
 
     def to_representation(self, instance: Model) -> dict[str, Any]:
         """Leave out the notes the user may not see.
