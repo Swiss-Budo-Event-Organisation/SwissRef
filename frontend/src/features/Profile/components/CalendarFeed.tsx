@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Alert, Button, Form, Stack } from "react-bootstrap";
+import { Alert, Form, Stack } from "react-bootstrap";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import CollapsibleCard from "../../../components/CollapsibleCard";
@@ -8,6 +8,7 @@ import SubmitButton from "../../../components/SubmitButton";
 import { useConfirm } from "../../../hooks/useConfirm";
 import { CalendarFeed as Feed, getCalendarFeed, resetCalendarFeed, setCalendarFeed } from "../../../lib/calendar";
 import { queryKeys } from "../../../lib/queryKeys";
+import LoadError from "../../../components/LoadError";
 
 /**
  * Turns the user's calendar feed on or off and shows its URL to subscribe
@@ -36,14 +37,7 @@ function CalendarFeed() {
 
     let body;
     if (query.isError) {
-        body = (
-            <Alert variant="danger" className="d-flex flex-wrap align-items-center gap-2 mb-0">
-                <span className="me-auto">{t("calendar.loadFailed")}</span>
-                <Button variant="outline-danger" size="sm" onClick={() => query.refetch()}>
-                    {t("common:actions.tryAgain")}
-                </Button>
-            </Alert>
-        );
+        body = <LoadError className="mb-0" message={t("calendar.loadFailed")} onRetry={() => query.refetch()} />;
     } else if (query.data === undefined) {
         body = <p className="text-body-secondary mb-0">{t("calendar.loading")}</p>;
     } else if (!query.data.enabled || !query.data.url) {

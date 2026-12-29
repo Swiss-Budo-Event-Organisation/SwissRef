@@ -1,5 +1,5 @@
 import { FormEvent, Fragment, ReactNode, useId, useRef, useState } from "react";
-import { Alert, Button, Form, Row } from "react-bootstrap";
+import { Button, Form, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import i18n from "../../../i18n";
@@ -8,6 +8,7 @@ import CollapsibleCard from "../../../components/CollapsibleCard";
 import SubmitButton from "../../../components/SubmitButton";
 import { useFocusOnError } from "../../../hooks/useFocusOnError";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
+import ErrorSummary from "../../../components/ErrorSummary";
 
 export type SectionValue = string | boolean | null | undefined;
 export type SectionValues = Record<string, SectionValue>;
@@ -228,11 +229,7 @@ function ProfileSection({
                     aria-label={title}
                     data-profile-form={title}
                 >
-                    {errors.general?.map((message) => (
-                        <Alert key={message} variant="danger" tabIndex={-1} data-error-summary>
-                            {message}
-                        </Alert>
-                    ))}
+                    <ErrorSummary messages={errors.general} />
                     {grouped(fields, groups).map(([group, members], index) => (
                         <Fragment key={group?.key ?? ""}>
                             <Subheading group={group} first={index === 0} />

@@ -1,5 +1,5 @@
 import { type ChangeEvent, useEffect, useState } from "react";
-import { Alert, Badge, Button, Col, Form, Table } from "react-bootstrap";
+import { Badge, Button, Col, Form, Table } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import LoadError from "../../../components/LoadError";
@@ -8,6 +8,7 @@ import { useCanManageTasks } from "../../../hooks/usePermissions";
 import { formatDateTime } from "../../../lib/helper";
 import { useRunNowMutation, useRunsQuery, useSchedulesQuery, useSetEnabledMutation } from "../hooks/useWorkerQueries";
 import { NO_RUN_FILTER, type RunFilter, type RunStatus, type Schedule, STATUSES, type TaskRun } from "../utils/Worker";
+import RestrictedPage from "../../../components/RestrictedPage";
 
 const STATUS_VARIANTS: Record<RunStatus, string> = {
     PENDING: "secondary",
@@ -233,43 +234,34 @@ function Runs() {
     );
 }
 
-function StaffOnly({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
-    const { t } = useTranslation("worker");
-    const canManageTasks = useCanManageTasks();
-    if (canManageTasks === undefined) return <LoadingIndicator />;
-    if (!canManageTasks) {
-        return (
-            <>
-                <h1>{title}</h1>
-                <Alert variant="warning">{t("forbidden")}</Alert>
-            </>
-        );
-    }
-    return (
-        <>
-            <h1>{title}</h1>
-            <p className="text-body-secondary">{intro}</p>
-            {children}
-        </>
-    );
-}
-
 /** The periodic tasks, for staff members. */
 export function WorkerSchedules() {
     const { t } = useTranslation("worker");
+    const canManageTasks = useCanManageTasks();
     return (
-        <StaffOnly title={t("schedules.title")} intro={t("schedules.intro")}>
+        <RestrictedPage
+            allowed={canManageTasks}
+            title={t("schedules.title")}
+            intro={t("schedules.intro")}
+            forbidden={t("forbidden")}
+        >
             <Schedules />
-        </StaffOnly>
+        </RestrictedPage>
     );
 }
 
 /** The history of the task runs, for staff members. */
 export function WorkerHistory() {
     const { t } = useTranslation("worker");
+    const canManageTasks = useCanManageTasks();
     return (
-        <StaffOnly title={t("runs.title")} intro={t("runs.intro")}>
+        <RestrictedPage
+            allowed={canManageTasks}
+            title={t("runs.title")}
+            intro={t("runs.intro")}
+            forbidden={t("forbidden")}
+        >
             <Runs />
-        </StaffOnly>
+        </RestrictedPage>
     );
 }

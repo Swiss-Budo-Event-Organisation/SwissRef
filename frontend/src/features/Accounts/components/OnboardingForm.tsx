@@ -2,7 +2,7 @@ import type { RefereeProfileType } from "../../Profile/utils/User";
 import { FormEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Form, Row } from "react-bootstrap";
+import { Form, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import FormField from "../../../components/FormField";
 import LoadingIndicator from "../../../components/LoadingIndicator";
@@ -15,6 +15,8 @@ import { AddressType } from "../../../lib/types";
 import { updateUser } from "../utils/Accounts";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
 import { queryKeys } from "../../../lib/queryKeys";
+import LoadError from "../../../components/LoadError";
+import ErrorSummary from "../../../components/ErrorSummary";
 
 type OptionalField = {
     name: "phone" | "mobile" | "dob" | "iban";
@@ -59,16 +61,10 @@ function OnboardingForm({ pk }: { pk: number }) {
 
     if (profile.isError || address.isError) {
         return (
-            <Alert variant="danger" className="d-flex flex-wrap align-items-center gap-2">
-                <span className="me-auto">{t("onboarding.loadFailed")}</span>
-                <Button
-                    variant="outline-danger"
-                    size="sm"
-                    onClick={() => (profile.isError ? profile.refetch() : address.refetch())}
-                >
-                    {t("common:actions.tryAgain")}
-                </Button>
-            </Alert>
+            <LoadError
+                message={t("onboarding.loadFailed")}
+                onRetry={() => (profile.isError ? profile.refetch() : address.refetch())}
+            />
         );
     }
     if (profile.isLoading || profile.data == null || address.isLoading) return <LoadingIndicator />;
@@ -122,11 +118,7 @@ function OnboardingForm({ pk }: { pk: number }) {
             </h1>
             <p className="text-body-secondary">{t("onboarding.intro")}</p>
             <Form ref={formRef} onSubmit={handleSubmit} noValidate>
-                {errors.general?.map((message) => (
-                    <Alert key={message} variant="danger" tabIndex={-1} data-error-summary>
-                        {message}
-                    </Alert>
-                ))}
+                <ErrorSummary messages={errors.general} />
                 <Row xs={1} md={2}>
                     <FormField
                         id="onboarding-first_name"

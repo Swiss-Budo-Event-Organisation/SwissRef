@@ -18,6 +18,7 @@ import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useHasPermission } from "../../../hooks/usePermissions";
 import { useCreateUserMutation, useCreateUserOptionsQuery } from "../hooks/useUserAdminQueries";
 import { ADD_USERS, NewUserData } from "../utils/Users";
+import ErrorSummary from "../../../components/ErrorSummary";
 
 type TextField = Exclude<keyof NewUserData, "examinations" | "language">;
 
@@ -105,11 +106,7 @@ function CreateUserForm() {
                 className="mt-3"
                 aria-label={t("common:titles.addUser")}
             >
-                {errors.general?.map((message) => (
-                    <Alert key={message} variant="danger" tabIndex={-1} data-error-summary>
-                        {message}
-                    </Alert>
-                ))}
+                <ErrorSummary messages={errors.general} />
                 <Row xs={1} md={2}>
                     {FIELDS.map(({ name, type, required, help }) => (
                         <FormField

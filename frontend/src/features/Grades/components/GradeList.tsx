@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Alert, Button, Col, Form, Row, Table } from "react-bootstrap";
+import { Button, Col, Form, Row, Table } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import LoadingIndicator from "../../../components/LoadingIndicator";
@@ -17,6 +17,7 @@ import {
     MIN_SHOWN_GRADES,
     NO_GRADE_FILTER,
 } from "../utils/GradeList";
+import LoadError from "../../../components/LoadError";
 
 /**
  * All grades, the latest first, with who got them, for what and who entered
@@ -53,12 +54,10 @@ function GradeList() {
         content = <LoadingIndicator />;
     } else if (all.isError) {
         content = (
-            <Alert variant="danger" className="d-flex flex-wrap align-items-center gap-2">
-                <span className="me-auto">{errorMessages(all.error, t("list.loadFailed")).join(" ")}</span>
-                <Button variant="outline-danger" size="sm" onClick={() => all.refetch()}>
-                    {t("common:actions.tryAgain")}
-                </Button>
-            </Alert>
+            <LoadError
+                message={errorMessages(all.error, t("list.loadFailed")).join(" ")}
+                onRetry={() => all.refetch()}
+            />
         );
     } else if (grades.length === 0) {
         content = (
