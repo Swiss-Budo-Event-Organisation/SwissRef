@@ -49,6 +49,7 @@ class TestAnonymousAccess(APITestCase):
             reverse("examinations-user"),
             reverse("user", args=[1]),
             reverse("profile-list"),
+            reverse("profile-detail", args=[1]),
             reverse("address-detail", args=[1]),
         ]
         for url in urls:
@@ -443,9 +444,9 @@ class TestProfiles(AuthenticatedTestCase):
         return other
 
     def profile(self, user):
-        response = self.client.get(reverse("profile-list"))
+        response = self.client.get(reverse("profile-detail", args=[user.pk]))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        return next(p for p in response.data if p["id"] == user.pk)
+        return response.data
 
     def assert_never_private(self, data):
         for field in ("iban", "permissions", "is_staff", "password"):

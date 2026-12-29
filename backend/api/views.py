@@ -165,7 +165,7 @@ def ensure_not_archived(event: Event) -> None:
 class DetailUserView(generics.RetrieveUpdateAPIView):
     """
     The full, unredacted profile (see full_profile_users). Other users see
-    the redacted profiles of the list at profiles/.
+    the redacted profile at profiles/<pk>/.
     """
 
     serializer_class = UserSerializer
@@ -197,23 +197,14 @@ def listed_users(requester: User) -> QuerySet[User]:
     return users.filter(is_active=True)
 
 
-class ListProfilesView(generics.ListAPIView):
-    """
-    The redacted profiles of all active users that are not hidden, for any
-    logged-in user; staff members also see the deactivated ones.
-    """
-
+class ProfileQuerysetMixin:
     serializer_class = ProfileSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self) -> QuerySet:
-        """Give the listed users with their referee profile and passed exams.
-
-        Users who chose to be hidden are left out.
-        """
+        """Give the listed users with their referee profile and passed exams."""
         return (
             listed_users(self.request.user)
-            .exclude(account__hidden=True)
             .select_related("referee", "referee__address")
             .prefetch_related(
                 Prefetch(
@@ -228,6 +219,23 @@ class ListProfilesView(generics.ListAPIView):
     def get_serializer_context(self) -> dict[str, Any]:
         """Add the licenses, linked to their parents, to the serializer's context."""
         return {**super().get_serializer_context(), "licenses": linked_licenses()}
+
+
+class ListProfilesView(ProfileQuerysetMixin, generics.ListAPIView):
+    """
+    The redacted profiles of all active users that are not hidden, for any
+    logged-in user; staff members also see the deactivated ones.
+    """
+
+    def get_queryset(self) -> QuerySet:
+        """Leave out the users who chose to be hidden."""
+        return super().get_queryset().exclude(account__hidden=True)
+
+
+class DetailProfileView(ProfileQuerysetMixin, generics.RetrieveAPIView):
+    """
+    The redacted profile of one user (by user id), for any logged-in user.
+    """
 
 
 class MayManageUser(BasePermission):

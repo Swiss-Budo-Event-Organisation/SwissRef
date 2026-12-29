@@ -29,6 +29,7 @@ from api.views import CreateListApplicationView
 from api.views import DashboardView
 from api.views import DeleteOwnAccountView
 from api.views import DetailEventView
+from api.views import DetailProfileView
 from api.views import DetailUserView
 from api.views import EditEventWithCompetitionsView
 from api.views import EventAccommodationCsvView
@@ -107,6 +108,7 @@ urlpatterns = [
     ),
     path("user/<int:pk>/", DetailUserView.as_view(), name="user"),
     path("profiles/", ListProfilesView.as_view(), name="profile-list"),
+    path("profiles/<int:pk>/", DetailProfileView.as_view(), name="profile-detail"),
     path("users/<int:pk>/manage/", ManageUserView.as_view(), name="user-manage"),
     path("users/<int:pk>/active/", SetUserActiveView.as_view(), name="user-active"),
     path("user/delete/", DeleteOwnAccountView.as_view(), name="user-delete-own"),

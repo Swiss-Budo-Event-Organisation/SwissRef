@@ -236,7 +236,7 @@ jobs:
           expect 200 https://localhost/ '<div id="root">'
           expect 200 https://localhost/events/2 '<div id="root">'
           expect 200 https://localhost/api/user/challenge/ '"algorithm"'
-          expect 401 https://localhost/api/events/ '"detail"'
+          expect 401 https://localhost/api/events/future/ '"detail"'
           # The admin's login sends visitors on to allauth's login, which
           # asks for the second factor.
           expect 302 https://localhost/admin/login/
