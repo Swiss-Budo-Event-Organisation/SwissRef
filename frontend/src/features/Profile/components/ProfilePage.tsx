@@ -1,6 +1,6 @@
 import type { RefereeProfileType } from "../utils/User";
 import { useState } from "react";
-import { Alert, Button, Stack } from "react-bootstrap";
+import { Stack } from "react-bootstrap";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import i18n from "../../../i18n";
@@ -22,6 +22,7 @@ import { notificationChoices, updateUser } from "../../Accounts/utils/Accounts";
 import { FieldErrors } from "../../../lib/errors";
 import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { queryKeys } from "../../../lib/queryKeys";
+import LoadError from "../../../components/LoadError";
 
 /** The label of a profile field, e.g. "First name". */
 const label = (name: string) => i18n.t(`common:fields.${name}` as "common:fields.first_name");
@@ -134,16 +135,10 @@ function ProfilePage({ pk }: { pk: number }) {
     const addressQuery = useAddressQuery(addressId as number, addressId != null);
     if (profileQuery.isError || addressQuery.isError) {
         return (
-            <Alert variant="danger" className="d-flex flex-wrap align-items-center gap-2">
-                <span className="me-auto">{t("accounts:onboarding.loadFailed")}</span>
-                <Button
-                    variant="outline-danger"
-                    size="sm"
-                    onClick={() => (profileQuery.isError ? profileQuery.refetch() : addressQuery.refetch())}
-                >
-                    {t("common:actions.tryAgain")}
-                </Button>
-            </Alert>
+            <LoadError
+                message={t("accounts:onboarding.loadFailed")}
+                onRetry={() => (profileQuery.isError ? profileQuery.refetch() : addressQuery.refetch())}
+            />
         );
     }
     if (profileQuery.isLoading || profileQuery.data == null || addressQuery.isLoading) {

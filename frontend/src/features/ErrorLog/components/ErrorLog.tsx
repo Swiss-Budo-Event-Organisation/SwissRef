@@ -1,5 +1,5 @@
 import { type ChangeEvent, useEffect, useState } from "react";
-import { Alert, Badge, Button, Col, Form, Table } from "react-bootstrap";
+import { Badge, Button, Col, Form, Table } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import LoadError from "../../../components/LoadError";
@@ -17,6 +17,7 @@ import {
     NO_ERROR_FILTER,
     type ReadStatus,
 } from "../utils/ErrorLog";
+import RestrictedPage from "../../../components/RestrictedPage";
 
 /** Whether an error has not been marked as read yet. */
 export function ReadBadge({ error }: { error: ErrorEntry }) {
@@ -189,20 +190,14 @@ function Errors() {
 export function ErrorLog() {
     const { t } = useTranslation("errorLog");
     const canViewErrors = useCanViewErrors();
-    if (canViewErrors === undefined) return <LoadingIndicator />;
-    if (!canViewErrors) {
-        return (
-            <>
-                <h1>{t("list.title")}</h1>
-                <Alert variant="warning">{t("forbidden")}</Alert>
-            </>
-        );
-    }
     return (
-        <>
-            <h1>{t("list.title")}</h1>
-            <p className="text-body-secondary">{t("list.intro")}</p>
+        <RestrictedPage
+            allowed={canViewErrors}
+            title={t("list.title")}
+            intro={t("list.intro")}
+            forbidden={t("forbidden")}
+        >
             <Errors />
-        </>
+        </RestrictedPage>
     );
 }

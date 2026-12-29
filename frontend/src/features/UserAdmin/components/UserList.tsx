@@ -1,5 +1,5 @@
 import { ReactNode, useMemo, useState } from "react";
-import { Alert, Button, Dropdown, Form, InputGroup, Table } from "react-bootstrap";
+import { Button, Dropdown, Form, Table } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import { toast } from "react-toastify";
@@ -9,6 +9,8 @@ import { useSetActiveMutation, useUserProfilesQuery } from "../hooks/useUserAdmi
 import DeleteUserModal from "./DeleteUserModal";
 import EditUserModal from "./EditUserModal";
 import { formatAddress, formatBirthday, searchUsers, UserProfileType } from "../utils/Users";
+import LoadError from "../../../components/LoadError";
+import SearchInput from "../../../components/SearchInput";
 
 /** A piece of information, or a dash if the user does not share it. */
 function Shared({ children }: { children: ReactNode }) {
@@ -269,14 +271,7 @@ function UserList() {
     if (query.isPending) {
         content = <LoadingIndicator />;
     } else if (query.isError) {
-        content = (
-            <Alert variant="danger" className="d-flex flex-wrap align-items-center gap-2">
-                <span className="me-auto">{t("list.loadFailed")}</span>
-                <Button variant="outline-danger" size="sm" onClick={() => query.refetch()}>
-                    {t("common:actions.tryAgain")}
-                </Button>
-            </Alert>
-        );
+        content = <LoadError message={t("list.loadFailed")} onRetry={() => query.refetch()} />;
     } else if (users.length === 0) {
         content = (
             <p className="text-body-secondary" role="status">
@@ -320,23 +315,12 @@ function UserList() {
         <>
             <p className="text-body-secondary">{t("list.intro")}</p>
             <Form onSubmit={(e) => e.preventDefault()} role="search" className="mb-3">
-                <InputGroup>
-                    <InputGroup.Text>
-                        <i className="bi bi-search" aria-hidden="true" />
-                    </InputGroup.Text>
-                    <Form.Control
-                        type="search"
-                        placeholder={t("list.searchPlaceholder")}
-                        aria-label={t("list.searchLabel")}
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value.trimStart())}
-                    />
-                    {search && (
-                        <Button variant="outline-secondary" onClick={() => setSearch("")}>
-                            {t("common:actions.clear")}
-                        </Button>
-                    )}
-                </InputGroup>
+                <SearchInput
+                    value={search}
+                    onChange={(value) => setSearch(value.trimStart())}
+                    label={t("list.searchLabel")}
+                    placeholder={t("list.searchPlaceholder")}
+                />
             </Form>
             {query.isSuccess && search.trim() && users.length > 0 && (
                 <p className="small text-body-secondary" role="status">

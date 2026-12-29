@@ -19,6 +19,7 @@ import {
     useExaminationQuery,
     useUpdateExaminationMutation,
 } from "../hooks/useExaminationQueries";
+import ErrorSummary from "../../../components/ErrorSummary";
 
 /** The day of the browser as YYYY-MM-DD, the latest day an exam may have. */
 function today(): string {
@@ -166,11 +167,7 @@ function ExaminationForm({ pk }: { pk?: number }) {
             noValidate
         >
             <p className="text-body-secondary">{editing ? t("form.editIntro") : t("form.intro")}</p>
-            {errors.general?.map((message) => (
-                <Alert key={message} variant="danger" tabIndex={-1} data-error-summary>
-                    {message}
-                </Alert>
-            ))}
+            <ErrorSummary messages={errors.general} />
             {(candidates.isError || examiners.isError || licenses.isError) && (
                 <Alert variant="warning">{t("form.lookupFailed")}</Alert>
             )}
