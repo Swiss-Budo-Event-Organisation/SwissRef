@@ -30,7 +30,7 @@ class TestCommissionGroup(TestCase):
         self.assertFalse(user.has_perm("competition.manage_all_categories"))
         self.assertFalse(permissions.administered_categories(user).exists())
         self.assertFalse(permissions.can_invite(user, self.day))
-        self.assertFalse(permissions.can_create_events(user))
+        self.assertFalse(user.has_perm("competition.add_event"))
 
     def test_the_commission_acts_in_every_category(self):
         user = self.commission
@@ -42,7 +42,7 @@ class TestCommissionGroup(TestCase):
             set(CompetitionCategory.objects.all()),
         )
         self.assertTrue(permissions.can_invite(user, self.day))
-        self.assertTrue(permissions.can_create_event(user, [self.region2]))
+        self.assertTrue(permissions.administers_any(user, [self.region2]))
 
     def test_the_scope_of_a_category_admin_stays(self):
         self.assertFalse(self.admin.has_perm("competition.change_event", self.event))
@@ -59,7 +59,7 @@ class TestCommissionGroup(TestCase):
     def test_the_permission_is_inactive_for_inactive_users(self):
         user = member_of("gone", "Commission", is_staff=True, is_active=False)
         self.assertFalse(user.has_perm("competition.change_event", self.event))
-        self.assertFalse(permissions.acts_in_all_categories(user))
+        self.assertFalse(user.has_perm("competition.manage_all_categories"))
 
     def test_category_groups_do_not_grant_the_wide_permissions(self):
         wide = {

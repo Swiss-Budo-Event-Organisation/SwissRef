@@ -18,7 +18,7 @@ from accounts import email_change
 from accounts.models import Account
 from accounts.models import request_language
 from accounts.models import unconfirmed_registrations
-from accounts.permissions import can_approve
+from accounts.permissions import APPROVE
 from accounts.permissions import can_assign_groups
 from accounts.permissions import can_change_user
 from accounts.permissions import can_delete_user
@@ -361,7 +361,7 @@ class CreateUserSerializer(serializers.ModelSerializer):
             ValidationError: If a license is not one the creator may examine.
         """
         creator = self.context["request"].user
-        if can_approve(creator):
+        if creator.has_perm(APPROVE):
             return examinations
         refused = sorted(
             {
@@ -565,7 +565,7 @@ class UserSerializer(serializers.ModelSerializer):
         if notifications not in (
             None,
             Account.Notifications.NEVER,
-        ) and not can_approve(self.instance):
+        ) and not self.instance.has_perm(APPROVE):
             raise serializers.ValidationError(
                 {
                     "account": {

@@ -19,6 +19,7 @@ groups and the commission group grant (see competition.groups).
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from django.contrib.auth.backends import BaseBackend
@@ -67,6 +68,30 @@ def _event_of(obj: Model) -> Event | None:
     return None
 
 
+def _is_view(perm: str) -> bool:
+    """Tell whether the permission only lets its holder look."""
+    return perm.split(".")[1].startswith("view_")
+
+
+def holds_in_category(user: User, perm: str, in_category: Callable[[], bool]) -> bool:
+    """Apply the rule of the category permissions.
+
+    The user needs the model permission, which also rules out inactive and
+    anonymous users, and then either the permission to act in all categories
+    or a fitting role in one of the categories.
+
+    Args:
+        user: The user.
+        perm: The permission.
+        in_category: Tells whether the user has the role. Only called if
+            needed.
+
+    Returns:
+        True if the user holds the permission here.
+    """
+    return user.has_perm(perm) and (user.has_perm(ALL_CATEGORIES) or in_category())
+
+
 class CategoryPermissionBackend(BaseBackend):
     def get_all_permissions(self, user_obj: User, obj: Model | None = None) -> set[str]:
         """List the permissions of the user that hold without an object.
@@ -106,16 +131,15 @@ class CategoryPermissionBackend(BaseBackend):
         event = _event_of(obj)
         if event is None or user_obj.is_anonymous:
             return False
-        # The model permission granted by the user's groups (ModelBackend).
-        if not user_obj.has_perm(perm):
-            return False
-        if user_obj.has_perm(ALL_CATEGORIES):
-            return True
-        groups = user_obj.groups.all()
-        allowed = Q(admins__in=groups)
-        if perm.split(".")[1].startswith("view_"):
-            allowed |= Q(observers__in=groups)
-        return event_categories(event).filter(allowed).exists()
+
+        def in_category() -> bool:
+            groups = user_obj.groups.all()
+            allowed = Q(admins__in=groups)
+            if _is_view(perm):
+                allowed |= Q(observers__in=groups)
+            return event_categories(event).filter(allowed).exists()
+
+        return holds_in_category(user_obj, perm, in_category)
 
 
 def with_category_roles(events: QuerySet[Event], user: User) -> QuerySet[Event]:
@@ -167,16 +191,11 @@ def has_event_perm(user: User, perm: str, event: Event) -> bool:
     """
     if not hasattr(event, "user_admins_category"):
         return user.has_perm(perm, event)
-    if not user.is_active or user.is_anonymous:
-        return False
-    if user.is_superuser:
-        return True
-    if perm not in PERMISSIONS:
-        return False
-    if not user.has_perm(perm):
-        return False
-    if user.has_perm(ALL_CATEGORIES):
-        return True
-    if perm.split(".")[1].startswith("view_"):
-        return event.user_admins_category or event.user_observes_category
-    return event.user_admins_category
+    return holds_in_category(
+        user,
+        perm,
+        lambda: (
+            event.user_admins_category
+            or (_is_view(perm) and event.user_observes_category)
+        ),
+    )

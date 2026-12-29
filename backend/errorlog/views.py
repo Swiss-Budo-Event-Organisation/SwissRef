@@ -11,12 +11,12 @@ from rest_framework.views import APIView
 
 from audit.permissions import CHANGE_ERRORS
 from audit.permissions import VIEW_ERRORS
-from audit.permissions import has_permission
 from audit.views import _limit
 from audit.views import _moment
 from errorlog.models import ErrorLog
 from errorlog.serializers import ErrorLogDetailSerializer
 from errorlog.serializers import ErrorLogSerializer
+from helper.permissions import has_permission
 
 READ_FILTERS = {"read": {"read_at__isnull": False}, "unread": {"read_at__isnull": True}}
 

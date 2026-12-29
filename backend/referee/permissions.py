@@ -79,24 +79,6 @@ def sees_all_examinations(user: User) -> bool:
     ).exists()
 
 
-def can_delete_examination(user: User, exam: Examination | None = None) -> bool:
-    """Tell whether the user may delete examinations.
-
-    Args:
-        user: The user to check.
-        exam: The examination, if for a single one. It makes no difference.
-
-    Returns:
-        True if the user holds the delete permission.
-    """
-    return bool(
-        user is not None
-        and user.is_authenticated
-        and user.is_active
-        and user.has_perm("referee.delete_examination")
-    )
-
-
 def _administered_categories(user: User) -> QuerySet[CompetitionCategory]:
     """The competition categories the user administers through their groups."""
     from competition.models import CompetitionCategory
@@ -144,7 +126,7 @@ def viewable_examinations(user: User) -> QuerySet:
 
 def can_view_examinations(user: User) -> bool:
     """May the user open the list of examinations? It may be empty."""
-    if user is None or not user.is_authenticated or not user.is_active:
+    if not user.is_authenticated or not user.is_active:
         return False
     return bool(
         user.has_perm(VIEW_ALL_EXAMINATIONS)
@@ -167,6 +149,6 @@ def can_edit_examination(user: User, exam: Examination) -> bool:
     Returns:
         True if the user may change it.
     """
-    if user is None or not user.is_authenticated or not user.is_active:
+    if user is None:
         return False
     return user.has_perm("referee.add_examination") and can_examine(user, exam.license)

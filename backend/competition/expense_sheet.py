@@ -1,6 +1,6 @@
 """
 The sheet where the head referees and admins of an event enter the expenses
-of all referees (see competition.expenses.can_manage), and the log of the
+of all referees (see competition.expenses.can_download), and the log of the
 entries.
 
 The sheet lists everybody on the expense form (see expenses.build_form) with

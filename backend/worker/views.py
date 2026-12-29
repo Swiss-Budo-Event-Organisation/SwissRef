@@ -21,7 +21,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from audit.permissions import MANAGE_TASKS
-from audit.permissions import has_permission
+from helper.permissions import has_permission
 
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 100

@@ -88,23 +88,6 @@ def can_download(user: User, event: Event) -> bool:
     return any(can_invite(user, c) for c in event.competitions.all())
 
 
-def can_manage(user: User, event: Event) -> bool:
-    """Tell whether the user may enter the expenses of all referees.
-
-    That is the same as downloading the form (see `can_download`): staff
-    members and the admins of the event, the invitors of its competitions
-    and its head referees. They also see the log of the entries.
-
-    Args:
-        user: The user.
-        event: The event.
-
-    Returns:
-        True if the user may.
-    """
-    return can_download(user, event)
-
-
 def own_expense(user: User, event: Event) -> Expense | None:
     """Find the expenses a referee may see and edit of themselves.
 

@@ -36,7 +36,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.exceptions import ValidationError
 
 from competition.attendance import STATUS_OF
-from competition.grades import grades_everywhere
+from competition.grades import GRADE_ALL_EVENTS
 from competition.models import Competition
 from competition.models import CompetitionCategory
 from competition.models import Event
@@ -147,7 +147,7 @@ def open_competitions(user: User, only_own: bool) -> QuerySet[Competition]:
     competitions = with_attendance_state(
         Competition.objects.filter(start__lte=timezone.now())
     ).filter(open_attendance__gt=0)
-    if only_own or not grades_everywhere(user):
+    if only_own or not user.has_perm(GRADE_ALL_EVENTS):
         competitions = competitions.filter(head_referee_user=user.pk)
     return competitions.order_by("start", "pk")
 
@@ -238,7 +238,7 @@ def attendance_mode(user: User, params: QueryDict) -> str | None:
         raise ValidationError(
             {"attendance": [_("Unknown value %(value)r.") % {"value": mode}]}
         )
-    if mode == ALL and not grades_everywhere(user):
+    if mode == ALL and not user.has_perm(GRADE_ALL_EVENTS):
         raise PermissionDenied(
             _("Only members of the commission may see the attendance of all.")
         )
