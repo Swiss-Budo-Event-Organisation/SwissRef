@@ -37,8 +37,6 @@ from competition.conflicts import appointments_outside
 from competition.invitations import INVITE_ANY
 from competition.invitations import _applications
 from competition.invitations import _update_statuses
-from competition.invitations import draft
-from competition.invitations import latest_sent
 from competition.invitations import locked_referees
 from competition.invitations import referee_licenses
 from competition.invitations import referee_places
@@ -59,37 +57,6 @@ Role = InvitedReferee.Role
 # Statuses of the events whose competitions can be assigned. Archived and
 # deleted events are read only or gone.
 OPEN_EVENTS = (Event.Status.ACTIVE, Event.Status.HIDDEN, Event.Status.PREVIEW)
-
-
-def _source(competition: Competition) -> Invitation | None:
-    """The invitation the pick starts from: the draft, else the one sent last."""
-    return draft(competition) or latest_sent(competition)
-
-
-def current_picks(competition: Competition) -> dict[int, str]:
-    """Find the referees the invitor picked for the competition.
-
-    These are the referees of the draft or the invitation sent last, or,
-    while there is none, the selected and invited applications.
-
-    Args:
-        competition: The competition.
-
-    Returns:
-        The role of each referee, by referee id.
-    """
-    source = _source(competition)
-    if source is not None:
-        return {
-            row.application.user_id: row.role
-            for row in source.invited_referees.select_related("application")
-        }
-    return {
-        user_id: Role.REFEREE
-        for user_id in competition.applications.filter(
-            status__in=(Status.SELECTED, Status.INVITED)
-        ).values_list("user_id", flat=True)
-    }
 
 
 def can_assign(user: User) -> bool:
@@ -222,7 +189,7 @@ def _newest_invitations(
 def _picks(
     ids: list[int], drafts: dict[int, Invitation], latest: dict[int, Invitation]
 ) -> dict[int, dict[int, str]]:
-    """Find what current_picks finds for each competition, in two queries.
+    """Find the referees the invitor picked for each competition, in two queries.
 
     These are the referees of the draft or else of the invitation sent last
     with their role, and while there is none, those with a selected or
@@ -493,9 +460,19 @@ def save_assignment(
         ValidationError: If referees don't exist or the user may not change
             their application.
     """
+    competitions = list(competitions)
+    ids = [c.pk for c in competitions]
+    drafts, latest = _newest_invitations(ids)
+    current_picks = _picks(ids, drafts, latest)
+    known = {
+        r.pk: r
+        for r in Referee.objects.filter(
+            pk__in={pk for referees in picks.values() for pk in referees}
+        ).select_related("user")
+    }
     for competition in competitions:
         wanted = set(picks.get(competition.pk, ()))
-        referees = {r.pk: r for r in Referee.objects.filter(pk__in=wanted)}
+        referees = {pk: known[pk] for pk in wanted if pk in known}
         missing = wanted - set(referees)
         if missing:
             raise ValidationError(
@@ -505,7 +482,7 @@ def save_assignment(
                     ]
                 }
             )
-        current = current_picks(competition)
+        current = current_picks[competition.pk]
         if wanted == set(current):
             continue
         # Referees who are already picked stay as they are.
@@ -524,7 +501,8 @@ def save_assignment(
                     ]
                 }
             )
-        source = _source(competition)
+        # The pick starts from the draft, else from the invitation sent last.
+        source = drafts.get(competition.pk) or latest.get(competition.pk)
         if source is None:
             _select(competition, [referees[pk] for pk in sorted(wanted)])
         else:

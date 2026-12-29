@@ -90,6 +90,21 @@ class TestQueryCounts(AssignmentTestCase):
         self.assertEqual(more, base)
         self.assertLessEqual(more, 18)
 
+    def test_saving_an_unchanged_grid_takes_a_constant_number_of_queries(self):
+        def save_queries(competitions):
+            picks = {c: [self.anna] for c in competitions}
+            self.pick(picks)
+            with CaptureQueriesContext(connection) as queries:
+                response = self.pick(picks)
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            return len(queries)
+
+        added = [self.add_event(0)]
+        base = save_queries(added)
+        added += [self.add_event(index) for index in range(1, 7)]
+
+        self.assertEqual(save_queries(added), base)
+
     def test_the_options_take_a_constant_number_of_queries(self):
         url = reverse("competition-assignment-options")
 
