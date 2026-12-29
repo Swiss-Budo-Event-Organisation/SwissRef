@@ -1,0 +1,8 @@
+{
+  "name": "@semantic-release/npm",
+  "version": "0.0.0",
+  "description": "Empty stand-in: the release publishes nothing to npm, and the real plugin ships a whole copy of npm. See overrides in the root package.json.",
+  "private": true,
+  "type": "module",
+  "exports": "./index.js"
+}

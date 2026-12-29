@@ -5,10 +5,14 @@
   "devDependencies": {
     "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/exec": "^7.1.0",
+    "@semantic-release/npm": "file:.github/stubs/semantic-release-npm",
     "conventional-changelog-conventionalcommits": "^10.4.1",
     "semantic-release": "^26.0.3"
   },
   "engines": {
     "node": ">=26.13"
+  },
+  "overrides": {
+    "@semantic-release/npm": "$@semantic-release/npm"
   }
 }
