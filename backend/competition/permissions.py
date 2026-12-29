@@ -16,6 +16,7 @@ from django.db.models import Q
 from django.db.models import QuerySet
 
 from accounts.permissions import VIEW_FULL_PROFILES
+from competition.backends import ALL_CATEGORIES
 from competition.invitations import INVITE_ANY
 from competition.invitations import users_invited_by
 from competition.models import Application
@@ -23,37 +24,6 @@ from competition.models import Competition
 from competition.models import CompetitionCategory
 
 APPLY = "competition.apply_competition"
-ALL_CATEGORIES = "competition.manage_all_categories"
-
-
-def acts_in_all_categories(user: User) -> bool:
-    """Tell whether the user acts in every category.
-
-    That is the permission to act in all categories, granted to a group
-    (the commission) or a user, and held by superusers.
-
-    Args:
-        user: The user.
-
-    Returns:
-        True if the user does.
-    """
-    return bool(
-        user is not None
-        and user.is_authenticated
-        and user.is_active
-        and user.has_perm(ALL_CATEGORIES)
-    )
-
-
-def can_invite_any(user: User) -> bool:
-    """Tell whether the user may invite for any competition."""
-    return bool(
-        user is not None
-        and user.is_authenticated
-        and user.is_active
-        and user.has_perm(INVITE_ANY)
-    )
 
 
 def administered_categories(user: User) -> QuerySet[CompetitionCategory]:
@@ -69,7 +39,7 @@ def administered_categories(user: User) -> QuerySet[CompetitionCategory]:
     """
     if not user.is_authenticated or not user.is_active:
         return CompetitionCategory.objects.none()
-    if acts_in_all_categories(user):
+    if user.has_perm(ALL_CATEGORIES):
         return CompetitionCategory.objects.all()
     return CompetitionCategory.objects.filter(admins__in=user.groups.all())
 
@@ -87,7 +57,7 @@ def observed_categories(user: User) -> QuerySet[CompetitionCategory]:
     """
     if not user.is_authenticated or not user.is_active:
         return CompetitionCategory.objects.none()
-    if acts_in_all_categories(user):
+    if user.has_perm(ALL_CATEGORIES):
         return CompetitionCategory.objects.all()
     groups = user.groups.all()
     return CompetitionCategory.objects.filter(
@@ -121,7 +91,7 @@ def managed_competitions(user: User) -> QuerySet[Competition]:
         Every category for those who act in all
         categories, those of administered categories for others.
     """
-    if acts_in_all_categories(user):
+    if user.has_perm(ALL_CATEGORIES):
         return Competition.objects.all()
     return Competition.objects.filter(
         category__in=administered_categories(user)
@@ -138,7 +108,7 @@ def observed_competitions(user: User) -> QuerySet[Competition]:
         Every category for those who act in all
         categories, those of observed categories for others.
     """
-    if acts_in_all_categories(user):
+    if user.has_perm(ALL_CATEGORIES):
         return Competition.objects.all()
     return Competition.objects.filter(category__in=observed_categories(user)).distinct()
 
@@ -194,40 +164,9 @@ def managed_applications(user: User) -> QuerySet[Application]:
     return Application.objects.filter(competition__in=managed_competitions(user))
 
 
-def can_create_events(user: User) -> bool:
-    """Tell whether the user may open the event creation page at all.
-
-    Staff members and users whose groups grant the permission to add events
-    may.
-
-    Args:
-        user: The user.
-
-    Returns:
-        True if the user may.
-    """
-    return user.is_authenticated and user.has_perm("competition.add_event")
-
-
-def can_create_event(user: User, categories: Iterable[CompetitionCategory]) -> bool:
-    """Tell whether the user may create an event with these categories.
-
-    Staff members may; others need the permission to add events and must be
-    in the admin group of at least one of the categories.
-
-    Args:
-        user: The user.
-        categories: The categories of the event's competitions.
-
-    Returns:
-        True if the user may.
-    """
-    return can_create_events(user) and administers_any(user, categories)
-
-
 def administers_any(user: User, categories: Iterable[CompetitionCategory]) -> bool:
     """Does the user act in all categories or administer one of them?"""
-    if acts_in_all_categories(user):
+    if user.has_perm(ALL_CATEGORIES):
         return True
     pks = {category.pk for category in categories}
     return administered_categories(user).filter(pk__in=pks).exists()
@@ -249,8 +188,6 @@ def can_apply(user: User, competition: Competition) -> bool:
     Returns:
         True if the user may.
     """
-    if not user.is_authenticated or not user.is_active:
-        return False
     if not user.has_perm(APPLY):
         return False
     return competition.category.filter(members__in=user.groups.all()).exists()
@@ -270,7 +207,7 @@ def can_invite(user: User, competition: Competition) -> bool:
     """
     if not user.is_authenticated or not user.is_active:
         return False
-    if can_invite_any(user):
+    if user.has_perm(INVITE_ANY):
         return True
     return competition.invitor.user_id == user.pk
 

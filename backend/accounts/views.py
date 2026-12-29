@@ -25,9 +25,9 @@ from accounts.guard import FormProblem
 from accounts.guard import Purpose
 from accounts.models import Account
 from accounts.models import pending_users
+from accounts.permissions import ADD_USERS
+from accounts.permissions import APPROVE
 from accounts.permissions import RESET_SECURITY
-from accounts.permissions import can_add_users
-from accounts.permissions import can_approve
 from accounts.permissions import can_list_groups
 from accounts.permissions import can_reset_security
 from accounts.permissions import can_view_pending
@@ -43,6 +43,7 @@ from accounts.tasks import send_pending_digest
 from accounts.tokens import check_email_change_token
 from accounts.tokens import check_registration_token
 from accounts.tokens import check_token
+from helper.permissions import has_permission
 from push.tasks import notify_accounts_pending
 from referee.models import RefereeLicense
 from referee.permissions import examinable_licenses
@@ -56,20 +57,8 @@ class MayViewPendingAccounts(BasePermission):
         return can_view_pending(request.user)
 
 
-class MayApproveAccounts(BasePermission):
-    message = _("You may not approve accounts.")
-
-    def has_permission(self, request: Request, view: APIView) -> bool:
-        """Allow those who may approve registrations."""
-        return can_approve(request.user)
-
-
-class MayAddUsers(BasePermission):
-    message = _("You may not create users.")
-
-    def has_permission(self, request: Request, view: APIView) -> bool:
-        """Allow those who may create users."""
-        return can_add_users(request.user)
+MayApproveAccounts = has_permission(APPROVE, _("You may not approve accounts."))
+MayAddUsers = has_permission(ADD_USERS, _("You may not create users."))
 
 
 class RegistrationThrottle(AnonRateThrottle):
@@ -410,7 +399,7 @@ class CreateUserView(generics.CreateAPIView):
         user = request.user
         licenses = (
             RefereeLicense.objects.all()
-            if can_approve(user)
+            if user.has_perm(APPROVE)
             else examinable_licenses(user)
         )
         return Response(
@@ -467,7 +456,7 @@ class MayResetSecurity(BasePermission):
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         """Allow those who may reset the security of users."""
-        return bool(request.user and request.user.has_perm(RESET_SECURITY))
+        return request.user.has_perm(RESET_SECURITY)
 
     def has_object_permission(self, request: Request, view: APIView, obj: User) -> bool:
         """Allow those who may reset the user's security.
