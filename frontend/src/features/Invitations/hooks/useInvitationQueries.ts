@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../../lib/api";
 import { ALWAYS_FRESH } from "../../../lib/queryClient";
+import { affected, outdate } from "../../../lib/affected";
 import { queryKeys } from "../../../lib/queryKeys";
 import {
     getInvitation,
@@ -40,7 +41,7 @@ function useSaved(competition: number, event: number) {
     const queryClient = useQueryClient();
     return (result: InvitationOverviewType) => {
         queryClient.setQueryData(queryKeys.invitation(competition), result);
-        queryClient.invalidateQueries({ queryKey: queryKeys.event(event) });
+        outdate(queryClient, affected.event(event));
     };
 }
 

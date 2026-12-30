@@ -59,7 +59,10 @@ describe("the event pages", () => {
     });
 
     it("opens the event detail and applies for a competition", async () => {
-        (api.post as Mock).mockResolvedValue({ status: 201 });
+        (api.post as Mock).mockResolvedValue({
+            status: 201,
+            data: { id: 5, competition: 3, status: 0, can_cancel: true },
+        });
         logIn();
         renderApp("/events/");
         const user = userEvent.setup();

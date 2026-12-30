@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ALWAYS_FRESH, REFETCH_ON_MOUNT } from "../../../lib/queryClient";
+import { affected, outdate } from "../../../lib/affected";
 import { queryKeys } from "../../../lib/queryKeys";
 import {
     AssignmentData,
@@ -51,7 +52,7 @@ export function useSaveAssignmentMutation() {
         onSuccess: (data: AssignmentData) => {
             data.competitions.forEach((c) => {
                 queryClient.invalidateQueries({ queryKey: queryKeys.invitation(c.id) });
-                queryClient.invalidateQueries({ queryKey: queryKeys.event(c.event) });
+                outdate(queryClient, affected.event(c.event));
             });
             queryClient.invalidateQueries({ queryKey: queryKeys.assignmentCompetitions() });
         },

@@ -14,6 +14,7 @@ import { createPersonalAddress, updateAddress } from "../../../lib/requests";
 import { AddressType } from "../../../lib/types";
 import { updateUser } from "../utils/Accounts";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
+import { affected, outdate } from "../../../lib/affected";
 import { queryKeys } from "../../../lib/queryKeys";
 import LoadError from "../../../components/LoadError";
 import ErrorSummary from "../../../components/ErrorSummary";
@@ -101,6 +102,7 @@ function OnboardingForm({ pk }: { pk: number }) {
                 else await createPersonalAddress(addressData);
             }
             await updateUser(pk, { ...required, referee: refereeData, account: { onboarded: true } });
+            outdate(queryClient, affected.people());
             await queryClient.invalidateQueries({ queryKey: queryKeys.fullProfiles() });
             await queryClient.invalidateQueries({ queryKey: queryKeys.addresses() });
             navigate("/");
