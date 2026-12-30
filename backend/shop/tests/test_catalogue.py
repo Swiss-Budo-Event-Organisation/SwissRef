@@ -3,8 +3,10 @@ from decimal import Decimal
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
+from django.db import connection
 from django.db import transaction
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from audit.models import LogEntry
@@ -137,3 +139,59 @@ class ItemAdminTests(TestCase):
         response = self.post(["", "M"])
         self.assertContains(response, "Give every variant a size")
         self.assertFalse(Item.objects.exists())
+
+
+class QueryCountTests(TestCase):
+    """The queries don't grow with the number of items, sizes or categories."""
+
+    def setUp(self):
+        self.client.force_login(make_superuser())
+        self.category = Category.objects.create(name="Top")
+        self.item = make_item(category=self.category)
+        self.added = 0
+
+    def add(self, count):
+        """Nest more categories, each with an item, and add as many sizes."""
+        for _ in range(count):
+            self.added += 1
+            self.category = Category.objects.create(
+                name=f"Category {self.added}", parent=self.category
+            )
+            make_item(f"Item {self.added}", category=self.category)
+            Variant.objects.create(item=self.item, size=f"S{self.added}")
+
+    def count(self, action):
+        with CaptureQueriesContext(connection) as queries:
+            action()
+        return len(queries)
+
+    def assert_constant(self, action):
+        self.add(2)
+        # The first call may fill caches, such as that of content types.
+        action()
+        few = self.count(action)
+        self.add(10)
+        self.assertEqual(self.count(action), few)
+
+    def test_admin_pages(self):
+        pages = {
+            "items": lambda: reverse("admin:shop_item_changelist"),
+            "item": lambda: reverse("admin:shop_item_change", args=[self.item.pk]),
+            "new item": lambda: reverse("admin:shop_item_add"),
+            "categories": lambda: reverse("admin:shop_category_changelist"),
+            "category": lambda: reverse(
+                "admin:shop_category_change", args=[self.category.pk]
+            ),
+        }
+        for name, url in pages.items():
+            with self.subTest(page=name):
+                self.assert_constant(
+                    lambda url=url: self.assertEqual(
+                        self.client.get(url()).status_code, 200
+                    )
+                )
+
+    def test_category_validation(self):
+        self.assert_constant(
+            lambda: Category.objects.get(pk=self.category.pk).full_clean()
+        )

@@ -2,6 +2,7 @@ from typing import Any
 
 from django import forms
 from django.contrib import admin
+from django.db.models import QuerySet
 from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
 
@@ -48,6 +49,17 @@ class VariantInline(admin.TabularInline):
     model = Variant
     formset = VariantFormSet
     extra = 0
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet:
+        """Load the item with the variants, which are named after it.
+
+        Args:
+            request: The current request.
+
+        Returns:
+            The variants.
+        """
+        return super().get_queryset(request).select_related("item")
 
 
 @admin.register(Item)

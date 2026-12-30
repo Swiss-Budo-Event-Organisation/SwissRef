@@ -46,15 +46,17 @@ class Category(BaseCategory):
             ValidationError: If the category would be above itself.
         """
         super().clean()
+        # All at once: walking up would take a query for every level.
+        parents = dict(Category.objects.values_list("pk", "parent_id"))
         seen = set()
-        parent = self.parent
-        while parent is not None and parent.pk not in seen:
-            if parent.pk == self.pk:
+        above = self.parent_id
+        while above is not None and above not in seen:
+            if above == self.pk:
                 raise ValidationError(
                     {"parent": _("A category cannot be below itself.")}
                 )
-            seen.add(parent.pk)
-            parent = parent.parent
+            seen.add(above)
+            above = parents.get(above)
 
 
 class VatRate(models.Model):

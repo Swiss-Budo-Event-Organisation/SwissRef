@@ -109,6 +109,7 @@ The tests should pass after every commit. The PR is squashed in the end, but wor
     ```
     A test fails if an entry is untranslated or fuzzy, or if a `.mo` file doesn't match its `.po` file.
 - **Database changes:** commit the migrations together with the model changes. A pull request has at most one migration per app: combine them before you open it, or before you push again.
+- **Queries:** the number of database queries stays the same however many items there are, so no query per row of a list. Test it by counting the queries with few and with many items.
 - **Settings:** values that differ between deployments are read from the environment. Add new ones to the matching example file (`.env.prod.example`, `backend/.env.example`).
 - **Dependencies:** add them with the package manager (`uv add` or `npm install`) and commit the updated lock files. Don't edit lock files by hand. Keep upgrades separate from feature work.
 
