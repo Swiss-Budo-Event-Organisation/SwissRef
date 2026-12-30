@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     "calendars",
     "audit",
     "errorlog",
+    "shop",
     "worker",
     "rest_framework",
     "corsheaders",

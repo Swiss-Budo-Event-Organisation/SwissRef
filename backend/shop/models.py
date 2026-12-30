@@ -1,0 +1,243 @@
+"""
+The catalogue of the shop: items in a tree of categories, each with one
+variant per size and a VAT rate.
+
+Names and texts are entered in English. German and French are optional; where
+one is missing, the English text is meant to be shown. Prices are in CHF and
+include VAT.
+"""
+
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator
+from django.core.validators import MinValueValidator
+from django.db import models
+from django.utils.translation import gettext_lazy as _
+
+from helper.models import Category as BaseCategory
+
+# The longest text that can be allowed for personalising an item.
+MAX_PERSONALISATION_LENGTH = 100
+
+
+class Category(BaseCategory):
+    """
+    A category of items. Categories form a tree, so that the items shown can
+    be narrowed down step by step. `name` is the English name.
+    """
+
+    name_de = models.CharField(
+        max_length=50, blank=True, verbose_name=_("Name (German)")
+    )
+    name_fr = models.CharField(
+        max_length=50, blank=True, verbose_name=_("Name (French)")
+    )
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = _("Shop category")
+        verbose_name_plural = _("Shop categories")
+
+    def clean(self) -> None:
+        """Keep the categories a tree.
+
+        Raises:
+            ValidationError: If the category would be above itself.
+        """
+        super().clean()
+        seen = set()
+        parent = self.parent
+        while parent is not None and parent.pk not in seen:
+            if parent.pk == self.pk:
+                raise ValidationError(
+                    {"parent": _("A category cannot be below itself.")}
+                )
+            seen.add(parent.pk)
+            parent = parent.parent
+
+
+class VatRate(models.Model):
+    """A VAT rate items can have, in percent. Kept in the Django admin."""
+
+    name = models.CharField(max_length=50, unique=True, verbose_name=_("Name"))
+    rate = models.DecimalField(
+        max_digits=4,
+        decimal_places=2,
+        validators=[MinValueValidator(0), MaxValueValidator(Decimal("99.99"))],
+        verbose_name=_("Rate (%)"),
+    )
+
+    class Meta:
+        ordering = ["rate", "name"]
+        verbose_name = _("VAT rate")
+        verbose_name_plural = _("VAT rates")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(rate__gte=0), name="shop_vat_rate_not_negative"
+            )
+        ]
+
+    def __str__(self) -> str:
+        """Describe the rate by name and percentage."""
+        return f"{self.name} ({self.rate}%)"
+
+
+def default_vat_rate() -> int | None:
+    """Give the rate new items start with: the one of 0 %, if there is one."""
+    return (
+        VatRate.objects.filter(rate=0).order_by("pk").values_list("pk", flat=True)
+    ).first()
+
+
+class Item(models.Model):
+    """
+    Something that can be ordered. Its sizes are its variants. A personalised
+    item gets a text of the orderer's choice, such as a name, and is always
+    made to order: no stock is kept of it.
+    """
+
+    class State(models.TextChoices):
+        # Shown and can be ordered.
+        AVAILABLE = "available", _("Available")
+        # Shown, but no new orders.
+        UNAVAILABLE = "unavailable", _("Currently unavailable")
+        # Not shown in the shop.
+        HIDDEN = "hidden", _("Hidden")
+
+    category = models.ForeignKey(
+        Category,
+        on_delete=models.PROTECT,
+        related_name="items",
+        verbose_name=_("Category"),
+    )
+    name = models.CharField(max_length=100, verbose_name=_("Name"))
+    name_de = models.CharField(
+        max_length=100, blank=True, verbose_name=_("Name (German)")
+    )
+    name_fr = models.CharField(
+        max_length=100, blank=True, verbose_name=_("Name (French)")
+    )
+    description = models.TextField(verbose_name=_("Description"))
+    description_de = models.TextField(
+        blank=True, verbose_name=_("Description (German)")
+    )
+    description_fr = models.TextField(
+        blank=True, verbose_name=_("Description (French)")
+    )
+    info = models.TextField(
+        blank=True,
+        verbose_name=_("Notice"),
+        help_text=_("Shown prominently on the page of the item."),
+    )
+    info_de = models.TextField(blank=True, verbose_name=_("Notice (German)"))
+    info_fr = models.TextField(blank=True, verbose_name=_("Notice (French)"))
+    price = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        validators=[MinValueValidator(0)],
+        verbose_name=_("Price (CHF)"),
+        help_text=_("Including VAT."),
+    )
+    vat_rate = models.ForeignKey(
+        VatRate,
+        on_delete=models.PROTECT,
+        default=default_vat_rate,
+        related_name="items",
+        verbose_name=_("VAT rate"),
+    )
+    state = models.CharField(
+        max_length=20,
+        choices=State,
+        default=State.HIDDEN,
+        verbose_name=_("State"),
+    )
+    personalised = models.BooleanField(default=False, verbose_name=_("Personalised"))
+    personalisation_label = models.CharField(
+        max_length=100,
+        blank=True,
+        verbose_name=_("Label of the personalisation text"),
+    )
+    personalisation_label_de = models.CharField(
+        max_length=100,
+        blank=True,
+        verbose_name=_("Label of the personalisation text (German)"),
+    )
+    personalisation_label_fr = models.CharField(
+        max_length=100,
+        blank=True,
+        verbose_name=_("Label of the personalisation text (French)"),
+    )
+    personalisation_max_length = models.PositiveSmallIntegerField(
+        default=30,
+        validators=[
+            MinValueValidator(1),
+            MaxValueValidator(MAX_PERSONALISATION_LENGTH),
+        ],
+        verbose_name=_("Longest personalisation text"),
+    )
+    made_to_order = models.BooleanField(
+        default=False,
+        verbose_name=_("Made to order"),
+        help_text=_("No stock is kept; it is procured for each order."),
+    )
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = _("Item")
+        verbose_name_plural = _("Items")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(price__gte=0), name="shop_item_price_not_negative"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(personalised=False) | models.Q(made_to_order=True),
+                name="shop_personalised_item_made_to_order",
+                violation_error_message=_("Personalised items are made to order."),
+            ),
+        ]
+
+    def __str__(self) -> str:
+        """Return the English name of the item."""
+        return self.name
+
+
+class Variant(models.Model):
+    """
+    A size of an item. An item without sizes has a single variant with an
+    empty size. A variant that is not active cannot be ordered.
+    """
+
+    item = models.ForeignKey(
+        Item, on_delete=models.CASCADE, related_name="variants", verbose_name=_("Item")
+    )
+    size = models.CharField(
+        max_length=20,
+        blank=True,
+        verbose_name=_("Size"),
+        help_text=_("Empty for an item without sizes."),
+    )
+    position = models.PositiveSmallIntegerField(
+        default=0,
+        verbose_name=_("Position"),
+        help_text=_("The sizes are listed in this order."),
+    )
+    active = models.BooleanField(default=True, verbose_name=_("Active"))
+
+    class Meta:
+        ordering = ["item", "position", "pk"]
+        verbose_name = _("Variant")
+        verbose_name_plural = _("Variants")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["item", "size"],
+                name="shop_one_variant_per_size",
+                violation_error_message=_("The item already has this size."),
+            )
+        ]
+
+    def __str__(self) -> str:
+        """Describe the variant by item and size."""
+        return f"{self.item} ({self.size})" if self.size else str(self.item)

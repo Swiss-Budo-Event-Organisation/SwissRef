@@ -1653,3 +1653,117 @@ msgstr "Envoyé par %(name)s via SwissRef."
 
 msgid "Can send e-mails to users"
 msgstr "Peut envoyer des e-mails aux utilisateurs"
+
+msgid "Shop"
+msgstr "Boutique"
+
+msgid "Name (German)"
+msgstr "Nom (allemand)"
+
+msgid "Name (French)"
+msgstr "Nom (français)"
+
+msgid "Shop category"
+msgstr "Catégorie de la boutique"
+
+msgid "Shop categories"
+msgstr "Catégories de la boutique"
+
+msgid "A category cannot be below itself."
+msgstr "Une catégorie ne peut pas être sa propre sous-catégorie."
+
+msgid "Rate (%)"
+msgstr "Taux (%)"
+
+msgid "VAT rate"
+msgstr "Taux de TVA"
+
+msgid "VAT rates"
+msgstr "Taux de TVA"
+
+msgid "Available"
+msgstr "Disponible"
+
+msgid "Currently unavailable"
+msgstr "Actuellement indisponible"
+
+msgid "Description (German)"
+msgstr "Description (allemand)"
+
+msgid "Description (French)"
+msgstr "Description (français)"
+
+msgid "Notice"
+msgstr "Remarque"
+
+msgid "Shown prominently on the page of the item."
+msgstr "Affichée bien en évidence sur la page de l'article."
+
+msgid "Notice (German)"
+msgstr "Remarque (allemand)"
+
+msgid "Notice (French)"
+msgstr "Remarque (français)"
+
+msgid "Price (CHF)"
+msgstr "Prix (CHF)"
+
+msgid "Including VAT."
+msgstr "TVA comprise."
+
+msgid "State"
+msgstr "État"
+
+msgid "Personalised"
+msgstr "Personnalisé"
+
+msgid "Label of the personalisation text"
+msgstr "Libellé du texte de personnalisation"
+
+msgid "Label of the personalisation text (German)"
+msgstr "Libellé du texte de personnalisation (allemand)"
+
+msgid "Label of the personalisation text (French)"
+msgstr "Libellé du texte de personnalisation (français)"
+
+msgid "Longest personalisation text"
+msgstr "Longueur maximale du texte de personnalisation"
+
+msgid "Made to order"
+msgstr "Fabriqué sur commande"
+
+msgid "No stock is kept; it is procured for each order."
+msgstr "Sans stock ; l'article est procuré pour chaque commande."
+
+msgid "Item"
+msgstr "Article"
+
+msgid "Items"
+msgstr "Articles"
+
+msgid "Personalised items are made to order."
+msgstr "Les articles personnalisés sont fabriqués sur commande."
+
+msgid "Size"
+msgstr "Taille"
+
+msgid "Empty for an item without sizes."
+msgstr "Vide pour un article sans tailles."
+
+msgid "Position"
+msgstr "Position"
+
+msgid "The sizes are listed in this order."
+msgstr "Les tailles sont listées dans cet ordre."
+
+msgid "Variant"
+msgstr "Variante"
+
+msgid "Variants"
+msgstr "Variantes"
+
+msgid "The item already has this size."
+msgstr "L'article a déjà cette taille."
+
+msgid "Give every variant a size, or keep a single one without a size."
+msgstr "Donnez une taille à chaque variante, ou gardez-en une seule sans taille."
