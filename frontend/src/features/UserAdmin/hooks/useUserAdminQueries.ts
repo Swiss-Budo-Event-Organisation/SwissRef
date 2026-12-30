@@ -1,5 +1,7 @@
 import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ALWAYS_FRESH, REFETCH_ON_MOUNT } from "../../../lib/queryClient";
+import { affected, outdate } from "../../../lib/affected";
+import { patchRemove } from "../../../lib/patch";
 import { queryKeys } from "../../../lib/queryKeys";
 import {
     createUser,
@@ -54,8 +56,7 @@ export function useCreateUserOptionsQuery(enabled: boolean) {
  * profile the backend gives every user, with the referees to choose from.
  */
 export function invalidateNewUser(queryClient: QueryClient) {
-    queryClient.invalidateQueries({ queryKey: queryKeys.profiles() });
-    queryClient.invalidateQueries({ queryKey: queryKeys.referees() });
+    outdate(queryClient, affected.newUser());
 }
 
 /** Creates a user, who is invited to set a password. */
@@ -72,8 +73,7 @@ export function useUpdateManagedUserMutation(pk: number, { onSuccess, onError }:
     return useMutation({
         mutationFn: (data: ManagedUserData) => updateManagedUser(pk, data),
         onSuccess: (data) => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.profiles() });
-            queryClient.invalidateQueries({ queryKey: queryKeys.fullProfile(pk) });
+            outdate(queryClient, affected.user());
             onSuccess?.(data);
         },
         onError,
@@ -85,8 +85,9 @@ export function useDeleteUserMutation(pk: number, { onSuccess }: Callbacks<unkno
     return useMutation({
         mutationFn: (data: DeleteConfirmation) => deleteUser(pk, data),
         onSuccess: (data) => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.profiles() });
-            queryClient.invalidateQueries({ queryKey: queryKeys.referees() });
+            patchRemove<{ id: number }>(queryClient, queryKeys.profiles(), (user) => user.id === pk);
+            patchRemove<{ user?: number }>(queryClient, queryKeys.referees(), (referee) => referee.user === pk);
+            outdate(queryClient, affected.user());
             onSuccess?.(data);
         },
     });
@@ -98,8 +99,11 @@ export function useSetActiveMutation(pk: number, { onSuccess, onError }: Callbac
     return useMutation({
         mutationFn: (active: boolean) => setUserActive(pk, active),
         onSuccess: (data) => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.profiles() });
-            queryClient.invalidateQueries({ queryKey: queryKeys.referees() });
+            // Only active users are offered as referees.
+            if (!data.is_active) {
+                patchRemove<{ user?: number }>(queryClient, queryKeys.referees(), (referee) => referee.user === pk);
+            }
+            outdate(queryClient, affected.user());
             onSuccess?.(data);
         },
         onError,

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { REFETCH_ON_MOUNT } from "../../../lib/queryClient";
+import { patchRemove } from "../../../lib/patch";
 import { queryKeys } from "../../../lib/queryKeys";
 import { invalidateNewUser } from "../../UserAdmin/hooks/useUserAdminQueries";
 import {
@@ -38,6 +39,7 @@ export function useApproveAccountMutation(pk: number, { onSuccess, onError }: Ca
     return useMutation({
         mutationFn: (data: ApprovalData) => approveAccount(pk, data),
         onSuccess: () => {
+            patchRemove<{ id: number }>(queryClient, queryKeys.pendingAccounts(), (account) => account.id === pk);
             queryClient.invalidateQueries({ queryKey: queryKeys.pendingAccounts() });
             invalidateNewUser(queryClient);
             onSuccess?.();
@@ -52,6 +54,7 @@ export function useDeleteAccountMutation(pk: number, { onSuccess, onError }: Cal
     return useMutation({
         mutationFn: () => deleteAccount(pk),
         onSuccess: () => {
+            patchRemove<{ id: number }>(queryClient, queryKeys.pendingAccounts(), (account) => account.id === pk);
             queryClient.invalidateQueries({ queryKey: queryKeys.pendingAccounts() });
             onSuccess?.();
         },

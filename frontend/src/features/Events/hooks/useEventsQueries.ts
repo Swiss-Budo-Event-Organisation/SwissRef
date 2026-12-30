@@ -1,4 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { affected, outdate } from "../../../lib/affected";
+import { patchOwnApplication, patchOwnRequest } from "../../../lib/patch";
 import { queryKeys } from "../../../lib/queryKeys";
 import { SHORT_LIVED } from "../../../lib/queryClient";
 import { AccommodationRequestInput } from "../../../lib/types";
@@ -54,10 +56,9 @@ export function useApplyMutation(competition: number, event: number, { onSuccess
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: (request?: AccommodationRequestInput) => applyForCompetition(competition, request),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.applications() });
-            // Also the event itself, whose competitions carry the own application.
-            queryClient.invalidateQueries({ queryKey: queryKeys.event(event) });
+        onSuccess: (response) => {
+            patchOwnApplication(queryClient, response.data);
+            outdate(queryClient, affected.event(event));
             onSuccess?.();
         },
         onError,
@@ -69,8 +70,9 @@ export function useUpdateRequestMutation(event: number, { onSuccess, onError }: 
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: ({ id, input }: { id: number; input: AccommodationRequestInput }) => updateOwnRequest(id, input),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.event(event) });
+        onSuccess: (request) => {
+            patchOwnRequest(queryClient, request);
+            outdate(queryClient, affected.event(event));
             onSuccess?.();
         },
         onError,
@@ -82,8 +84,9 @@ export function useCreateRequestMutation(event: number, { onSuccess, onError }: 
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: (input: AccommodationRequestInput) => createOwnRequest(event, input),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.event(event) });
+        onSuccess: (request) => {
+            patchOwnRequest(queryClient, request);
+            outdate(queryClient, affected.event(event));
             onSuccess?.();
         },
         onError,
@@ -105,9 +108,9 @@ export function useWithdrawMutation(application: number, { onSuccess, onError, o
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: () => cancelOwnApplication(application),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.applications() });
-            queryClient.invalidateQueries({ queryKey: queryKeys.allEvents() });
+        onSuccess: (response) => {
+            patchOwnApplication(queryClient, response.data);
+            outdate(queryClient, affected.anyEvent());
             onSuccess?.();
         },
         onError,

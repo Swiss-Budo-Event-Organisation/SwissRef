@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { REFETCH_ON_MOUNT } from "../../../lib/queryClient";
+import { affected, outdate } from "../../../lib/affected";
 import { queryKeys } from "../../../lib/queryKeys";
 import {
     createExamination,
@@ -49,8 +50,7 @@ export function useCreateExaminationMutation() {
     return useMutation({
         mutationFn: (data: NewExamination) => createExamination(data),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.examinations() });
-            queryClient.invalidateQueries({ queryKey: queryKeys.profiles() });
+            outdate(queryClient, affected.examination());
         },
     });
 }
@@ -61,8 +61,7 @@ export function useUpdateExaminationMutation(pk: number) {
     return useMutation({
         mutationFn: (data: Partial<Omit<NewExamination, "candidate">>) => updateExamination(pk, data),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.examinations() });
-            queryClient.invalidateQueries({ queryKey: queryKeys.profiles() });
+            outdate(queryClient, affected.examination());
         },
     });
 }

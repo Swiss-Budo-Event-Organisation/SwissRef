@@ -48,6 +48,8 @@ function OwnExpenses({ event }: { event: number }) {
             queryKey: queryKeys.eventExpenses(event),
             predicate: (query) => query.queryKey[3] !== "mine",
         });
+        // A new IBAN is saved on the profile.
+        queryClient.invalidateQueries({ queryKey: queryKeys.fullProfiles() });
         setDraft(null);
         setIban("");
         setErrors([]);
