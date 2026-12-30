@@ -39,7 +39,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     ENV_PATH=does-not-exist.env \
     DJANGO_SETTINGS_MODULE=ref_sys.settings.production \
-    PATH="/opt/venv/bin:$PATH"
+    PATH="/opt/venv/bin:$PATH" \
+    WEB_CONCURRENCY=3
 
 RUN addgroup -S django && adduser -S -G django django
 
@@ -54,5 +55,7 @@ EXPOSE 8000
 
 # The root file system is read-only, and nothing uses Gunicorn's control
 # socket (it would be created in ~/.gunicorn).
-# Gunicorn reads the number of workers from WEB_CONCURRENCY (default 1).
+# Gunicorn reads the number of worker processes from WEB_CONCURRENCY. A worker
+# answers one request at a time, and a page of the app sends several at once, so
+# there are 3 unless .env.prod says otherwise.
 CMD ["gunicorn", "ref_sys.wsgi:application", "--bind", "0.0.0.0:8000", "--access-logfile", "-", "--no-control-socket"]

@@ -21,6 +21,7 @@ import { getNotifications, NotificationChannel, NotificationKind, saveNotificati
 import { notificationChoices, updateUser } from "../../Accounts/utils/Accounts";
 import { FieldErrors } from "../../../lib/errors";
 import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
+import { affected, outdate } from "../../../lib/affected";
 import { queryKeys } from "../../../lib/queryKeys";
 import LoadError from "../../../components/LoadError";
 
@@ -149,6 +150,8 @@ function ProfilePage({ pk }: { pk: number }) {
     const address: Partial<AddressType> = addressQuery.data ?? {};
 
     async function refresh() {
+        outdate(queryClient, affected.people());
+        // Waited for, so the form closes on the saved values.
         await queryClient.invalidateQueries({ queryKey: queryKeys.fullProfiles() });
         await queryClient.invalidateQueries({ queryKey: queryKeys.addresses() });
     }

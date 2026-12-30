@@ -89,6 +89,7 @@ export const queryKeys = {
         criteria === undefined
             ? (["applications", "user", user] as const)
             : (["applications", "user", user, criteria] as const),
+    receivedInvitations: () => ["application"] as const,
     receivedInvitation: (application: number) => ["application", application, "invitation"] as const,
     grades: () => ["grades"] as const,
     /** The admin list of all grades (by filter) and one grade. */
@@ -96,6 +97,7 @@ export const queryKeys = {
     gradeOptions: () => ["grades", "options"] as const,
     grade: (pk: number) => ["grades", "detail", pk] as const,
     ownGrades: () => ["grades", "own"] as const,
+    allOwnExaminations: () => ["examination"] as const,
     ownExaminations: (user: number) => ["examination", "user", user] as const,
 
     // Assigning referees to several competitions at once.

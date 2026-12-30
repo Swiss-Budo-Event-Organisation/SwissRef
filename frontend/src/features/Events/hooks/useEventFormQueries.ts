@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../../lib/api";
 import { ALWAYS_FRESH, REFETCH_ON_MOUNT } from "../../../lib/queryClient";
+import { affected, outdate } from "../../../lib/affected";
+import { patchRemove } from "../../../lib/patch";
 import { queryKeys } from "../../../lib/queryKeys";
 import {
     buildEventPayload,
@@ -62,9 +64,8 @@ export function useSaveEventMutation<Variables extends { payload: EventPayload }
                 : await api.post<EditableEventType>("/api/events/create/", payload)
             ).data,
         onSuccess: (saved, variables) => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.events() });
-            queryClient.invalidateQueries({ queryKey: queryKeys.event(saved.id) });
-            queryClient.invalidateQueries({ queryKey: queryKeys.locations() });
+            // The form may have added a location.
+            outdate(queryClient, [...affected.event(saved.id), queryKeys.locations()]);
             onSuccess(saved, variables);
         },
         onError,
@@ -79,7 +80,7 @@ export function useAddApplicationMutation(event: number, competition: number, ca
     return useMutation({
         mutationFn: (user: number) => api.post(`/api/events/${event}/applications/`, { user, competition }),
         onSuccess: (_data, user) => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.eventApplications(event) });
+            outdate(queryClient, affected.event(event));
             callbacks.onSuccess?.(user);
         },
         onError: callbacks.onError,
@@ -97,7 +98,14 @@ export function useChangeApplicationMutation(
     return useMutation({
         mutationFn: (status: number | null) => (status === null ? api.delete(url) : api.patch(url, { status })),
         onSuccess: (_data, status) => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.eventApplications(event) });
+            if (status === null) {
+                patchRemove<{ id: number }>(
+                    queryClient,
+                    queryKeys.eventApplications(event),
+                    (a) => a.id === application,
+                );
+            }
+            outdate(queryClient, affected.event(event));
             callbacks.onSuccess?.(status);
         },
         onError: callbacks.onError,
@@ -125,9 +133,10 @@ export function useEventActionMutation({
             }
         },
         onSuccess: (_, variables) => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.events() });
-            queryClient.invalidateQueries({ queryKey: queryKeys.event(variables.event) });
-            queryClient.invalidateQueries({ queryKey: queryKeys.eventSearch() });
+            if (variables.action !== "reactivate") {
+                patchRemove<{ id: number }>(queryClient, queryKeys.events(), (e) => e.id === variables.event);
+            }
+            outdate(queryClient, affected.event(variables.event));
             onSuccess(variables);
         },
         onError,

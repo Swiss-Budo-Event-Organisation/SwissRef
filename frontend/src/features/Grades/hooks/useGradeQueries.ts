@@ -10,6 +10,7 @@ import {
     getOwnGrades,
     GradeType,
 } from "../utils/Grades";
+import { affected, outdate } from "../../../lib/affected";
 import { queryKeys } from "../../../lib/queryKeys";
 import { getGrade, getGradeOptions, getGradePage, GradeFilter } from "../utils/GradeList";
 
@@ -77,6 +78,8 @@ function useSaveMutation<Payload>(
     competition: number,
     event: number,
     send: (payload: Payload) => Promise<{ data: AttendanceOverviewType }>,
+    // Whether the save may record results of exams.
+    examines = false,
 ) {
     const queryClient = useQueryClient();
     return useMutation({
@@ -86,10 +89,11 @@ function useSaveMutation<Payload>(
         },
         onSuccess: (result) => {
             queryClient.setQueryData(queryKeys.attendance(competition), result);
-            queryClient.invalidateQueries({ queryKey: queryKeys.event(event) });
-            queryClient.invalidateQueries({ queryKey: queryKeys.grades() });
-            // The attendance may no longer be open.
-            queryClient.invalidateQueries({ queryKey: queryKeys.pastEvents() });
+            outdate(queryClient, [
+                ...affected.event(event),
+                queryKeys.grades(),
+                ...(examines ? affected.examination() : []),
+            ]);
         },
     });
 }
@@ -103,8 +107,11 @@ export function useSaveAttendanceMutation(competition: number, event: number) {
 
 /** Step 2: the grades, notes and exam results, sent to the grades endpoint. */
 export function useSaveGradesMutation(competition: number, event: number) {
-    return useSaveMutation<GradesPayload>(competition, event, (payload) =>
-        api.post<AttendanceOverviewType>("/api/grades/", { competition, ...payload }),
+    return useSaveMutation<GradesPayload>(
+        competition,
+        event,
+        (payload) => api.post<AttendanceOverviewType>("/api/grades/", { competition, ...payload }),
+        true,
     );
 }
 

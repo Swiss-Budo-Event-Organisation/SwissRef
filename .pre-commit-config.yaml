@@ -10,6 +10,8 @@ repos:
       - id: check-toml
       - id: check-xml
       - id: check-yaml
+        # Compose's !override tag, which the check can't read.
+        exclude: ^compose/ci/docker-compose\.ports\.yml$
       - id: debug-statements
       - id: check-builtin-literals
       - id: check-case-conflict
