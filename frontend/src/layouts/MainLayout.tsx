@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Suspense, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, ScrollRestoration, useMatches } from "react-router-dom";
@@ -22,7 +23,8 @@ function initialTheme(): ThemeLiteral {
 function MainLayout() {
     const { t } = useTranslation();
     const id = getUser();
-    const [user, setUser] = useState<UserType>({ id, isAuthenticated: id !== undefined });
+    const [user, setUserState] = useState<UserType>({ id, isAuthenticated: id !== undefined });
+    const queryClient = useQueryClient();
     const [theme, setThemeState] = useState<ThemeLiteral>(initialTheme);
     // Before the browser paints, so the page never shows in the other theme.
     useLayoutEffect(() => {
@@ -33,6 +35,14 @@ function MainLayout() {
     // A new boundary for each route, so a page still loading shows the indicator at once.
     const matches = useMatches();
     const route = matches[matches.length - 1]?.id;
+    /**
+     * Notes who is logged in. When that changes, e.g. after the session expired
+     * and someone else logs in, what was loaded for the one before is forgotten.
+     */
+    function setUser(next: UserType): void {
+        if (next.id !== user.id) queryClient.clear();
+        setUserState(next);
+    }
     /** Shows the theme and remembers it in this browser. */
     function setTheme(next: ThemeLiteral): void {
         localStorage.setItem("theme", next);
