@@ -7,8 +7,10 @@ import App from "./App.tsx";
 import QueryDevtools from "./components/QueryDevtools.tsx";
 import { createQueryClient } from "./lib/queryClient";
 import { registerServiceWorker } from "./lib/serviceWorker";
+import { staleAfterWrite } from "./lib/staleAfterWrite";
 
 const queryClient = createQueryClient();
+staleAfterWrite(queryClient);
 
 createRoot(document.getElementById("root")!).render(
     <StrictMode>
