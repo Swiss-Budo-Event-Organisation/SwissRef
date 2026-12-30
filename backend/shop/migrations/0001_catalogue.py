@@ -143,6 +143,15 @@ class Migration(migrations.Migration):
                         verbose_name="Rate (%)",
                     ),
                 ),
+                (
+                    "is_default",
+                    models.BooleanField(
+                        default=False,
+                        help_text="New items start with this rate. Without a default, "
+                        "they start with the first rate of the list.",
+                        verbose_name="Default rate",
+                    ),
+                ),
             ],
             options={
                 "verbose_name": "VAT rate",
@@ -152,7 +161,12 @@ class Migration(migrations.Migration):
                     models.CheckConstraint(
                         condition=models.Q(("rate__gte", 0)),
                         name="shop_vat_rate_not_negative",
-                    )
+                    ),
+                    models.UniqueConstraint(
+                        condition=models.Q(("is_default", True)),
+                        fields=("is_default",),
+                        name="shop_one_default_vat_rate",
+                    ),
                 ],
             },
         ),
@@ -200,11 +214,19 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "info_de",
-                    models.TextField(blank=True, verbose_name="Notice (German)"),
+                    models.TextField(
+                        blank=True,
+                        help_text="Shown prominently on the page of the item.",
+                        verbose_name="Notice (German)",
+                    ),
                 ),
                 (
                     "info_fr",
-                    models.TextField(blank=True, verbose_name="Notice (French)"),
+                    models.TextField(
+                        blank=True,
+                        help_text="Shown prominently on the page of the item.",
+                        verbose_name="Notice (French)",
+                    ),
                 ),
                 (
                     "price",

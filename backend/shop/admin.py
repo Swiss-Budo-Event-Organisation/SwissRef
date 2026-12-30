@@ -21,7 +21,7 @@ class CategoryAdmin(admin.ModelAdmin):
 
 @admin.register(VatRate)
 class VatRateAdmin(admin.ModelAdmin):
-    list_display = ["name", "rate"]
+    list_display = ["name", "rate", "is_default"]
 
 
 class VariantFormSet(forms.BaseInlineFormSet):

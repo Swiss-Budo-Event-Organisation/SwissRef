@@ -50,18 +50,47 @@ class CatalogueDefaultsTests(TestCase):
         )
 
 
+class DefaultVatRateTests(TestCase):
+    def rate(self, name):
+        return VatRate.objects.get(name=name)
+
+    def mark(self, name):
+        rate = self.rate(name)
+        rate.is_default = True
+        rate.full_clean()
+        rate.save()
+
+    def test_first_rate_without_a_default(self):
+        self.assertEqual(Item().vat_rate, self.rate("No VAT"))
+        self.rate("No VAT").delete()
+        self.assertEqual(Item().vat_rate, self.rate("Reduced rate"))
+
+    def test_marked_rate_is_the_default(self):
+        self.mark("Normal rate")
+        self.assertEqual(Item().vat_rate, self.rate("Normal rate"))
+
+    def test_marking_another_rate_moves_the_mark(self):
+        self.mark("Normal rate")
+        self.mark("Reduced rate")
+        marked = VatRate.objects.filter(is_default=True)
+        self.assertEqual(list(marked), [self.rate("Reduced rate")])
+        log = LogEntry.objects.filter(
+            target_type__model="vatrate", target_id=self.rate("Normal rate").pk
+        )
+        self.assertEqual(log.count(), 2)
+
+    def test_database_allows_one_default(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            VatRate.objects.update(is_default=True)
+
+    def test_no_rates(self):
+        VatRate.objects.all().delete()
+        self.assertIsNone(Item().vat_rate_id)
+
+
 class CatalogueModelTests(TestCase):
     def test_new_item_is_hidden(self):
         self.assertEqual(make_item().state, Item.State.HIDDEN)
-
-    def test_new_item_has_no_vat_by_default(self):
-        item = Item.objects.create(
-            category=Category.objects.create(name="Clothing"),
-            name="Socks",
-            description="Socks.",
-            price=Decimal("10.00"),
-        )
-        self.assertEqual(item.vat_rate.rate, Decimal("0"))
 
     def test_price_cannot_be_negative(self):
         with self.assertRaises(IntegrityError), transaction.atomic():

@@ -1763,3 +1763,9 @@ msgstr "Der Artikel hat diese Grösse bereits."
 
 msgid "Give every variant a size, or keep a single one without a size."
 msgstr "Gib jeder Variante eine Grösse oder behalte eine einzige ohne Grösse."
+
+msgid "Default rate"
+msgstr "Standardsatz"
+
+msgid "New items start with this rate. Without a default, they start with the first rate of the list."
+msgstr "Neue Artikel beginnen mit diesem Satz. Ohne Standardsatz beginnen sie mit dem ersten Satz der Liste."

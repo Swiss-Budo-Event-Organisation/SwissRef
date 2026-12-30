@@ -8,13 +8,16 @@ include VAT.
 """
 
 from decimal import Decimal
+from typing import Any
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
+import audit
 from helper.models import Category as BaseCategory
 
 # The longest text that can be allowed for personalising an item.
@@ -69,6 +72,14 @@ class VatRate(models.Model):
         validators=[MinValueValidator(0), MaxValueValidator(Decimal("99.99"))],
         verbose_name=_("Rate (%)"),
     )
+    is_default = models.BooleanField(
+        default=False,
+        verbose_name=_("Default rate"),
+        help_text=_(
+            "New items start with this rate. Without a default, they start with "
+            "the first rate of the list."
+        ),
+    )
 
     class Meta:
         ordering = ["rate", "name"]
@@ -77,19 +88,49 @@ class VatRate(models.Model):
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(rate__gte=0), name="shop_vat_rate_not_negative"
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["is_default"],
+                condition=models.Q(is_default=True),
+                name="shop_one_default_vat_rate",
+            ),
         ]
 
     def __str__(self) -> str:
         """Describe the rate by name and percentage."""
         return f"{self.name} ({self.rate}%)"
 
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        """Save the rate; a new default takes the mark off the one before.
+
+        Args:
+            *args: Arguments of the save.
+            **kwargs: Keyword arguments of the save.
+        """
+        with transaction.atomic():
+            if self.is_default:
+                others = VatRate.objects.filter(is_default=True).exclude(pk=self.pk)
+                audit.bulk_update(others, is_default=False)
+            super().save(*args, **kwargs)
+
+    def validate_constraints(self, exclude: set[str] | None = None) -> None:
+        """Allow marking a rate while another is the default: saving moves it.
+
+        Args:
+            exclude: The names of fields not to check.
+        """
+        super().validate_constraints(exclude={*(exclude or ()), "is_default"})
+
 
 def default_vat_rate() -> int | None:
-    """Give the rate new items start with: the one of 0 %, if there is one."""
-    return (
-        VatRate.objects.filter(rate=0).order_by("pk").values_list("pk", flat=True)
-    ).first()
+    """Give the rate new items start with.
+
+    Returns:
+        The id of the rate marked as the default, else of the first rate in the
+        list, which is ordered by rate and name; None if there is no rate.
+    """
+    rates = VatRate.objects.order_by("-is_default", "rate", "name")
+    return rates.values_list("pk", flat=True).first()
 
 
 class Item(models.Model):
@@ -132,8 +173,16 @@ class Item(models.Model):
         verbose_name=_("Notice"),
         help_text=_("Shown prominently on the page of the item."),
     )
-    info_de = models.TextField(blank=True, verbose_name=_("Notice (German)"))
-    info_fr = models.TextField(blank=True, verbose_name=_("Notice (French)"))
+    info_de = models.TextField(
+        blank=True,
+        verbose_name=_("Notice (German)"),
+        help_text=_("Shown prominently on the page of the item."),
+    )
+    info_fr = models.TextField(
+        blank=True,
+        verbose_name=_("Notice (French)"),
+        help_text=_("Shown prominently on the page of the item."),
+    )
     price = models.DecimalField(
         max_digits=8,
         decimal_places=2,
