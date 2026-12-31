@@ -32,6 +32,18 @@ WSGI_APPLICATION = "ref_sys.wsgi.application"
 FRONTEND_URL = env.str("FRONTEND_URL", default="http://localhost:8080").rstrip("/")
 
 # Operator of this installation (see api.legal)
+# Who runs the shop, if not the operator above (see shop.operator). Empty
+# values are left out.
+SHOP_ORGANISATION_NAME = env.str("SHOP_ORGANISATION_NAME", default="").strip()
+# Lines are separated by \n.
+SHOP_ORGANISATION_ADDRESS = (
+    env.str("SHOP_ORGANISATION_ADDRESS", default="").replace("\\n", "\n").strip()
+)
+SHOP_ORGANISATION_EMAIL = env.str("SHOP_ORGANISATION_EMAIL", default="").strip()
+SHOP_ORGANISATION_PHONE = env.str("SHOP_ORGANISATION_PHONE", default="").strip()
+SHOP_ORGANISATION_WEBSITE = env.str("SHOP_ORGANISATION_WEBSITE", default="").strip()
+SHOP_ORGANISATION_UID = env.str("SHOP_ORGANISATION_UID", default="").strip()
+
 # ------------------------------------------------------------------------------
 # Shown on the imprint and privacy page. Empty values are shown as not provided.
 ORGANISATION_NAME = env.str("ORGANISATION_NAME", default="").strip()
@@ -40,10 +52,6 @@ ORGANISATION_ADDRESS = (
     env.str("ORGANISATION_ADDRESS", default="").replace("\\n", "\n").strip()
 )
 ORGANISATION_EMAIL = env.str("ORGANISATION_EMAIL", default="").strip()
-# Only printed in the footer of the shop's documents (see shop.letterhead).
-ORGANISATION_PHONE = env.str("ORGANISATION_PHONE", default="").strip()
-ORGANISATION_WEBSITE = env.str("ORGANISATION_WEBSITE", default="").strip()
-ORGANISATION_UID = env.str("ORGANISATION_UID", default="").strip()
 # Where the data is stored, e.g. a country.
 DATA_LOCATION = env.str("DATA_LOCATION", default="").strip()
 # Who runs a changed version has to offer its source to its users (AGPL-3.0,

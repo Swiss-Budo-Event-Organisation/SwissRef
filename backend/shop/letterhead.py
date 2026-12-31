@@ -28,6 +28,8 @@ from reportlab.platypus import PageTemplate
 from reportlab.platypus import Paragraph
 from reportlab.platypus import Spacer
 
+from shop.operator import shop_organisation
+
 BRAND = Path(__file__).parent / "brand"
 LOGO = BRAND / "sbeo-logo.png"
 
@@ -99,26 +101,23 @@ def styles() -> dict[str, ParagraphStyle]:
 
 
 def footer_parts() -> list[str]:
-    """Give the operator's details for the footer, without the ones not set."""
+    """Give the details for the footer, without the ones not set.
+
+    They are all of the shop's organisation, or, if it has none set, all of
+    the operator of the installation: the two are never mixed.
+    """
+    details = shop_organisation() or {
+        "name": settings.ORGANISATION_NAME,
+        "address": settings.ORGANISATION_ADDRESS,
+        "email": settings.ORGANISATION_EMAIL,
+    }
     address = ", ".join(
         line.strip()
-        for line in (
-            settings.ORGANISATION_NAME,
-            *settings.ORGANISATION_ADDRESS.split("\n"),
-        )
+        for line in (details["name"], *details["address"].split("\n"))
         if line.strip()
     )
-    return [
-        part
-        for part in (
-            address,
-            settings.ORGANISATION_EMAIL,
-            settings.ORGANISATION_PHONE,
-            settings.ORGANISATION_WEBSITE,
-            settings.ORGANISATION_UID,
-        )
-        if part
-    ]
+    others = (details.get(key) for key in ("email", "phone", "website", "uid"))
+    return [part for part in (address, *others) if part]
 
 
 def _draw_footer(canvas: Canvas, doc: BaseDocTemplate) -> None:

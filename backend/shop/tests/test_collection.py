@@ -13,6 +13,7 @@ from competition.models import Event
 from ref_sys.tests.factories import make_event
 from ref_sys.tests.factories import member_of
 from shop import letterhead
+from shop import operator
 from shop.models import Order
 from shop.tests.test_processing import ProcessingTestCase
 
@@ -148,20 +149,32 @@ class CollectionTests(CollectionTestCase):
 
 
 class FooterTests(SimpleTestCase):
-    @override_settings(
-        ORGANISATION_NAME="Example Association",
-        ORGANISATION_ADDRESS="Example Street 1\n3000 Bern",
-        ORGANISATION_EMAIL="office@example.org",
-        ORGANISATION_PHONE="",
-        ORGANISATION_WEBSITE="example.org",
-        ORGANISATION_UID="",
-    )
-    def test_footer_has_the_details_that_are_set(self):
+    MAIN = {
+        "ORGANISATION_NAME": "Example Association",
+        "ORGANISATION_ADDRESS": "Example Street 1\n3000 Bern",
+        "ORGANISATION_EMAIL": "office@example.org",
+    }
+    NO_SHOP = {f"SHOP_ORGANISATION_{field.upper()}": "" for field in operator.FIELDS}
+
+    @override_settings(**MAIN, **NO_SHOP)
+    def test_footer_has_the_operator_without_shop_details(self):
         self.assertEqual(
             letterhead.footer_parts(),
             [
                 "Example Association, Example Street 1, 3000 Bern",
                 "office@example.org",
-                "example.org",
             ],
+        )
+
+    @override_settings(
+        **MAIN,
+        **NO_SHOP
+        | {
+            "SHOP_ORGANISATION_NAME": "Example Shop",
+            "SHOP_ORGANISATION_WEBSITE": "shop.example.org",
+        },
+    )
+    def test_footer_never_mixes_the_shop_and_the_operator(self):
+        self.assertEqual(
+            letterhead.footer_parts(), ["Example Shop", "shop.example.org"]
         )

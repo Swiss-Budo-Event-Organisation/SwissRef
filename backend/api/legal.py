@@ -11,6 +11,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from shop.operator import shop_organisation
+
 
 class LegalNoticeView(APIView):
     """
@@ -30,6 +32,8 @@ class LegalNoticeView(APIView):
                     "address": settings.ORGANISATION_ADDRESS,
                     "email": settings.ORGANISATION_EMAIL,
                 },
+                # None unless the shop has its own details.
+                "shop_organisation": shop_organisation(),
                 "data_location": settings.DATA_LOCATION,
                 "source_code_url": settings.SOURCE_CODE_URL,
             }

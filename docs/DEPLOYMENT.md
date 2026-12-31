@@ -152,15 +152,20 @@ ORGANISATION_EMAIL=office@example.org
 DATA_LOCATION=Switzerland
 ```
 
-The shop's packing list prints the name, address and e-mail address in its footer, and also these if set:
+Values left empty are shown as not provided. `DATA_LOCATION` is shown as written, in every language. After a change, run `up -d`; no build is needed. If you run a changed version of SwissRef, also set `SOURCE_CODE_URL` to where its source is (AGPL-3.0, section 13).
+
+**Shop.** If another organisation runs the shop, set its details as well:
 
 ```sh
-ORGANISATION_PHONE="+41 31 000 00 00"
-ORGANISATION_WEBSITE=example.org
-ORGANISATION_UID=CHE-000.000.000
+SHOP_ORGANISATION_NAME=Example Shop
+SHOP_ORGANISATION_ADDRESS="Example Street 2\n3000 Bern"
+SHOP_ORGANISATION_EMAIL=shop@example.org
+SHOP_ORGANISATION_PHONE="+41 31 000 00 00"
+SHOP_ORGANISATION_WEBSITE=shop.example.org
+SHOP_ORGANISATION_UID=CHE-000.000.000
 ```
 
-Values left empty are shown as not provided on the page and left out of the footer. `DATA_LOCATION` is shown as written, in every language. After a change, run `up -d`; no build is needed. If you run a changed version of SwissRef, also set `SOURCE_CODE_URL` to where its source is (AGPL-3.0, section 13).
+If any of them is set, the imprint names this organisation as the one running the shop, and the footer of the shop's packing list shows these details only, leaving out the empty ones. Otherwise the footer shows the name, address and e-mail address of the operator above.
 
 Have the text of the privacy notice checked before going live. It describes what the software does; you have to know and, where needed, add what only you know, such as your hosting and e-mail providers, the countries they process data in, and how long you keep backups and server logs.
 

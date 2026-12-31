@@ -7,7 +7,11 @@
     "operator": "Betreiber",
     "address": "Postadresse",
     "email": "E-Mail",
-    "location": "Speicherort der Daten"
+    "location": "Speicherort der Daten",
+    "phone": "Telefon",
+    "website": "Website",
+    "uid": "UID",
+    "shop": "Betreiber des Shops"
   },
   "source": {
     "title": "Quellcode",

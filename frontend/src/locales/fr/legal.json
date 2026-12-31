@@ -7,7 +7,11 @@
     "operator": "Exploité par",
     "address": "Adresse postale",
     "email": "E-mail",
-    "location": "Lieu de stockage des données"
+    "location": "Lieu de stockage des données",
+    "phone": "Téléphone",
+    "website": "Site web",
+    "uid": "IDE",
+    "shop": "Exploitant de la boutique"
   },
   "source": {
     "title": "Code source",
