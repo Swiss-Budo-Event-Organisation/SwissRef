@@ -21,6 +21,7 @@
   "privacy": {
     "title": "Datenschutzerklärung",
     "controller": "Verantwortlich für deine Daten ist die im Impressum genannte Organisation. Wende dich mit Fragen zu dieser Erklärung an sie.",
+    "shop": "Verantwortlich für deine Daten bleibt der im Impressum zuerst genannte Betreiber dieser Installation. Sobald du im Shop bestellst, werden die Daten, die für die Abwicklung der Bestellung nötig sind, an den im Impressum genannten Betreiber des Shops weitergegeben. Dazu gehören dein Name, deine E-Mail- und Postadresse (für die Rechnung), die bestellten Artikel samt Grösse und Personalisierung, deine Bemerkung und der Abholort. Deine IBAN wird nicht weitergegeben.",
     "data": {
       "title": "Welche Daten bearbeitet werden",
       "account": "Dein Konto und Profil: Benutzername, Name, E-Mail-Adresse, Passwort (nur als Hash gespeichert), Sprache, Farbschema und die zweiten Faktoren, die du einrichtest, sowie, soweit du sie ausfüllst, Adresse, Geburtsdatum, Telefonnummern und IBAN.",

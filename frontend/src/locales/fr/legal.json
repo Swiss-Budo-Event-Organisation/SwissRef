@@ -21,6 +21,7 @@
   "privacy": {
     "title": "Déclaration de confidentialité",
     "controller": "L’organisation indiquée dans les mentions légales est responsable de vos données. Adressez-lui toute question sur cette déclaration.",
+    "shop": "L’exploitant de cette installation, indiqué en premier dans les mentions légales, reste responsable de vos données. Dès que vous passez une commande dans la boutique, les données nécessaires à son traitement sont transmises à l’exploitant de la boutique indiqué dans les mentions légales. Il s’agit notamment de votre nom, de vos adresses e-mail et postale (pour la facturation), des articles commandés avec leur taille et leur personnalisation, de votre remarque et du lieu de retrait. Votre IBAN n’est pas transmis.",
     "data": {
       "title": "Quelles données sont traitées",
       "account": "Votre compte et votre profil : nom d’utilisateur, nom, adresse e-mail, mot de passe (enregistré uniquement sous forme de hachage), langue, thème et les seconds facteurs que vous configurez, ainsi que, dans la mesure où vous les indiquez, adresse, date de naissance, numéros de téléphone et IBAN.",

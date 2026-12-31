@@ -39,6 +39,7 @@ describe("Legal", () => {
             "mailto:office@example.org",
         );
         expect(screen.getByText("Switzerland")).toBeInTheDocument();
+        expect(screen.queryByText(/shop operator/)).not.toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Source code of SwissRef" })).toHaveAttribute(
             "href",
             "https://example.org/source",
@@ -66,6 +67,7 @@ describe("Legal", () => {
             "https://shop.example.org",
         );
         expect(screen.queryByText("Phone")).not.toBeInTheDocument();
+        expect(screen.getByText(/Your IBAN is not shared/)).toBeInTheDocument();
         await expectNoAxeViolations(container);
     });
 

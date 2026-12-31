@@ -21,6 +21,7 @@
   "privacy": {
     "title": "Privacy notice",
     "controller": "The organisation named in the imprint is responsible for your data. Contact it with any question about this notice.",
+    "shop": "The operator of this installation, named first in the imprint, remains responsible for your data. Once you place an order in the shop, the data needed to complete it is passed on to the shop operator named in the imprint. This includes your name, your e-mail and postal address (for invoicing), the items you order with their size and personalisation, your remark and where you collect them. Your IBAN is not shared.",
     "data": {
       "title": "What data is processed",
       "account": "Your account and profile: username, name, e-mail address, password (stored only as a hash), language, theme and the second factors you set up, and, as far as you fill them in, address, date of birth, phone numbers and IBAN.",

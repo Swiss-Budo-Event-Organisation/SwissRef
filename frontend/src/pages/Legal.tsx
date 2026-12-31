@@ -145,6 +145,7 @@ function Legal() {
 
                 <h2 className="mt-4">{t("privacy.title")}</h2>
                 <p>{t("privacy.controller")}</p>
+                {query.data?.shop_organisation && <p>{t("privacy.shop")}</p>}
                 {PRIVACY_SECTIONS.map((section) => (
                     <section key={section.name}>
                         <h3 className="h5 mt-4">{t(`privacy.${section.name}.title`)}</h3>
