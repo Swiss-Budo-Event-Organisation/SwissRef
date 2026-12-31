@@ -66,7 +66,19 @@
     "deleteTitle": "Supprimer cet article ?",
     "deleteBody": "{{name}} et ses tailles seront supprimés.",
     "deleted": "Article supprimé.",
-    "noCategory": "Ajoutez d’abord une catégorie sur la page de gestion de l’assortiment."
+    "noCategory": "Ajoutez d’abord une catégorie sur la page de gestion de l’assortiment.",
+    "cycle": {
+      "title": "Cycle Invoice",
+      "help": "Sans produit, les factures avec cet article sont établies à la main. L'allemand et le français reprennent sinon le produit anglais.",
+      "english": "ID du produit (anglais)",
+      "german": "ID du produit (allemand, facultatif)",
+      "french": "ID du produit (français, facultatif)",
+      "term": "Terme de recherche pour {{field}}",
+      "searchFor": "Rechercher : {{field}}",
+      "search": "Rechercher",
+      "none": "Aucun produit trouvé.",
+      "failed": "Cycle Invoice est injoignable."
+    }
   },
   "categoryForm": {
     "new": "Nouvelle catégorie",
@@ -283,6 +295,27 @@
     "markAllBody_many": "Marquer {{count}} de commandes comme facturées ou créditées ?",
     "marked": "Marqué.",
     "intro": "Facturez les commandes, puis marquez-les ici. Ce qui est annulé ensuite apparaît à créditer.",
-    "forbidden": "Vous ne pouvez pas voir les factures de la boutique."
+    "forbidden": "Vous ne pouvez pas voir les factures de la boutique.",
+    "cycle": {
+      "queued": "Transmis à Cycle Invoice. Rechargez dans un instant pour voir le résultat.",
+      "approve": "Approuver et envoyer",
+      "send": "Envoyer l'e-mail",
+      "retry": "Transmettre à Cycle Invoice",
+      "step": {
+        "creating": "En cours de création dans Cycle Invoice.",
+        "draft": "Brouillon dans Cycle Invoice, en attente d'approbation.",
+        "confirmed": "Confirmée dans Cycle Invoice, pas encore envoyée par e-mail.",
+        "sent": "Envoyée par Cycle Invoice.",
+        "cancelled": "Annulée dans Cycle Invoice."
+      },
+      "error": {
+        "refused": "Cycle Invoice a refusé la demande.",
+        "unreachable": "Cycle Invoice est injoignable.",
+        "unknown": "Cycle Invoice n'a pas répondu. Vérifiez-y avant de réessayer.",
+        "no_product": "Un article n'a pas de produit dans Cycle Invoice. Reliez-le sur la page de l'article.",
+        "contacts": "Plusieurs contacts de Cycle Invoice correspondent. Corrigez-les là-bas ou facturez à la main.",
+        "check_draft": "Vérifiez dans Cycle Invoice si un brouillon a été créé, puis terminez la facture là-bas et marquez-la ici."
+      }
+    }
   }
 }

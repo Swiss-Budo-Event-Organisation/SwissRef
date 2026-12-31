@@ -75,6 +75,7 @@ export const queryKeys = {
     shopManagedOrders: (filter?: string) =>
         filter ? (["shop", "managedOrders", filter] as const) : (["shop", "managedOrders"] as const),
     shopMadeToOrder: () => ["shop", "madeToOrder"] as const,
+    shopCycleProducts: (term: string) => ["shop", "cycleProducts", term] as const,
     shopInvoices: (all?: boolean) =>
         all === undefined ? (["shop", "invoices"] as const) : (["shop", "invoices", all] as const),
     // The events at which orders are collected, and the mark of one event.

@@ -66,7 +66,19 @@
     "deleteTitle": "Diesen Artikel löschen?",
     "deleteBody": "{{name}} und die zugehörigen Grössen werden gelöscht.",
     "deleted": "Artikel gelöscht.",
-    "noCategory": "Lege zuerst auf der Seite zur Sortimentsverwaltung eine Kategorie an."
+    "noCategory": "Lege zuerst auf der Seite zur Sortimentsverwaltung eine Kategorie an.",
+    "cycle": {
+      "title": "Cycle Invoice",
+      "help": "Ohne Produkt werden Rechnungen mit diesem Artikel von Hand erstellt. Deutsch und Französisch fallen auf das englische Produkt zurück.",
+      "english": "Produkt-ID (Englisch)",
+      "german": "Produkt-ID (Deutsch, optional)",
+      "french": "Produkt-ID (Französisch, optional)",
+      "term": "Suchbegriff für {{field}}",
+      "searchFor": "{{field}} suchen",
+      "search": "Suchen",
+      "none": "Kein Produkt gefunden.",
+      "failed": "Cycle Invoice konnte nicht erreicht werden."
+    }
   },
   "categoryForm": {
     "new": "Neue Kategorie",
@@ -280,6 +292,27 @@
     "markAllBody_other": "{{count}} Bestellungen als verrechnet oder gutgeschrieben markieren?",
     "marked": "Markiert.",
     "intro": "Verrechne die Bestellungen und markiere sie dann hier. Später Storniertes erscheint als gutzuschreiben.",
-    "forbidden": "Du darfst die Rechnungen des Shops nicht sehen."
+    "forbidden": "Du darfst die Rechnungen des Shops nicht sehen.",
+    "cycle": {
+      "queued": "An Cycle Invoice übergeben. Lade gleich neu, um das Ergebnis zu sehen.",
+      "approve": "Freigeben und versenden",
+      "send": "E-Mail senden",
+      "retry": "An Cycle Invoice übergeben",
+      "step": {
+        "creating": "Wird in Cycle Invoice erstellt.",
+        "draft": "Entwurf in Cycle Invoice, wartet auf Freigabe.",
+        "confirmed": "In Cycle Invoice bestätigt, noch nicht per E-Mail versendet.",
+        "sent": "Von Cycle Invoice versendet.",
+        "cancelled": "In Cycle Invoice storniert."
+      },
+      "error": {
+        "refused": "Cycle Invoice hat die Anfrage abgelehnt.",
+        "unreachable": "Cycle Invoice konnte nicht erreicht werden.",
+        "unknown": "Cycle Invoice hat nicht geantwortet. Prüfe dort, bevor du es erneut versuchst.",
+        "no_product": "Ein Artikel hat kein Produkt in Cycle Invoice. Verknüpfe es auf der Seite des Artikels.",
+        "contacts": "Mehrere Kontakte in Cycle Invoice passen. Bereinige sie dort oder stelle die Rechnung von Hand.",
+        "check_draft": "Prüfe in Cycle Invoice, ob ein Entwurf entstanden ist, stelle die Rechnung dort fertig und markiere sie hier."
+      }
+    }
   }
 }

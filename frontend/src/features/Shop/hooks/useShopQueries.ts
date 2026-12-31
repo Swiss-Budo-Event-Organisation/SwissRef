@@ -26,7 +26,8 @@ import {
 } from "../utils/Stock";
 import { actOnOrder, getMadeToOrder, getManagedOrders, OrderAction, OrderFilter } from "../utils/Processing";
 import { cancelOrder, getOrders, NewOrder, Pieces, placeOrder, setOrderEvent } from "../utils/Orders";
-import { getInvoices, InvoicedEntry, markInvoiced } from "../utils/Invoices";
+import { getInvoices, InvoicedEntry, markInvoiced, sendInvoice } from "../utils/Invoices";
+import { searchCycleProducts } from "../utils/CycleProducts";
 import { CollectionPoint, getCollectionEvents, getCollectionPoint, saveCollectionPoint } from "../utils/Collection";
 
 /** The items the user may see; hidden ones only come to those who keep the catalogue. */
@@ -246,5 +247,24 @@ export function useMarkInvoicedMutation() {
         onSettled: () => {
             outdate(queryClient, [queryKeys.shopInvoices()]);
         },
+    });
+}
+
+export function useSendInvoiceMutation() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: sendInvoice,
+        onSettled: () => {
+            outdate(queryClient, [queryKeys.shopInvoices()]);
+        },
+    });
+}
+
+/** The products of Cycle Invoice with the term in their name; without a term only whether it is connected. */
+export function useCycleProductsQuery(term: string) {
+    return useQuery({
+        queryKey: queryKeys.shopCycleProducts(term),
+        queryFn: (obj) => searchCycleProducts(term, obj.signal),
+        retry: false,
     });
 }

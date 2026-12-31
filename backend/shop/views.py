@@ -680,7 +680,7 @@ class InvoiceExportView(generics.GenericAPIView):
     def get(self, request: Request, *args: Any, **kwargs: Any) -> HttpResponse:
         """Write the open invoices."""
         response = HttpResponse(
-            render_invoices(list(invoices(True))),
+            render_invoices([x for x in invoices(True) if x.total != x.amount]),
             content_type=(
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             ),

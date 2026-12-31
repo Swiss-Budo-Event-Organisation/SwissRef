@@ -77,7 +77,8 @@ def invoices(open_only: bool) -> QuerySet:
     """Give the invoices, each with the total of its order as it is now.
 
     Args:
-        open_only: Only those where the total differs from what was invoiced.
+        open_only: Only those where the total differs from what was invoiced,
+            or that could not be passed on to the invoicing tool.
 
     Returns:
         The invoices with `total`, their order, its user and lines.
@@ -99,7 +100,7 @@ def invoices(open_only: bool) -> QuerySet:
         .prefetch_related("order__lines__variant__item")
         .order_by("order_id")
     )
-    return queryset.exclude(total=F("amount")) if open_only else queryset
+    return queryset.exclude(total=F("amount"), send_error="") if open_only else queryset
 
 
 @transaction.atomic
@@ -132,7 +133,11 @@ def mark_invoiced(entries: Iterable[dict]) -> None:
         invoice.amount = invoice.total
         invoice.reference = entry.get("reference") or invoice.reference
         invoice.invoiced = now
-    audit.bulk_save(changed, ["amount", "reference", "invoiced"])
+        # Done by hand: what went wrong with the tool no longer matters.
+        invoice.send_error, invoice.send_status = "", None
+    audit.bulk_save(
+        changed, ["amount", "reference", "invoiced", "send_error", "send_status"]
+    )
 
 
 def _address(invoice: Invoice) -> str:

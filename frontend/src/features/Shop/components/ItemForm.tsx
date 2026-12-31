@@ -13,6 +13,7 @@ import { FieldErrors, fieldErrors, flattenMessages, responseData } from "../../.
 import { useDeleteItemMutation, useSaveItemMutation } from "../hooks/useShopQueries";
 import { Category, Item, ItemData, ItemState, localized, VatRate } from "../utils/Shop";
 import CategorySelect from "./CategorySelect";
+import CycleProductFields from "./CycleProductFields";
 import SizeFields, { SizeRow } from "./SizeFields";
 
 const LANGUAGE_FIELDS = [
@@ -23,12 +24,15 @@ const LANGUAGE_FIELDS = [
 
 const STATES: ItemState[] = ["available", "unavailable", "hidden"];
 
-type Values = Omit<ItemData, "category" | "vat_rate" | "variants" | "personalisation_max_length"> & {
-    category: string;
-    vat_rate: string;
-    personalisation_max_length: string;
-    variants: SizeRow[];
-};
+type CycleField = "cycle_product" | "cycle_product_de" | "cycle_product_fr";
+
+type Values = Omit<ItemData, "category" | "vat_rate" | "variants" | "personalisation_max_length" | CycleField> &
+    Record<CycleField, string> & {
+        category: string;
+        vat_rate: string;
+        personalisation_max_length: string;
+        variants: SizeRow[];
+    };
 
 type TextField = Extract<keyof Values, `${"name" | "description" | "info" | "personalisation_label"}${string}`>;
 
@@ -55,6 +59,9 @@ function initialValues(item: Item | undefined, vatRates: VatRate[]): Values {
         personalisation_label_fr: item?.personalisation_label_fr ?? "",
         personalisation_max_length: String(item?.personalisation_max_length ?? 30),
         made_to_order: item?.made_to_order ?? false,
+        cycle_product: item?.cycle_product ?? "",
+        cycle_product_de: item?.cycle_product_de ?? "",
+        cycle_product_fr: item?.cycle_product_fr ?? "",
         // The variant without a size stands for "no sizes", which the form shows as no rows.
         variants: (item?.variants ?? []).filter((v) => v.size).map((variant, key) => ({ ...variant, key })),
     };
@@ -68,6 +75,9 @@ function toData(values: Values): ItemData {
         vat_rate: Number(values.vat_rate),
         personalisation_max_length: Number(values.personalisation_max_length) || 30,
         made_to_order: values.personalised || values.made_to_order,
+        cycle_product: values.cycle_product || null,
+        cycle_product_de: values.cycle_product_de || null,
+        cycle_product_fr: values.cycle_product_fr || null,
         variants: values.variants.map(({ id, size, active }) => ({ id, size: size.trim(), active })),
     };
 }
@@ -154,6 +164,12 @@ function ItemForm({ item, categories, vatRates }: ItemFormProps) {
     return (
         <Form ref={formRef} onSubmit={handleSubmit} noValidate>
             <ErrorSummary messages={errors.general} />
+            <CycleProductFields
+                values={values}
+                errors={errors}
+                disabled={busy}
+                onChange={(changes) => setValues((previous) => ({ ...previous, ...changes }))}
+            />
             <Row xs={1} lg={3}>
                 {LANGUAGE_FIELDS.map(({ suffix, heading, wrap }) => {
                     const label = (field: string) => (wrap ? t(wrap, { field }) : field);

@@ -170,6 +170,30 @@ class ApprovalTests(CycleInvoiceTestCase):
         self.assertEqual(str(self.invoice().amount), "40.00")
 
 
+class OpenListTests(CycleInvoiceTestCase):
+    def open_rows(self):
+        self.client.force_authenticate(self.keeper)
+        return self.client.get(reverse("shop-invoices")).data
+
+    def test_a_failed_e_mail_stays_listed_until_it_is_sent(self):
+        self.tool.failures[("POST", "send-email")] = 400
+        self.start()
+        [row] = self.open_rows()
+        self.assertEqual((row["send_error"], row["total"]), ("refused", row["amount"]))
+        self.tool.failures.clear()
+        self.retry()
+        self.assertEqual(self.open_rows(), [])
+
+    def test_an_invoice_without_products_is_no_longer_noted_once_marked(self):
+        Item.objects.update(cycle_product=None)
+        self.start()
+        [row] = self.open_rows()
+        entry = {"id": row["id"], "total": row["total"]}
+        url = reverse("shop-invoices-mark")
+        self.client.post(url, {"invoices": [entry]}, format="json")
+        self.assertEqual(self.open_rows(), [])
+
+
 class ContactTests(CycleInvoiceTestCase):
     def party(self):
         [made] = self.tool.invoices.values()

@@ -314,4 +314,34 @@ describe("ordering", () => {
             invoices: [{ id: 2, total: "40.00", reference: "" }],
         });
     });
+
+    it("approves a draft of Cycle Invoice and shows what went wrong", async () => {
+        const user = userEvent.setup();
+        const invoice = {
+            id: 2,
+            number: 7,
+            user_name: "Lea",
+            ordered: "2026-12-31T10:00:00Z",
+            total: "40.00",
+            amount: "0.00",
+            reference: "INV-1",
+            lines: [{ ...ORDER.lines[0], quantity: 1 }],
+            step: "draft",
+            send_error: "refused",
+            send_status: 400,
+            can_send: true,
+        };
+        const answers = (getRequest as Mock).getMockImplementation()!;
+        (getRequest as Mock).mockImplementation(async (url: string) => {
+            if (url === "/api/shop/invoices/") return [invoice];
+            const answered = await answers(url);
+            return "permissions" in answered ? { ...answered, permissions: ["shop.change_invoice"] } : answered;
+        });
+        const { container } = show(<Invoices />);
+        expect(await screen.findByText(/Draft in Cycle Invoice/)).toBeVisible();
+        expect(screen.getByText(/refused the request\. \(HTTP 400\)/)).toBeVisible();
+        await expectNoAxeViolations(container);
+        await user.click(screen.getByRole("button", { name: "Approve and send" }));
+        expect(api.post).toHaveBeenLastCalledWith("/api/shop/invoices/2/send/");
+    });
 });
