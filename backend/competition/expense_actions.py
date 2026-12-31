@@ -35,7 +35,7 @@ STATE_FIELDS = [
 
 
 class ExpensesOutdated(APIException):
-    """The amounts the referee confirms are not the ones saved (any more)."""
+    """The amounts somebody confirms are not the ones saved (any more)."""
 
     status_code = status.HTTP_409_CONFLICT
     default_detail = gettext_lazy(
@@ -45,13 +45,13 @@ class ExpensesOutdated(APIException):
 
 
 def _lock_current(expense: Expense, seen: dict | None) -> Expense:
-    """Lock a row and check that the referee has seen its amounts.
+    """Lock a row and check that the amounts seen are the saved ones.
 
     The lock holds back changes of the row until the transaction ends.
 
     Args:
         expense: The row of the referee.
-        seen: The amounts the referee was shown (see
+        seen: The amounts shown to the referee or head referee (see
             expense_serializers.SeenSerializer); None if none were sent.
 
     Returns:
@@ -150,13 +150,23 @@ def request_confirmation(
 
 
 @transaction.atomic
-def head_confirm(event: Event, referee_id: int, now: datetime | None = None) -> Expense:
+def head_confirm(
+    event: Event, referee_id: int, seen: dict | None, now: datetime | None = None
+) -> Expense:
     """Confirm the change a referee made to their row.
 
+    Args:
+        event: The event.
+        referee_id: The referee of the row.
+        seen: The amounts the head referee was shown; None if none were sent.
+        now: The time, now by default.
+
     Raises:
+        ExpensesOutdated: If the amounts seen are not the saved ones.
         ValidationError: If there is nothing to confirm.
     """
-    expense = _row_of(event, referee_id)
+    expense = _lock_current(_row_of(event, referee_id), seen)
+    expense.event = event
     try:
         expense_flow.head_confirm(expense, now)
     except expense_flow.ExpenseFlowError as error:

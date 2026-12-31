@@ -94,7 +94,7 @@ class RequestSerializer(serializers.Serializer):
 
 
 class SeenSerializer(AmountsSerializer):
-    """The amounts the referee was shown when confirming: all of them."""
+    """The amounts shown to whoever confirms them: all of them."""
 
     travel = serializers.DecimalField(**{**AMOUNT, "required": True})
     meals = serializers.DecimalField(**{**AMOUNT, "required": True})

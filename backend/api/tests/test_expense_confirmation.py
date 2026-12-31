@@ -86,6 +86,12 @@ class ConfirmationTests(SheetTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.client.force_authenticate(self.anna)
 
+    def head_seen(self):
+        """The amounts of anna's row, as the sheet shows them to the invitor."""
+        rows = self.client.get(self.url).json()["rows"]
+        row = next(r for r in rows if r["referee"] == self.anna.referee.pk)
+        return seen_amounts(row)
+
     def assert_outdated(self, response):
         self.assertEqual(response.status_code, 409, response.content)
         self.assertIn("amounts have changed", response.json()["detail"])
@@ -208,10 +214,33 @@ class ConfirmationTests(SheetTestCase):
         url = reverse(
             "event-expenses-confirm", args=[self.event.pk, self.anna.referee.pk]
         )
-        self.assertEqual(self.client.post(url).status_code, 200)
+        seen = self.head_seen()
+        response = self.client.post(url, seen, format="json")
+        self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(self.state(self.anna).status, "confirmed")
         # Nothing left to confirm.
-        self.assertEqual(self.client.post(url).status_code, 400)
+        self.assertEqual(self.client.post(url, seen, format="json").status_code, 400)
+
+    def test_head_referee_cannot_confirm_outdated_amounts(self):
+        self.ask()
+        self.client.force_authenticate(self.anna)
+        self.patch_mine({"meals": "7"})
+        self.client.force_authenticate(self.invitor)
+        seen = self.head_seen()
+        # The referee changes their row again after the sheet was loaded.
+        self.client.force_authenticate(self.anna)
+        self.assertEqual(self.patch_mine({"meals": "70"}).status_code, 200)
+        self.client.force_authenticate(self.invitor)
+        url = reverse(
+            "event-expenses-confirm", args=[self.event.pk, self.anna.referee.pk]
+        )
+        response = self.client.post(url, seen, format="json")
+        self.assertEqual(response.status_code, 409, response.content)
+        # So does a page opened before the amounts were sent along.
+        self.assertEqual(self.client.post(url).status_code, 409)
+        self.assertEqual(self.state(self.anna).status, "referee_changed")
+        response = self.client.post(url, self.head_seen(), format="json")
+        self.assertEqual(response.status_code, 200, response.content)
 
     def test_locked_fields_cannot_change(self):
         self.ask(locked_fields=["travel", f"day:{self.day1.pk}"])
@@ -383,8 +412,8 @@ class ConfirmationQueryTests(SheetTestCase):
         }
         for method, url, body in (
             ("get", "event-expenses-mine", None),
-            ("patch", "event-expenses-mine", {"travel": "6", "seen": seen}),
-            ("post", "event-expenses-mine-confirm", seen),
+            ("patch", "event-expenses-mine", {"meals": "1", "seen": seen}),
+            ("post", "event-expenses-mine-confirm", {**seen, "meals": "1"}),
         ):
             with CaptureQueriesContext(connection) as ctx:
                 response = getattr(self.client, method)(
@@ -392,6 +421,15 @@ class ConfirmationQueryTests(SheetTestCase):
                 )
             self.assertIn(response.status_code, (200, 400), response.content)
             counts.append(len(ctx))
+        self.client.force_authenticate(self.invitor)
+        with CaptureQueriesContext(connection) as ctx:
+            response = self.client.post(
+                reverse("event-expenses-confirm", args=[event.pk, users[0].referee.pk]),
+                {**seen, "meals": "1"},
+                format="json",
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        counts.append(len(ctx))
         return counts
 
     def test_queries_do_not_grow_with_the_number_of_referees(self):

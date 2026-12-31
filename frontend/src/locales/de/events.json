@@ -427,6 +427,7 @@
       "confirm": "Bestätigen",
       "reopen": "Wieder öffnen",
       "stepFailed": "Das ging nicht. Bitte versuche es erneut.",
+      "outdated": "Die Beträge wurden inzwischen geändert. Bitte prüfe die neuen Werte und bestätige erneut.",
       "statuses": {
         "draft": "Entwurf",
         "requested": "Angefragt",
