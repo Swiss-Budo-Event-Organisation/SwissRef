@@ -93,8 +93,19 @@ class RequestSerializer(serializers.Serializer):
         return attrs
 
 
+class SeenSerializer(AmountsSerializer):
+    """The amounts the referee was shown when confirming: all of them."""
+
+    travel = serializers.DecimalField(**{**AMOUNT, "required": True})
+    meals = serializers.DecimalField(**{**AMOUNT, "required": True})
+    accommodation = serializers.DecimalField(**{**AMOUNT, "required": True})
+    days = DayAmountSerializer(many=True)
+
+
 class OwnSerializer(AmountsSerializer):
     """What a referee saves of their own row, with the IBAN if asked for."""
 
     # Not checked beyond its length: the field takes what the referee types.
     iban = serializers.CharField(max_length=34, required=False, allow_blank=False)
+    # Missing only from pages opened before it was sent: answered with 409.
+    seen = SeenSerializer(required=False)

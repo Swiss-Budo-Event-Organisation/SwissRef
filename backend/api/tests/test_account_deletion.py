@@ -15,6 +15,7 @@ from accounts import deletion
 from accounts.models import ANONYMISE_AFTER_DAYS
 from accounts.tasks import anonymise_deleted_accounts
 from accounts.tasks import delete_expired_registrations
+from calendars.models import CalendarFeed
 from competition.invitations import save_invitation
 from competition.invitations import send_invitation
 from competition.models import Application
@@ -148,6 +149,42 @@ class TestDeleteOwnAccount(AccountsTestCase):
             response.status_code,
             [status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN],
         )
+
+
+class TestCalendarFeed(AccountsTestCase):
+    """A deleted account loses its feed, and with it the link, right away."""
+
+    def turn_on(self, user):
+        feed = CalendarFeed.objects.create(user=user, enabled=True)
+        return reverse("calendar-feed-file", kwargs={"token": feed.token})
+
+    def test_deletion_removes_the_feed(self):
+        url = self.turn_on(self.jane)
+        self.turn_on(self.john)
+        self.assertEqual(self.delete_own(self.jane, "Jane Roe").status_code, 204)
+        self.assertFalse(CalendarFeed.objects.filter(user=self.jane).exists())
+        self.assertTrue(CalendarFeed.objects.filter(user=self.john).exists())
+
+        # Undoing the deletion doesn't bring the link back; a new one can be made.
+        deletion.restore_account(self.jane)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_authenticate(self.jane)
+        response = self.client.put(
+            reverse("calendar-feed"), {"enabled": True}, format="json"
+        )
+        self.assertNotIn(url, response.json()["url"])
+
+    def test_deactivation_keeps_the_feed(self):
+        self.turn_on(self.jane)
+        self.deactivate(self.jane)
+        self.assertTrue(CalendarFeed.objects.filter(user=self.jane).exists())
+
+    def test_anonymisation_removes_a_feed_left_over(self):
+        deletion.delete_account(self.jane, notify=False)
+        self.turn_on(self.jane)
+        deletion.anonymise(self.jane)
+        self.assertFalse(CalendarFeed.objects.filter(user=self.jane).exists())
 
 
 class TestStaffDeletes(AccountsTestCase):

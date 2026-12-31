@@ -33,12 +33,15 @@ function OwnExpenses({ event }: { event: number }) {
     const { t } = useTranslation(["events", "common"]);
     const queryClient = useQueryClient();
     const query = useOwnExpensesQuery(event);
-    const row = query.data;
-    const [edited, setDraft] = useState<RowDraft | null>(null);
+    // What the referee types, with the row they started from: the amounts they
+    // have seen stay those, also if the row is loaded again meanwhile.
+    const [edited, setEdited] = useState<{ base: OwnExpenseType; draft: RowDraft } | null>(null);
+    const row = edited?.base ?? query.data;
+    const [outdated, setOutdated] = useState(false);
     const [iban, setIban] = useState("");
     const [busy, setBusy] = useState(false);
     const [errors, setErrors] = useState<string[]>([]);
-    const draft = edited ?? (row ? rowDraft(row) : null);
+    const draft = edited?.draft ?? (row ? rowDraft(row) : null);
 
     function update(next: OwnExpenseType) {
         queryClient.setQueryData(queryKeys.ownExpenses(event), next);
@@ -50,7 +53,7 @@ function OwnExpenses({ event }: { event: number }) {
         });
         // A new IBAN is saved on the profile.
         queryClient.invalidateQueries({ queryKey: queryKeys.fullProfiles() });
-        setDraft(null);
+        setEdited(null);
         setIban("");
         setErrors([]);
     }
@@ -100,27 +103,38 @@ function OwnExpenses({ event }: { event: number }) {
     const fields = all.filter((f) => !(locked.has(f.key) && (f.saved === null || Number(f.saved) === 0)));
 
     function change(key: string, value: string) {
-        if (!draft) return;
-        setDraft(
-            key.startsWith("day:")
+        if (!row || !draft) return;
+        setEdited({
+            base: row,
+            draft: key.startsWith("day:")
                 ? { ...draft, days: { ...draft.days, [key.slice(4)]: value } }
                 : { ...draft, [key]: value },
-        );
+        });
     }
 
     // With unsaved changes, confirming saves them: the head referee then confirms the change.
     async function confirm() {
+        if (!row || !draft) return;
         setBusy(true);
+        setOutdated(false);
+        setErrors([]);
         try {
-            if (dirty && row && draft) {
+            if (dirty) {
                 update(await saveOwnExpenses(event, row, draft, iban.trim() === "" ? undefined : iban.trim()));
                 toast.success(t("expenses.own.sent"));
             } else {
-                update(await confirmOwnExpenses(event));
+                update(await confirmOwnExpenses(event, row));
                 toast.success(t("expenses.own.confirmed"));
             }
         } catch (error) {
-            setErrors(errorMessages(error, t("expenses.own.confirmFailed")));
+            if (httpStatus(error) === 409) {
+                // Show the saved amounts, for the referee to check again.
+                await query.refetch();
+                setEdited(null);
+                setOutdated(true);
+            } else {
+                setErrors(errorMessages(error, t("expenses.own.confirmFailed")));
+            }
         } finally {
             setBusy(false);
         }
@@ -192,6 +206,7 @@ function OwnExpenses({ event }: { event: number }) {
                         <Form.Text>{t("expenses.own.ibanHelp")}</Form.Text>
                     </Form.Group>
                 )}
+                {outdated && <Alert variant="warning">{t("expenses.own.outdated")}</Alert>}
                 {errors.length > 0 && (
                     <Alert variant="danger">
                         {errors.map((text) => (
