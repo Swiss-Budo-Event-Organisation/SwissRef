@@ -153,13 +153,18 @@ export async function requestConfirmation(event: number, request: ConfirmationRe
     return (await api.post<ExpenseSheetType>(`/api/events/${event}/expenses/request/`, request)).data;
 }
 
-/** The head referee confirms a change of a referee, or reopens a confirmed row. */
+/**
+ * The head referee confirms a change of a referee, or reopens a confirmed row.
+ * A confirmation sends the amounts of the row as shown.
+ */
 export async function expenseRowStep(
     event: number,
-    referee: number,
+    row: ExpenseRowType,
     step: "confirm" | "reopen",
 ): Promise<ExpenseSheetType> {
-    return (await api.post<ExpenseSheetType>(`/api/events/${event}/expenses/${referee}/${step}/`)).data;
+    const url = `/api/events/${event}/expenses/${row.referee}/${step}/`;
+    const body = step === "confirm" ? seenAmounts(row) : undefined;
+    return (await api.post<ExpenseSheetType>(url, body)).data;
 }
 
 export type ExpenseLogEntry = {
@@ -182,7 +187,7 @@ export async function getOwnExpenses(event: number, signal: AbortSignal): Promis
 }
 
 /**
- * The amounts of the row as shown to the referee. They are sent along when
+ * The amounts of the row as shown. They are sent along when
  * confirming: the server refuses with 409 if any of them is out of date.
  */
 export function seenAmounts(row: ExpenseRowType) {

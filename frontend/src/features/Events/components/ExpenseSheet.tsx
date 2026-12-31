@@ -8,7 +8,7 @@ import CollapsibleCard from "../../../components/CollapsibleCard";
 import LoadError from "../../../components/LoadError";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import SubmitButton from "../../../components/SubmitButton";
-import { errorMessages } from "../../../lib/errors";
+import { errorMessages, httpStatus } from "../../../lib/errors";
 import { formatDate, formatDateTime } from "../../../lib/helper";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useExpenseLogQuery, useExpenseSheetQuery } from "../hooks/useEventsQueries";
@@ -197,6 +197,7 @@ function ExpenseSheet({ event, onHide }: { event: number; onHide: () => void }) 
     const [busy, setBusy] = useState(false);
     const [requesting, setRequesting] = useState(false);
     const [errors, setErrors] = useState<string[]>([]);
+    const [outdated, setOutdated] = useState(false);
     const draft = edited ?? (sheet ? sheetDraft(sheet) : null);
 
     const columns: Column[] = sheet
@@ -214,6 +215,7 @@ function ExpenseSheet({ event, onHide }: { event: number; onHide: () => void }) 
         queryClient.invalidateQueries({ queryKey: queryKeys.dashboard() });
         setDraft(null);
         setErrors([]);
+        setOutdated(false);
     }
 
     function edit(change: (current: SheetDraft) => SheetDraft) {
@@ -253,9 +255,17 @@ function ExpenseSheet({ event, onHide }: { event: number; onHide: () => void }) 
 
     async function step(row: ExpenseRowType, action: "confirm" | "reopen") {
         try {
-            update(await expenseRowStep(event, row.referee, action));
+            update(await expenseRowStep(event, row, action));
         } catch (error) {
-            setErrors(errorMessages(error, t("expenses.sheet.stepFailed")));
+            if (httpStatus(error) !== 409) {
+                setErrors(errorMessages(error, t("expenses.sheet.stepFailed")));
+                return;
+            }
+            // Show the saved amounts instead, to be checked and confirmed again.
+            await query.refetch();
+            setDraft(null);
+            setErrors([]);
+            setOutdated(true);
         }
     }
 
@@ -428,6 +438,11 @@ function ExpenseSheet({ event, onHide }: { event: number; onHide: () => void }) 
                         </div>
                         <ExpenseHistory event={event} />
                     </>
+                )}
+                {outdated && (
+                    <Alert variant="warning" className="mt-3 mb-0">
+                        {t("expenses.sheet.outdated")}
+                    </Alert>
                 )}
                 {errors.length > 0 && (
                     <Alert variant="danger" className="mt-3 mb-0">
