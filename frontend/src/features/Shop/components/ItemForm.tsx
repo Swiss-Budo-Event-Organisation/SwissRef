@@ -47,7 +47,8 @@ function initialValues(item: Item | undefined, vatRates: VatRate[]): Values {
         info_fr: item?.info_fr ?? "",
         price: item?.price ?? "",
         vat_rate: String(item?.vat_rate ?? vatRate?.id ?? ""),
-        state: item?.state ?? "hidden",
+        // Out of stock follows from the stock; saving it as available leaves it so.
+        state: item?.state === "out_of_stock" ? "available" : (item?.state ?? "hidden"),
         personalised: item?.personalised ?? false,
         personalisation_label: item?.personalisation_label ?? "",
         personalisation_label_de: item?.personalisation_label_de ?? "",

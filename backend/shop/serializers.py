@@ -152,6 +152,29 @@ class ItemSerializer(serializers.ModelSerializer):
                 raise repeated
         return rows
 
+    def _keep_out_of_stock(self, attrs: dict) -> None:
+        """Keep "out of stock" to what the stock sets.
+
+        Editing an item that is out of stock leaves it so, unless it is made
+        to order now or set to unavailable or hidden.
+
+        Args:
+            attrs: The values sent.
+
+        Raises:
+            ValidationError: If an item is set to out of stock by hand.
+        """
+        out = Item.State.OUT_OF_STOCK
+        was_out = self.instance is not None and self.instance.state == out
+        state = attrs.get("state")
+        if state == out and not was_out:
+            raise serializers.ValidationError(
+                {"state": [_("This follows from the stock.")]}
+            )
+        if was_out and state in (None, *Item.ORDERABLE):
+            made = attrs.get("made_to_order", self.instance.made_to_order)
+            attrs["state"] = Item.State.AVAILABLE if made else out
+
     def validate(self, attrs: dict) -> dict:
         """Check the rules that involve several fields.
 
@@ -190,6 +213,7 @@ class ItemSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {"vat_rate": _("There is no VAT rate yet.")}
                 )
+        self._keep_out_of_stock(attrs)
         return attrs
 
     @transaction.atomic
@@ -270,6 +294,7 @@ class StockSerializer(serializers.ModelSerializer):
     name = serializers.CharField(source="item.name", read_only=True)
     name_de = serializers.CharField(source="item.name_de", read_only=True)
     name_fr = serializers.CharField(source="item.name_fr", read_only=True)
+    state = serializers.CharField(source="item.state", read_only=True)
 
     class Meta:
         model = Variant
@@ -279,6 +304,7 @@ class StockSerializer(serializers.ModelSerializer):
             "name",
             "name_de",
             "name_fr",
+            "state",
             "size",
             "active",
             "on_hand",
@@ -373,10 +399,14 @@ class StockCorrectionSerializer(serializers.ModelSerializer):
     variant = serializers.PrimaryKeyRelatedField(
         queryset=Variant.objects.filter(item__made_to_order=False)
     )
+    # Also makes the item of the size available or unavailable.
+    available = serializers.BooleanField(
+        write_only=True, required=False, allow_null=True, default=None
+    )
 
     class Meta:
         model = StockCorrection
-        fields = ["id", "variant", "quantity", "reason", "created"]
+        fields = ["id", "variant", "quantity", "reason", "created", "available"]
 
     def validate_quantity(self, quantity: int) -> int:
         """Refuse a change of nothing.
