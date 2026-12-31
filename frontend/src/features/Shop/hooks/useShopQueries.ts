@@ -22,6 +22,7 @@ import {
     saveStockSettings,
     StockSettings,
 } from "../utils/Stock";
+import { actOnOrder, getMadeToOrder, getManagedOrders, OrderAction, OrderFilter } from "../utils/Processing";
 import { cancelOrder, getOrders, NewOrder, Pieces, placeOrder } from "../utils/Orders";
 
 /** The items the user may see; hidden ones only come to those who keep the catalogue. */
@@ -151,4 +152,26 @@ export function usePlaceOrderMutation() {
 
 export function useCancelOrderMutation() {
     return useOrderMutation(({ id, lines }: { id: number; lines?: Pieces }) => cancelOrder(id, lines));
+}
+
+/** Everyone's orders of the status, for those who process them. */
+export function useManagedOrdersQuery(filter: OrderFilter) {
+    return useQuery({
+        queryKey: queryKeys.shopManagedOrders(filter),
+        queryFn: (obj) => getManagedOrders(filter, obj.signal),
+        ...REFETCH_ON_MOUNT,
+    });
+}
+
+export function useOrderActionMutation() {
+    return useOrderMutation((action: OrderAction) => actOnOrder(action));
+}
+
+/** The lines waiting for made-to-order goods. */
+export function useMadeToOrderQuery() {
+    return useQuery({
+        queryKey: queryKeys.shopMadeToOrder(),
+        queryFn: (obj) => getMadeToOrder(obj.signal),
+        ...REFETCH_ON_MOUNT,
+    });
 }

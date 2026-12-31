@@ -69,6 +69,10 @@ export const queryKeys = {
     shopDeliveries: () => ["shop", "deliveries"] as const,
     shopCorrections: () => ["shop", "corrections"] as const,
     shopOrders: () => ["shop", "orders"] as const,
+    // Everyone's orders, for those who process them; without a filter, all of them.
+    shopManagedOrders: (filter?: string) =>
+        filter ? (["shop", "managedOrders", filter] as const) : (["shop", "managedOrders"] as const),
+    shopMadeToOrder: () => ["shop", "madeToOrder"] as const,
 
     // Examinations: the list (by filter), one examination and what the user may do.
     examinations: () => ["examinations"] as const,

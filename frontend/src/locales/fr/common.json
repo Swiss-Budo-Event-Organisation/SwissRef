@@ -82,7 +82,8 @@
     "shopManage": "Gérer l’assortiment",
     "shopStock": "Stock",
     "shopBasket": "Panier",
-    "shopOrders": "Mes commandes"
+    "shopOrders": "Mes commandes",
+    "shopProcess": "Traiter les commandes"
   },
   "titles": {
     "assignment": "Attribuer les arbitres",
@@ -135,7 +136,8 @@
     "editShopItem": "Modifier l’article",
     "shopStock": "Stock",
     "shopBasket": "Panier",
-    "shopOrders": "Mes commandes"
+    "shopOrders": "Mes commandes",
+    "shopProcess": "Traiter les commandes"
   },
   "notFound": {
     "title": "Page introuvable",

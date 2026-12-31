@@ -18,6 +18,36 @@ urlpatterns = [
         views.OrderCancelView.as_view(),
         name="shop-order-cancel",
     ),
+    path(
+        "shop/manage/orders/",
+        views.ManageOrderListView.as_view(),
+        name="shop-manage-orders",
+    ),
+    path(
+        "shop/manage/orders/<int:pk>/start/",
+        views.OrderStartView.as_view(),
+        name="shop-order-start",
+    ),
+    path(
+        "shop/manage/orders/<int:pk>/handover/",
+        views.OrderHandOverView.as_view(),
+        name="shop-order-handover",
+    ),
+    path(
+        "shop/manage/orders/<int:pk>/cancel/",
+        views.ShopOrderCancelView.as_view(),
+        name="shop-order-shop-cancel",
+    ),
+    path(
+        "shop/made-to-order/",
+        views.MadeToOrderListView.as_view(),
+        name="shop-made-to-order",
+    ),
+    path(
+        "shop/made-to-order/csv/",
+        views.MadeToOrderExportView.as_view(),
+        name="shop-made-to-order-csv",
+    ),
     path("shop/stock/", views.StockListView.as_view(), name="shop-stock"),
     path(
         "shop/stock/<int:pk>/", views.StockDetailView.as_view(), name="shop-stock-size"

@@ -1929,3 +1929,41 @@ msgstr "%(name)s kann nicht gelöscht werden, solange Bestellungen im Shop offen
 
 msgid "Order cancelled"
 msgstr "Storniert"
+
+msgid "Reason of cancelling"
+msgstr "Stornierungsgrund"
+
+msgid "Handed over"
+msgstr "Übergeben"
+
+msgid "The order does not wait for that many."
+msgstr "Die Bestellung wartet nicht auf so viele."
+
+msgid "This is not made to order."
+msgstr "Das wird nicht auf Bestellung gefertigt."
+
+msgid "This order is not waiting to start."
+msgstr "Diese Bestellung wartet nicht auf die Bearbeitung."
+
+msgid "This order is not in progress."
+msgstr "Diese Bestellung ist nicht in Bearbeitung."
+
+msgid "Nothing is ready to hand over."
+msgstr "Nichts ist zur Übergabe bereit."
+
+msgid "That much is not ready."
+msgstr "So viel ist nicht bereit."
+
+#, python-format
+msgid "Your order %(number)s is ready"
+msgstr "Deine Bestellung %(number)s ist bereit"
+
+#, python-format
+msgid "Cancelled from your order %(number)s"
+msgstr "Aus deiner Bestellung %(number)s storniert"
+
+msgid "These goods are ready for you to collect:"
+msgstr "Diese Artikel kannst du abholen:"
+
+msgid "We have cancelled these from your order:"
+msgstr "Wir haben Folgendes aus deiner Bestellung storniert:"

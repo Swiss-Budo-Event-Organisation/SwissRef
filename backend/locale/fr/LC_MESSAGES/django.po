@@ -1933,3 +1933,41 @@ msgstr "%(name)s ne peut pas être supprimé tant que des commandes sont ouverte
 
 msgid "Order cancelled"
 msgstr "Annulée"
+
+msgid "Reason of cancelling"
+msgstr "Motif de l’annulation"
+
+msgid "Handed over"
+msgstr "Remis"
+
+msgid "The order does not wait for that many."
+msgstr "La commande n’en attend pas autant."
+
+msgid "This is not made to order."
+msgstr "Ceci n’est pas fait sur commande."
+
+msgid "This order is not waiting to start."
+msgstr "Cette commande n’attend pas d’être traitée."
+
+msgid "This order is not in progress."
+msgstr "Cette commande n’est pas en cours."
+
+msgid "Nothing is ready to hand over."
+msgstr "Rien n’est prêt à être remis."
+
+msgid "That much is not ready."
+msgstr "Cette quantité n’est pas prête."
+
+#, python-format
+msgid "Your order %(number)s is ready"
+msgstr "Votre commande %(number)s est prête"
+
+#, python-format
+msgid "Cancelled from your order %(number)s"
+msgstr "Annulé de votre commande %(number)s"
+
+msgid "These goods are ready for you to collect:"
+msgstr "Ces articles sont prêts à être retirés :"
+
+msgid "We have cancelled these from your order:"
+msgstr "Nous avons annulé ceci de votre commande :"

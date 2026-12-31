@@ -233,7 +233,7 @@ def _remove_details(user: User, account: Account, referee: Referee) -> None:
     Grade.all_objects.filter(referee__user=user).delete()
     # The orders stay as accounting records, without what the user wrote.
     OrderLine.objects.filter(order__user=user).update(personalisation="")
-    Order.objects.filter(user=user).update(remark="")
+    Order.objects.filter(user=user).update(remark="", cancel_reason="")
     EmailAddress.objects.filter(user=user).delete()
     Authenticator.objects.filter(user=user).delete()
     user.push_subscriptions.all().delete()

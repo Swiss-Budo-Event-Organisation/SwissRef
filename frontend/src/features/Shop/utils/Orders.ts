@@ -1,4 +1,5 @@
 import api, { getRequest } from "../../../lib/api";
+import { localized } from "./Shop";
 
 export type OrderStatus = "placed" | "in_progress" | "completed" | "cancelled";
 
@@ -13,7 +14,8 @@ export type OrderLine = {
     personalisation: string;
     quantity: number;
     cancelled: number;
-    /** The pieces at hand. */
+    handed_over: number;
+    /** The pieces at hand, not yet handed over. */
     reserved: number;
 };
 
@@ -21,6 +23,8 @@ export type Order = {
     id: number;
     status: OrderStatus;
     remark: string;
+    /** Why the shop cancelled, if it did. */
+    cancel_reason: string;
     created: string;
     /** Of what is not cancelled. */
     total: string;
@@ -46,4 +50,23 @@ export async function placeOrder(data: NewOrder) {
 /** Cancels the pieces, or without any the whole order. */
 export async function cancelOrder(id: number, lines?: Pieces) {
     await api.post(`/api/shop/orders/${id}/cancel/`, lines ? { lines } : {});
+}
+
+/** The pieces of a line still to hand over. */
+export function outstanding(line: OrderLine): number {
+    return line.quantity - line.cancelled - line.handed_over;
+}
+
+/** The colour of the badge of each status. */
+export const STATUS_COLOURS: Record<OrderStatus, string> = {
+    placed: "primary",
+    in_progress: "info",
+    completed: "success",
+    cancelled: "secondary",
+};
+
+/** The name and, if it has one, the size, e.g. "Shirt (M)". */
+export function lineName(line: OrderLine): string {
+    const name = localized(line, "name");
+    return line.size ? `${name} (${line.size})` : name;
 }

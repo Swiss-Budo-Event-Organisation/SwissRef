@@ -42,6 +42,7 @@ const ROWS = [
 function answer(rows: StockRow[] = ROWS) {
     (getRequest as Mock).mockImplementation(async (url: string) => {
         if (url === "/api/shop/stock/") return rows;
+        if (url === "/api/shop/made-to-order/") return [];
         if (url === "/api/shop/deliveries/") {
             return [{ id: 1, received_on: "2026-12-30", note: "Box 1", lines: [{ variant: 2, quantity: 5 }] }];
         }
@@ -168,5 +169,34 @@ describe("StockOverview", () => {
         answer([]);
         renderWithProviders(<StockOverview />);
         expect(await screen.findByText("There is nothing to keep in stock yet.")).toBeVisible();
+    });
+
+    it("books made-to-order goods for their order line", async () => {
+        const user = userEvent.setup();
+        (getRequest as Mock).mockImplementation(async (url: string) => {
+            if (url === "/api/shop/stock/") return [];
+            return [
+                {
+                    id: 8,
+                    order: 3,
+                    name: "Badge",
+                    name_de: "",
+                    name_fr: "",
+                    size: "",
+                    personalisation: "Ann",
+                    waiting: 1,
+                },
+            ];
+        });
+        await show();
+        expect(screen.getByRole("button", { name: "Export made to order (1)" })).toBeVisible();
+        await user.click(screen.getByRole("button", { name: "Book delivery" }));
+        const dialog = screen.getByRole("dialog");
+        await user.type(await within(dialog).findByLabelText("Badge “Ann”, order 3 (1 waiting)"), "1");
+        await user.click(within(dialog).getByRole("button", { name: "Book" }));
+        expect(api.post).toHaveBeenCalledWith(
+            "/api/shop/deliveries/",
+            expect.objectContaining({ lines: [{ order_line: 8, quantity: 1 }] }),
+        );
     });
 });

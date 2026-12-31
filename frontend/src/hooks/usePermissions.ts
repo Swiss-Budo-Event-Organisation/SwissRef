@@ -45,6 +45,7 @@ export const CHANGE_ITEMS = "shop.change_item";
 export const VIEW_STOCK = "shop.view_delivery";
 export const ORDER_ITEMS = "shop.add_order";
 export const VIEW_ORDERS = "shop.view_order";
+export const PROCESS_ORDERS = "shop.change_order";
 export const MANAGE_TASKS = "errorlog.manage_tasks";
 export const GRADE_ALL_EVENTS = "competition.grade_all_events";
 export const PURGE_APPLICATION = "competition.purge_application";

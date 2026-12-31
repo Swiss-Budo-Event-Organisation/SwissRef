@@ -97,7 +97,8 @@
     "minimumHelp": "Darunter erscheint die Grösse unter «Nachzubestellen».",
     "expectedOn": "Erwartete Lieferung",
     "expectedHelp": "Wird im Shop angezeigt, solange nichts an Lager ist.",
-    "saved": "Gespeichert."
+    "saved": "Gespeichert.",
+    "export": "Auf Bestellung exportieren ({{count}})"
   },
   "delivery": {
     "receivedOn": "Eingetroffen am",
@@ -108,7 +109,9 @@
     "addLine": "Artikel hinzufügen",
     "removeLine": "Artikel {{number}} entfernen",
     "book": "Erfassen",
-    "booked": "Lieferung erfasst."
+    "booked": "Lieferung erfasst.",
+    "madeToOrder": "Auf Bestellung gefertigt",
+    "arrived": "{{label}}, Bestellung {{order}} ({{count}} ausstehend)"
   },
   "correction": {
     "size": "Artikel",
@@ -174,6 +177,28 @@
     "cancelOrderTitle": "Bestellung {{number}} stornieren?",
     "keep": "Behalten",
     "cancelled": "Storniert.",
-    "cancelFailed": "Das Stornieren hat nicht geklappt. Versuche es erneut."
+    "cancelFailed": "Das Stornieren hat nicht geklappt. Versuche es erneut.",
+    "handedOver": "{{count}} übergeben",
+    "reason": "Vom Shop storniert: {{reason}}"
+  },
+  "process": {
+    "intro": "Bestellungen bearbeiten, übergeben und stornieren, was nicht geliefert werden kann.",
+    "forbidden": "Du darfst keine Bestellungen bearbeiten.",
+    "show": "Anzeigen",
+    "open": "Offene",
+    "none": "Es gibt keine solchen Bestellungen.",
+    "ready": "{{ready}} von {{count}} bereit",
+    "start": "In Bearbeitung nehmen",
+    "started": "Bestellung in Bearbeitung.",
+    "handOver": "Übergeben",
+    "handOverOf": "{{name}} übergeben",
+    "handOverReady": "Alles Bereite übergeben",
+    "handedOver": "Übergeben.",
+    "cancelPieces": "Stücke stornieren",
+    "howManyOf": "Wie viele von {{name}} stornieren",
+    "reason": "Grund",
+    "reasonHelp": "Die bestellende Person erhält ihn per E-Mail.",
+    "reasonNeeded": "Gib einen Grund an.",
+    "failed": "Das hat nicht geklappt. Versuche es erneut."
   }
 }

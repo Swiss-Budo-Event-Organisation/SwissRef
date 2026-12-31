@@ -6,7 +6,8 @@ import DateField from "../../../components/DateField";
 import FormField from "../../../components/FormField";
 import { FieldErrors, fieldErrors, flattenMessages, responseData } from "../../../lib/errors";
 import { invalidDateMessage, isDay, today } from "../../../lib/helper";
-import { useBookDeliveryMutation } from "../hooks/useShopQueries";
+import { useBookDeliveryMutation, useMadeToOrderQuery } from "../hooks/useShopQueries";
+import { localized } from "../utils/Shop";
 import { sizeName, StockRow } from "../utils/Stock";
 import BookingModal from "./BookingModal";
 
@@ -20,6 +21,9 @@ function DeliveryModal({ rows, onClose }: { rows: StockRow[]; onClose: () => voi
     const [note, setNote] = useState("");
     const [lines, setLines] = useState<Line[]>([{ key: 0, variant: "", quantity: "" }]);
     const [errors, setErrors] = useState<FieldErrors>({});
+    const madeToOrder = useMadeToOrderQuery();
+    // How many arrived of each waiting order line, by its id.
+    const [arrived, setArrived] = useState<Record<number, string>>({});
 
     const change = (key: number, values: Partial<Line>) =>
         setLines(lines.map((line) => (line.key === key ? { ...line, ...values } : line)));
@@ -35,9 +39,14 @@ function DeliveryModal({ rows, onClose }: { rows: StockRow[]; onClose: () => voi
                 received_on: receivedOn,
                 note: note.trim(),
                 // Lines left empty are not sent.
-                lines: lines
-                    .filter((line) => line.variant || line.quantity)
-                    .map((line) => ({ variant: Number(line.variant), quantity: Number(line.quantity) })),
+                lines: [
+                    ...lines
+                        .filter((line) => line.variant || line.quantity)
+                        .map((line) => ({ variant: Number(line.variant), quantity: Number(line.quantity) })),
+                    ...Object.entries(arrived)
+                        .filter(([, quantity]) => Number(quantity) > 0)
+                        .map(([id, quantity]) => ({ order_line: Number(id), quantity: Number(quantity) })),
+                ],
             });
             toast.success(t("delivery.booked"));
             onClose();
@@ -122,6 +131,33 @@ function DeliveryModal({ rows, onClose }: { rows: StockRow[]; onClose: () => voi
                     {t("delivery.addLine")}
                 </Button>
             </fieldset>
+            {madeToOrder.data && madeToOrder.data.length > 0 && (
+                <fieldset className="mt-3">
+                    <legend className="fs-6">{t("delivery.madeToOrder")}</legend>
+                    {madeToOrder.data.map((line) => {
+                        const name = `${localized(line, "name")}${line.size ? ` (${line.size})` : ""}`;
+                        const label = [name, line.personalisation && `“${line.personalisation}”`]
+                            .filter(Boolean)
+                            .join(" ");
+                        return (
+                            <FormField
+                                key={line.id}
+                                id={`arrived-${line.id}`}
+                                label={t("delivery.arrived", { label, order: line.order, count: line.waiting })}
+                            >
+                                <Form.Control
+                                    type="number"
+                                    inputMode="numeric"
+                                    min={0}
+                                    max={line.waiting}
+                                    value={arrived[line.id] ?? ""}
+                                    onChange={(e) => setArrived({ ...arrived, [line.id]: e.target.value })}
+                                />
+                            </FormField>
+                        );
+                    })}
+                </fieldset>
+            )}
         </BookingModal>
     );
 }

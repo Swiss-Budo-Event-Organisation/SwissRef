@@ -9,28 +9,15 @@ import { useConfirm } from "../../../hooks/useConfirm";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
 import { formatDate } from "../../../lib/helper";
 import { useCancelOrderMutation, useOrdersQuery } from "../hooks/useShopQueries";
-import { Order, OrderLine, OrderStatus } from "../utils/Orders";
-import { formatPrice, localized } from "../utils/Shop";
+import { lineName, Order, OrderLine, outstanding, STATUS_COLOURS } from "../utils/Orders";
+import { formatPrice } from "../utils/Shop";
 import BookingModal from "./BookingModal";
-
-const VARIANTS: Record<OrderStatus, string> = {
-    placed: "primary",
-    in_progress: "info",
-    completed: "success",
-    cancelled: "secondary",
-};
-
-/** The name and, if it has one, the size, e.g. "Shirt (M)". */
-function lineName(line: OrderLine): string {
-    const name = localized(line, "name");
-    return line.size ? `${name} (${line.size})` : name;
-}
 
 /** Asks how many of several pieces to cancel. */
 function CancelPiecesModal({ order, line, onClose }: { order: number; line: OrderLine; onClose: () => void }) {
     const { t } = useTranslation("shop");
     const cancel = useCancelOrderMutation();
-    const [quantity, setQuantity] = useState(String(line.quantity - line.cancelled));
+    const [quantity, setQuantity] = useState(String(outstanding(line)));
     const [errors, setErrors] = useState<FieldErrors>({});
 
     async function submit() {
@@ -58,7 +45,7 @@ function CancelPiecesModal({ order, line, onClose }: { order: number; line: Orde
                     type="number"
                     inputMode="numeric"
                     min={1}
-                    max={line.quantity - line.cancelled}
+                    max={outstanding(line)}
                     value={quantity}
                     onChange={(e) => setQuantity(e.target.value)}
                 />
@@ -94,7 +81,7 @@ function OrderCard({ order }: { order: Order }) {
 
     /** How far the goods of an open order are. */
     const progress = (line: OrderLine) => {
-        const left = line.quantity - line.cancelled;
+        const left = outstanding(line);
         if (!open || left === 0) return undefined;
         if (line.reserved >= left) return t("orders.ready");
         return line.reserved > 0 ? t("orders.partly", { ready: line.reserved, count: left }) : t("orders.waiting");
@@ -106,7 +93,7 @@ function OrderCard({ order }: { order: Order }) {
                 <h2 className="h5 mb-0 me-auto">
                     {t("orders.heading", { number: order.id, date: formatDate(order.created) })}
                 </h2>
-                <Badge bg={VARIANTS[order.status]} text={order.status === "in_progress" ? "dark" : undefined}>
+                <Badge bg={STATUS_COLOURS[order.status]} text={order.status === "in_progress" ? "dark" : undefined}>
                     {t(`orders.status.${order.status}`)}
                 </Badge>
             </Card.Header>
@@ -119,6 +106,11 @@ function OrderCard({ order }: { order: Order }) {
                             </span>
                             {line.personalisation && <span className="d-block small">“{line.personalisation}”</span>}
                             <span className="d-block small">{formatPrice(line.price)}</span>
+                            {line.handed_over > 0 && (
+                                <span className="d-block small text-body-secondary">
+                                    {t("orders.handedOver", { count: line.handed_over })}
+                                </span>
+                            )}
                             {progress(line) && (
                                 <span className="d-block small text-body-secondary">{progress(line)}</span>
                             )}
@@ -149,6 +141,9 @@ function OrderCard({ order }: { order: Order }) {
                     <Button variant="outline-danger" onClick={() => void cancelNow()}>
                         {t("orders.cancelOrder")}
                     </Button>
+                )}
+                {order.cancel_reason && (
+                    <span className="w-100 small">{t("orders.reason", { reason: order.cancel_reason })}</span>
                 )}
                 {order.remark && <span className="w-100 small text-pre-line">{order.remark}</span>}
             </Card.Body>

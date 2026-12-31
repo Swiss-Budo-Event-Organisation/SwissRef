@@ -10,6 +10,7 @@ import { Item } from "../utils/Shop";
 import BasketView from "./BasketView";
 import ItemDetail from "./ItemDetail";
 import OrderList from "./OrderList";
+import ProcessOrders from "./ProcessOrders";
 
 vi.mock("../../../lib/api", () => {
     const api = { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() };
@@ -47,6 +48,7 @@ const ORDER: Order = {
     id: 7,
     status: "placed",
     remark: "Soon",
+    cancel_reason: "",
     created: "2026-12-30T10:00:00Z",
     total: "120.00",
     lines: [
@@ -60,6 +62,7 @@ const ORDER: Order = {
             personalisation: "",
             quantity: 3,
             cancelled: 0,
+            handed_over: 0,
             reserved: 1,
         },
     ],
@@ -70,6 +73,9 @@ function answer({ items = [SHIRT], orders = [ORDER] } = {}) {
         if (url === "/api/shop/items/") return items;
         if (url === "/api/shop/categories/") return [{ id: 1, name: "Clothing", parent: null }];
         if (url === "/api/shop/orders/") return orders;
+        if (url.startsWith("/api/shop/manage/orders/")) {
+            return orders.map((order) => ({ ...order, user_name: "Nina Muster" }));
+        }
         return { first_name: "Nina", last_name: "Muster", permissions: ["shop.add_order"] };
     });
 }
@@ -174,5 +180,36 @@ describe("ordering", () => {
         show(<OrderList />);
         await screen.findByText("In progress");
         expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    });
+
+    it("starts, hands over and cancels orders with a reason", async () => {
+        const user = userEvent.setup();
+        const { container } = show(<ProcessOrders />);
+        await user.click(await screen.findByRole("button", { name: "Start" }));
+        expect(api.post).toHaveBeenLastCalledWith("/api/shop/manage/orders/7/start/", {});
+        expect(screen.getByText("Nina Muster")).toBeVisible();
+        expect(screen.getByText("1 of 3 ready")).toBeVisible();
+        await expectNoAxeViolations(container);
+
+        await user.click(screen.getByRole("button", { name: "Cancel order" }));
+        const dialog = screen.getByRole("dialog");
+        await user.click(within(dialog).getByRole("button", { name: "Cancel pieces" }));
+        expect(within(dialog).getByText("Give a reason.")).toBeVisible();
+        await user.type(within(dialog).getByLabelText(/^Reason/), "Sold out");
+        await user.click(within(dialog).getByRole("button", { name: "Cancel pieces" }));
+        expect(api.post).toHaveBeenLastCalledWith("/api/shop/manage/orders/7/cancel/", {
+            reason: "Sold out",
+            lines: [{ id: 71, quantity: 3 }],
+        });
+    });
+
+    it("hands over what is ready of an order in progress", async () => {
+        const user = userEvent.setup();
+        answer({ orders: [{ ...ORDER, status: "in_progress" }] });
+        show(<ProcessOrders />);
+        await user.click(await screen.findByRole("button", { name: "Hand over Shirt (M)" }));
+        expect(api.post).toHaveBeenLastCalledWith("/api/shop/manage/orders/7/handover/", {
+            lines: [{ id: 71, quantity: 1 }],
+        });
     });
 });

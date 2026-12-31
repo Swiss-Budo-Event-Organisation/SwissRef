@@ -157,9 +157,11 @@ Click map (desktop, logged in, starting on _Overview_, the start page after logi
 | 2      | Items of the shop · Manage catalogue                                     | _Shop_ menu → _Items_ · _Manage catalogue_                                        |
 | 2      | Stock of the shop                                                        | _Shop_ menu → _Stock_                                                             |
 | 2      | Basket · My orders of the shop                                           | _Shop_ menu → _Basket_ · _My orders_                                              |
+| 2      | Process orders of the shop                                               | _Shop_ menu → _Process orders_                                                    |
 | 3      | Book a delivery · Correct the stock · Minimum of a size                  | _Shop_ menu → _Stock_ → _Book delivery_ · _Correct stock_ · size                  |
 | 3      | Item of the shop                                                         | _Shop_ menu → _Items_ → item                                                      |
 | 4      | Add an item to the basket · Cancel an order or item                      | _Shop_ menu → _Items_ → item → _Add to basket_ · _My orders_ → cancel             |
+| 3      | Start, hand over or cancel an order · Export made-to-order goods         | _Shop_ menu → _Process orders_ → order · _Stock_ → _Export made to order_         |
 | 3      | Invitations of the chosen competitions (overview)                        | _Admin_ menu → _Assign referees_ → grid → _Save selection_ / _To the invitations_ |
 | 3      | Assignment grid                                                          | _Admin_ menu → _Assign referees_ → choose competitions → _Continue_               |
 | 2      | Exams (list, filters)                                                    | _Admin_ menu → _Exams_ (for those who may see exams)                              |

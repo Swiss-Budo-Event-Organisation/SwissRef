@@ -82,7 +82,8 @@
     "shopManage": "Manage catalogue",
     "shopStock": "Stock",
     "shopBasket": "Basket",
-    "shopOrders": "My orders"
+    "shopOrders": "My orders",
+    "shopProcess": "Process orders"
   },
   "titles": {
     "assignment": "Assign referees",
@@ -135,7 +136,8 @@
     "editShopItem": "Edit item",
     "shopStock": "Stock",
     "shopBasket": "Basket",
-    "shopOrders": "My orders"
+    "shopOrders": "My orders",
+    "shopProcess": "Process orders"
   },
   "notFound": {
     "title": "Page not found",
