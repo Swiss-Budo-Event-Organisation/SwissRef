@@ -12,6 +12,8 @@ import {
     useCanViewErrors,
     useCanViewPendingAccounts,
     useHasPermission,
+    CHANGE_ITEMS,
+    VIEW_ITEMS,
 } from "../hooks/usePermissions";
 import { useProfileLanguage } from "../features/Profile/hooks/useProfileLanguage";
 import { useProfileTheme } from "../features/Profile/hooks/useProfileTheme";
@@ -161,6 +163,18 @@ function EventsMenu() {
     return <PageMenu id="events-menu" title={t("nav.events")} pages={pages} />;
 }
 
+/** The menu of the shop, for those who may see it: the items, and keeping the catalogue for those who may. */
+function ShopMenu() {
+    const { t } = useTranslation();
+    const canView = useHasPermission(VIEW_ITEMS) === true;
+    const canKeep = useHasPermission(CHANGE_ITEMS) === true;
+    const pages = [
+        { to: "/shop", icon: "bi-bag", title: t("nav.shopItems"), show: canView },
+        { to: "/shop/manage", icon: "bi-pencil-square", title: t("nav.shopManage"), show: canKeep },
+    ];
+    return <PageMenu id="shop-menu" title={t("nav.shop")} pages={pages} />;
+}
+
 /**
  * The menu of the user pages: the list of all users for every logged-in
  * user, adding a user for those who may, and the accounts awaiting
@@ -245,6 +259,7 @@ export function Header() {
                         {loggedIn && (
                             <>
                                 <EventsMenu />
+                                <ShopMenu />
                                 <UsersMenu />
                                 <AdminMenu />
                                 <SystemMenu />

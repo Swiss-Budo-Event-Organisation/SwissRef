@@ -1769,3 +1769,12 @@ msgstr "Standardsatz"
 
 msgid "New items start with this rate. Without a default, they start with the first rate of the list."
 msgstr "Neue Artikel beginnen mit diesem Satz. Ohne Standardsatz beginnen sie mit dem ersten Satz der Liste."
+
+msgid "There is no VAT rate yet."
+msgstr "Es gibt noch keinen MwSt.-Satz."
+
+msgid "This is not a size of the item."
+msgstr "Das ist keine Grösse des Artikels."
+
+msgid "Items are still in this category."
+msgstr "In dieser Kategorie sind noch Artikel."

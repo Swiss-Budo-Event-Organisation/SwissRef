@@ -76,7 +76,10 @@
     "grades": "Noten",
     "exams": "Prüfungen",
     "mail": "E-Mail senden",
-    "errorLog": "Fehlerprotokoll"
+    "errorLog": "Fehlerprotokoll",
+    "shop": "Shop",
+    "shopItems": "Artikel",
+    "shopManage": "Sortiment verwalten"
   },
   "titles": {
     "assignment": "Kampfrichter zuteilen",
@@ -121,7 +124,12 @@
     "notFound": "Seite nicht gefunden",
     "errors": "Fehlerprotokoll",
     "error": "Fehler",
-    "legal": "Impressum und Datenschutz"
+    "legal": "Impressum und Datenschutz",
+    "shop": "Shop",
+    "shopItem": "Artikel",
+    "shopManage": "Sortiment verwalten",
+    "newShopItem": "Neuer Artikel",
+    "editShopItem": "Artikel bearbeiten"
   },
   "notFound": {
     "title": "Seite nicht gefunden",

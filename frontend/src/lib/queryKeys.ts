@@ -61,6 +61,11 @@ export const queryKeys = {
     invitation: (competition: number) => ["competition", competition, "invitation"] as const,
     attendance: (competition: number) => ["competition", competition, "attendance"] as const,
 
+    // The shop's catalogue: the items, their categories and the VAT rates.
+    shopItems: () => ["shop", "items"] as const,
+    shopCategories: () => ["shop", "categories"] as const,
+    shopVatRates: () => ["shop", "vatRates"] as const,
+
     // Examinations: the list (by filter), one examination and what the user may do.
     examinations: () => ["examinations"] as const,
     examinationPage: (filter: ExaminationFilter) => ["examinations", "list", filter] as const,

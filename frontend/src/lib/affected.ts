@@ -34,6 +34,8 @@ export const affected = {
     newUser: (): QueryKey[] => [queryKeys.profiles(), queryKeys.referees()],
     /** A user's details, also the logged-in user's own. */
     user: (): QueryKey[] => [...people(), queryKeys.fullProfiles()],
+    /** A change of the shop's items or categories. */
+    shopCatalogue: (): QueryKey[] => [queryKeys.shopItems(), queryKeys.shopCategories()],
     /** Examinations give licenses, which decide what a referee may apply for. */
     examination: (): QueryKey[] => [
         queryKeys.examinations(),
