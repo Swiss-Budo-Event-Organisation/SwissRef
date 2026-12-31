@@ -24,7 +24,7 @@ describe("the event creation and edit pages", () => {
         await user.selectOptions(screen.getByRole("combobox", { name: "Venue" }), "Dojo Bern");
 
         const day1 = within(screen.getByRole("region", { name: "Day 1" }));
-        fireEvent.change(day1.getByLabelText(/^Date/), { target: { value: "2030-12-01" } });
+        fireEvent.change(day1.getByLabelText(/^Date/), { target: { value: "01/12/2030" } });
         await user.click(day1.getByLabelText(/^Categories/));
         await user.type(screen.getByLabelText("Search categories"), "reg");
         expect(screen.queryByRole("option", { name: "National" })).not.toBeInTheDocument();
@@ -46,7 +46,7 @@ describe("the event creation and edit pages", () => {
 
         await user.click(day1.getByRole("button", { name: /Copy to next day/ }));
         const day2 = within(screen.getByRole("region", { name: "Day 2" }));
-        expect(day2.getByLabelText(/^Date/)).toHaveValue("2030-12-02");
+        expect(day2.getByLabelText(/^Date/)).toHaveValue("02/12/2030");
         await user.clear(day2.getByLabelText("Referees needed"));
         await user.type(day2.getByLabelText("Referees needed"), "8");
 
@@ -88,7 +88,7 @@ describe("the event creation and edit pages", () => {
         await user.type(screen.getByLabelText(/^Name/), "Swiss Open");
         await user.selectOptions(screen.getByRole("combobox", { name: "Venue" }), "Dojo Bern");
         const day1 = within(screen.getByRole("region", { name: "Day 1" }));
-        fireEvent.change(day1.getByLabelText(/^Date/), { target: { value: "2030-12-01" } });
+        fireEvent.change(day1.getByLabelText(/^Date/), { target: { value: "01/12/2030" } });
         await user.click(day1.getByLabelText(/^Categories/));
         await user.click(screen.getByRole("option", { name: "National" }));
         await user.selectOptions(day1.getByLabelText(/^Invited by/), "John Doe");
@@ -120,7 +120,7 @@ describe("the event creation and edit pages", () => {
         await user.type(await screen.findByLabelText(/^Name/), "Swiss Open");
         await user.selectOptions(screen.getByRole("combobox", { name: "Venue" }), "Dojo Bern");
         const day1 = within(screen.getByRole("region", { name: "Day 1" }));
-        fireEvent.change(day1.getByLabelText(/^Date/), { target: { value: "2030-12-01" } });
+        fireEvent.change(day1.getByLabelText(/^Date/), { target: { value: "01/12/2030" } });
         await user.click(day1.getByLabelText(/^Categories/));
         await user.type(screen.getByLabelText("Search categories"), "national{Enter}");
         await user.selectOptions(day1.getByLabelText(/^Invited by/), "John Doe");
@@ -198,7 +198,7 @@ describe("the event creation and edit pages", () => {
         await user.type(screen.getByLabelText(/^Street/), "Hallenstrasse");
         await user.type(screen.getByLabelText(/^City/), "Zurich");
         const day1 = within(screen.getByRole("region", { name: "Day 1" }));
-        fireEvent.change(day1.getByLabelText(/^Date/), { target: { value: "2030-12-01" } });
+        fireEvent.change(day1.getByLabelText(/^Date/), { target: { value: "01/12/2030" } });
         await user.click(day1.getByLabelText(/^Categories/));
         await user.type(screen.getByLabelText("Search categories"), "region{Enter}");
         expect(day1.getByLabelText(/^Categories/)).toHaveTextContent("Region 1");
@@ -232,7 +232,7 @@ describe("the event creation and edit pages", () => {
         expect(name).toHaveValue("Swiss Open");
         expect(screen.getByRole("combobox", { name: "Venue" })).toHaveValue("1");
         const day1 = within(screen.getByRole("region", { name: "Day 1" }));
-        expect(day1.getByLabelText(/^Date/)).toHaveValue("2030-12-01");
+        expect(day1.getByLabelText(/^Date/)).toHaveValue("01/12/2030");
         expect(day1.getByLabelText(/^End/)).toHaveValue("17:00");
         expect(day1.getByLabelText(/^Categories/)).toHaveTextContent("National");
         expect(day1.getByLabelText("Referees needed")).toHaveValue(12);

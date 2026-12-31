@@ -52,11 +52,12 @@ describe("PastEventFilterForm", () => {
         await user.click(screen.getByRole("button", { name: "Advanced filter" }));
         expect(form().queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
 
-        fireEvent.change(form().getByLabelText("Starting from"), { target: { value: "2030-01-01" } });
-        fireEvent.change(form().getByLabelText("Starting until"), { target: { value: "2030-06-30" } });
+        fireEvent.change(form().getByLabelText("Starting from"), { target: { value: "01/01/2030" } });
+        fireEvent.change(form().getByLabelText("Starting until"), { target: { value: "30/06/2030" } });
         // Each date limits the other.
-        expect(form().getByLabelText("Starting from")).toHaveAttribute("max", "2030-06-30");
-        expect(form().getByLabelText("Starting until")).toHaveAttribute("min", "2030-01-01");
+        const [from, until] = document.querySelectorAll('input[type="date"]');
+        expect(from).toHaveAttribute("max", "2030-06-30");
+        expect(until).toHaveAttribute("min", "2030-01-01");
         await user.type(form().getByLabelText("Location"), "Bern");
         // Before the category menu opens: its items lack a role="menu" parent (see MultiSelectDropdown.test.tsx).
         await expectNoAxeViolations();

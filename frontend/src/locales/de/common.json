@@ -197,6 +197,8 @@
   },
   "date": {
     "pick": "Datum wählen",
-    "invalid": "Gib das Datum als {{example}} ein."
+    "invalid": "Gib das Datum als {{example}} ein.",
+    "invalidDateTime": "Gib das Datum als {{example}} und eine Uhrzeit ein.",
+    "time": "Uhrzeit"
   }
 }
