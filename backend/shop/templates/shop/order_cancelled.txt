@@ -1,0 +1,10 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate %}Dear {{ name }}{% endblocktranslate %}
+
+{% translate "We have cancelled these from your order:" %}
+{% for line in lines %}
+- {{ line.pieces }} x {{ line.shown_name }}{% if line.size %} ({{ line.size }}){% endif %}{% if line.personalisation %}: "{{ line.personalisation }}"{% endif %}{% endfor %}
+
+{% translate "Reason" %}: {{ reason }}
+
+{{ url }}
+{% endautoescape %}

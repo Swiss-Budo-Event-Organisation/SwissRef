@@ -76,7 +76,15 @@
     "grades": "Noten",
     "exams": "Prüfungen",
     "mail": "E-Mail senden",
-    "errorLog": "Fehlerprotokoll"
+    "errorLog": "Fehlerprotokoll",
+    "shop": "Shop",
+    "shopItems": "Artikel",
+    "shopManage": "Sortiment verwalten",
+    "shopStock": "Lager",
+    "shopBasket": "Warenkorb",
+    "shopOrders": "Meine Bestellungen",
+    "shopProcess": "Bestellungen bearbeiten",
+    "shopInvoices": "Rechnungen"
   },
   "titles": {
     "assignment": "Kampfrichter zuteilen",
@@ -121,7 +129,17 @@
     "notFound": "Seite nicht gefunden",
     "errors": "Fehlerprotokoll",
     "error": "Fehler",
-    "legal": "Impressum und Datenschutz"
+    "legal": "Impressum und Datenschutz",
+    "shop": "Shop",
+    "shopItem": "Artikel",
+    "shopManage": "Sortiment verwalten",
+    "newShopItem": "Neuer Artikel",
+    "editShopItem": "Artikel bearbeiten",
+    "shopStock": "Lager",
+    "shopBasket": "Warenkorb",
+    "shopOrders": "Meine Bestellungen",
+    "shopProcess": "Bestellungen bearbeiten",
+    "shopInvoices": "Rechnungen"
   },
   "notFound": {
     "title": "Seite nicht gefunden",
@@ -184,5 +202,11 @@
     "confirmLabel": "Gib zur Bestätigung {{name}} ein",
     "notify": "Die Person per E-Mail informieren",
     "deleting": "Wird gelöscht…"
+  },
+  "date": {
+    "pick": "Datum wählen",
+    "invalid": "Gib das Datum als {{example}} ein.",
+    "invalidDateTime": "Gib das Datum als {{example}} und eine Uhrzeit ein.",
+    "time": "Uhrzeit"
   }
 }

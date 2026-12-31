@@ -22,6 +22,17 @@ function useCurrentUser(read: (user: CurrentUser) => boolean): boolean | undefin
     return read(query.data);
 }
 
+/** The name of the logged-in user, "" while it is not loaded. */
+export function useUserName(): string {
+    const id = getUser();
+    const query = useQuery({
+        queryKey: queryKeys.fullProfile(id),
+        queryFn: (obj) => getProfile(id as number, obj.signal),
+        enabled: id !== undefined,
+    });
+    return [query.data?.first_name, query.data?.last_name].filter(Boolean).join(" ");
+}
+
 /** Whether the logged-in user has a model permission such as "competition.add_event". */
 export function useHasPermission(permission: string): boolean | undefined {
     return useCurrentUser((user) => (user.permissions ?? []).includes(permission));
@@ -29,6 +40,15 @@ export function useHasPermission(permission: string): boolean | undefined {
 
 export const VIEW_LOG = "audit.view_logentry";
 export const VIEW_ERRORS = "errorlog.view_errorlog";
+export const VIEW_ITEMS = "shop.view_item";
+export const CHANGE_ITEMS = "shop.change_item";
+export const VIEW_STOCK = "shop.view_delivery";
+export const ORDER_ITEMS = "shop.add_order";
+export const VIEW_ORDERS = "shop.view_order";
+export const PROCESS_ORDERS = "shop.change_order";
+export const VIEW_INVOICES = "shop.view_invoice";
+export const MARK_INVOICED = "shop.change_invoice";
+export const MARK_COLLECTION = "shop.add_collectionpoint";
 export const MANAGE_TASKS = "errorlog.manage_tasks";
 export const GRADE_ALL_EVENTS = "competition.grade_all_events";
 export const PURGE_APPLICATION = "competition.purge_application";

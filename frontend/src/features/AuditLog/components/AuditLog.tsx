@@ -1,3 +1,4 @@
+import DateField from "../../../components/DateField";
 import { type ChangeEvent, useState } from "react";
 import { Badge, Button, Col, Form, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -184,13 +185,25 @@ function Filters({ filter, types, onChange }: FilterProps) {
                     <Form.Label htmlFor="audit-since" className="small mb-0">
                         {t("filter.since")}
                     </Form.Label>
-                    <Form.Control id="audit-since" size="sm" type="date" value={filter.since} onChange={set("since")} />
+                    <DateField
+                        id="audit-since"
+                        size="sm"
+                        onlyDays
+                        value={filter.since}
+                        onChange={(since) => onChange({ ...filter, since })}
+                    />
                 </Col>
                 <Col xs={6} md>
                     <Form.Label htmlFor="audit-until" className="small mb-0">
                         {t("filter.until")}
                     </Form.Label>
-                    <Form.Control id="audit-until" size="sm" type="date" value={filter.until} onChange={set("until")} />
+                    <DateField
+                        id="audit-until"
+                        size="sm"
+                        onlyDays
+                        value={filter.until}
+                        onChange={(until) => onChange({ ...filter, until })}
+                    />
                 </Col>
                 <Col xs="auto">
                     <Button

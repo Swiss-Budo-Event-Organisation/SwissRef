@@ -12,6 +12,13 @@ import {
     useCanViewErrors,
     useCanViewPendingAccounts,
     useHasPermission,
+    CHANGE_ITEMS,
+    VIEW_ITEMS,
+    VIEW_STOCK,
+    ORDER_ITEMS,
+    VIEW_ORDERS,
+    PROCESS_ORDERS,
+    VIEW_INVOICES,
 } from "../hooks/usePermissions";
 import { useProfileLanguage } from "../features/Profile/hooks/useProfileLanguage";
 import { useProfileTheme } from "../features/Profile/hooks/useProfileTheme";
@@ -161,6 +168,28 @@ function EventsMenu() {
     return <PageMenu id="events-menu" title={t("nav.events")} pages={pages} />;
 }
 
+/** The menu of the shop, for those who may see it: the items, and keeping the catalogue for those who may. */
+function ShopMenu() {
+    const { t } = useTranslation();
+    const canView = useHasPermission(VIEW_ITEMS) === true;
+    const canKeep = useHasPermission(CHANGE_ITEMS) === true;
+    const canStock = useHasPermission(VIEW_STOCK) === true;
+    const canOrder = useHasPermission(ORDER_ITEMS) === true;
+    const canSeeOrders = useHasPermission(VIEW_ORDERS) === true;
+    const canProcess = useHasPermission(PROCESS_ORDERS) === true;
+    const canInvoice = useHasPermission(VIEW_INVOICES) === true;
+    const pages = [
+        { to: "/shop", icon: "bi-bag", title: t("nav.shopItems"), show: canView },
+        { to: "/shop/basket", icon: "bi-basket", title: t("nav.shopBasket"), show: canOrder },
+        { to: "/shop/orders", icon: "bi-receipt", title: t("nav.shopOrders"), show: canSeeOrders },
+        { to: "/shop/process", icon: "bi-clipboard-check", title: t("nav.shopProcess"), show: canProcess },
+        { to: "/shop/invoices", icon: "bi-cash-coin", title: t("nav.shopInvoices"), show: canInvoice },
+        { to: "/shop/manage", icon: "bi-pencil-square", title: t("nav.shopManage"), show: canKeep },
+        { to: "/shop/stock", icon: "bi-box-seam", title: t("nav.shopStock"), show: canStock },
+    ];
+    return <PageMenu id="shop-menu" title={t("nav.shop")} pages={pages} />;
+}
+
 /**
  * The menu of the user pages: the list of all users for every logged-in
  * user, adding a user for those who may, and the accounts awaiting
@@ -245,6 +274,7 @@ export function Header() {
                         {loggedIn && (
                             <>
                                 <EventsMenu />
+                                <ShopMenu />
                                 <UsersMenu />
                                 <AdminMenu />
                                 <SystemMenu />

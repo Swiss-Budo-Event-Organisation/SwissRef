@@ -1649,3 +1649,407 @@ msgstr "Gesendet von %(name)s über SwissRef."
 
 msgid "Can send e-mails to users"
 msgstr "Darf Benutzern E-Mails senden"
+
+msgid "Shop"
+msgstr "Shop"
+
+msgid "Name (German)"
+msgstr "Name (Deutsch)"
+
+msgid "Name (French)"
+msgstr "Name (Französisch)"
+
+msgid "Shop category"
+msgstr "Shop-Kategorie"
+
+msgid "Shop categories"
+msgstr "Shop-Kategorien"
+
+msgid "A category cannot be below itself."
+msgstr "Eine Kategorie kann nicht sich selbst untergeordnet sein."
+
+msgid "Rate (%)"
+msgstr "Satz (%)"
+
+msgid "VAT rate"
+msgstr "MWST-Satz"
+
+msgid "VAT rates"
+msgstr "MWST-Sätze"
+
+msgid "Available"
+msgstr "Verfügbar"
+
+msgid "Currently unavailable"
+msgstr "Zurzeit nicht verfügbar"
+
+msgid "Description (German)"
+msgstr "Beschreibung (Deutsch)"
+
+msgid "Description (French)"
+msgstr "Beschreibung (Französisch)"
+
+msgid "Notice"
+msgstr "Hinweis"
+
+msgid "Shown prominently on the page of the item."
+msgstr "Wird auf der Seite des Artikels deutlich angezeigt."
+
+msgid "Notice (German)"
+msgstr "Hinweis (Deutsch)"
+
+msgid "Notice (French)"
+msgstr "Hinweis (Französisch)"
+
+msgid "Price (CHF)"
+msgstr "Preis (CHF)"
+
+msgid "Including VAT."
+msgstr "Inklusive MWST."
+
+msgid "State"
+msgstr "Zustand"
+
+msgid "Personalised"
+msgstr "Personalisiert"
+
+msgid "Label of the personalisation text"
+msgstr "Bezeichnung des Personalisierungstexts"
+
+msgid "Label of the personalisation text (German)"
+msgstr "Bezeichnung des Personalisierungstexts (Deutsch)"
+
+msgid "Label of the personalisation text (French)"
+msgstr "Bezeichnung des Personalisierungstexts (Französisch)"
+
+msgid "Longest personalisation text"
+msgstr "Maximale Länge des Personalisierungstexts"
+
+msgid "Made to order"
+msgstr "Wird auf Bestellung angefertigt"
+
+msgid "No stock is kept; it is procured for each order."
+msgstr "Ohne Lagerbestand; wird für jede Bestellung beschafft."
+
+msgid "Item"
+msgstr "Artikel"
+
+msgid "Items"
+msgstr "Artikel"
+
+msgid "Personalised items are made to order."
+msgstr "Personalisierte Artikel werden auf Bestellung angefertigt."
+
+msgid "Size"
+msgstr "Grösse"
+
+msgid "Empty for an item without sizes."
+msgstr "Leer bei einem Artikel ohne Grössen."
+
+msgid "Position"
+msgstr "Position"
+
+msgid "The sizes are listed in this order."
+msgstr "Die Grössen werden in dieser Reihenfolge aufgeführt."
+
+msgid "Variant"
+msgstr "Variante"
+
+msgid "Variants"
+msgstr "Varianten"
+
+msgid "The item already has this size."
+msgstr "Der Artikel hat diese Grösse bereits."
+
+msgid "Give every variant a size, or keep a single one without a size."
+msgstr "Gib jeder Variante eine Grösse oder behalte eine einzige ohne Grösse."
+
+msgid "Default rate"
+msgstr "Standardsatz"
+
+msgid "New items start with this rate. Without a default, they start with the first rate of the list."
+msgstr "Neue Artikel beginnen mit diesem Satz. Ohne Standardsatz beginnen sie mit dem ersten Satz der Liste."
+
+msgid "There is no VAT rate yet."
+msgstr "Es gibt noch keinen MwSt.-Satz."
+
+msgid "This is not a size of the item."
+msgstr "Das ist keine Grösse des Artikels."
+
+msgid "Items are still in this category."
+msgstr "In dieser Kategorie sind noch Artikel."
+
+msgid "There is not that much in stock."
+msgstr "So viel ist nicht an Lager."
+
+msgid "A size is listed twice."
+msgstr "Eine Grösse ist doppelt aufgeführt."
+
+msgid "No stock is kept of this."
+msgstr "Davon wird kein Lagerbestand geführt."
+
+msgid "Enter a change other than 0."
+msgstr "Gib eine Änderung ungleich 0 ein."
+
+msgid "There is still stock of this item."
+msgstr "Von diesem Artikel ist noch etwas an Lager."
+
+msgid "A size with bookings cannot be removed. Switch it off."
+msgstr "Eine Grösse mit Buchungen kann nicht entfernt werden. Schalte sie aus."
+
+msgid "An item with bookings cannot be deleted. Hide it."
+msgstr "Ein Artikel mit Buchungen kann nicht gelöscht werden. Blende ihn aus."
+
+msgid "In stock"
+msgstr "An Lager"
+
+msgid "Minimum stock"
+msgstr "Mindestbestand"
+
+msgid "Below this, the size is listed to restock."
+msgstr "Darunter wird die Grösse zum Nachbestellen aufgeführt."
+
+msgid "Expected delivery"
+msgstr "Erwartete Lieferung"
+
+msgid "Received on"
+msgstr "Eingetroffen am"
+
+msgid "Note"
+msgstr "Bemerkung"
+
+msgid "Booked by"
+msgstr "Erfasst von"
+
+msgid "Delivery"
+msgstr "Lieferung"
+
+msgid "Deliveries"
+msgstr "Lieferungen"
+
+msgid "Delivery line"
+msgstr "Lieferposition"
+
+msgid "Delivery lines"
+msgstr "Lieferpositionen"
+
+msgid "Quantity"
+msgstr "Anzahl"
+
+msgid "Change"
+msgstr "Änderung"
+
+msgid "Negative to take away."
+msgstr "Negativ, um abzuziehen."
+
+msgid "Reason"
+msgstr "Grund"
+
+msgid "Stock correction"
+msgstr "Bestandeskorrektur"
+
+msgid "Stock corrections"
+msgstr "Bestandeskorrekturen"
+
+msgid "Reserved"
+msgstr "Reserviert"
+
+msgid "Ordered, not in stock"
+msgstr "Bestellt, nicht an Lager"
+
+msgid "Placed"
+msgstr "Aufgegeben"
+
+msgid "In progress"
+msgstr "In Bearbeitung"
+
+msgid "Completed"
+msgstr "Abgeschlossen"
+
+msgid "Order"
+msgstr "Bestellung"
+
+msgid "Orders"
+msgstr "Bestellungen"
+
+msgid "Order line"
+msgstr "Bestellposition"
+
+msgid "Order lines"
+msgstr "Bestellpositionen"
+
+msgid "Personalisation"
+msgstr "Personalisierung"
+
+msgid "An item is no longer available."
+msgstr "Ein Artikel ist nicht mehr verfügbar."
+
+#, python-format
+msgid "%(name)s is not available at the moment."
+msgstr "%(name)s ist zurzeit nicht verfügbar."
+
+#, python-format
+msgid "The price of %(name)s has changed. Check it and order again."
+msgstr "Der Preis von %(name)s hat sich geändert. Prüfe ihn und bestelle erneut."
+
+#, python-format
+msgid "Enter the text for %(name)s."
+msgstr "Gib den Text für %(name)s ein."
+
+#, python-format
+msgid "%(name)s cannot be personalised."
+msgstr "%(name)s kann nicht personalisiert werden."
+
+#, python-format
+msgid "The text for %(name)s is too long."
+msgstr "Der Text für %(name)s ist zu lang."
+
+msgid "This order can no longer be cancelled."
+msgstr "Diese Bestellung kann nicht mehr storniert werden."
+
+msgid "There is not that much left to cancel."
+msgstr "So viel ist nicht mehr zu stornieren."
+
+msgid "There are open orders of this item."
+msgstr "Für diesen Artikel gibt es offene Bestellungen."
+
+#, python-format
+msgid "Your order %(number)s"
+msgstr "Deine Bestellung %(number)s"
+
+msgid "We have received your order:"
+msgstr "Wir haben deine Bestellung erhalten:"
+
+msgid "You can see your order, and cancel it until it is in progress, here:"
+msgstr "Hier siehst du deine Bestellung und kannst sie stornieren, bis sie in Bearbeitung ist:"
+
+#, python-format
+msgid "%(name)s cannot be deleted while having open orders in the shop. Complete or cancel them first."
+msgstr "%(name)s kann nicht gelöscht werden, solange Bestellungen im Shop offen sind. Schliesse oder storniere sie zuerst."
+
+msgid "Order cancelled"
+msgstr "Storniert"
+
+msgid "Reason of cancelling"
+msgstr "Stornierungsgrund"
+
+msgid "Handed over"
+msgstr "Übergeben"
+
+msgid "The order does not wait for that many."
+msgstr "Die Bestellung wartet nicht auf so viele."
+
+msgid "This is not made to order."
+msgstr "Das wird nicht auf Bestellung gefertigt."
+
+msgid "This order is not waiting to start."
+msgstr "Diese Bestellung wartet nicht auf die Bearbeitung."
+
+msgid "This order is not in progress."
+msgstr "Diese Bestellung ist nicht in Bearbeitung."
+
+msgid "Nothing is ready to hand over."
+msgstr "Nichts ist zur Übergabe bereit."
+
+msgid "That much is not ready."
+msgstr "So viel ist nicht bereit."
+
+#, python-format
+msgid "Your order %(number)s is ready"
+msgstr "Deine Bestellung %(number)s ist bereit"
+
+#, python-format
+msgid "Cancelled from your order %(number)s"
+msgstr "Aus deiner Bestellung %(number)s storniert"
+
+msgid "These goods are ready for you to collect:"
+msgstr "Diese Artikel kannst du abholen:"
+
+msgid "We have cancelled these from your order:"
+msgstr "Wir haben Folgendes aus deiner Bestellung storniert:"
+
+msgid "Collection event"
+msgstr "Abholanlass"
+
+msgid "Collection events"
+msgstr "Abholanlässe"
+
+msgid "Last day to choose it"
+msgstr "Letzter Tag zur Auswahl"
+
+msgid "This event cannot be chosen for collecting."
+msgstr "Dieser Anlass kann nicht zum Abholen gewählt werden."
+
+msgid "This order can no longer be changed."
+msgstr "Diese Bestellung kann nicht mehr geändert werden."
+
+#, python-format
+msgid "Packing list: %(event)s, %(date)s"
+msgstr "Packliste: %(event)s, %(date)s"
+
+msgid "There is nothing to take."
+msgstr "Es gibt nichts mitzunehmen."
+
+msgid "In all"
+msgstr "Insgesamt"
+
+#, python-format
+msgid "%(name)s, order %(number)s"
+msgstr "%(name)s, Bestellung %(number)s"
+
+msgid "Ready"
+msgstr "Bereit"
+
+msgid "Missing"
+msgstr "Fehlt"
+
+msgid "Out of stock"
+msgstr "Nicht an Lager"
+
+msgid "This follows from the stock."
+msgstr "Das ergibt sich aus dem Lagerbestand."
+
+msgid "Choose what to change."
+msgstr "Wähle, was geändert werden soll."
+
+msgid "No stock is kept of one of these sizes."
+msgstr "Von einer dieser Grössen wird kein Lager geführt."
+
+msgid "Invoice"
+msgstr "Rechnung"
+
+msgid "Invoices"
+msgstr "Rechnungen"
+
+msgid "Invoiced (CHF)"
+msgstr "Verrechnet (CHF)"
+
+msgid "Invoice number"
+msgstr "Rechnungsnummer"
+
+msgid "Invoiced on"
+msgstr "Verrechnet am"
+
+msgid "An order has changed meanwhile. Check the amounts."
+msgstr "Eine Bestellung wurde inzwischen geändert. Prüfe die Beträge."
+
+msgid "E-mail address"
+msgstr "E-Mail-Adresse"
+
+msgid "Ordered on"
+msgstr "Bestellt am"
+
+msgid "Total (CHF)"
+msgstr "Total (CHF)"
+
+msgid "Due (CHF)"
+msgstr "Offen (CHF)"
+
+#: push/notify.py
+msgid "New shop order"
+msgstr "Neue Shop-Bestellung"
+
+#: push/notify.py
+#, python-format
+msgid "%(name)s placed order %(number)s."
+msgstr "%(name)s hat die Bestellung %(number)s aufgegeben."

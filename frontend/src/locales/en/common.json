@@ -76,7 +76,15 @@
     "grades": "Grades",
     "exams": "Exams",
     "mail": "Send e-mail",
-    "errorLog": "Error log"
+    "errorLog": "Error log",
+    "shop": "Shop",
+    "shopItems": "Items",
+    "shopManage": "Manage catalogue",
+    "shopStock": "Stock",
+    "shopBasket": "Basket",
+    "shopOrders": "My orders",
+    "shopProcess": "Process orders",
+    "shopInvoices": "Invoices"
   },
   "titles": {
     "assignment": "Assign referees",
@@ -121,7 +129,17 @@
     "notFound": "Page not found",
     "errors": "Error log",
     "error": "Error",
-    "legal": "Imprint and privacy"
+    "legal": "Imprint and privacy",
+    "shop": "Shop",
+    "shopItem": "Item",
+    "shopManage": "Manage catalogue",
+    "newShopItem": "New item",
+    "editShopItem": "Edit item",
+    "shopStock": "Stock",
+    "shopBasket": "Basket",
+    "shopOrders": "My orders",
+    "shopProcess": "Process orders",
+    "shopInvoices": "Invoices"
   },
   "notFound": {
     "title": "Page not found",
@@ -184,5 +202,11 @@
     "confirmLabel": "Type {{name}} to confirm",
     "notify": "Tell the user by e-mail",
     "deleting": "Deleting…"
+  },
+  "date": {
+    "pick": "Pick a date",
+    "invalid": "Enter the date as {{example}}.",
+    "invalidDateTime": "Enter the date as {{example}} and a time.",
+    "time": "Time"
   }
 }

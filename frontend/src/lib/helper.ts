@@ -1,4 +1,4 @@
-import { locale } from "../i18n";
+import i18n, { locale } from "../i18n";
 import { LicenseType } from "./types";
 
 /** A day (YYYY-MM-DD) as the calendar day it names, the same in every time zone. */
@@ -12,6 +12,59 @@ export function formatDate(date: Date | string): string {
     const value =
         typeof date === "string" ? (/^\d{4}-\d{2}-\d{2}$/.test(date) ? calendarDay(date) : new Date(date)) : date;
     return value.toLocaleDateString(locale(), { dateStyle: "medium" });
+}
+
+/** A day (YYYY-MM-DD) in digits, as the language types it, e.g. "31/12/2026" or "31.12.2026". */
+export function formatNumericDate(value: string): string {
+    return new Intl.DateTimeFormat(locale(), { day: "2-digit", month: "2-digit", year: "numeric" }).format(
+        calendarDay(value),
+    );
+}
+
+/**
+ * The day (YYYY-MM-DD) typed as day, month and year, e.g. "31.12.2026" or
+ * "1/2/2027"; null if it names no day.
+ */
+export function parseDate(text: string): string | null {
+    const match = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(text.trim());
+    if (!match) return null;
+    const [day, month, year] = match.slice(1).map(Number);
+    const date = new Date(year, month - 1, day);
+    if (date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+    return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** Whether the value is a day written as YYYY-MM-DD. */
+export function isDay(value: string): boolean {
+    return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+/** Whether the value is a day and time written as YYYY-MM-DDTHH:MM. */
+export function isDateTime(value: string): boolean {
+    return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value);
+}
+
+/** The value of a typed date: the day as YYYY-MM-DD, "" for no text, or else the text itself. */
+export function readDate(text: string): string {
+    const trimmed = text.trim();
+    return parseDate(trimmed) ?? trimmed;
+}
+
+/** The message for a text that names no day. */
+export function invalidDateMessage(): string {
+    return i18n.t("common:date.invalid", { example: formatNumericDate(today()) });
+}
+
+/** The message for a date and time of which a part is missing or unreadable. */
+export function invalidDateTimeMessage(): string {
+    return i18n.t("common:date.invalidDateTime", { example: formatNumericDate(today()) });
+}
+
+/** The day of the browser as YYYY-MM-DD, as date fields want it. */
+export function today(): string {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    return `${now.getFullYear()}-${month}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
 /** A date and time, e.g. "1 Dec 2024, 09:05" or "01.12.2024, 09:05". */

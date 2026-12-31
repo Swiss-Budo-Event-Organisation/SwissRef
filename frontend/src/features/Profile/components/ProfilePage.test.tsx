@@ -187,6 +187,27 @@ describe("ProfilePage", () => {
         expect(api.put).not.toHaveBeenCalled();
     });
 
+    it("takes the date of birth in the format of the language and refuses other text", async () => {
+        const user = userEvent.setup();
+        renderPage();
+        const personal = await section("Personal details");
+        await user.click(personal.getByRole("button", { name: "Edit Personal details" }));
+        const dob = personal.getByLabelText("Date of birth");
+        expect(dob).toHaveValue("01/04/1990");
+        await user.clear(dob);
+        await user.type(dob, "1990");
+        await user.click(personal.getByRole("button", { name: "Save" }));
+        expect(dob).toHaveAccessibleDescription(/^Enter the date as \d{2}\/\d{2}\/\d{4}\.$/);
+        expect(api.patch).not.toHaveBeenCalled();
+        await user.clear(dob);
+        await user.type(dob, "2/5/1991");
+        await user.click(personal.getByRole("button", { name: "Save" }));
+        expect(api.patch).toHaveBeenCalledWith(
+            "/api/user/9/",
+            expect.objectContaining({ referee: { dob: "1991-05-02" } }),
+        );
+    });
+
     it("edits the phone numbers", async () => {
         const user = userEvent.setup();
         renderPage();

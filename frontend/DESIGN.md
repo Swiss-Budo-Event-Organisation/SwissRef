@@ -154,6 +154,16 @@ Click map (desktop, logged in, starting on _Overview_, the start page after logi
 | 2      | Profile · My applications · Grades and exams · Security · Log out        | Account menu → item                                                               |
 | 2      | All users · Add user · Pending accounts                                  | _Users_ menu → item                                                               |
 | 2      | Assign referees to several competitions (picker)                         | _Admin_ menu → _Assign referees_ (for invitors and staff)                         |
+| 2      | Items of the shop · Manage catalogue                                     | _Shop_ menu → _Items_ · _Manage catalogue_                                        |
+| 2      | Stock of the shop                                                        | _Shop_ menu → _Stock_                                                             |
+| 2      | Basket · My orders of the shop                                           | _Shop_ menu → _Basket_ · _My orders_                                              |
+| 2      | Process orders of the shop                                               | _Shop_ menu → _Process orders_                                                    |
+| 3      | Book a delivery · Correct the stock · Minimum of a size                  | _Shop_ menu → _Stock_ → _Book delivery_ · _Correct stock_ · size                  |
+| 3      | Item of the shop                                                         | _Shop_ menu → _Items_ → item                                                      |
+| 4      | Add an item to the basket · Cancel an order or item                      | _Shop_ menu → _Items_ → item → _Add to basket_ · _My orders_ → cancel             |
+| 3      | Start, hand over or cancel an order · Export made-to-order goods         | _Shop_ menu → _Process orders_ → order · _Stock_ → _Export made to order_         |
+| 3      | Mark a collection event · Packing list · Choose where to collect         | _Events_ → event → _Shop pick-up_ · _Shop_ menu → _Process orders_ · _My orders_  |
+| 3      | Invoice orders: export and mark as invoiced                              | _Shop_ menu → _Invoices_                                                          |
 | 3      | Invitations of the chosen competitions (overview)                        | _Admin_ menu → _Assign referees_ → grid → _Save selection_ / _To the invitations_ |
 | 3      | Assignment grid                                                          | _Admin_ menu → _Assign referees_ → choose competitions → _Continue_               |
 | 2      | Exams (list, filters)                                                    | _Admin_ menu → _Exams_ (for those who may see exams)                              |
@@ -166,6 +176,7 @@ Click map (desktop, logged in, starting on _Overview_, the start page after logi
 | 3      | Edit or delete a user · Approve an account                               | _Users_ menu → page → button (below `lg`: → ⋮ menu → item, one click more)        |
 | 3      | Add a key · Set up an authenticator app                                  | Account menu → _Security_ → _Add key_ · _Set up_                                  |
 | 4      | Grades                                                                   | _Events_ menu → _Past_ → _Attendance and grades_ → _Save and continue to grades_  |
+| 3      | New item of the shop · Edit an item · Add or edit a category             | _Shop_ menu → _Manage catalogue_ → _New item_ · item · _Categories_ → category    |
 | 5      | Change an application's status                                           | Event → _Edit_ → _Remove_ → _Set to cancelled_ · _Set to declined_                |
 | 5      | Notes on a grade                                                         | … → _Save and continue to grades_ → _Notes_                                       |
 
@@ -187,7 +198,7 @@ The deepest path is 5 clicks on a desktop (notes on a grade) and 6 on a phone. O
 
 - **Languages:** English, German and French. Every text in all three ([`src/locales/`](src/locales/)). German in Swiss spelling, with "ss" instead of "ß" and "du"; French with "vous" ([Federal Chancellery, _Rechtschreibleitfaden_](https://www.bk.admin.ch/dam/bk/de/dokumente/sprachdienste/sprachdienst_de/rechtschreibleitfaden-2017.pdf.download.pdf/rechtschreibleitfaden-2017.pdf)). User content stays as written.
 - **Locales:** `de-CH`, `fr-CH`, `en-GB` ([`src/i18n/index.ts`](src/i18n/index.ts)). Format dates, times and numbers with `Intl` and `locale()`, never by hand.
-- **Dates:** through [`helper.ts`](src/lib/helper.ts) (`formatDate`, `formattedDateRange`, `extractDay`, `extractTime`). `de-CH` shows `30.11.2026`, times are 24-hour (`14:30`).
+- **Dates:** through [`helper.ts`](src/lib/helper.ts) (`formatDate`, `formattedDateRange`, `extractDay`, `extractTime`). `de-CH` shows `30.11.2026`, times are 24-hour (`14:30`). Dates are entered with `DateField` (`DateTimeField` with a time), never a native date field, which would show the browser's format.
 - **Numbers and money:** `Intl.NumberFormat(locale())`; in `de-CH` thousands are grouped with an apostrophe (`1’250`, [CLDR](https://cldr.unicode.org/)). Amounts as `CHF 1’250.00`.
 - **Names:** first name then last name.
 

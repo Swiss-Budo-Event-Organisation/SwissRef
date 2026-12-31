@@ -1,6 +1,8 @@
 import { Children, cloneElement, isValidElement, ReactElement, ReactNode } from "react";
 import { Col, Form } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
+import DateField from "./DateField";
+import DateTimeField from "./DateTimeField";
 import MultiSelectDropdown from "./MultiSelectDropdown";
 import SearchPicker from "./SearchPicker";
 
@@ -24,7 +26,15 @@ type ControlProps = {
  * Controls that take the ARIA props: those of react-bootstrap rendering a
  * native form element, and MultiSelectDropdown, which passes them to its toggle.
  */
-const CONTROLS = new Set<unknown>([Form.Control, Form.Select, Form.Check, MultiSelectDropdown, SearchPicker]);
+const CONTROLS = new Set<unknown>([
+    Form.Control,
+    Form.Select,
+    Form.Check,
+    DateField,
+    DateTimeField,
+    MultiSelectDropdown,
+    SearchPicker,
+]);
 
 /**
  * The field's control, given the ids of its help and errors, whether it is

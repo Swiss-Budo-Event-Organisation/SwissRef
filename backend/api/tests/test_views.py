@@ -599,7 +599,17 @@ class TestUser(AuthenticatedTestCase):
         flags = ("share_email", "share_phone", "share_mobile", "share_dob")
         for flag in (*flags, "share_address"):
             self.assertFalse(response.data["referee"][flag], flag)
-        self.assertEqual(response.data["permissions"], [])
+        # Everyone may order in the shop.
+        self.assertEqual(
+            response.data["permissions"],
+            [
+                "shop.add_order",
+                "shop.view_category",
+                "shop.view_collectionpoint",
+                "shop.view_item",
+                "shop.view_order",
+            ],
+        )
         self.assertFalse(response.data["is_staff"])
 
     def url(self, user=None):

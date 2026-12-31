@@ -32,6 +32,18 @@ WSGI_APPLICATION = "ref_sys.wsgi.application"
 FRONTEND_URL = env.str("FRONTEND_URL", default="http://localhost:8080").rstrip("/")
 
 # Operator of this installation (see api.legal)
+# Who runs the shop, if not the operator above (see shop.operator). Empty
+# values are left out.
+SHOP_ORGANISATION_NAME = env.str("SHOP_ORGANISATION_NAME", default="").strip()
+# Lines are separated by \n.
+SHOP_ORGANISATION_ADDRESS = (
+    env.str("SHOP_ORGANISATION_ADDRESS", default="").replace("\\n", "\n").strip()
+)
+SHOP_ORGANISATION_EMAIL = env.str("SHOP_ORGANISATION_EMAIL", default="").strip()
+SHOP_ORGANISATION_PHONE = env.str("SHOP_ORGANISATION_PHONE", default="").strip()
+SHOP_ORGANISATION_WEBSITE = env.str("SHOP_ORGANISATION_WEBSITE", default="").strip()
+SHOP_ORGANISATION_UID = env.str("SHOP_ORGANISATION_UID", default="").strip()
+
 # ------------------------------------------------------------------------------
 # Shown on the imprint and privacy page. Empty values are shown as not provided.
 ORGANISATION_NAME = env.str("ORGANISATION_NAME", default="").strip()
@@ -69,6 +81,7 @@ INSTALLED_APPS = [
     "calendars",
     "audit",
     "errorlog",
+    "shop",
     "worker",
     "rest_framework",
     "corsheaders",

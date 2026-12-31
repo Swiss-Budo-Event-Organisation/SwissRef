@@ -1,0 +1,10 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate %}Dear {{ name }}{% endblocktranslate %}
+
+{% translate "These goods are ready for you to collect:" %}
+{% if event %}
+{% translate "Collection event" %}: {{ event.name }}, {{ event.start|date:"d.m.Y" }}
+{% endif %}{% for line in lines %}
+- {{ line.pieces }} x {{ line.shown_name }}{% if line.size %} ({{ line.size }}){% endif %}{% if line.personalisation %}: "{{ line.personalisation }}"{% endif %}{% endfor %}
+
+{{ url }}
+{% endautoescape %}

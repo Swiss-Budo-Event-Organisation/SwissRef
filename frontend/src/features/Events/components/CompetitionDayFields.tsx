@@ -1,8 +1,10 @@
+import DateField from "../../../components/DateField";
+import DateTimeField from "../../../components/DateTimeField";
 import { ChangeEvent } from "react";
-import { Button, ButtonGroup, Card, Form, InputGroup, Row } from "react-bootstrap";
+import { Button, ButtonGroup, Card, Form, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { LicenseType, RefereeOptionType } from "../../../lib/types";
-import { extractDay } from "../../../lib/helper";
+import { extractDay, isDay } from "../../../lib/helper";
 import MultiSelectDropdown from "../../../components/MultiSelectDropdown";
 import { useConfirm } from "../../../hooks/useConfirm";
 import {
@@ -55,6 +57,13 @@ function CompetitionDayFields({
         disabled,
     });
 
+    const date = (field: "date" | "applicationOpen" | "applicationClose") => ({
+        value: day[field],
+        onChange: (value: string) => onChange({ [field]: value }),
+        isInvalid: Boolean(errors[field]),
+        disabled,
+    });
+
     function changeMinimumLevel(e: ChangeEvent<HTMLSelectElement>) {
         // Most competitions want the minimum level, so preselect it.
         const value = e.target.value;
@@ -81,7 +90,7 @@ function CompetitionDayFields({
             <Card.Header className="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <h3 className="h6 mb-0">
                     {title}
-                    {day.date && (
+                    {isDay(day.date) && (
                         <span className="text-body-secondary fw-normal">
                             <span aria-hidden="true"> · </span>
                             {extractDay(day.date)}
@@ -114,7 +123,7 @@ function CompetitionDayFields({
             <Card.Body>
                 <Row>
                     <FormField id={id("date")} label={t("day.date")} required md={4} errors={errors.date}>
-                        <Form.Control type="date" {...text("date")} />
+                        <DateField {...date("date")} />
                     </FormField>
                     <FormField id={id("start")} label={t("day.start")} required md={4} errors={errors.startTime}>
                         <Form.Control type="time" {...text("startTime")} />
@@ -213,8 +222,7 @@ function CompetitionDayFields({
                             errors={errors.applicationOpen}
                             help={t("day.applicationOpenHelp")}
                         >
-                            <InputGroup hasValidation>
-                                <Form.Control type="datetime-local" {...text("applicationOpen")} />
+                            <DateTimeField {...date("applicationOpen")}>
                                 <Button
                                     variant="outline-primary"
                                     onClick={() => onChange({ applicationOpen: nowLocal() })}
@@ -223,7 +231,7 @@ function CompetitionDayFields({
                                 >
                                     {t("day.now")}
                                 </Button>
-                            </InputGroup>
+                            </DateTimeField>
                         </FormField>
                         <FormField
                             id={id("application-close")}
@@ -232,7 +240,7 @@ function CompetitionDayFields({
                             errors={errors.applicationClose}
                             help={t("day.applicationCloseHelp")}
                         >
-                            <Form.Control type="datetime-local" {...text("applicationClose")} />
+                            <DateTimeField {...date("applicationClose")} />
                         </FormField>
                     </Row>
                 )}

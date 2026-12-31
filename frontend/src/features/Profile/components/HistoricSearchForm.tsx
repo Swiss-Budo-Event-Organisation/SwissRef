@@ -1,3 +1,4 @@
+import DateField from "../../../components/DateField";
 import { FormEvent, useState } from "react";
 import { Button, Col, Form, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -41,20 +42,20 @@ function HistoricSearchForm({ onSearch, active }: HistoricSearchFormProps) {
                     <Row className="g-2">
                         <Form.Group as={Col} sm={6} lg={3} controlId="historic-start-after">
                             <Form.Label className="small mb-1">{t("historic.startAfter")}</Form.Label>
-                            <Form.Control
-                                type="date"
+                            <DateField
+                                onlyDays
                                 value={criteria.start_after}
                                 max={criteria.start_before || undefined}
-                                onChange={(e) => set({ start_after: e.target.value })}
+                                onChange={(start_after) => set({ start_after })}
                             />
                         </Form.Group>
                         <Form.Group as={Col} sm={6} lg={3} controlId="historic-start-before">
                             <Form.Label className="small mb-1">{t("historic.startBefore")}</Form.Label>
-                            <Form.Control
-                                type="date"
+                            <DateField
+                                onlyDays
                                 value={criteria.start_before}
                                 min={criteria.start_after || undefined}
-                                onChange={(e) => set({ start_before: e.target.value })}
+                                onChange={(start_before) => set({ start_before })}
                             />
                         </Form.Group>
                         <Form.Group as={Col} sm={6} lg={3} controlId="historic-location">

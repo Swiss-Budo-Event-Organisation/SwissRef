@@ -61,6 +61,27 @@ export const queryKeys = {
     invitation: (competition: number) => ["competition", competition, "invitation"] as const,
     attendance: (competition: number) => ["competition", competition, "attendance"] as const,
 
+    // The shop's catalogue: the items, their categories and the VAT rates.
+    shopItems: () => ["shop", "items"] as const,
+    // Under the items, so that whatever changes them outdates the pages too.
+    shopItemPages: () => ["shop", "items", "pages"] as const,
+    shopCategories: () => ["shop", "categories"] as const,
+    shopVatRates: () => ["shop", "vatRates"] as const,
+    shopStock: () => ["shop", "stock"] as const,
+    shopDeliveries: () => ["shop", "deliveries"] as const,
+    shopCorrections: () => ["shop", "corrections"] as const,
+    shopOrders: () => ["shop", "orders"] as const,
+    // Everyone's orders, for those who process them; without a filter, all of them.
+    shopManagedOrders: (filter?: string) =>
+        filter ? (["shop", "managedOrders", filter] as const) : (["shop", "managedOrders"] as const),
+    shopMadeToOrder: () => ["shop", "madeToOrder"] as const,
+    shopInvoices: (all?: boolean) =>
+        all === undefined ? (["shop", "invoices"] as const) : (["shop", "invoices", all] as const),
+    // The events at which orders are collected, and the mark of one event.
+    shopCollectionEvents: (all?: boolean) =>
+        all === undefined ? (["shop", "collectionEvents"] as const) : (["shop", "collectionEvents", all] as const),
+    shopCollectionPoint: (event: number) => ["shop", "collectionPoint", event] as const,
+
     // Examinations: the list (by filter), one examination and what the user may do.
     examinations: () => ["examinations"] as const,
     examinationPage: (filter: ExaminationFilter) => ["examinations", "list", filter] as const,

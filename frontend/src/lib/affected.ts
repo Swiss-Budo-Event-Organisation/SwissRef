@@ -34,6 +34,34 @@ export const affected = {
     newUser: (): QueryKey[] => [queryKeys.profiles(), queryKeys.referees()],
     /** A user's details, also the logged-in user's own. */
     user: (): QueryKey[] => [...people(), queryKeys.fullProfiles()],
+    /** A change of the shop's items or categories. */
+    shopCatalogue: (): QueryKey[] => [queryKeys.shopItems(), queryKeys.shopCategories(), queryKeys.shopStock()],
+    /** An order placed or cancelled; it changes what is in stock. */
+    shopOrders: (): QueryKey[] => [
+        queryKeys.shopOrders(),
+        queryKeys.shopManagedOrders(),
+        queryKeys.shopMadeToOrder(),
+        queryKeys.shopInvoices(),
+        queryKeys.shopItems(),
+        queryKeys.shopStock(),
+    ],
+    /** An event marked or unmarked for collecting orders; orders show whether theirs still is. */
+    shopCollection: (event: number): QueryKey[] => [
+        queryKeys.shopCollectionPoint(event),
+        queryKeys.shopCollectionEvents(),
+        queryKeys.shopOrders(),
+        queryKeys.shopManagedOrders(),
+    ],
+    /** A booking or setting of the stock; the shop shows what is in stock. */
+    shopStock: (): QueryKey[] => [
+        queryKeys.shopStock(),
+        queryKeys.shopDeliveries(),
+        queryKeys.shopCorrections(),
+        queryKeys.shopItems(),
+        queryKeys.shopOrders(),
+        queryKeys.shopManagedOrders(),
+        queryKeys.shopMadeToOrder(),
+    ],
     /** Examinations give licenses, which decide what a referee may apply for. */
     examination: (): QueryKey[] => [
         queryKeys.examinations(),

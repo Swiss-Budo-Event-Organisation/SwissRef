@@ -111,7 +111,8 @@
     "weekly_invitations": "Un récapitulatif des compétitions de la semaine auxquelles je suis convoqué·e",
     "due_invitations": "Quand une compétition dont j'envoie la convocation commence dans 14 ou 7 jours et que la convocation n'est pas encore envoyée",
     "expenses": "Quand l'arbitre en chef me demande de confirmer mes frais d'un événement",
-    "expenses_review": "Quand un arbitre a modifié ses frais d'un événement dont je suis arbitre en chef ou responsable des convocations"
+    "expenses_review": "Quand un arbitre a modifié ses frais d'un événement dont je suis arbitre en chef ou responsable des convocations",
+    "shop_orders": "Quand un arbitre passe une commande dans la boutique"
   },
   "deleteAccount": {
     "title": "Supprimer le compte",

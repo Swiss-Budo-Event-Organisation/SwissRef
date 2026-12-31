@@ -1,3 +1,4 @@
+import DateField from "../../../components/DateField";
 import { FormEvent, useMemo, useRef, useState } from "react";
 import { Alert, Form, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -12,7 +13,7 @@ import { useFocusOnError } from "../../../hooks/useFocusOnError";
 import { useLicenseQuery, useRefereeSearchQuery } from "../../../hooks/useQueries";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
 import { usePastEventsQuery } from "../../Events/hooks/useEventsQueries";
-import { formatDate } from "../../../lib/helper";
+import { formatDate, invalidDateMessage, isDay, today } from "../../../lib/helper";
 import {
     useCreateExaminationMutation,
     useExaminationOptionsQuery,
@@ -20,13 +21,6 @@ import {
     useUpdateExaminationMutation,
 } from "../hooks/useExaminationQueries";
 import ErrorSummary from "../../../components/ErrorSummary";
-
-/** The day of the browser as YYYY-MM-DD, the latest day an exam may have. */
-function today(): string {
-    const now = new Date();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    return `${now.getFullYear()}-${month}-${String(now.getDate()).padStart(2, "0")}`;
-}
 
 /** The local day of a date and time as YYYY-MM-DD, at most today. */
 function dayOf(moment: string): string {
@@ -111,6 +105,10 @@ function ExaminationForm({ pk }: { pk?: number }) {
         const text = (name: string) => String(form.get(name) ?? "").trim();
         const grade = text("new_grade");
         setErrors({});
+        if (text("date") && !isDay(text("date"))) {
+            setErrors({ date: [invalidDateMessage()] });
+            return;
+        }
         try {
             if (exam) {
                 // Only what changed is sent: the grade of an event is not changed here.
@@ -201,13 +199,11 @@ function ExaminationForm({ pk }: { pk?: number }) {
                     </Form.Select>
                 </FormField>
                 <FormField id="exam-date" label={t("columns.date")} errors={errors.date} required>
-                    <Form.Control
-                        type="date"
+                    <DateField
                         name="date"
-                        required
                         max={today()}
                         value={date}
-                        onChange={(e) => setDate(e.target.value)}
+                        onChange={setDate}
                         isInvalid={Boolean(errors.date)}
                         disabled={busy}
                     />

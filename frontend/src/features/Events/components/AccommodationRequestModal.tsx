@@ -1,3 +1,4 @@
+import DateField from "../../../components/DateField";
 import ModalHeader from "../../../components/ModalHeader";
 import { FormEvent, useId, useState } from "react";
 import { Alert, Button, Form, Modal, Row } from "react-bootstrap";
@@ -151,13 +152,12 @@ function AccommodationRequestModal({
                                 md={6}
                                 errors={errors.arrival ? [errors.arrival] : undefined}
                             >
-                                <Form.Control
-                                    type="date"
+                                <DateField
                                     {...limits}
                                     value={form.arrival}
                                     isInvalid={Boolean(errors.arrival)}
                                     disabled={busy}
-                                    onChange={(e) => setForm({ ...form, arrival: e.target.value })}
+                                    onChange={(arrival) => setForm({ ...form, arrival })}
                                 />
                             </FormField>
                             <FormField
@@ -166,13 +166,12 @@ function AccommodationRequestModal({
                                 md={6}
                                 errors={errors.departure ? [errors.departure] : undefined}
                             >
-                                <Form.Control
-                                    type="date"
+                                <DateField
                                     {...limits}
                                     value={form.departure}
                                     isInvalid={Boolean(errors.departure)}
                                     disabled={busy}
-                                    onChange={(e) => setForm({ ...form, departure: e.target.value })}
+                                    onChange={(departure) => setForm({ ...form, departure })}
                                 />
                             </FormField>
                         </Row>

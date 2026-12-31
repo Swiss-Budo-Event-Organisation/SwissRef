@@ -1,3 +1,4 @@
+import DateField from "../../../components/DateField";
 import { Alert, Button, Col, Form, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { LicenseType } from "../../../lib/types";
@@ -53,11 +54,10 @@ function HeldExamsFields({ rows, onChange, licenses, failed = false }: Props) {
                         <Form.Label htmlFor={`exam-date-${row.key}`} className="small">
                             {t("exams.date")}
                         </Form.Label>
-                        <Form.Control
+                        <DateField
                             id={`exam-date-${row.key}`}
-                            type="date"
                             value={row.date}
-                            onChange={(e) => update(row.key, { date: e.target.value })}
+                            onChange={(date) => update(row.key, { date })}
                         />
                     </Col>
                     <Col md={2}>
