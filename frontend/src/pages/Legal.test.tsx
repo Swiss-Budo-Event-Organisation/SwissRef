@@ -9,6 +9,7 @@ import Legal from "./Legal";
 
 const NOTICE: LegalNoticeType = {
     organisation: { name: "Example Association", address: "Street 1\n3000 Bern", email: "office@example.org" },
+    shop_organisation: null,
     data_location: "Switzerland",
     source_code_url: "https://example.org/source",
 };
@@ -38,11 +39,35 @@ describe("Legal", () => {
             "mailto:office@example.org",
         );
         expect(screen.getByText("Switzerland")).toBeInTheDocument();
+        expect(screen.queryByText(/shop operator/)).not.toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Source code of SwissRef" })).toHaveAttribute(
             "href",
             "https://example.org/source",
         );
         expect(screen.getByRole("heading", { name: "What is sent outside SwissRef" })).toBeInTheDocument();
+        await expectNoAxeViolations(container);
+    });
+
+    it("names the organisation running the shop, with the details set", async () => {
+        const shop = {
+            name: "Example Shop",
+            address: "",
+            email: "",
+            phone: "",
+            website: "shop.example.org",
+            uid: "",
+        };
+        vi.spyOn(api, "get").mockResolvedValue({ data: { ...NOTICE, shop_organisation: shop } });
+        const { container } = show();
+
+        expect(await screen.findByRole("heading", { name: "Shop operator" })).toBeInTheDocument();
+        expect(screen.getByText("Example Shop")).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "shop.example.org" })).toHaveAttribute(
+            "href",
+            "https://shop.example.org",
+        );
+        expect(screen.queryByText("Phone")).not.toBeInTheDocument();
+        expect(screen.getByText(/Your IBAN is not shared/)).toBeInTheDocument();
         await expectNoAxeViolations(container);
     });
 
