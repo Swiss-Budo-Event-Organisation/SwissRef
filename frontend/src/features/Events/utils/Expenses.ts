@@ -181,7 +181,23 @@ export async function getOwnExpenses(event: number, signal: AbortSignal): Promis
     return getRequest(`/api/events/${event}/expenses/mine/`, signal);
 }
 
-/** Saves what the referee changed of their own row; fields that are locked are not sent. */
+/**
+ * The amounts of the row as shown to the referee. They are sent along when
+ * confirming: the server refuses with 409 if any of them is out of date.
+ */
+export function seenAmounts(row: ExpenseRowType) {
+    return {
+        travel: row.travel,
+        meals: row.meals,
+        accommodation: row.accommodation,
+        days: Object.entries(row.days).map(([id, amount]) => ({ competition: Number(id), amount })),
+    };
+}
+
+/**
+ * Saves what the referee changed of their own row; fields that are locked are
+ * not sent. `row` is the row they changed, as shown to them.
+ */
 export async function saveOwnExpenses(
     event: number,
     row: OwnExpenseType,
@@ -189,7 +205,7 @@ export async function saveOwnExpenses(
     iban?: string,
 ): Promise<OwnExpenseType> {
     const locked = new Set(row.locked_fields);
-    const body: Record<string, unknown> = {};
+    const body: Record<string, unknown> = { seen: seenAmounts(row) };
     for (const field of COST_FIELDS) {
         if (!locked.has(field)) body[field] = toAmount(draft[field]);
     }
@@ -200,6 +216,6 @@ export async function saveOwnExpenses(
     return (await api.patch<OwnExpenseType>(`/api/events/${event}/expenses/mine/`, body)).data;
 }
 
-export async function confirmOwnExpenses(event: number): Promise<OwnExpenseType> {
-    return (await api.post<OwnExpenseType>(`/api/events/${event}/expenses/mine/confirm/`)).data;
+export async function confirmOwnExpenses(event: number, row: OwnExpenseType): Promise<OwnExpenseType> {
+    return (await api.post<OwnExpenseType>(`/api/events/${event}/expenses/mine/confirm/`, seenAmounts(row))).data;
 }
