@@ -2014,3 +2014,33 @@ msgstr "Wähle, was geändert werden soll."
 
 msgid "No stock is kept of one of these sizes."
 msgstr "Von einer dieser Grössen wird kein Lager geführt."
+
+msgid "Invoice"
+msgstr "Rechnung"
+
+msgid "Invoices"
+msgstr "Rechnungen"
+
+msgid "Invoiced (CHF)"
+msgstr "Verrechnet (CHF)"
+
+msgid "Invoice number"
+msgstr "Rechnungsnummer"
+
+msgid "Invoiced on"
+msgstr "Verrechnet am"
+
+msgid "An order has changed meanwhile. Check the amounts."
+msgstr "Eine Bestellung wurde inzwischen geändert. Prüfe die Beträge."
+
+msgid "E-mail address"
+msgstr "E-Mail-Adresse"
+
+msgid "Ordered on"
+msgstr "Bestellt am"
+
+msgid "Total (CHF)"
+msgstr "Total (CHF)"
+
+msgid "Due (CHF)"
+msgstr "Offen (CHF)"

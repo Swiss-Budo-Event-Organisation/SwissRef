@@ -15,6 +15,7 @@ import audit
 from competition.models import Event
 from shop import emails
 from shop.collection import open_points
+from shop.invoicing import record as record_invoice
 from shop.models import Item
 from shop.models import Order
 from shop.models import OrderLine
@@ -249,6 +250,7 @@ def start(order: Order) -> None:
         raise ValidationError({"detail": _("This order is not waiting to start.")})
     order.status = Order.Status.IN_PROGRESS
     order.save(update_fields=["status", "modified"])
+    record_invoice(order)
     notify_ready([order.pk])
 
 

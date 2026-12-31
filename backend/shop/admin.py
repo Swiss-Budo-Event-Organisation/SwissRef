@@ -7,6 +7,7 @@ from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
 
 from shop.models import Category
+from shop.models import Invoice
 from shop.models import Item
 from shop.models import Order
 from shop.models import OrderLine
@@ -160,4 +161,17 @@ class OrderAdmin(admin.ModelAdmin):
         self, request: HttpRequest, obj: Order | None = None
     ) -> bool:
         """See the class."""
+        return False
+
+
+@admin.register(Invoice)
+class InvoiceAdmin(admin.ModelAdmin):
+    """Correct what was marked as invoiced by mistake."""
+
+    list_display = ["order", "amount", "reference", "invoiced"]
+    search_fields = ["order__pk", "reference"]
+    readonly_fields = ["order", "created"]
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        """Invoices come with the orders the shop starts."""
         return False

@@ -263,5 +263,23 @@
     "load": "Weitere Artikel laden",
     "loading": "Weitere Artikel werden geladen, es können noch welche erscheinen …",
     "notAll": "Noch sind nicht alle Artikel geladen: Es können weitere passen."
+  },
+  "invoices": {
+    "all": "Erledigte auch zeigen",
+    "none": "Nichts zu verrechnen.",
+    "export": "Offene exportieren (XLSX)",
+    "done": "Verrechnet",
+    "toInvoice": "Zu verrechnen: {{amount}}",
+    "toCredit": "Gutzuschreiben: {{amount}}",
+    "amounts": "Bestellung {{total}}, verrechnet {{invoiced}}",
+    "reference": "Rechnungsnummer (optional)",
+    "markInvoiced": "Als verrechnet markieren",
+    "markCredited": "Als gutgeschrieben markieren",
+    "markAll": "Alle als erledigt markieren",
+    "markAllBody_one": "{{count}} Bestellung als verrechnet oder gutgeschrieben markieren?",
+    "markAllBody_other": "{{count}} Bestellungen als verrechnet oder gutgeschrieben markieren?",
+    "marked": "Markiert.",
+    "intro": "Verrechne die Bestellungen und markiere sie dann hier. Später Storniertes erscheint als gutzuschreiben.",
+    "forbidden": "Du darfst die Rechnungen des Shops nicht sehen."
   }
 }

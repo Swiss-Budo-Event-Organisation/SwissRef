@@ -12,6 +12,7 @@ from django.db.models import ProtectedError
 from django.db.models import QuerySet
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from rest_framework import generics
 from rest_framework import status
@@ -27,9 +28,13 @@ from shop.collection import open_points
 from shop.collection import packing_list
 from shop.collection import render_pdf
 from shop.collection import render_xlsx
+from shop.invoicing import invoices
+from shop.invoicing import mark_invoiced
+from shop.invoicing import render_xlsx as render_invoices
 from shop.models import Category
 from shop.models import CollectionPoint
 from shop.models import Delivery
+from shop.models import Invoice
 from shop.models import Item
 from shop.models import Order
 from shop.models import OrderLine
@@ -45,9 +50,11 @@ from shop.serializers import CollectionEventSerializer
 from shop.serializers import CollectionPointSerializer
 from shop.serializers import DeliverySerializer
 from shop.serializers import HandOverSerializer
+from shop.serializers import InvoiceSerializer
 from shop.serializers import ItemSerializer
 from shop.serializers import MadeToOrderSerializer
 from shop.serializers import ManagedOrderSerializer
+from shop.serializers import MarkInvoicedSerializer
 from shop.serializers import NewOrderSerializer
 from shop.serializers import OrderEventSerializer
 from shop.serializers import OrderSerializer
@@ -573,3 +580,59 @@ class OrderEventView(OrderCancelView):
         serializer.is_valid(raise_exception=True)
         set_event(order, serializer.validated_data["event"])
         return Response(self.get_serializer(self.get_queryset().get(pk=order.pk)).data)
+
+
+class InvoicePermissions(CataloguePermissions):
+    """Marking invoices changes them, though it is sent as POST."""
+
+    perms_map = {
+        **CataloguePermissions.perms_map,
+        "POST": ["shop.change_invoice"],
+    }
+
+
+class InvoiceListView(generics.ListAPIView):
+    """What is to be invoiced or credited, or with ?all=1 the latest orders."""
+
+    queryset = Invoice.objects.all()
+    serializer_class = InvoiceSerializer
+    permission_classes = [InvoicePermissions]
+
+    def get_queryset(self) -> QuerySet:
+        """Give the open invoices, or the latest of all."""
+        if self.request.query_params.get("all"):
+            return invoices(False).order_by("-order_id")[:LATEST]
+        return invoices(True)
+
+
+class MarkInvoicedView(generics.GenericAPIView):
+    queryset = Invoice.objects.all()
+    serializer_class = MarkInvoicedSerializer
+    permission_classes = [InvoicePermissions]
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Record that the orders were invoiced up to the totals seen."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        mark_invoiced(serializer.validated_data["invoices"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class InvoiceExportView(generics.GenericAPIView):
+    """What is to be invoiced or credited, as spreadsheet."""
+
+    queryset = Invoice.objects.all()
+    permission_classes = [InvoicePermissions]
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> HttpResponse:
+        """Write the open invoices."""
+        response = HttpResponse(
+            render_invoices(list(invoices(True))),
+            content_type=(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            ),
+        )
+        response["Content-Disposition"] = (
+            f'attachment; filename="invoices-{timezone.localdate():%Y-%m-%d}.xlsx"'
+        )
+        return response

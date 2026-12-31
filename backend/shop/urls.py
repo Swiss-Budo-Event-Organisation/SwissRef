@@ -73,6 +73,17 @@ urlpatterns = [
         views.PackingListView.as_view(),
         name="shop-packing-list",
     ),
+    path("shop/invoices/", views.InvoiceListView.as_view(), name="shop-invoices"),
+    path(
+        "shop/invoices/mark/",
+        views.MarkInvoicedView.as_view(),
+        name="shop-invoices-mark",
+    ),
+    path(
+        "shop/invoices/export/",
+        views.InvoiceExportView.as_view(),
+        name="shop-invoices-export",
+    ),
     path("shop/stock/", views.StockListView.as_view(), name="shop-stock"),
     path(
         "shop/stock/<int:pk>/", views.StockDetailView.as_view(), name="shop-stock-size"
