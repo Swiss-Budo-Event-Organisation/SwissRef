@@ -444,3 +444,24 @@ describe("invitedDaysWithChangedCategories", () => {
         expect(invitedDaysWithChangedCategories(undefined, filledForm(), form)).toEqual([]);
     });
 });
+
+describe("parseServerErrors of accommodations", () => {
+    it("lists errors of the whole list above the form", () => {
+        expect(parseServerErrors({ accommodations: ["Two have the same name."] }).general).toEqual([
+            "Two have the same name.",
+        ]);
+    });
+
+    it("puts errors at the accommodation and field they belong to", () => {
+        const errors = parseServerErrors({
+            accommodations: { "1": { name: "Taken.", address: { house_number: ["Too long."] }, extra: ["Other."] } },
+        });
+        expect(errors.accommodations).toEqual({ 1: { name: ["Taken."], houseNumber: ["Too long."] } });
+        expect(errors.general).toEqual(["Other."]);
+    });
+
+    it("reads a list with an entry per accommodation", () => {
+        const errors = parseServerErrors({ accommodations: [{}, { city: ["Required."] }] });
+        expect(errors.accommodations[1]).toEqual({ city: ["Required."] });
+    });
+});
