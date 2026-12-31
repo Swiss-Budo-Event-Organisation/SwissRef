@@ -9,6 +9,7 @@ import { Order } from "../utils/Orders";
 import { Item } from "../utils/Shop";
 import BasketView from "./BasketView";
 import EventCollection from "./EventCollection";
+import Invoices from "./Invoices";
 import ItemDetail from "./ItemDetail";
 import OrderList from "./OrderList";
 import ProcessOrders from "./ProcessOrders";
@@ -285,5 +286,32 @@ describe("ordering", () => {
         await user.click(await screen.findByRole("checkbox", { name: "Orders can be collected at this event" }));
         expect(api.put).toHaveBeenCalledWith("/api/shop/events/4/collection/", { order_until: null });
         await expectNoAxeViolations(container);
+    });
+
+    it("marks what was invoiced or is to be credited", async () => {
+        const user = userEvent.setup();
+        const invoice = {
+            id: 2,
+            number: 7,
+            user_name: "Lea",
+            ordered: "2026-12-31T10:00:00Z",
+            total: "40.00",
+            amount: "80.00",
+            reference: "17",
+            lines: [{ ...ORDER.lines[0], quantity: 1 }],
+        };
+        const answers = (getRequest as Mock).getMockImplementation()!;
+        (getRequest as Mock).mockImplementation(async (url: string) => {
+            if (url === "/api/shop/invoices/") return [invoice];
+            const answered = await answers(url);
+            return "permissions" in answered ? { ...answered, permissions: ["shop.change_invoice"] } : answered;
+        });
+        const { container } = show(<Invoices />);
+        expect(await screen.findByText(/To credit: CHF/)).toBeVisible();
+        await expectNoAxeViolations(container);
+        await user.click(screen.getByRole("button", { name: "Mark credited" }));
+        expect(api.post).toHaveBeenLastCalledWith("/api/shop/invoices/mark/", {
+            invoices: [{ id: 2, total: "40.00", reference: "" }],
+        });
     });
 });

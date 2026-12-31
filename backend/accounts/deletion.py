@@ -177,20 +177,22 @@ def _referee_objects(referee: Referee) -> list:
 
 
 def _order_objects(user: User) -> list:
-    """List the orders of the user and their lines, to purge from the log.
+    """List the orders of the user with lines and invoices, to purge from the log.
 
     Args:
         user: The deleted user.
 
     Returns:
-        The orders and lines.
+        The orders, lines and invoices.
     """
+    from shop.models import Invoice
     from shop.models import Order
     from shop.models import OrderLine
 
     return [
         *Order.objects.filter(user=user),
         *OrderLine.objects.filter(order__user=user),
+        *Invoice.objects.filter(order__user=user),
     ]
 
 

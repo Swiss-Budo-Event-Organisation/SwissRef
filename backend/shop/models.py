@@ -572,6 +572,44 @@ class OrderLine(models.Model):
         return self.remaining - self.handed_over
 
 
+class Invoice(models.Model):
+    """
+    What is to be invoiced of an order, from when the shop started it, and
+    what was. An order cancelled from then on leaves an amount to credit.
+    """
+
+    # Invoices are accounting records, so their order cannot be deleted.
+    order = models.OneToOneField(
+        Order,
+        on_delete=models.PROTECT,
+        related_name="invoice",
+        verbose_name=_("Order"),
+    )
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        verbose_name=_("Invoiced (CHF)"),
+    )
+    # The number of the latest invoice or credit note, in the bookkeeping.
+    reference = models.CharField(
+        max_length=50, blank=True, verbose_name=_("Invoice number")
+    )
+    invoiced = models.DateTimeField(
+        null=True, blank=True, verbose_name=_("Invoiced on")
+    )
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order_id"]
+        verbose_name = _("Invoice")
+        verbose_name_plural = _("Invoices")
+
+    def __str__(self) -> str:
+        """Describe the invoice by its order."""
+        return str(self.order)
+
+
 class CollectionPoint(models.Model):
     """An event at which orders can be collected."""
 

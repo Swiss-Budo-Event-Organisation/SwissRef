@@ -83,7 +83,8 @@
     "shopStock": "Stock",
     "shopBasket": "Panier",
     "shopOrders": "Mes commandes",
-    "shopProcess": "Traiter les commandes"
+    "shopProcess": "Traiter les commandes",
+    "shopInvoices": "Factures"
   },
   "titles": {
     "assignment": "Attribuer les arbitres",
@@ -137,7 +138,8 @@
     "shopStock": "Stock",
     "shopBasket": "Panier",
     "shopOrders": "Mes commandes",
-    "shopProcess": "Traiter les commandes"
+    "shopProcess": "Traiter les commandes",
+    "shopInvoices": "Factures"
   },
   "notFound": {
     "title": "Page introuvable",

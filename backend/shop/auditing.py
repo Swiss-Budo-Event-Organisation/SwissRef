@@ -12,6 +12,7 @@ def register() -> None:
     from shop.models import CollectionPoint
     from shop.models import Delivery
     from shop.models import DeliveryLine
+    from shop.models import Invoice
     from shop.models import Item
     from shop.models import Order
     from shop.models import OrderLine
@@ -28,4 +29,5 @@ def register() -> None:
     audit.register(StockCorrection)
     audit.register(Order)
     audit.register(OrderLine, related="order")
+    audit.register(Invoice, related="order")
     audit.register(CollectionPoint, related="event")

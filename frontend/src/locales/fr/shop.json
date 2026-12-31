@@ -265,5 +265,24 @@
     "load": "Charger plus d’articles",
     "loading": "Chargement d’autres articles, d’autres peuvent apparaître…",
     "notAll": "Tous les articles ne sont pas encore chargés : d’autres peuvent correspondre."
+  },
+  "invoices": {
+    "all": "Afficher aussi les terminées",
+    "none": "Rien à facturer.",
+    "export": "Exporter les ouvertes (XLSX)",
+    "done": "Facturé",
+    "toInvoice": "À facturer : {{amount}}",
+    "toCredit": "À créditer : {{amount}}",
+    "amounts": "Commande {{total}}, facturé {{invoiced}}",
+    "reference": "Numéro de facture (facultatif)",
+    "markInvoiced": "Marquer facturé",
+    "markCredited": "Marquer crédité",
+    "markAll": "Tout marquer comme fait",
+    "markAllBody_one": "Marquer {{count}} commande comme facturée ou créditée ?",
+    "markAllBody_other": "Marquer {{count}} commandes comme facturées ou créditées ?",
+    "markAllBody_many": "Marquer {{count}} de commandes comme facturées ou créditées ?",
+    "marked": "Marqué.",
+    "intro": "Facturez les commandes, puis marquez-les ici. Ce qui est annulé ensuite apparaît à créditer.",
+    "forbidden": "Vous ne pouvez pas voir les factures de la boutique."
   }
 }
