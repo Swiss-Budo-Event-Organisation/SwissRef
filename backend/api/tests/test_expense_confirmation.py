@@ -19,6 +19,19 @@ from ref_sys.tests.factories import make_user
 IBAN = "CH93 0076 2011 6238 5295 7"
 
 
+def seen_amounts(row):
+    """What the page sends along with a confirmation: the amounts it shows."""
+    return {
+        "travel": row["travel"],
+        "meals": row["meals"],
+        "accommodation": row["accommodation"],
+        "days": [
+            {"competition": int(pk), "amount": amount}
+            for pk, amount in row["days"].items()
+        ],
+    }
+
+
 class ConfirmationTests(SheetTestCase):
     def setUp(self):
         super().setUp()
@@ -53,6 +66,83 @@ class ConfirmationTests(SheetTestCase):
 
     def state(self, user):
         return Expense.objects.get(referee=user.referee)
+
+    def seen(self):
+        """The amounts the logged in referee has in front of them."""
+        return seen_amounts(self.client.get(self.mine).json())
+
+    def post_confirm(self, seen=None):
+        return self.client.post(self.confirm, seen or self.seen(), format="json")
+
+    def patch_mine(self, body, seen=None):
+        body = {**body, "seen": seen or self.seen()}
+        return self.client.patch(self.mine, body, format="json")
+
+    def head_changes(self, **row):
+        """The head referee changes anna's row on the sheet."""
+        self.client.force_authenticate(self.invitor)
+        row["referee"] = self.anna.referee.pk
+        response = self.client.put(self.url, {"rows": [row]}, format="json")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.client.force_authenticate(self.anna)
+
+    def assert_outdated(self, response):
+        self.assertEqual(response.status_code, 409, response.content)
+        self.assertIn("amounts have changed", response.json()["detail"])
+        state = self.state(self.anna)
+        self.assertEqual(state.status, "requested")
+        self.assertIsNone(state.referee_confirmed_at)
+
+    def test_confirming_outdated_amounts_is_refused(self):
+        self.ask()
+        self.client.force_authenticate(self.anna)
+        for change in (
+            {"travel": "11"},
+            {"meals": None},
+            {"accommodation": "1"},
+            {"days": [{"competition": self.day1.pk, "amount": "20.01"}]},
+            {"days": [{"competition": self.day1.pk, "amount": None}]},
+        ):
+            with self.subTest(change=change):
+                seen = self.seen()
+                self.head_changes(**change)
+                self.assert_outdated(self.post_confirm(seen))
+                # The new amounts can be confirmed.
+                self.assertEqual(self.post_confirm().status_code, 200)
+                self.client.force_authenticate(self.invitor)
+                reopen = reverse(
+                    "event-expenses-reopen",
+                    args=[self.event.pk, self.anna.referee.pk],
+                )
+                self.assertEqual(self.client.post(reopen).status_code, 200)
+                self.client.force_authenticate(self.anna)
+
+    def test_confirming_without_amounts_is_refused(self):
+        # A page opened before the amounts were sent along.
+        self.ask()
+        self.client.force_authenticate(self.anna)
+        self.assert_outdated(self.client.post(self.confirm))
+        self.assert_outdated(
+            self.client.patch(self.mine, {"meals": "7"}, format="json")
+        )
+        self.assertEqual(self.state(self.anna).meals, Decimal("5"))
+
+    def test_confirming_needs_every_amount(self):
+        self.ask()
+        self.client.force_authenticate(self.anna)
+        seen = self.seen()
+        del seen["meals"]
+        self.assertEqual(self.post_confirm(seen).status_code, 400)
+        self.assert_outdated(self.post_confirm({**self.seen(), "days": []}))
+
+    def test_saving_a_change_of_outdated_amounts_is_refused(self):
+        # Saving also confirms the other amounts, so they have to be current.
+        self.ask()
+        self.client.force_authenticate(self.anna)
+        seen = self.seen()
+        self.head_changes(travel="11")
+        self.assert_outdated(self.patch_mine({"meals": "7"}, seen))
+        self.assertEqual(self.state(self.anna).meals, Decimal("5"))
 
     def test_referee_sees_nothing_before_the_request(self):
         self.client.force_authenticate(self.anna)
@@ -97,20 +187,20 @@ class ConfirmationTests(SheetTestCase):
         data = self.client.get(self.mine).json()
         self.assertEqual(data["travel"], "10.00")
         self.assertEqual(data["status"], "requested")
-        response = self.client.post(self.confirm)
+        response = self.post_confirm()
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["status"], "confirmed")
         # A confirmed row is closed.
-        self.assertEqual(self.client.post(self.confirm).status_code, 400)
+        self.assertEqual(self.post_confirm().status_code, 400)
         self.assertEqual(
-            self.client.patch(self.mine, {"travel": "1"}, format="json").status_code,
+            self.patch_mine({"travel": "1"}).status_code,
             400,
         )
 
     def test_change_needs_the_head_referee(self):
         self.ask(locked_fields=["travel"])
         self.client.force_authenticate(self.anna)
-        response = self.client.patch(self.mine, {"meals": "7"}, format="json")
+        response = self.patch_mine({"meals": "7"})
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["status"], "referee_changed")
         self.assertEqual(self.state(self.anna).meals, Decimal("7"))
@@ -131,20 +221,18 @@ class ConfirmationTests(SheetTestCase):
             {"days": [{"competition": self.day1.pk, "amount": "99"}]},
         ):
             with self.subTest(body=body):
-                response = self.client.patch(self.mine, body, format="json")
+                response = self.patch_mine(body)
                 self.assertEqual(response.status_code, 400)
         # The same value is no change.
-        response = self.client.patch(self.mine, {"travel": "10"}, format="json")
+        response = self.patch_mine({"travel": "10"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "requested")
 
     def test_referee_cannot_use_absent_days(self):
         self.ask()
         self.client.force_authenticate(self.anna)
-        response = self.client.patch(
-            self.mine,
-            {"days": [{"competition": self.day2.pk, "amount": "5"}]},
-            format="json",
+        response = self.patch_mine(
+            {"days": [{"competition": self.day2.pk, "amount": "5"}]}
         )
         self.assertEqual(response.status_code, 400)
 
@@ -152,24 +240,24 @@ class ConfirmationTests(SheetTestCase):
         self.ask(ask_iban=True)
         self.client.force_authenticate(self.ben)
         self.assertTrue(self.client.get(self.mine).json()["iban_requested"])
-        self.assertEqual(self.client.post(self.confirm).status_code, 400)
+        self.assertEqual(self.post_confirm().status_code, 400)
         # The IBAN is not checked, only saved as typed.
-        ok = self.client.patch(self.mine, {"iban": "CH00 as typed"}, format="json")
+        ok = self.patch_mine({"iban": "CH00 as typed"})
         self.assertEqual(ok.status_code, 200, ok.content)
         self.ben.referee.refresh_from_db()
         self.assertEqual(self.ben.referee.iban, "CH00 as typed")
-        self.assertEqual(self.client.post(self.confirm).status_code, 200)
+        self.assertEqual(self.post_confirm().status_code, 200)
 
     def test_iban_only_when_asked(self):
         self.ask()
         self.client.force_authenticate(self.ben)
-        response = self.client.patch(self.mine, {"iban": IBAN}, format="json")
+        response = self.patch_mine({"iban": IBAN})
         self.assertEqual(response.status_code, 400)
 
     def test_head_referee_change_asks_again_and_reopen(self):
         self.ask()
         self.client.force_authenticate(self.anna)
-        self.client.post(self.confirm)
+        self.post_confirm()
         self.client.force_authenticate(self.invitor)
         reopen = reverse(
             "event-expenses-reopen", args=[self.event.pk, self.anna.referee.pk]
@@ -179,7 +267,7 @@ class ConfirmationTests(SheetTestCase):
         self.assertEqual(self.client.post(reopen).status_code, 400)
         # A change on the sheet asks again too.
         self.client.force_authenticate(self.anna)
-        self.client.post(self.confirm)
+        self.post_confirm()
         self.client.force_authenticate(self.invitor)
         self.client.put(
             self.url,
@@ -191,14 +279,12 @@ class ConfirmationTests(SheetTestCase):
     def test_referee_change_of_a_day_and_cost_is_stored(self):
         self.ask()
         self.client.force_authenticate(self.anna)
-        response = self.client.patch(
-            self.mine,
+        response = self.patch_mine(
             {
                 "travel": "11,5".replace(",", "."),
                 "meals": None,
                 "days": [{"competition": self.day1.pk, "amount": "25.5"}],
-            },
-            format="json",
+            }
         )
         self.assertEqual(response.status_code, 200, response.content)
         expense = Expense.objects.get(referee=self.anna.referee)
@@ -215,10 +301,8 @@ class ConfirmationTests(SheetTestCase):
         ExpenseDay.objects.filter(expense__referee=self.anna.referee).delete()
         self.ask()
         self.client.force_authenticate(self.anna)
-        response = self.client.patch(
-            self.mine,
-            {"days": [{"competition": self.day1.pk, "amount": "9"}]},
-            format="json",
+        response = self.patch_mine(
+            {"days": [{"competition": self.day1.pk, "amount": "9"}]}
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(
@@ -234,7 +318,7 @@ class ConfirmationTests(SheetTestCase):
     def test_steps_are_logged_and_visible_to_managers(self):
         self.ask()
         self.client.force_authenticate(self.anna)
-        self.client.post(self.confirm)
+        self.post_confirm()
         self.client.force_authenticate(self.invitor)
         entries = self.client.get(
             reverse("event-expenses-log", args=[self.event.pk]), {"limit": 100}
@@ -291,10 +375,16 @@ class ConfirmationQueryTests(SheetTestCase):
         asked = len(ctx)
         self.client.force_authenticate(users[0])
         counts = [asked]
+        seen = {
+            "travel": "5",
+            "meals": None,
+            "accommodation": None,
+            "days": [{"competition": day.pk, "amount": "7"}],
+        }
         for method, url, body in (
             ("get", "event-expenses-mine", None),
-            ("patch", "event-expenses-mine", {"travel": "6"}),
-            ("post", "event-expenses-mine-confirm", None),
+            ("patch", "event-expenses-mine", {"travel": "6", "seen": seen}),
+            ("post", "event-expenses-mine-confirm", seen),
         ):
             with CaptureQueriesContext(connection) as ctx:
                 response = getattr(self.client, method)(
@@ -337,11 +427,9 @@ class DashboardTests(SheetTestCase):
         self.assertEqual([t["event"] for t in tasks], [self.event.pk])
         self.assertEqual(self.actions(self.invitor)["expenses_to_confirm"], [])
         self.client.force_authenticate(self.anna)
-        self.client.patch(
-            reverse("event-expenses-mine", args=[self.event.pk]),
-            {"travel": "6"},
-            format="json",
-        )
+        mine = reverse("event-expenses-mine", args=[self.event.pk])
+        seen = seen_amounts(self.client.get(mine).json())
+        self.client.patch(mine, {"travel": "6", "seen": seen}, format="json")
         # Changed: now the head referee's turn.
         self.assertEqual(self.actions(self.anna)["expenses_to_confirm"], [])
         review = self.actions(self.invitor)["expenses_to_review"]
