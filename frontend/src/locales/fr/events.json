@@ -463,6 +463,7 @@
       "saved": "Modifications enregistrées.",
       "confirmed": "Frais confirmés.",
       "saveFailed": "Vos modifications n'ont pas pu être enregistrées. Veuillez réessayer.",
+      "outdated": "Les montants ont été modifiés entre-temps. Veuillez vérifier les nouvelles valeurs et confirmer à nouveau.",
       "confirmFailed": "Les frais n'ont pas pu être confirmés. Veuillez réessayer.",
       "loadFailed": "Vos frais n'ont pas pu être chargés.",
       "none": "Vous n'avez pas de frais à confirmer ici.",

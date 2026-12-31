@@ -1540,6 +1540,11 @@ msgstr "Saisissez d'abord votre IBAN."
 msgid "The expenses cannot be changed now."
 msgstr "Les frais ne peuvent pas être modifiés maintenant."
 
+msgid ""
+"The amounts have changed. Reload the page, check them and confirm again."
+msgstr ""
+"Les montants ont changé. Rechargez la page, vérifiez-les et confirmez à nouveau."
+
 msgid "There is nothing to confirm."
 msgstr "Il n'y a rien à confirmer."
 
