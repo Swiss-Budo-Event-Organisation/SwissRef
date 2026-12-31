@@ -1,5 +1,5 @@
 import { FormEvent, useRef, useState } from "react";
-import { Alert, Button, Form, ListGroup } from "react-bootstrap";
+import { Alert, Button, Card, Form, ListGroup } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -12,7 +12,7 @@ import { FieldErrors, fieldErrors } from "../../../lib/errors";
 import { useCollectionEventsQuery, useItemsQuery, usePlaceOrderMutation } from "../hooks/useShopQueries";
 import { MAX_QUANTITY, saveBasket, useBasket } from "../utils/Basket";
 import { formatPrice, localized, orderable } from "../utils/Shop";
-import CollectionSelect from "./CollectionSelect";
+import { eventLabel } from "../utils/Collection";
 import NoCollectionEvents from "./NoCollectionEvents";
 
 /** What the user is about to order, and placing the order. */
@@ -24,7 +24,8 @@ function BasketView() {
     const navigate = useNavigate();
     const [remark, setRemark] = useState("");
     const events = useCollectionEventsQuery();
-    const [event, setEvent] = useState<number | null>(null);
+    // Not yet answered while undefined; null means to choose later.
+    const [event, setEvent] = useState<number | null>();
     const [errors, setErrors] = useState<FieldErrors>({});
     const formRef = useRef<HTMLFormElement>(null);
     useFocusOnError(formRef, errors, Object.keys(errors).length > 0);
@@ -58,11 +59,17 @@ function BasketView() {
     async function submit(submitted: FormEvent) {
         submitted.preventDefault();
         setErrors({});
+        // A chosen event may have gone since.
+        const chosen = events.data?.find((entry) => entry.id === event);
+        if (events.data?.length && event !== null && !chosen) {
+            setErrors({ event: [t("collection.choose")] });
+            return;
+        }
         try {
             await place.mutateAsync({
                 key: basket.key,
                 remark,
-                event,
+                event: chosen?.id ?? null,
                 lines: lines.map(({ variant, quantity, personalisation, item }) => ({
                     variant,
                     quantity,
@@ -126,18 +133,29 @@ function BasketView() {
             </p>
             {events.data?.length === 0 && <NoCollectionEvents />}
             {events.data && events.data.length > 0 && (
-                <div className="mb-3 col-md-8 col-lg-6">
-                    <CollectionSelect
-                        id="order-event"
-                        events={events.data}
-                        current={(() => {
-                            const chosen = events.data.find((entry) => entry.id === event);
-                            return chosen ? { ...chosen, available: true } : null;
-                        })()}
-                        onChange={setEvent}
-                    />
-                    <Form.Text muted>{t("collection.later")}</Form.Text>
-                </div>
+                <Card className="mb-3 col-md-8 col-lg-6" border={errors.event ? "danger" : "primary"}>
+                    <Card.Body>
+                        <fieldset aria-describedby="order-event-help">
+                            <legend className="h5">{t("collection.question")}</legend>
+                            {[...events.data, null].map((entry) => (
+                                <Form.Check
+                                    key={entry?.id ?? "later"}
+                                    type="radio"
+                                    name="order-event"
+                                    id={`order-event-${entry?.id ?? "later"}`}
+                                    label={entry ? eventLabel(entry) : t("collection.chooseLater")}
+                                    checked={event === (entry?.id ?? null)}
+                                    onChange={() => setEvent(entry?.id ?? null)}
+                                    isInvalid={Boolean(errors.event)}
+                                    required
+                                />
+                            ))}
+                        </fieldset>
+                        <Form.Text id="order-event-help" muted>
+                            {t("collection.later")}
+                        </Form.Text>
+                    </Card.Body>
+                </Card>
             )}
             <Form.Group controlId="order-remark" className="mb-3 col-md-8 col-lg-6">
                 <Form.Label>{t("basket.remark")}</Form.Label>
@@ -149,7 +167,7 @@ function BasketView() {
                 />
             </Form.Group>
             {blocked && <Alert variant="warning">{t("basket.blocked")}</Alert>}
-            <SubmitButton busy={place.isPending} busyLabel={t("common:saving")} disabled={blocked}>
+            <SubmitButton busy={place.isPending} busyLabel={t("common:saving")} disabled={blocked || events.isPending}>
                 {t("basket.place")}
             </SubmitButton>
         </Form>

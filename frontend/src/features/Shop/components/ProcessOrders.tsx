@@ -7,18 +7,13 @@ import LoadError from "../../../components/LoadError";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
 import { formatDate } from "../../../lib/helper";
-import {
-    useCollectionEventsQuery,
-    useManagedOrdersQuery,
-    useOrderActionMutation,
-    useSetOrderEventMutation,
-} from "../hooks/useShopQueries";
+import { useCollectionEventsQuery, useManagedOrdersQuery, useOrderActionMutation } from "../hooks/useShopQueries";
 import { useSearchParam } from "../../../hooks/useUrlState";
 import { CollectionEvent, eventLabel } from "../utils/Collection";
 import { lineName, OrderLine, outstanding, Pieces, STATUS_COLOURS } from "../utils/Orders";
 import { ManagedOrder, OrderAction, OrderFilter } from "../utils/Processing";
 import BookingModal from "./BookingModal";
-import CollectionSelect from "./CollectionSelect";
+import CollectionChoice from "./CollectionChoice";
 import NoCollectionEvents from "./NoCollectionEvents";
 import { PackingListButtons } from "./EventCollection";
 
@@ -97,7 +92,6 @@ function ShopCancelModal({ order, onClose }: { order: ManagedOrder; onClose: () 
 function ProcessCard({ order, events }: { order: ManagedOrder; events: CollectionEvent[] }) {
     const { t } = useTranslation("shop");
     const act = useOrderActionMutation();
-    const move = useSetOrderEventMutation(true);
     const [cancelling, setCancelling] = useState(false);
     const open = order.status === "placed" || order.status === "in_progress";
     const inProgress = order.status === "in_progress";
@@ -111,12 +105,6 @@ function ProcessCard({ order, events }: { order: ManagedOrder; events: Collectio
             toast.error(fieldErrors(error).general?.[0] ?? t("process.failed"));
         }
     }
-
-    const changeEvent = (event: number | null) =>
-        move.mutateAsync({ id: order.id, event }).then(
-            () => toast.success(t("collection.saved")),
-            (error: unknown) => toast.error(fieldErrors(error).event?.[0] ?? t("process.failed")),
-        );
 
     const handOver = (line?: OrderLine) =>
         run(
@@ -176,13 +164,7 @@ function ProcessCard({ order, events }: { order: ManagedOrder; events: Collectio
                         <span className="w-100 small">{t("orders.reason", { reason: order.cancel_reason })}</span>
                     )}
                     {open && (events.length > 0 || order.event) && (
-                        <CollectionSelect
-                            id={`process-event-${order.id}`}
-                            events={events}
-                            current={order.event}
-                            onChange={(event) => void changeEvent(event)}
-                            disabled={move.isPending}
-                        />
+                        <CollectionChoice order={order} events={events} byShop />
                     )}
                     {!open && order.event && (
                         <span className="w-100 small">{t("collection.at", { event: eventLabel(order.event) })}</span>

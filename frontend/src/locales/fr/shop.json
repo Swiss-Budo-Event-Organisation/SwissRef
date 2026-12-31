@@ -220,6 +220,11 @@
     "later": "Vous pouvez aussi la choisir ou la changer plus tard, tant que la commande n’est pas en cours.",
     "noneMarked": "Aucune manifestation n’est encore désignée pour le retrait. Vous pourrez en choisir une plus tard sous Mes commandes.",
     "howToMark": "Pour en désigner une, ouvrez une manifestation et activez « Retrait de la boutique ».",
-    "toEvents": "Vers les manifestations"
+    "toEvents": "Vers les manifestations",
+    "question": "Où retirez-vous votre commande ?",
+    "chooseLater": "Choisir plus tard",
+    "choose": "Choisissez où retirer, ou « Choisir plus tard ».",
+    "notChosen": "Manifestation de retrait pas encore choisie",
+    "changeTitle": "Modifier la manifestation de retrait de la commande {{number}}"
   }
 }

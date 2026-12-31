@@ -8,17 +8,12 @@ import LoadingIndicator from "../../../components/LoadingIndicator";
 import { useConfirm } from "../../../hooks/useConfirm";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
 import { formatDate } from "../../../lib/helper";
-import {
-    useCancelOrderMutation,
-    useCollectionEventsQuery,
-    useOrdersQuery,
-    useSetOrderEventMutation,
-} from "../hooks/useShopQueries";
+import { useCancelOrderMutation, useCollectionEventsQuery, useOrdersQuery } from "../hooks/useShopQueries";
 import { eventLabel } from "../utils/Collection";
 import { lineName, Order, OrderLine, outstanding, STATUS_COLOURS } from "../utils/Orders";
 import { formatPrice } from "../utils/Shop";
 import BookingModal from "./BookingModal";
-import CollectionSelect from "./CollectionSelect";
+import CollectionChoice from "./CollectionChoice";
 
 /** Asks how many of several pieces to cancel. */
 function CancelPiecesModal({ order, line, onClose }: { order: number; line: OrderLine; onClose: () => void }) {
@@ -65,7 +60,6 @@ function OrderCard({ order }: { order: Order }) {
     const { t } = useTranslation("shop");
     const cancel = useCancelOrderMutation();
     const events = useCollectionEventsQuery();
-    const move = useSetOrderEventMutation();
     const { confirm, dialog } = useConfirm();
     const [pieces, setPieces] = useState<OrderLine>();
     const placed = order.status === "placed";
@@ -85,16 +79,6 @@ function OrderCard({ order }: { order: Order }) {
             toast.success(t("orders.cancelled"));
         } catch (error) {
             toast.error(fieldErrors(error).general?.[0] ?? t("orders.cancelFailed"));
-        }
-    }
-
-    async function changeEvent(event: number | null) {
-        try {
-            await move.mutateAsync({ id: order.id, event });
-            toast.success(t("collection.saved"));
-        } catch (error) {
-            const found = fieldErrors(error);
-            toast.error(found.event?.[0] ?? found.general?.[0] ?? t("process.failed"));
         }
     }
 
@@ -156,13 +140,7 @@ function OrderCard({ order }: { order: Order }) {
             </ListGroup>
             <Card.Body className="d-flex flex-wrap align-items-center gap-2">
                 {placed && (events.data?.length || order.event) ? (
-                    <CollectionSelect
-                        id={`order-event-${order.id}`}
-                        events={events.data ?? []}
-                        current={order.event}
-                        onChange={(event) => void changeEvent(event)}
-                        disabled={move.isPending}
-                    />
+                    <CollectionChoice order={order} events={events.data ?? []} />
                 ) : (
                     order.event && (
                         <span className="w-100 small">

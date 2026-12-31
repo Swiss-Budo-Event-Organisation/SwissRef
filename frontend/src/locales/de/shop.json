@@ -220,6 +220,11 @@
     "later": "Du kannst ihn auch später wählen oder ändern, bis die Bestellung in Bearbeitung ist.",
     "noneMarked": "Noch ist kein Anlass für die Abholung markiert. Du kannst später unter «Meine Bestellungen» einen wählen.",
     "howToMark": "Um einen zu markieren, öffne einen Anlass und schalte «Abholung aus dem Shop» ein.",
-    "toEvents": "Zu den Anlässen"
+    "toEvents": "Zu den Anlässen",
+    "question": "Wo holst du deine Bestellung ab?",
+    "chooseLater": "Später wählen",
+    "choose": "Wähle, wo du abholst, oder «Später wählen».",
+    "notChosen": "Abholanlass noch nicht gewählt",
+    "changeTitle": "Abholanlass der Bestellung {{number}} ändern"
   }
 }

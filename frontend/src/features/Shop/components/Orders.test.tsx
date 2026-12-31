@@ -147,6 +147,25 @@ describe("ordering", () => {
         await waitFor(() => expect(stored()).toBeNull());
     });
 
+    it("asks where to collect before placing, which may be left for later", async () => {
+        const user = userEvent.setup();
+        localStorage.setItem(
+            "shopBasket.5",
+            JSON.stringify({ key: "k1", lines: [{ variant: 12, quantity: 1, personalisation: "Nina" }] }),
+        );
+        answer({ events: [CUP] });
+        const { container } = show(<BasketView />);
+        await screen.findByRole("group", { name: "Where do you collect your order?" });
+        const place = screen.getByRole("button", { name: "Place order" });
+        await user.click(place);
+        expect(api.post).not.toHaveBeenCalled();
+        expect(screen.getAllByText("Choose where to collect, or “Choose later”.")[0]).toBeVisible();
+        await expectNoAxeViolations(container);
+        await user.click(screen.getByLabelText(/^Cup,/));
+        await user.click(place);
+        expect(api.post).toHaveBeenLastCalledWith("/api/shop/orders/", expect.objectContaining({ event: 4 }));
+    });
+
     it("does not place what is not offered any more", async () => {
         const user = userEvent.setup();
         localStorage.setItem(
@@ -227,7 +246,18 @@ describe("ordering", () => {
         const { container } = show(<OrderList />);
         expect(await screen.findByText("Old Cup is no longer a collection event. Choose another.")).toBeVisible();
         await expectNoAxeViolations(container);
-        await user.selectOptions(screen.getByLabelText("Collection event"), "4");
+        const pencil = screen.getByRole("button", { name: "Change the collection event of order 7" });
+        const choose = async () => {
+            await user.click(pencil);
+            const dialog = screen.getByRole("dialog");
+            await user.selectOptions(within(dialog).getByLabelText("Collection event"), "4");
+            return dialog;
+        };
+        // Closing the dialog changes nothing.
+        await user.click(within(await choose()).getByRole("button", { name: "Cancel" }));
+        expect(api.post).not.toHaveBeenCalled();
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        await user.click(within(await choose()).getByRole("button", { name: "Save" }));
         expect(api.post).toHaveBeenLastCalledWith("/api/shop/orders/7/event/", { event: 4 });
     });
 

@@ -220,6 +220,11 @@
     "later": "You can also choose or change it later, until the order is in progress.",
     "noneMarked": "No event is marked for pick-up yet. You can choose one later under My orders.",
     "howToMark": "To mark one, open an event and switch on “Shop pick-up”.",
-    "toEvents": "Go to events"
+    "toEvents": "Go to events",
+    "question": "Where do you collect your order?",
+    "chooseLater": "Choose later",
+    "choose": "Choose where to collect, or “Choose later”.",
+    "notChosen": "Not chosen yet where to collect",
+    "changeTitle": "Change the collection event of order {{number}}"
   }
 }
