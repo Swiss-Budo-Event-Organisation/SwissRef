@@ -29,6 +29,8 @@ export function useHasPermission(permission: string): boolean | undefined {
 
 export const VIEW_LOG = "audit.view_logentry";
 export const VIEW_ERRORS = "errorlog.view_errorlog";
+export const VIEW_ITEMS = "shop.view_item";
+export const CHANGE_ITEMS = "shop.change_item";
 export const MANAGE_TASKS = "errorlog.manage_tasks";
 export const GRADE_ALL_EVENTS = "competition.grade_all_events";
 export const PURGE_APPLICATION = "competition.purge_application";

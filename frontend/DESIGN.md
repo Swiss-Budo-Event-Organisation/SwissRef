@@ -154,6 +154,8 @@ Click map (desktop, logged in, starting on _Overview_, the start page after logi
 | 2      | Profile · My applications · Grades and exams · Security · Log out        | Account menu → item                                                               |
 | 2      | All users · Add user · Pending accounts                                  | _Users_ menu → item                                                               |
 | 2      | Assign referees to several competitions (picker)                         | _Admin_ menu → _Assign referees_ (for invitors and staff)                         |
+| 2      | Items of the shop · Manage catalogue                                     | _Shop_ menu → _Items_ · _Manage catalogue_                                        |
+| 3      | Item of the shop                                                         | _Shop_ menu → _Items_ → item                                                      |
 | 3      | Invitations of the chosen competitions (overview)                        | _Admin_ menu → _Assign referees_ → grid → _Save selection_ / _To the invitations_ |
 | 3      | Assignment grid                                                          | _Admin_ menu → _Assign referees_ → choose competitions → _Continue_               |
 | 2      | Exams (list, filters)                                                    | _Admin_ menu → _Exams_ (for those who may see exams)                              |
@@ -166,6 +168,7 @@ Click map (desktop, logged in, starting on _Overview_, the start page after logi
 | 3      | Edit or delete a user · Approve an account                               | _Users_ menu → page → button (below `lg`: → ⋮ menu → item, one click more)        |
 | 3      | Add a key · Set up an authenticator app                                  | Account menu → _Security_ → _Add key_ · _Set up_                                  |
 | 4      | Grades                                                                   | _Events_ menu → _Past_ → _Attendance and grades_ → _Save and continue to grades_  |
+| 3      | New item of the shop · Edit an item · Add or edit a category             | _Shop_ menu → _Manage catalogue_ → _New item_ · item · category                   |
 | 5      | Change an application's status                                           | Event → _Edit_ → _Remove_ → _Set to cancelled_ · _Set to declined_                |
 | 5      | Notes on a grade                                                         | … → _Save and continue to grades_ → _Notes_                                       |
 

@@ -76,7 +76,10 @@
     "grades": "Notes",
     "exams": "Examens",
     "mail": "Envoyer un e-mail",
-    "errorLog": "Journal des erreurs"
+    "errorLog": "Journal des erreurs",
+    "shop": "Boutique",
+    "shopItems": "Articles",
+    "shopManage": "Gérer l’assortiment"
   },
   "titles": {
     "assignment": "Attribuer les arbitres",
@@ -121,7 +124,12 @@
     "notFound": "Page introuvable",
     "errors": "Journal des erreurs",
     "error": "Erreur",
-    "legal": "Mentions légales et confidentialité"
+    "legal": "Mentions légales et confidentialité",
+    "shop": "Boutique",
+    "shopItem": "Article",
+    "shopManage": "Gérer l’assortiment",
+    "newShopItem": "Nouvel article",
+    "editShopItem": "Modifier l’article"
   },
   "notFound": {
     "title": "Page introuvable",

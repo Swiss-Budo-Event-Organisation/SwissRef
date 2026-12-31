@@ -1773,3 +1773,12 @@ msgstr "Taux par défaut"
 
 msgid "New items start with this rate. Without a default, they start with the first rate of the list."
 msgstr "Les nouveaux articles commencent avec ce taux. Sans taux par défaut, ils commencent avec le premier taux de la liste."
+
+msgid "There is no VAT rate yet."
+msgstr "Il n’y a pas encore de taux de TVA."
+
+msgid "This is not a size of the item."
+msgstr "Ce n’est pas une taille de l’article."
+
+msgid "Items are still in this category."
+msgstr "Des articles se trouvent encore dans cette catégorie."

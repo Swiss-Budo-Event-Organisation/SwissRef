@@ -43,6 +43,10 @@ const ErrorLogDetailPage = lazy(() => import("./pages/ErrorLogDetail"));
 const WorkerHistory = lazy(() => import("./pages/WorkerHistory"));
 const ProtectedRoute = lazy(() => import("./components/ProtectedRoute"));
 const Register = lazy(() => import("./pages/Register"));
+const Shop = lazy(() => import("./pages/Shop"));
+const ShopItem = lazy(() => import("./pages/ShopItem"));
+const ShopManage = lazy(() => import("./pages/ShopManage"));
+const ShopItemEdit = lazy(() => import("./pages/ShopItemEdit"));
 const Security = lazy(() => import("./pages/Security"));
 const UserApplications = lazy(() => import("./pages/UserApplications"));
 const GradesHistory = lazy(() => import("./pages/GradesHistory"));
@@ -140,6 +144,11 @@ const routes = createRoutesFromElements(
         {protectedRoute("exams/new", ExaminationCreate)}
         {protectedRoute("exams/:pk/edit", ExaminationEdit)}
         {protectedRoute("exams/:pk", ExaminationDetailPage)}
+        {protectedRoute("shop", Shop)}
+        {protectedRoute("shop/items/:pk", ShopItem)}
+        {protectedRoute("shop/manage", ShopManage)}
+        {protectedRoute("shop/manage/items/new", ShopItemEdit)}
+        {protectedRoute("shop/manage/items/:pk", ShopItemEdit)}
         {protectedRoute("assignment", Assignment)}
         {protectedRoute("assignment/grid", AssignmentGrid)}
         {protectedRoute("assignment/overview", AssignmentOverview)}

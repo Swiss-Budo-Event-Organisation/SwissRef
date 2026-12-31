@@ -76,7 +76,10 @@
     "grades": "Grades",
     "exams": "Exams",
     "mail": "Send e-mail",
-    "errorLog": "Error log"
+    "errorLog": "Error log",
+    "shop": "Shop",
+    "shopItems": "Items",
+    "shopManage": "Manage catalogue"
   },
   "titles": {
     "assignment": "Assign referees",
@@ -121,7 +124,12 @@
     "notFound": "Page not found",
     "errors": "Error log",
     "error": "Error",
-    "legal": "Imprint and privacy"
+    "legal": "Imprint and privacy",
+    "shop": "Shop",
+    "shopItem": "Item",
+    "shopManage": "Manage catalogue",
+    "newShopItem": "New item",
+    "editShopItem": "Edit item"
   },
   "notFound": {
     "title": "Page not found",
