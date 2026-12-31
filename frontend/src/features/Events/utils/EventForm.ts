@@ -1,4 +1,5 @@
 import i18n from "../../../i18n";
+import { invalidDateMessage, invalidDateTimeMessage, isDateTime, isDay } from "../../../lib/helper";
 import { getRequest } from "../../../lib/api";
 import { CompetitionType, LocationType } from "../../../lib/types";
 
@@ -274,7 +275,7 @@ export function emptyErrors(): EventFormErrors {
 
 /** Shift a "YYYY-MM-DD" date by a number of days. */
 export function addDays(date: string, days: number): string {
-    if (!date) return "";
+    if (!isDay(date)) return date;
     const value = new Date(`${date}T00:00:00Z`);
     value.setUTCDate(value.getUTCDate() + days);
     return value.toISOString().slice(0, 10);
@@ -381,6 +382,7 @@ export function validateEventForm(form: EventForm): EventFormErrors {
     form.competitions.forEach((day, index) => {
         const dayErrors: FieldErrors = {};
         if (!day.date) dayErrors.date = [required];
+        else if (!isDay(day.date)) dayErrors.date = [invalidDateMessage()];
         if (duration(day.startTime, day.endTime) === null) {
             dayErrors.endTime = [i18n.t("events:validation.end")];
         }
@@ -390,8 +392,14 @@ export function validateEventForm(form: EventForm): EventFormErrors {
         if (day.applicationOpen && day.applicationClose && day.applicationOpen > day.applicationClose) {
             dayErrors.applicationClose = [i18n.t("events:validation.closeAfterOpen")];
         }
-        if (day.applicationClose && day.date && day.applicationClose > `${day.date}T${day.startTime}`) {
+        if (day.applicationClose && isDay(day.date) && day.applicationClose > `${day.date}T${day.startTime}`) {
             dayErrors.applicationClose = [i18n.t("events:validation.closeBeforeStart")];
+        }
+        // Only sent with applications, so otherwise not checked.
+        for (const field of ["applicationOpen", "applicationClose"] as const) {
+            if (day.application && day[field] && !isDateTime(day[field])) {
+                dayErrors[field] = [invalidDateTimeMessage()];
+            }
         }
         if (Object.keys(dayErrors).length > 0) errors.competitions[index] = dayErrors;
     });
@@ -406,6 +414,9 @@ export function validateEventForm(form: EventForm): EventFormErrors {
         names.add(name);
         if (accommodation.start && accommodation.end && accommodation.end < accommodation.start) {
             found.end = [i18n.t("events:validation.checkOut")];
+        }
+        for (const field of ["start", "end"] as const) {
+            if (accommodation[field] && !isDateTime(accommodation[field])) found[field] = [invalidDateTimeMessage()];
         }
         if (Object.keys(found).length > 0) errors.accommodations[index] = found;
     });

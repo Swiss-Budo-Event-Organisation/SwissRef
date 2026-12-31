@@ -192,7 +192,7 @@ The deepest path is 5 clicks on a desktop (notes on a grade) and 6 on a phone. O
 
 - **Languages:** English, German and French. Every text in all three ([`src/locales/`](src/locales/)). German in Swiss spelling, with "ss" instead of "ß" and "du"; French with "vous" ([Federal Chancellery, _Rechtschreibleitfaden_](https://www.bk.admin.ch/dam/bk/de/dokumente/sprachdienste/sprachdienst_de/rechtschreibleitfaden-2017.pdf.download.pdf/rechtschreibleitfaden-2017.pdf)). User content stays as written.
 - **Locales:** `de-CH`, `fr-CH`, `en-GB` ([`src/i18n/index.ts`](src/i18n/index.ts)). Format dates, times and numbers with `Intl` and `locale()`, never by hand.
-- **Dates:** through [`helper.ts`](src/lib/helper.ts) (`formatDate`, `formattedDateRange`, `extractDay`, `extractTime`). `de-CH` shows `30.11.2026`, times are 24-hour (`14:30`).
+- **Dates:** through [`helper.ts`](src/lib/helper.ts) (`formatDate`, `formattedDateRange`, `extractDay`, `extractTime`). `de-CH` shows `30.11.2026`, times are 24-hour (`14:30`). Dates are entered with `DateField` (`DateTimeField` with a time), never a native date field, which would show the browser's format.
 - **Numbers and money:** `Intl.NumberFormat(locale())`; in `de-CH` thousands are grouped with an apostrophe (`1’250`, [CLDR](https://cldr.unicode.org/)). Amounts as `CHF 1’250.00`.
 - **Names:** first name then last name.
 

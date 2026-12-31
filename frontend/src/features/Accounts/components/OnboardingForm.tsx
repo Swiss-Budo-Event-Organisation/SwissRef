@@ -1,3 +1,5 @@
+import DateField from "../../../components/DateField";
+import { invalidDateMessage, isDay } from "../../../lib/helper";
 import type { RefereeProfileType } from "../../Profile/utils/User";
 import { FormEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -87,8 +89,13 @@ function OnboardingForm({ pk }: { pk: number }) {
                 ? ADDRESS.filter((field) => field.required).map(({ name }) => [name, addressData[name]])
                 : []),
         ].filter(([, value]) => !value);
-        if (missing.length) {
-            setErrors(Object.fromEntries(missing.map(([name]) => [name, [t("common:form.fieldRequired")]])));
+        const dob = text("dob");
+        const unreadable = dob !== "" && !isDay(dob);
+        if (missing.length || unreadable) {
+            setErrors({
+                ...Object.fromEntries(missing.map(([name]) => [name, [t("common:form.fieldRequired")]])),
+                ...(unreadable ? { dob: [invalidDateMessage()] } : {}),
+            });
             return;
         }
         const refereeData: Record<string, string | boolean | null> = {};
@@ -160,16 +167,26 @@ function OnboardingForm({ pk }: { pk: number }) {
                             errors={errors[name]}
                             help={name === "iban" ? t("common:fields.ibanHelp") : undefined}
                         >
-                            <Form.Control
-                                name={name}
-                                type={type}
-                                autoComplete={autoComplete}
-                                spellCheck={spellCheck}
-                                autoCapitalize={autoCapitalize}
-                                defaultValue={referee[name] ?? ""}
-                                isInvalid={Boolean(errors[name])}
-                                disabled={saving}
-                            />
+                            {type === "date" ? (
+                                <DateField
+                                    name={name}
+                                    autoComplete={autoComplete}
+                                    defaultValue={referee[name] ?? ""}
+                                    isInvalid={Boolean(errors[name])}
+                                    disabled={saving}
+                                />
+                            ) : (
+                                <Form.Control
+                                    name={name}
+                                    type={type}
+                                    autoComplete={autoComplete}
+                                    spellCheck={spellCheck}
+                                    autoCapitalize={autoCapitalize}
+                                    defaultValue={referee[name] ?? ""}
+                                    isInvalid={Boolean(errors[name])}
+                                    disabled={saving}
+                                />
+                            )}
                         </FormField>
                     ))}
                 </Row>

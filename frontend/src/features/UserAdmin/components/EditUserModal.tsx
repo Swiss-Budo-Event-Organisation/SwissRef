@@ -1,3 +1,5 @@
+import DateField from "../../../components/DateField";
+import { invalidDateMessage, isDay } from "../../../lib/helper";
 import ModalHeader from "../../../components/ModalHeader";
 import { FormEvent, useRef, useState } from "react";
 import { Alert, Button, Form, Modal, Row } from "react-bootstrap";
@@ -77,8 +79,12 @@ function EditUserForm({ user, onDone }: { user: ManagedUserType; onDone: () => v
     function submit(e: FormEvent) {
         e.preventDefault();
         const missing = FIELDS.filter(({ name, required }) => required && !String(data[name] ?? "").trim());
-        setErrors(Object.fromEntries(missing.map(({ name }) => [name, [t("common:form.fieldRequired")]])));
-        if (missing.length === 0) mutation.mutate({ ...data, dob: data.dob || null });
+        const unreadable = Boolean(data.dob) && !isDay(data.dob ?? "");
+        setErrors({
+            ...Object.fromEntries(missing.map(({ name }) => [name, [t("common:form.fieldRequired")]])),
+            ...(unreadable ? { dob: [invalidDateMessage()] } : {}),
+        });
+        if (missing.length === 0 && !unreadable) mutation.mutate({ ...data, dob: data.dob || null });
     }
 
     const general = errors.general ?? [];
@@ -101,13 +107,21 @@ function EditUserForm({ user, onDone }: { user: ManagedUserType; onDone: () => v
                             required={required}
                             errors={errors[name]}
                         >
-                            <Form.Control
-                                type={type}
-                                value={data[name] ?? ""}
-                                required={required}
-                                isInvalid={Boolean(errors[name]?.length)}
-                                onChange={(e) => setData((current) => ({ ...current, [name]: e.target.value }))}
-                            />
+                            {type === "date" ? (
+                                <DateField
+                                    value={data[name] ?? ""}
+                                    isInvalid={Boolean(errors[name]?.length)}
+                                    onChange={(value) => setData((current) => ({ ...current, [name]: value }))}
+                                />
+                            ) : (
+                                <Form.Control
+                                    type={type}
+                                    value={data[name] ?? ""}
+                                    required={required}
+                                    isInvalid={Boolean(errors[name]?.length)}
+                                    onChange={(e) => setData((current) => ({ ...current, [name]: e.target.value }))}
+                                />
+                            )}
                         </FormField>
                     ))}
                     <FormField

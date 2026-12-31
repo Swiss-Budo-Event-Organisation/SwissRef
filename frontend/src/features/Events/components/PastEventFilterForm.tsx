@@ -1,3 +1,4 @@
+import DateField from "../../../components/DateField";
 import { FormEvent, useMemo, useState } from "react";
 import { Button, Col, Form, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -42,20 +43,20 @@ function PastEventFilterForm({ onFilter, active }: PastEventFilterFormProps) {
                     <Row className="g-2">
                         <Form.Group as={Col} sm={6} lg={3} controlId="past-start-after">
                             <Form.Label className="small mb-1">{t("user:historic.startAfter")}</Form.Label>
-                            <Form.Control
-                                type="date"
+                            <DateField
+                                onlyDays
                                 value={filter.start_after}
                                 max={filter.start_before || undefined}
-                                onChange={(e) => set({ start_after: e.target.value })}
+                                onChange={(start_after) => set({ start_after })}
                             />
                         </Form.Group>
                         <Form.Group as={Col} sm={6} lg={3} controlId="past-start-before">
                             <Form.Label className="small mb-1">{t("user:historic.startBefore")}</Form.Label>
-                            <Form.Control
-                                type="date"
+                            <DateField
+                                onlyDays
                                 value={filter.start_before}
                                 min={filter.start_after || undefined}
-                                onChange={(e) => set({ start_before: e.target.value })}
+                                onChange={(start_before) => set({ start_before })}
                             />
                         </Form.Group>
                         <Form.Group as={Col} sm={6} lg={3} controlId="past-location">

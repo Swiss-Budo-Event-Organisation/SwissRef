@@ -1,3 +1,4 @@
+import DateTimeField from "../../../components/DateTimeField";
 import { ChangeEvent } from "react";
 import { Button, Card, Form, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -23,6 +24,12 @@ function AccommodationFields({ accommodation, index, errors, disabled, onChange,
         value: accommodation[name] as string,
         onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
             onChange({ [name]: e.target.value }),
+        isInvalid: Boolean(errors[name]),
+        disabled,
+    });
+    const dateTime = (name: "start" | "end") => ({
+        value: accommodation[name],
+        onChange: (value: string) => onChange({ [name]: value }),
         isInvalid: Boolean(errors[name]),
         disabled,
     });
@@ -71,10 +78,10 @@ function AccommodationFields({ accommodation, index, errors, disabled, onChange,
                 </Row>
                 <Row>
                     <FormField id={id("start")} label={t("accommodation.checkIn")} md={6} errors={errors.start}>
-                        <Form.Control type="datetime-local" {...field("start")} />
+                        <DateTimeField {...dateTime("start")} />
                     </FormField>
                     <FormField id={id("end")} label={t("accommodation.checkOut")} md={6} errors={errors.end}>
-                        <Form.Control type="datetime-local" {...field("end")} />
+                        <DateTimeField {...dateTime("end")} />
                     </FormField>
                 </Row>
                 <Row>

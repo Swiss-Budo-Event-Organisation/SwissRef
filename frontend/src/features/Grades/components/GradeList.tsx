@@ -1,3 +1,4 @@
+import DateField from "../../../components/DateField";
 import { useMemo, useState } from "react";
 import { Button, Col, Form, Row, Table } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -177,20 +178,20 @@ function GradeList() {
                     </Form.Group>
                     <Form.Group as={Col} md={6} lg={2} controlId="grade-date-after">
                         <Form.Label className="small mb-1">{t("list.filter.dateAfter")}</Form.Label>
-                        <Form.Control
-                            type="date"
+                        <DateField
+                            onlyDays
                             value={filter.date_after}
                             max={filter.date_before || undefined}
-                            onChange={(e) => set({ date_after: e.target.value })}
+                            onChange={(date_after) => set({ date_after })}
                         />
                     </Form.Group>
                     <Form.Group as={Col} md={6} lg={2} controlId="grade-date-before">
                         <Form.Label className="small mb-1">{t("list.filter.dateBefore")}</Form.Label>
-                        <Form.Control
-                            type="date"
+                        <DateField
+                            onlyDays
                             value={filter.date_before}
                             min={filter.date_after || undefined}
-                            onChange={(e) => set({ date_before: e.target.value })}
+                            onChange={(date_before) => set({ date_before })}
                         />
                     </Form.Group>
                     <Col xs="auto" className="d-flex align-items-end">

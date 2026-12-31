@@ -197,6 +197,8 @@
   },
   "date": {
     "pick": "Choisir une date",
-    "invalid": "Saisissez la date sous la forme {{example}}."
+    "invalid": "Saisissez la date sous la forme {{example}}.",
+    "invalidDateTime": "Saisissez la date sous la forme {{example}} et une heure.",
+    "time": "Heure"
   }
 }

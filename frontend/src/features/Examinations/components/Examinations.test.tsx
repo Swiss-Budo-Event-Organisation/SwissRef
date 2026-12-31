@@ -197,7 +197,7 @@ describe("ExaminationForm", () => {
         expect(screen.getByLabelText("Event")).toHaveValue("Open 2026 (1 May 2026)");
         await user.type(screen.getByLabelText("Chief examiner"), "eva");
         await user.click(within(await screen.findByRole("listbox", { name: "Results" })).getByText("Eva Examiner"));
-        expect(screen.getByLabelText(/Date/)).toHaveValue("2026-05-01");
+        expect(screen.getByLabelText(/Date/)).toHaveValue("01/05/2026");
         await user.selectOptions(screen.getByLabelText(/Result/), "failed");
         await user.type(screen.getByLabelText(/Grade/), "5.5");
         await user.type(screen.getByLabelText("Note to the candidate"), "Practise");

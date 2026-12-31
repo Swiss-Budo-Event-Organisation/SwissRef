@@ -1,6 +1,6 @@
 import api, { getRequest } from "../../../lib/api";
 import { fieldErrors, httpStatus } from "../../../lib/errors";
-import { formatDate } from "../../../lib/helper";
+import { formatDate, invalidDateMessage, isDay } from "../../../lib/helper";
 import {
     AccommodationOfferType,
     AccommodationRequestInput,
@@ -58,7 +58,7 @@ export function offerDays(offer: AccommodationOfferType | undefined): { first?: 
 
 /** Whether the day lies outside the days the offer is available. */
 function outside(day: string, offer: AccommodationOfferType | undefined): boolean {
-    if (!day || !offer) return false;
+    if (!isDay(day) || !offer) return false;
     const { first, last } = offerDays(offer);
     return Boolean((first && day < first) || (last && day > last));
 }
@@ -96,8 +96,8 @@ export function fitToOffer(form: RequestForm, offer: AccommodationOfferType | un
     const first = localDay(offer.start);
     const last = localDay(offer.end);
     let { arrival, departure } = form;
-    if (first && arrival && arrival < first) arrival = first;
-    if (last && departure && departure > last) departure = last;
+    if (first && isDay(arrival) && arrival < first) arrival = first;
+    if (last && isDay(departure) && departure > last) departure = last;
     return { ...form, arrival, departure };
 }
 
@@ -126,9 +126,12 @@ export function requestErrors(
     const errors: Record<string, string> = {};
     if (form.accommodation === "") errors.accommodation = t("events:request.choose");
     if (form.accommodation === "none" || form.accommodation === "") return errors;
-    if (outside(form.arrival, offer)) errors.arrival = t("events:request.notAvailable");
-    if (outside(form.departure, offer)) errors.departure = t("events:request.notAvailable");
-    else if (form.arrival && form.departure && form.departure < form.arrival) {
+    const unreadable = (day: string) => day !== "" && !isDay(day);
+    if (unreadable(form.arrival)) errors.arrival = invalidDateMessage();
+    else if (outside(form.arrival, offer)) errors.arrival = t("events:request.notAvailable");
+    if (unreadable(form.departure)) errors.departure = invalidDateMessage();
+    else if (outside(form.departure, offer)) errors.departure = t("events:request.notAvailable");
+    else if (isDay(form.arrival) && form.departure && form.departure < form.arrival) {
         errors.departure = t("events:request.departureBeforeArrival");
     }
     return errors;

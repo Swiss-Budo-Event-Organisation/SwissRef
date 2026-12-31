@@ -1,3 +1,4 @@
+import { isDay } from "../../../lib/helper";
 import { HeldExamination } from "./Accounts";
 
 /** An examination being entered; the key tells the rows apart. */
@@ -7,7 +8,7 @@ let nextKey = 1;
 export const emptyExamRow = (): ExamRow => ({ key: nextKey++, license: 0, date: "" });
 
 /** Whether a row still lacks its license or date. */
-export const examsIncomplete = (rows: ExamRow[]) => rows.some((row) => !row.license || !row.date);
+export const examsIncomplete = (rows: ExamRow[]) => rows.some((row) => !row.license || !isDay(row.date));
 
 /** The examinations to send, without the keys. */
 export const heldExaminations = (rows: ExamRow[]): HeldExamination[] =>
