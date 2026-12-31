@@ -161,7 +161,7 @@
     "mobile": "Numéro de portable",
     "dob": "Date de naissance",
     "iban": "IBAN",
-    "ibanHelp": "Seuls les membres de la commission et les organisateurs de vos compétitions la voient.",
+    "ibanHelp": "Seuls les membres de l'administration système et les organisateurs de vos compétitions la voient.",
     "address": "Adresse",
     "addressHelp": "Facultatif. Si vous indiquez une adresse, la rue et la localité sont nécessaires.",
     "street": "Rue",

@@ -247,7 +247,7 @@ Tick these off before handing the system over.
 
 ## 9. After it works
 
-**Roles.** The first administrator can do everything. Give the others their rights by adding them to groups, in the app's user management or the admin: **Commission** for those who manage all events and users, and **Shop logistics** for those who run the shop. Every user can order in the shop already. The migrations add the Swiss VAT rates; check them in the admin before the first invoice.
+**Roles.** The first administrator can do everything. Give the others their rights by adding them to groups, in the app's user management or the admin: **System Administrators** for those who manage all events and users, and **Shop logistics** for those who run the shop. Every user can order in the shop already. The migrations add the Swiss VAT rates; check them in the admin before the first invoice.
 
 **HSTS.** Django and Caddy (for the frontend) start with a 60-second HSTS header, so a mistake with HTTPS is quickly undone. It covers subdomains too. Once everything in step 8 works, add this line to `.env.prod` and apply it with `up -d` (no `--build` needed):
 

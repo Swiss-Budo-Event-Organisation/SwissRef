@@ -2,7 +2,8 @@
 Attendance and grades of the referees of an event.
 
 Once a competition (tournament day) has started, the admins of the event's
-categories, the head referees of the event and the commission confirm which
+categories, the head referees of the event and the system administrators confirm
+which
 of the invited referees attended: their application becomes participated
 or no show. A referee who attended any day of the
 event may get one grade for the whole event, a decimal number from 1 to 10
@@ -28,17 +29,17 @@ Who may do what with a grade:
   (competition.change_grade). Staff members may always. Nobody may grade
   themselves. Whoever may grade at an event may grade every referee who
   attended one of its days. Grades of exams held outside an event are for
-  the commission and the examiners of the exam.
+  the system administrators and the examiners of the exam.
 - The administrative note may be read and changed by the admins of the
-  event's categories, its head referees and the commission.
+  event's categories, its head referees and the system administrators.
 - The note from the head referee (the public note) may be read by the
   graded referee, those who may grade, the head referees of the event,
-  the admins of its categories and the commission; those who may grade may
+  the admins of its categories and the system administrators; those who may grade may
   change it.
 - The personal note is the graded referee's own: only they may read and
   change it.
 - Grades and exams can be changed for EDIT_WINDOW after they were
-  recorded. After that, only the commission may change them; the personal
+  recorded. After that, only the system administrators may change them; the personal
   note can always be changed. The exception: those who record exams may
   change an exam and its grade through the exam's page at any time (see
   referee.permissions.can_edit_examination); the change log shows who did.
@@ -224,8 +225,8 @@ def _started(competition: Competition) -> bool:
 def can_confirm_attendance(user: User, competition: Competition) -> bool:
     """Tell whether the user may confirm the attendance at the competition.
 
-    The admins of the event's categories, its head referees and the commission
-    may, once the competition has started.
+    The admins of the event's categories, its head referees and the system
+    administrators may, once the competition has started.
 
     Args:
         user: The user.
@@ -308,7 +309,7 @@ def can_change_grade(user: User, grade: Grade) -> bool:
     """Tell whether the user may change the grade.
 
     See can_grade for grades of an event; grades of exams outside an event
-    are for the commission and the examiners of the exam's license. See
+    are for the system administrators and the examiners of the exam's license. See
     is_locked for older grades.
 
     Args:
@@ -360,7 +361,7 @@ def is_event_admin(user: User, event: Event | None) -> bool:
 
 
 def can_edit_admin_note(user: User, event: Event | None) -> bool:
-    """The admins of the event, its head referees and the commission."""
+    """The admins of the event, its head referees and the system administrators."""
     if is_event_admin(user, event):
         return True
     return event is not None and is_head_referee_of_event(user, event)

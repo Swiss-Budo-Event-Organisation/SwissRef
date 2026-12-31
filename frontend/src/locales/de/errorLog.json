@@ -1,5 +1,5 @@
 {
-  "forbidden": "Nur Mitglieder der Kommission sehen das Fehlerprotokoll.",
+  "forbidden": "Nur Mitglieder der Systemadministration sehen das Fehlerprotokoll.",
   "status": {
     "read": "Gelesen",
     "unread": "Ungelesen"

@@ -23,8 +23,8 @@ Only users with the permission to reset security (accounts.reset_security)
 may reset another user's login security: remove their second factors or send
 them a link to set a new password. Only users who may change users and hold
 the permission to assign groups (accounts.assign_groups) may assign other
-users to groups, which grants them the groups' permissions. The commission
-group holds these permissions; being a staff member alone grants none.
+users to groups, which grants them the groups' permissions. The system
+administrators' group holds these permissions; being a staff member alone grants none.
 """
 
 from django.contrib.auth.models import Permission

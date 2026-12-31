@@ -91,7 +91,7 @@ describe("Worker", () => {
 
     it.each(["schedules", "history"] as const)("is not shown to others (%s)", async (page) => {
         open(page, false);
-        expect(await screen.findByText("Only staff members can see the worker.")).toBeInTheDocument();
+        expect(await screen.findByText("Only System Administrators can see the worker.")).toBeInTheDocument();
         expect(api.get).not.toHaveBeenCalled();
     });
 

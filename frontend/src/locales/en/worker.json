@@ -1,5 +1,5 @@
 {
-  "forbidden": "Only staff members can see the worker.",
+  "forbidden": "Only System Administrators can see the worker.",
   "status": {
     "PENDING": "Waiting",
     "STARTED": "Running",

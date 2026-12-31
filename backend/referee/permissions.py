@@ -91,9 +91,10 @@ def viewable_examinations(user: User) -> QuerySet:
 
     These are:
 
-    - everything for those who may view all examinations (the commission group
-      holds the permission, and superusers have it; the groups of the
-      categories hold only the view permission, which is not enough);
+    - everything for those who may view all examinations (the system
+      administrators' group holds the permission, and superusers have it; the
+      groups of the categories hold only the view permission, which is not
+      enough);
     - the examinations for the licenses (levels) the user is an examiner of;
     - the examinations of the regions the user administers: those of
       candidates who are members of the member group of one of the

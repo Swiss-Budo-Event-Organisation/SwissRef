@@ -49,9 +49,9 @@ describe("ErrorLog list", () => {
         await expectNoAxeViolations(container);
     });
 
-    it("refuses users who are not staff", async () => {
+    it("refuses users who are no system administrators", async () => {
         open(<ErrorLog />, false);
-        expect(await screen.findByText(/Only staff members/)).toBeInTheDocument();
+        expect(await screen.findByText(/Only System Administrators/)).toBeInTheDocument();
         expect(api.get).not.toHaveBeenCalled();
     });
 

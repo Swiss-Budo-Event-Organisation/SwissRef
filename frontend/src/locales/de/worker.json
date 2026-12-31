@@ -1,5 +1,5 @@
 {
-  "forbidden": "Nur Mitglieder der Kommission sehen den Worker.",
+  "forbidden": "Nur Mitglieder der Systemadministration sehen den Worker.",
   "status": {
     "PENDING": "Wartet",
     "STARTED": "Läuft",

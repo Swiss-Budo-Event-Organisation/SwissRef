@@ -13,7 +13,7 @@
   },
   "page": {
     "steps": "Steps",
-    "forbidden": "Only the admins, head referees and observers of the event and members of the commission can open the attendance, once the competition has started.",
+    "forbidden": "Only the admins, head referees and observers of the event and System Administrators can open the attendance, once the competition has started.",
     "loadFailed": "The attendance could not be loaded.",
     "back": "Back to event",
     "title": "Attendance and grades"
@@ -25,7 +25,7 @@
     "yourPersonalNote": "Your personal note:",
     "adminNote": "Administrative note",
     "adminNoteLabel": "Administrative note:",
-    "adminNoteHelp": "Only admins, head referees and members of the commission can read it.",
+    "adminNoteHelp": "Only admins, head referees and System Administrators can read it.",
     "countsFor_one": "Counts for the exam: {{exams}}",
     "countsFor_other": "Counts for the exams: {{exams}}",
     "title": "Grade for {{title}}",
@@ -101,12 +101,12 @@
     "submit": "Save grades",
     "back": "Back to attendance",
     "lockedShort": "(read only: recorded more than four weeks ago)",
-    "locked": "Read only: recorded more than four weeks ago. Only members of the commission can change it."
+    "locked": "Read only: recorded more than four weeks ago. Only System Administrators can change it."
   },
   "notes": {
     "enteredBy": "Grade entered by {{name}}",
     "noteTo": "Note to {{name}}",
-    "feedbackHelp": "The referee, the head referees, the admins and members of the commission can read it.",
+    "feedbackHelp": "The referee, the head referees, the admins and System Administrators can read it.",
     "exam": "Exam",
     "licenseHelp": "The next higher license by default. You can choose among those you examine.",
     "licenseOnlyExaminers": "Only examiners of this license can record the exam.",

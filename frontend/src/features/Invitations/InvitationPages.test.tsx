@@ -117,7 +117,7 @@ describe("the invitation page", () => {
             expect(await screen.findByText("no e-mail address")).toBeInTheDocument();
             // Cancelled applications can't be invited.
             expect(screen.getByRole("checkbox", { name: "Invite Joe Rex" })).toBeDisabled();
-            expect(screen.queryByText(/As a member of the commission/)).not.toBeInTheDocument();
+            expect(screen.queryByText(/As a System Administrator/)).not.toBeInTheDocument();
             await user.click(screen.getByRole("checkbox", { name: "Invite Jane Roe" }));
             await chooseOption(user, "Add a referee who did not apply", "John Doe");
             await user.click(screen.getByRole("button", { name: "Add" }));
@@ -464,7 +464,7 @@ describe("the invitation page", () => {
             const cancelled = await screen.findByRole("checkbox", { name: "Invite Joe Rex" });
             expect(cancelled).toBeEnabled();
             expect(
-                screen.getByText(/As a member of the commission you may also invite cancelled applications/),
+                screen.getByText(/As a System Administrator you may also invite cancelled applications/),
             ).toBeInTheDocument();
             await user.click(cancelled);
             await user.click(screen.getByRole("button", { name: "Save" }));

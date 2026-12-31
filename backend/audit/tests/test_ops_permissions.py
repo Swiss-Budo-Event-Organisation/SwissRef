@@ -19,13 +19,13 @@ class TestOperationsPages(APITestCase):
         return self.client.get(reverse(name)).status_code
 
     def test_the_staff_flag_alone_opens_nothing(self):
-        user = make_user("flag", is_staff=True, commission=False)
+        user = make_user("flag", is_staff=True, system_admin=False)
         for name in self.urls:
             with self.subTest(url=name):
                 self.assertEqual(self.get(user, name), status.HTTP_403_FORBIDDEN)
 
-    def test_the_commission_group_opens_them(self):
-        user = member_of("boss", "Commission", is_staff=True)
+    def test_the_system_admin_group_opens_them(self):
+        user = member_of("boss", "System Administrators", is_staff=True)
         for name in self.urls:
             with self.subTest(url=name):
                 self.assertEqual(self.get(user, name), status.HTTP_200_OK)
@@ -52,9 +52,9 @@ class TestOperationsPages(APITestCase):
             with self.subTest(url=name):
                 self.assertEqual(self.get(user, name), status.HTTP_403_FORBIDDEN)
 
-    def test_the_commission_holds_the_permissions(self):
+    def test_the_system_admin_group_holds_the_permissions(self):
         codenames = set(
-            Group.objects.get(name="Commission").permissions.values_list(
+            Group.objects.get(name="System Administrators").permissions.values_list(
                 "codename", flat=True
             )
         )

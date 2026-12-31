@@ -10,6 +10,7 @@ from django.contrib.auth.models import Permission
 from django.contrib.auth.models import User
 from django.utils import timezone
 
+from competition.groups import SYSTEM_ADMIN_GROUP
 from competition.models import Competition
 from competition.models import CompetitionCategory
 from competition.models import Event
@@ -19,14 +20,14 @@ from referee.models import RefereeLicense
 
 
 def make_user(username="john", password="s3cret-Pa55word", **kwargs):
-    """Create a user. Staff members join the commission group, as staff
-    members do after the migration; use `commission=False` to leave them out."""
-    commission = kwargs.pop("commission", True)
+    """Create a user. Staff members join the system administrators' group,
+    as staff members did by migration; `system_admin=False` leaves them out."""
+    system_admin = kwargs.pop("system_admin", True)
     user = User.objects.create_user(username=username, password=password, **kwargs)
-    if user.is_staff and commission:
+    if user.is_staff and system_admin:
         # Not through the relation, which the audit log would record.
         User.groups.through.objects.create(
-            user=user, group=Group.objects.get(name="Commission")
+            user=user, group=Group.objects.get(name=SYSTEM_ADMIN_GROUP)
         )
         user = User.objects.get(pk=user.pk)
     return user
@@ -83,19 +84,22 @@ def make_competition(event, invitor, category_names=("National",), **kwargs):
     return competition
 
 
-def join_commission(user):
-    """Add the user to the commission group, as the migration does for staff.
+def join_system_admins(user):
+    """Add the user to the system administrators' group.
 
     Not through the relation, which the audit log would record. Returns the
     user fresh from the database, so that no permissions are cached.
     """
     User.groups.through.objects.get_or_create(
-        user=user, group=Group.objects.get(name="Commission")
+        user=user, group=Group.objects.get(name=SYSTEM_ADMIN_GROUP)
     )
     return User.objects.get(pk=user.pk)
 
 
-def leave_commission(user):
-    """Remove the user from the commission group; see join_commission."""
-    User.groups.through.objects.filter(user=user, group__name="Commission").delete()
+def leave_system_admins(user):
+    """Remove the user from the system administrators' group; see
+    join_system_admins."""
+    User.groups.through.objects.filter(
+        user=user, group__name=SYSTEM_ADMIN_GROUP
+    ).delete()
     return User.objects.get(pk=user.pk)

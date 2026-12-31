@@ -240,7 +240,7 @@ def attendance_mode(user: User, params: QueryDict) -> str | None:
         )
     if mode == ALL and not user.has_perm(GRADE_ALL_EVENTS):
         raise PermissionDenied(
-            _("Only members of the commission may see the attendance of all.")
+            _("Only System Administrators may see the attendance of all.")
         )
     return mode
 
