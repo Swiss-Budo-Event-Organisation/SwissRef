@@ -19,6 +19,7 @@ Users choose in their profile which kinds they get on which channel
   (see expenses_requested);
 - expenses review: a referee changed their expenses, which the head referee
   or invitor then confirms (see expenses_changed);
+- shop orders: an order was placed in the shop, for those who process them;
 - due invitations: for invitors, a competition 14 or 7 days ahead whose
   invitation is not sent yet (see invitations_due).
 
@@ -51,6 +52,7 @@ from django.utils.translation import ngettext
 from accounts.models import pending_users
 from accounts.models import user_language
 from accounts.permissions import approvers
+from accounts.users import display_name
 from competition.invitations import with_head_referee_user
 from competition.models import Application
 from competition.models import Competition
@@ -70,6 +72,7 @@ WEEKLY_INVITATIONS = "weekly_invitations"
 DUE_INVITATIONS = "due_invitations"
 EXPENSES = "expenses"
 EXPENSES_REVIEW = "expenses_review"
+SHOP_ORDERS = "shop_orders"
 
 # Where a notification leads to in the frontend.
 APPLICATIONS_URL = "/applications"
@@ -78,6 +81,7 @@ ATTENDANCE_URL = "/competitions/{pk}/attendance"
 INVITATION_URL = "/competitions/{pk}/invitation"
 EXPENSES_URL = "/events/{pk}/expenses"
 EXPENSE_SHEET_URL = "/events/{pk}/details"
+SHOP_ORDERS_URL = "/shop/process"
 
 # How many days after the event head referees are reminded of open
 # attendance.
@@ -592,3 +596,28 @@ def expenses_changed(expense: Expense) -> int:
         }
 
     return notify(expense_managers(expense.event), EXPENSES_REVIEW, message)
+
+
+def shop_order_placed(number: int, by: User) -> int:
+    """Tell those who process orders that one was placed.
+
+    Args:
+        number: The number of the order.
+        by: Who placed it, who is not told.
+
+    Returns:
+        The number of users notified.
+    """
+    chosen = User.objects.filter(notifications__key=SHOP_ORDERS).distinct()
+
+    def message(_user: User) -> dict:
+        """Build the notice of a new order."""
+        return {
+            "title": _("New shop order"),
+            "body": _("%(name)s placed order %(number)s.")
+            % {"name": display_name(by), "number": number},
+            "url": SHOP_ORDERS_URL,
+            "tag": f"shop-order-{number}",
+        }
+
+    return notify(chosen.exclude(pk=by.pk), SHOP_ORDERS, message)

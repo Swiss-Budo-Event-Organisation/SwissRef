@@ -2044,3 +2044,12 @@ msgstr "Total (CHF)"
 
 msgid "Due (CHF)"
 msgstr "Offen (CHF)"
+
+#: push/notify.py
+msgid "New shop order"
+msgstr "Neue Shop-Bestellung"
+
+#: push/notify.py
+#, python-format
+msgid "%(name)s placed order %(number)s."
+msgstr "%(name)s hat die Bestellung %(number)s aufgegeben."

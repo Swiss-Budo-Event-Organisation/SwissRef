@@ -264,9 +264,11 @@ class TestAssignGroups(ManageUsersTestCase):
         super().setUp()
         self.examiners = Group.objects.create(name="Examiners")
         self.organisers = Group.objects.create(name="Organisers")
-        self.other.groups.add(self.organisers)
+        # Without the group every account starts in, to tell changes apart.
+        self.other.groups.set([self.organisers])
         self.manager.is_staff = True
         self.manager.save()
+        self.manager.groups.clear()
         self.manager = join_commission(self.manager)
 
     def assign(self, *groups, user=None):
@@ -331,6 +333,7 @@ class TestAssignGroups(ManageUsersTestCase):
     def test_superusers_only_by_superusers(self):
         self.log_in("change_user")
         root = make_superuser()
+        root.groups.clear()
         response = self.assign(self.examiners, user=root)
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertFalse(root.groups.exists())
