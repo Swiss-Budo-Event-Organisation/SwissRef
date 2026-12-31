@@ -164,13 +164,13 @@ describe("ordering", () => {
         );
         answer({ events: [CUP] });
         const { container } = show(<BasketView />);
-        await screen.findByRole("group", { name: "Where do you collect your order?" });
+        const where = await screen.findByRole("combobox", { name: "Where do you collect your order?" });
         const place = screen.getByRole("button", { name: "Place order" });
         await user.click(place);
         expect(api.post).not.toHaveBeenCalled();
         expect(screen.getAllByText("Choose where to collect, or “Choose later”.")[0]).toBeVisible();
         await expectNoAxeViolations(container);
-        await user.click(screen.getByLabelText(/^Cup,/));
+        await user.selectOptions(where, "4");
         await user.click(place);
         expect(api.post).toHaveBeenLastCalledWith("/api/shop/orders/", expect.objectContaining({ event: 4 }));
     });
