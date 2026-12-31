@@ -37,6 +37,7 @@ from accounts.models import ANONYMISE_AFTER_DAYS
 from accounts.models import Account
 from accounts.users import anonymised_username
 from accounts.users import display_name
+from calendars.models import CalendarFeed
 
 if TYPE_CHECKING:
     from referee.models import Referee
@@ -87,6 +88,9 @@ def set_active(user: User, active: bool) -> None:
 def delete_account(user: User, by: User | None = None, notify: bool = True) -> None:
     """Mark the account deleted and deactivate it.
 
+    Their calendar feed is removed at once, so that its link stops working for
+    good; after an undone deletion the user can turn on a new one.
+
     Args:
         user: The account to delete.
         by: The staff member who deleted it, None if the user deleted it
@@ -104,6 +108,7 @@ def delete_account(user: User, by: User | None = None, notify: bool = True) -> N
     account.deleted_at = timezone.now()
     account.save(update_fields=["deleted", "deleted_at"])
     set_active(user, False)
+    CalendarFeed.objects.filter(user=user).delete()
     if notify and user.email:
         emails.account_deleted(user, by)
 
@@ -237,6 +242,7 @@ def _remove_details(user: User, account: Account, referee: Referee) -> None:
     OrderLine.objects.filter(order__user=user).update(personalisation="")
     Order.objects.filter(user=user).update(remark="", cancel_reason="")
     EmailAddress.objects.filter(user=user).delete()
+    CalendarFeed.objects.filter(user=user).delete()
     Authenticator.objects.filter(user=user).delete()
     user.push_subscriptions.all().delete()
 

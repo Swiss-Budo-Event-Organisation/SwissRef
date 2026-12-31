@@ -1769,7 +1769,13 @@ class EventOwnExpensesConfirmView(EventOwnExpensesView):
     def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Confirm and show the row."""
         event, expense = self.row()
-        return Response(expense_actions.confirm_own(event, expense))
+        seen = None
+        # An empty body comes from a page opened before the amounts were sent.
+        if request.data:
+            serializer = expense_serializers.SeenSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            seen = serializer.validated_data
+        return Response(expense_actions.confirm_own(event, expense, seen))
 
 
 class EventExpenseLogView(EventExpenseSheetView):
