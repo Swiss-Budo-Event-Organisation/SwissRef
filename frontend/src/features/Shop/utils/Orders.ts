@@ -42,8 +42,8 @@ export type NewOrder = {
 
 export type Pieces = { id: number; quantity: number }[];
 
-export function getOrders(signal: AbortSignal) {
-    return getRequest<Order[]>("/api/shop/orders/", signal);
+export function getOrders(page: number, signal: AbortSignal) {
+    return getRequest<{ next: string | null; results: Order[] }>(`/api/shop/orders/?page=${page}`, signal);
 }
 
 export async function placeOrder(data: NewOrder) {

@@ -16,6 +16,7 @@ from django.utils.translation import gettext as _
 from rest_framework import generics
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -460,12 +461,19 @@ def _own_orders(request: Request) -> QuerySet:
     )
 
 
+class OrderPagination(PageNumberPagination):
+    """Pages of one's orders, so that a long history loads in parts."""
+
+    page_size = 20
+
+
 class OrderListView(generics.ListCreateAPIView):
-    """The orders of the user, and placing one."""
+    """The orders of the user, the latest first and in pages, and placing one."""
 
     queryset = Order.objects.all()
     serializer_class = OrderSerializer
     permission_classes = [CataloguePermissions]
+    pagination_class = OrderPagination
 
     def get_queryset(self) -> QuerySet:
         """Give only the user's own orders."""

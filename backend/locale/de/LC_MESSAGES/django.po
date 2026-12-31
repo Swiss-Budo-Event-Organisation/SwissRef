@@ -2002,3 +2002,9 @@ msgstr "Bereit"
 
 msgid "Missing"
 msgstr "Fehlt"
+
+msgid "Out of stock"
+msgstr "Nicht an Lager"
+
+msgid "This follows from the stock."
+msgstr "Das ergibt sich aus dem Lagerbestand."

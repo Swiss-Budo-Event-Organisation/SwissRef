@@ -15,7 +15,8 @@
   "state": {
     "available": "Available",
     "unavailable": "Currently unavailable",
-    "hidden": "Hidden"
+    "hidden": "Hidden",
+    "out_of_stock": "Out of stock"
   },
   "manage": {
     "intro": "The items and categories of the shop.",
@@ -118,7 +119,9 @@
     "quantity": "Change",
     "quantityHelp": "A negative number takes away.",
     "reason": "Reason",
-    "booked": "Stock corrected."
+    "booked": "Stock corrected.",
+    "makeAvailable": "Availability: make the item available again",
+    "makeUnavailable": "Availability: set the item to currently unavailable"
   },
   "history": {
     "title": "Recent bookings",
@@ -179,7 +182,8 @@
     "cancelled": "Cancelled.",
     "cancelFailed": "Cancelling did not work. Try again.",
     "handedOver": "{{count}} handed over",
-    "reason": "Cancelled by the shop: {{reason}}"
+    "reason": "Cancelled by the shop: {{reason}}",
+    "loadOlder": "Load older orders"
   },
   "process": {
     "intro": "Start orders, hand them over and cancel what cannot be delivered.",
@@ -214,6 +218,19 @@
     "any": "All events",
     "lost": "{{event}} is no longer a collection event. Choose another.",
     "at": "Collect at {{event}}",
-    "later": "You can also choose or change it later, until the order is in progress."
+    "later": "You can also choose or change it later, until the order is in progress.",
+    "noneMarked": "No event is marked for pick-up yet. You can choose one later under My orders.",
+    "howToMark": "To mark one, open an event and switch on “Shop pick-up”.",
+    "toEvents": "Go to events",
+    "question": "Where do you collect your order?",
+    "chooseLater": "Choose later",
+    "choose": "Choose where to collect, or “Choose later”.",
+    "notChosen": "Not chosen yet where to collect",
+    "changeTitle": "Change the collection event of order {{number}}"
+  },
+  "search": {
+    "label": "Search items",
+    "placeholder": "Name, description or category",
+    "none": "Nothing matches."
   }
 }

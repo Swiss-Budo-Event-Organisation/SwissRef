@@ -1,5 +1,5 @@
 import api, { getRequest } from "../../../lib/api";
-import { localized } from "./Shop";
+import { ItemState, localized } from "./Shop";
 
 /** The stock of one size. */
 export type StockRow = {
@@ -17,6 +17,8 @@ export type StockRow = {
     waiting: number;
     minimum: number;
     expected_on: string | null;
+    /** The state of the item. */
+    state: ItemState;
 };
 
 export type DeliveryData = {
@@ -31,7 +33,13 @@ export type Delivery = Omit<DeliveryData, "lines"> & {
     lines: { variant: number; quantity: number; order_line?: number | null }[];
 };
 
-export type CorrectionData = { variant: number; quantity: number; reason: string };
+export type CorrectionData = {
+    variant: number;
+    quantity: number;
+    reason: string;
+    /** Also makes the item available or unavailable. */
+    available?: boolean;
+};
 
 export type Correction = CorrectionData & { id: number; created: string };
 

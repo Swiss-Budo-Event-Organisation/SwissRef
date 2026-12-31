@@ -67,8 +67,25 @@ class VariantInline(admin.TabularInline):
         return super().get_queryset(request).select_related("item")
 
 
+class ItemAdminForm(forms.ModelForm):
+    def clean_state(self) -> str:
+        """Keep "out of stock" to what the stock sets.
+
+        Returns:
+            The state.
+
+        Raises:
+            ValidationError: If it is chosen by hand.
+        """
+        state = self.cleaned_data["state"]
+        if state == Item.State.OUT_OF_STOCK and self.initial.get("state") != state:
+            raise forms.ValidationError(_("This follows from the stock."))
+        return state
+
+
 @admin.register(Item)
 class ItemAdmin(admin.ModelAdmin):
+    form = ItemAdminForm
     list_display = ["name", "category", "price", "vat_rate", "state"]
     list_filter = ["state", "category"]
     list_select_related = ["category", "vat_rate"]

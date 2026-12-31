@@ -144,10 +144,16 @@ class Item(models.Model):
     class State(models.TextChoices):
         # Shown and can be ordered.
         AVAILABLE = "available", _("Available")
+        # As available, while no size has a piece free; set by shop.stock when
+        # stock is booked or reserved, never by hand.
+        OUT_OF_STOCK = "out_of_stock", _("Out of stock")
         # Shown, but no new orders.
         UNAVAILABLE = "unavailable", _("Currently unavailable")
         # Not shown in the shop.
         HIDDEN = "hidden", _("Hidden")
+
+    # The states in which the item can be ordered.
+    ORDERABLE = [State.AVAILABLE, State.OUT_OF_STOCK]
 
     category = models.ForeignKey(
         Category,
