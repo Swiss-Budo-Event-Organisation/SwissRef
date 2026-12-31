@@ -66,6 +66,14 @@ class FilledFormTests(ExpensesTestCase):
         self.assertIsNone(ben.travel)
         self.assertIsNone(ben.total)
 
+    def test_pdf_prints_entered_markup_as_text(self):
+        self.anna.user.first_name = "<b>Anna &"
+        self.anna.user.save()
+        self.event.name = "Cup <Bern>"
+        self.event.save()
+
+        self.assertIn(b"Cup <Bern>", self.pdf_text())
+
     def test_xlsx_does_not_turn_names_into_formulas(self):
         self.anna.user.first_name = '=HYPERLINK("https://evil.example","x")'
         self.anna.user.save()
