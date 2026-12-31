@@ -33,6 +33,7 @@ const SHIRT: Item = {
     info_fr: "",
     price: "40.00",
     vat_rate: 1,
+    with_vat: true,
     state: "available",
     personalised: true,
     personalisation_label: "Your name",
@@ -154,6 +155,23 @@ describe("ordering", () => {
             lines: [{ variant: 12, quantity: 2, personalisation: "Nina", price: "40.00" }],
         });
         await waitFor(() => expect(stored()).toBeNull());
+    });
+
+    it("says nothing of VAT for prices without it", async () => {
+        localStorage.setItem(
+            "shopBasket.5",
+            JSON.stringify({ key: "k1", lines: [{ variant: 12, quantity: 1, personalisation: "Nina" }] }),
+        );
+        answer({ items: [{ ...SHIRT, with_vat: false }] });
+        show(
+            <>
+                <ItemDetail pk={1} />
+                <BasketView />
+            </>,
+        );
+        await screen.findByRole("button", { name: "Place order" });
+        await screen.findByRole("button", { name: "Add to basket" });
+        expect(screen.queryByText("incl. VAT")).not.toBeInTheDocument();
     });
 
     it("asks where to collect before placing, which may be left for later", async () => {

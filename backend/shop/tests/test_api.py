@@ -272,3 +272,16 @@ class ItemPageTests(APITestCase):
         self.assertIsNone(second["next"])
         self.assertEqual(full, rest)
         self.assertEqual(len(self.client.get(reverse("shop-items")).data), 23)
+
+
+class ItemVatTests(APITestCase):
+    def test_says_which_prices_include_vat(self):
+        self.client.force_authenticate(member_of("keeper", "Shop logistics"))
+        free = VatRate.objects.get(rate=0)
+        make_item("Socks", state="available", vat_rate=free).variants.create()
+        make_item("Tie", state="available").variants.create()
+        response = self.client.get(reverse("shop-items"), {"page": 1})
+        self.assertEqual(
+            [(item["name"], item["with_vat"]) for item in response.data["results"]],
+            [("Socks", False), ("Tie", True)],
+        )
