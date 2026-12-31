@@ -129,63 +129,75 @@ def title(listing: PackingList) -> str:
 def render_pdf(listing: PackingList) -> bytes:
     """Write the list as PDF in A4: the totals, then a block per order.
 
+    It has the look of the SBEO's documents (see shop.letterhead).
+
     Args:
         listing: The list.
 
     Returns:
         The PDF.
     """
-    from reportlab.lib import colors
-    from reportlab.lib.pagesizes import A4
-    from reportlab.lib.styles import getSampleStyleSheet
     from reportlab.platypus import KeepTogether
     from reportlab.platypus import Paragraph
-    from reportlab.platypus import SimpleDocTemplate
-    from reportlab.platypus import Spacer
     from reportlab.platypus import Table
     from reportlab.platypus import TableStyle
 
-    styles = getSampleStyleSheet()
-    cell = styles["Normal"]
-    style = TableStyle(
-        [
-            ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e8e8e8")),
-        ]
-    )
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=A4, title=title(listing))
+    from shop import letterhead
 
-    def table(rows: list[list], widths: list[float]) -> Table:
-        # Text of users is escaped: paragraphs read markup.
-        data = [[Paragraph(escape(str(value)), cell) for value in row] for row in rows]
+    styles = letterhead.styles()
+
+    def table(rows: list[list], widths: list[float], numbers: int) -> Table:
+        # The last `numbers` columns are amounts, aligned to the right.
+        first_number = len(widths) - numbers
+        data = [
+            [
+                # Text of users is escaped: paragraphs read markup.
+                Paragraph(
+                    escape(str(value)),
+                    styles[
+                        ("head" if row_number == 0 else "body")
+                        if column < first_number
+                        else ("head-number" if row_number == 0 else "number")
+                    ],
+                )
+                for column, value in enumerate(row)
+            ]
+            for row_number, row in enumerate(rows)
+        ]
         return Table(
             data,
-            colWidths=[width * doc.width for width in widths],
+            colWidths=[width * letterhead.WIDTH for width in widths],
             repeatRows=1,
-            style=style,
+            style=TableStyle(
+                [
+                    ("LINEBELOW", (0, 0), (-1, 0), 1.5, letterhead.INK),
+                    ("LINEBELOW", (0, 1), (-1, -1), 0.5, letterhead.HAIRLINE),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("LEFTPADDING", (0, 0), (0, -1), 0),
+                    ("RIGHTPADDING", (-1, 0), (-1, -1), 0),
+                ]
+            ),
         )
 
     totals_head, lines_head = _headings()
-    story = [Paragraph(escape(title(listing)), styles["Title"])]
+    story = [Paragraph(escape(title(listing)), styles["title"])]
     if not listing.orders:
-        story.append(Paragraph(_("There is nothing to take."), cell))
+        story.append(Paragraph(_("There is nothing to take."), styles["body"]))
     if listing.totals:
-        story.append(Paragraph(_("In all"), styles["Heading2"]))
-        story.append(table([totals_head, *listing.totals], [0.6, 0.2, 0.2]))
+        story.append(Paragraph(_("In all"), styles["heading"]))
+        story.append(table([totals_head, *listing.totals], [0.6, 0.2, 0.2], 1))
     for name, number, lines in listing.orders:
         heading = _("%(name)s, order %(number)s") % {"name": name, "number": number}
         story.append(
             KeepTogether(
                 [
-                    Spacer(1, 8),
-                    Paragraph(escape(heading), styles["Heading3"]),
-                    table([lines_head, *lines], [0.32, 0.12, 0.32, 0.12, 0.12]),
+                    Paragraph(escape(heading), styles["heading"]),
+                    table([lines_head, *lines], [0.32, 0.12, 0.32, 0.12, 0.12], 2),
                 ]
             )
         )
-    doc.build(story)
+    buffer = io.BytesIO()
+    letterhead.build(buffer, story, title(listing))
     return buffer.getvalue()
 
 

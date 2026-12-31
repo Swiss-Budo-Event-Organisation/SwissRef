@@ -23,8 +23,28 @@ class LegalNoticeTests(APITestCase):
                     "address": "Street 1\n3000 Bern",
                     "email": "office@example.org",
                 },
+                "shop_organisation": None,
                 "data_location": "Switzerland",
                 "source_code_url": "https://example.org/source",
+            },
+        )
+
+    @override_settings(
+        SHOP_ORGANISATION_NAME="Example Shop",
+        SHOP_ORGANISATION_UID="CHE-000.000.000",
+    )
+    def test_the_shop_can_have_its_own_organisation(self) -> None:
+        response = self.client.get(reverse("legal"))
+
+        self.assertEqual(
+            response.json()["shop_organisation"],
+            {
+                "name": "Example Shop",
+                "address": "",
+                "email": "",
+                "phone": "",
+                "website": "",
+                "uid": "CHE-000.000.000",
             },
         )
 

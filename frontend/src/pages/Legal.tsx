@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ReactNode } from "react";
+import { Fragment, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import LoadError from "../components/LoadError";
 import LoadingIndicator from "../components/LoadingIndicator";
@@ -63,6 +63,51 @@ function Operator({ notice }: { notice: LegalNoticeType }) {
     );
 }
 
+/** The organisation running the shop, if it has its own details; only those set are listed. */
+function ShopOperator({ shop }: { shop: NonNullable<LegalNoticeType["shop_organisation"]> }) {
+    const { t } = useTranslation("legal");
+    const { name, address, email, phone, website, uid } = shop;
+    const url = /^https?:\/\//.test(website) ? website : `https://${website}`;
+    const rows: [string, ReactNode][] = [
+        [t("imprint.operator"), name],
+        [
+            t("imprint.address"),
+            address &&
+                address.split("\n").map((line, index) => (
+                    <span key={index} className="d-block">
+                        {line}
+                    </span>
+                )),
+        ],
+        [t("imprint.email"), email && <a href={`mailto:${email}`}>{email}</a>],
+        [t("imprint.phone"), phone],
+        [
+            t("imprint.website"),
+            website && (
+                <a href={url} target="_blank">
+                    {website}
+                </a>
+            ),
+        ],
+        [t("imprint.uid"), uid],
+    ];
+    return (
+        <>
+            <h3 className="h5 mt-4">{t("imprint.shop")}</h3>
+            <dl>
+                {rows
+                    .filter(([, value]) => value)
+                    .map(([label, value]) => (
+                        <Fragment key={label}>
+                            <dt>{label}</dt>
+                            <dd>{value}</dd>
+                        </Fragment>
+                    ))}
+            </dl>
+        </>
+    );
+}
+
 /** Imprint, source code and privacy notice; public, so it can be read before registering. */
 function Legal() {
     const { t } = useTranslation(["legal", "common"]);
@@ -78,7 +123,10 @@ function Legal() {
 
                 <h2 className="mt-4">{t("imprint.title")}</h2>
                 {query.data ? (
-                    <Operator notice={query.data} />
+                    <>
+                        <Operator notice={query.data} />
+                        {query.data.shop_organisation && <ShopOperator shop={query.data.shop_organisation} />}
+                    </>
                 ) : query.isError ? (
                     <LoadError message={t("loadError")} onRetry={() => query.refetch()} />
                 ) : (
@@ -97,6 +145,7 @@ function Legal() {
 
                 <h2 className="mt-4">{t("privacy.title")}</h2>
                 <p>{t("privacy.controller")}</p>
+                {query.data?.shop_organisation && <p>{t("privacy.shop")}</p>}
                 {PRIVACY_SECTIONS.map((section) => (
                     <section key={section.name}>
                         <h3 className="h5 mt-4">{t(`privacy.${section.name}.title`)}</h3>

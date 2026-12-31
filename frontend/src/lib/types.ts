@@ -175,6 +175,15 @@ export type RefereeOptionType = { id: number; name: string; /** Id of the refere
 /** The operator of this installation, as configured on the server; values not set are empty. */
 export type LegalNoticeType = {
     organisation: { name: string; address: string; email: string };
+    /** Null unless the shop has its own details. */
+    shop_organisation: {
+        name: string;
+        address: string;
+        email: string;
+        phone: string;
+        website: string;
+        uid: string;
+    } | null;
     data_location: string;
     source_code_url: string;
 };
