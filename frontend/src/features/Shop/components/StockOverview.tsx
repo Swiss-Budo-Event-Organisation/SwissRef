@@ -5,7 +5,7 @@ import LoadError from "../../../components/LoadError";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import { formatDate } from "../../../lib/helper";
 import { useStockQuery } from "../hooks/useShopQueries";
-import { sizeName, StockRow, toRestock } from "../utils/Stock";
+import { free, sizeName, StockRow, toRestock } from "../utils/Stock";
 import CorrectionModal from "./CorrectionModal";
 import DeliveryModal from "./DeliveryModal";
 import RecentBookings from "./RecentBookings";
@@ -52,7 +52,7 @@ function StockOverview() {
                                 {expected(row)}
                             </span>
                             <Badge bg="warning" text="dark">
-                                {t("stock.missing", { count: row.minimum - row.on_hand })}
+                                {t("stock.missing", { count: row.minimum - free(row) })}
                             </Badge>
                         </ListGroup.Item>
                     ))}
@@ -74,7 +74,12 @@ function StockOverview() {
                         <span className="me-auto">
                             <span className="d-block fw-semibold">{sizeName(row)}</span>
                             <span className="d-block small">
-                                {t("stock.amounts", { onHand: row.on_hand, minimum: row.minimum })}
+                                {t("stock.amounts", {
+                                    onHand: row.on_hand,
+                                    reserved: row.reserved,
+                                    free: Math.max(free(row), 0),
+                                    minimum: row.minimum,
+                                })}
                             </span>
                             {expected(row)}
                         </span>

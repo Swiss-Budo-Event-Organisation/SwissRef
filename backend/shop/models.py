@@ -1,6 +1,6 @@
 """
 The catalogue of the shop: items in a tree of categories, each with one
-variant per size and a VAT rate.
+variant per size and a VAT rate; and the orders of the users.
 
 Names and texts are entered in English. German and French are optional; where
 one is missing, the English text is meant to be shown. Prices are in CHF and
@@ -279,6 +279,13 @@ class Variant(models.Model):
     active = models.BooleanField(default=True, verbose_name=_("Active"))
     # Changed only by deliveries and corrections, so each change has a record.
     on_hand = models.PositiveIntegerField(default=0, verbose_name=_("In stock"))
+    # Kept by shop.stock.allocate from the open orders.
+    reserved = models.PositiveIntegerField(
+        default=0, editable=False, verbose_name=_("Reserved")
+    )
+    waiting = models.PositiveIntegerField(
+        default=0, editable=False, verbose_name=_("Ordered, not in stock")
+    )
     minimum = models.PositiveIntegerField(
         default=0,
         verbose_name=_("Minimum stock"),
@@ -406,3 +413,115 @@ class StockCorrection(models.Model):
     def __str__(self) -> str:
         """Describe the correction by change and variant."""
         return f"{self.quantity:+} {self.variant}"
+
+
+class Order(models.Model):
+    """What a user ordered in one go."""
+
+    class Status(models.TextChoices):
+        # The user can still cancel.
+        PLACED = "placed", _("Placed")
+        IN_PROGRESS = "in_progress", _("In progress")
+        COMPLETED = "completed", _("Completed")
+        CANCELLED = "cancelled", _("Order cancelled")
+
+    # Goods are still to be handed over.
+    OPEN = [Status.PLACED, Status.IN_PROGRESS]
+
+    # Orders are accounting records, so their user cannot be deleted for good.
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="shop_orders",
+        verbose_name=_("User"),
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status,
+        default=Status.PLACED,
+        verbose_name=_("Status"),
+    )
+    remark = models.CharField(max_length=500, blank=True, verbose_name=_("Remark"))
+    # Chosen by the client, so that sending an order twice places it once.
+    key = models.UUIDField(editable=False)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-pk"]
+        verbose_name = _("Order")
+        verbose_name_plural = _("Orders")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "key"], name="shop_order_placed_once"
+            )
+        ]
+
+    def __str__(self) -> str:
+        """Describe the order by its number."""
+        return f"#{self.pk}"
+
+
+class OrderLine(models.Model):
+    """
+    Some pieces of one size in an order. The name, size, price and VAT rate
+    stay as they were when ordered.
+    """
+
+    order = models.ForeignKey(
+        Order, on_delete=models.CASCADE, related_name="lines", verbose_name=_("Order")
+    )
+    variant = models.ForeignKey(
+        Variant,
+        on_delete=models.PROTECT,
+        related_name="order_lines",
+        verbose_name=_("Variant"),
+    )
+    name = models.CharField(max_length=100, verbose_name=_("Name"))
+    name_de = models.CharField(
+        max_length=100, blank=True, verbose_name=_("Name (German)")
+    )
+    name_fr = models.CharField(
+        max_length=100, blank=True, verbose_name=_("Name (French)")
+    )
+    size = models.CharField(max_length=20, blank=True, verbose_name=_("Size"))
+    price = models.DecimalField(
+        max_digits=8, decimal_places=2, verbose_name=_("Price (CHF)")
+    )
+    vat_percent = models.DecimalField(
+        max_digits=4, decimal_places=2, verbose_name=_("Rate (%)")
+    )
+    personalisation = models.CharField(
+        max_length=MAX_PERSONALISATION_LENGTH,
+        blank=True,
+        verbose_name=_("Personalisation"),
+    )
+    quantity = models.PositiveSmallIntegerField(verbose_name=_("Quantity"))
+    cancelled = models.PositiveSmallIntegerField(default=0, verbose_name=_("Cancelled"))
+    # The pieces at hand for this line.
+    reserved = models.PositiveSmallIntegerField(default=0, verbose_name=_("Reserved"))
+
+    class Meta:
+        ordering = ["pk"]
+        verbose_name = _("Order line")
+        verbose_name_plural = _("Order lines")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quantity__gt=0),
+                name="shop_order_quantity_positive",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(cancelled__lte=models.F("quantity")),
+                name="shop_cancelled_within_quantity",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        """Describe the line by quantity, name and size."""
+        size = f" ({self.size})" if self.size else ""
+        return f"{self.quantity} x {self.name}{size}"
+
+    @property
+    def remaining(self) -> int:
+        """The pieces that are not cancelled."""
+        return self.quantity - self.cancelled

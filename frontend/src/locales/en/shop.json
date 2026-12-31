@@ -1,5 +1,5 @@
 {
-  "intro": "Items you can order. Ordering is not possible yet.",
+  "intro": "Items you can order.",
   "forbidden": "You are not allowed to see the shop.",
   "loadError": "The shop could not be loaded.",
   "category": "Category",
@@ -90,7 +90,7 @@
     "missing": "{{count}} missing",
     "all": "All sizes",
     "empty": "There is nothing to keep in stock yet.",
-    "amounts": "In stock: {{onHand}} · minimum: {{minimum}}",
+    "amounts": "In stock: {{onHand}} · reserved: {{reserved}} · free: {{free}} · minimum: {{minimum}}",
     "inactive": "Cannot be ordered",
     "edit": "Minimum and expected date of {{name}}",
     "minimum": "Minimum stock",
@@ -123,5 +123,57 @@
     "corrections": "Corrections",
     "none": "None yet.",
     "unknown": "Made to order item"
+  },
+  "order": {
+    "chooseSize": "Choose a size.",
+    "quantityRange": "Enter a number from 1 to {{max}}.",
+    "textNeeded": "Enter the text.",
+    "added": "Added to the basket.",
+    "size": "Size",
+    "choose": "Choose…",
+    "textHelp": "At most {{count}} characters.",
+    "quantity": "Quantity",
+    "add": "Add to basket",
+    "toBasket": "Go to basket",
+    "total": "Total: {{total}}"
+  },
+  "basket": {
+    "intro": "Check what you order. You can cancel until the order is in progress.",
+    "forbidden": "You are not allowed to order.",
+    "title": "Basket",
+    "empty": "Your basket is empty.",
+    "toShop": "To the items",
+    "gone": "An item that is no longer offered",
+    "notAvailable": "Not available at the moment",
+    "quantity": "Quantity of {{name}}",
+    "remove": "Remove {{name}}",
+    "remark": "Remark (optional)",
+    "blocked": "Remove what is not available to order the rest.",
+    "place": "Place order",
+    "placed": "Order placed."
+  },
+  "orders": {
+    "intro": "What you ordered. You can cancel until an order is in progress.",
+    "forbidden": "You are not allowed to see orders.",
+    "none": "You have not ordered anything yet.",
+    "heading": "Order {{number}} of {{date}}",
+    "status": {
+      "placed": "Placed",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "ready": "In stock for you",
+    "partly": "{{ready}} of {{count}} in stock for you",
+    "waiting": "Waiting for goods",
+    "cancelledPieces": "{{count}} cancelled",
+    "cancelItem": "Cancel item",
+    "cancelItemTitle": "Cancel {{name}}",
+    "howMany": "How many to cancel",
+    "cancelOrder": "Cancel order",
+    "cancelOrderTitle": "Cancel order {{number}}?",
+    "keep": "Keep",
+    "cancelled": "Cancelled.",
+    "cancelFailed": "Cancelling did not work. Try again."
   }
 }

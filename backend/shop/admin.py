@@ -8,6 +8,8 @@ from django.utils.translation import gettext_lazy as _
 
 from shop.models import Category
 from shop.models import Item
+from shop.models import Order
+from shop.models import OrderLine
 from shop.models import Variant
 from shop.models import VatRate
 
@@ -87,3 +89,57 @@ class ItemAdmin(admin.ModelAdmin):
         super().save_related(request, form, formsets, change)
         if not form.instance.variants.exists():
             Variant.objects.create(item=form.instance)
+
+
+class OrderLineInline(admin.TabularInline):
+    model = OrderLine
+    extra = 0
+    fields = [
+        "name",
+        "size",
+        "personalisation",
+        "price",
+        "quantity",
+        "cancelled",
+        "reserved",
+    ]
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet:
+        """Load the order with the lines.
+
+        Args:
+            request: The current request.
+
+        Returns:
+            The lines.
+        """
+        return super().get_queryset(request).select_related("order")
+
+
+@admin.register(Order)
+class OrderAdmin(admin.ModelAdmin):
+    """
+    To look orders up only: changing them here would leave the reserved stock
+    behind.
+    """
+
+    list_display = ["pk", "user", "status", "created"]
+    list_filter = ["status"]
+    list_select_related = ["user"]
+    inlines = [OrderLineInline]
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        """Orders are placed in the shop."""
+        return False
+
+    def has_change_permission(
+        self, request: HttpRequest, obj: Order | None = None
+    ) -> bool:
+        """See the class."""
+        return False
+
+    def has_delete_permission(
+        self, request: HttpRequest, obj: Order | None = None
+    ) -> bool:
+        """See the class."""
+        return False

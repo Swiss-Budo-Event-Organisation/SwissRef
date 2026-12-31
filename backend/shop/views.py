@@ -1,24 +1,34 @@
 """
-The catalogue of the shop. One set of endpoints for those who browse it and
-those who keep it: what a user gets and may do follows from the permissions.
+The catalogue of the shop and the orders. One set of endpoints for those who
+browse the catalogue and those who keep it: what a user gets and may do follows
+from the permissions.
 """
+
+from typing import Any
 
 from django.db.models import ProtectedError
 from django.db.models import QuerySet
 from django.utils.translation import gettext_lazy as _
 from rest_framework import generics
+from rest_framework import status
 from rest_framework.exceptions import ValidationError
+from rest_framework.request import Request
+from rest_framework.response import Response
 
 from shop.models import Category
 from shop.models import Delivery
 from shop.models import Item
+from shop.models import Order
 from shop.models import StockCorrection
 from shop.models import Variant
 from shop.models import VatRate
 from shop.permissions import CataloguePermissions
+from shop.serializers import CancelOrderSerializer
 from shop.serializers import CategorySerializer
 from shop.serializers import DeliverySerializer
 from shop.serializers import ItemSerializer
+from shop.serializers import NewOrderSerializer
+from shop.serializers import OrderSerializer
 from shop.serializers import StockCorrectionSerializer
 from shop.serializers import StockSerializer
 from shop.serializers import VatRateSerializer
@@ -162,3 +172,48 @@ class CorrectionListView(generics.ListCreateAPIView):
             serializer: The checked correction.
         """
         serializer.save(booked_by=self.request.user)
+
+
+def _own_orders(request: Request) -> QuerySet:
+    """Give the orders of the user, with their lines."""
+    return Order.objects.filter(user=request.user).prefetch_related("lines")
+
+
+class OrderListView(generics.ListCreateAPIView):
+    """The orders of the user, and placing one."""
+
+    queryset = Order.objects.all()
+    serializer_class = OrderSerializer
+    permission_classes = [CataloguePermissions]
+
+    def get_queryset(self) -> QuerySet:
+        """Give only the user's own orders."""
+        return _own_orders(self.request)
+
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Place an order and answer with it."""
+        serializer = NewOrderSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        order = serializer.save(user=request.user)
+        data = self.get_serializer(self.get_queryset().get(pk=order.pk)).data
+        return Response(data, status=status.HTTP_201_CREATED)
+
+
+class OrderCancelView(generics.GenericAPIView):
+    """Cancel one's own order, or pieces of it, while it is placed."""
+
+    queryset = Order.objects.all()
+    serializer_class = OrderSerializer
+    permission_classes = [CataloguePermissions]
+
+    def get_queryset(self) -> QuerySet:
+        """Give only the user's own orders."""
+        return _own_orders(self.request)
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Cancel and answer with the order as it is now."""
+        order = self.get_object()
+        serializer = CancelOrderSerializer(order, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(self.get_serializer(self.get_queryset().get(pk=order.pk)).data)

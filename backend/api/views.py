@@ -426,6 +426,7 @@ def _delete_account(
     Raises:
         ValidationError: If the typed name does not confirm the deletion.
         UserInUse: If the user still invites open competitions.
+        OpenOrders: If the user still has goods to get from the shop.
     """
     serializer = DeleteAccountSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -441,6 +442,8 @@ def _delete_account(
     competitions = deletion.open_invited_competitions(user)
     if competitions:
         raise UserInUse(user, competitions)
+    if deletion.has_open_orders(user):
+        raise OpenOrders(user)
     if by is not None:
         notify = serializer.validated_data["notify"]
     deletion.delete_account(user, by=by, notify=notify)
@@ -534,6 +537,24 @@ class UserInUse(APIException):
                 "%(competitions)s. Choose another invitor first."
             )
             % {"name": display_name(user), "competitions": ", ".join(names)}
+        )
+
+
+class OpenOrders(APIException):
+    status_code = status.HTTP_409_CONFLICT
+
+    def __init__(self, user: User) -> None:
+        """Say that open orders block the deletion of the user.
+
+        Args:
+            user: The user to be deleted.
+        """
+        super().__init__(
+            gettext(
+                "%(name)s cannot be deleted while having open orders in the shop. "
+                "Complete or cancel them first."
+            )
+            % {"name": display_name(user)}
         )
 
 

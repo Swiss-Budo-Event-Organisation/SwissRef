@@ -1,0 +1,13 @@
+{% extends "email/base.html" %}{% load i18n %}
+{% block content %}
+  <p>{% blocktranslate %}Dear {{ name }}{% endblocktranslate %}</p>
+  <p>{% translate "We have received your order:" %}</p>
+  <ul>
+    {% for line in lines %}
+    <li>{{ line.quantity }} x {{ line.shown_name }}{% if line.size %} ({{ line.size }}){% endif %}{% if line.personalisation %}: "{{ line.personalisation }}"{% endif %}, CHF {{ line.price }}</li>
+    {% endfor %}
+  </ul>
+  <p>{% translate "Total" %}: CHF {{ total }}</p>
+  <p>{% translate "You can see your order, and cancel it until it is in progress, here:" %}</p>
+  {% include "email/link.html" %}
+{% endblock %}

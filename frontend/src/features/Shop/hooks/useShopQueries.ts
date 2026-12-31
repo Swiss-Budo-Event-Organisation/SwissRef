@@ -22,6 +22,7 @@ import {
     saveStockSettings,
     StockSettings,
 } from "../utils/Stock";
+import { cancelOrder, getOrders, NewOrder, Pieces, placeOrder } from "../utils/Orders";
 
 /** The items the user may see; hidden ones only come to those who keep the catalogue. */
 export function useItemsQuery() {
@@ -122,4 +123,32 @@ export function useBookCorrectionMutation() {
 
 export function useStockSettingsMutation(id: number) {
     return useStockMutation((data: StockSettings) => saveStockSettings(id, data));
+}
+
+/** The orders of the user. */
+export function useOrdersQuery() {
+    return useQuery({
+        queryKey: queryKeys.shopOrders(),
+        queryFn: (obj) => getOrders(obj.signal),
+        ...REFETCH_ON_MOUNT,
+    });
+}
+
+/** A change of an order, after which orders and stock are loaded again. */
+function useOrderMutation<T>(mutationFn: (value: T) => Promise<void>) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn,
+        onSuccess: () => {
+            outdate(queryClient, affected.shopOrders());
+        },
+    });
+}
+
+export function usePlaceOrderMutation() {
+    return useOrderMutation((data: NewOrder) => placeOrder(data));
+}
+
+export function useCancelOrderMutation() {
+    return useOrderMutation(({ id, lines }: { id: number; lines?: Pieces }) => cancelOrder(id, lines));
 }
