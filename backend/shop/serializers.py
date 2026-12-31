@@ -15,6 +15,7 @@ from rest_framework import serializers
 import audit
 from accounts.users import display_name
 from shop.collection import is_collection
+from shop.cycle_invoice import connected
 from shop.models import Category
 from shop.models import CollectionPoint
 from shop.models import Delivery
@@ -88,6 +89,9 @@ class VariantSerializer(serializers.ModelSerializer):
         return variant.item.made_to_order or variant.on_hand > variant.reserved
 
 
+CYCLE_PRODUCT_FIELDS = ["cycle_product", "cycle_product_de", "cycle_product_fr"]
+
+
 class ItemSerializer(serializers.ModelSerializer):
     # In the order they are listed in. Without any, the item has no sizes.
     variants = VariantSerializer(many=True, required=False)
@@ -116,7 +120,17 @@ class ItemSerializer(serializers.ModelSerializer):
             "personalisation_max_length",
             "made_to_order",
             "variants",
+            *CYCLE_PRODUCT_FIELDS,
         ]
+
+    def to_representation(self, item: Item) -> dict:
+        """Show the products of the invoicing tool to the logistics only."""
+        data = super().to_representation(item)
+        request = self.context.get("request")
+        if not request or not request.user.has_perm("shop.change_item"):
+            for name in CYCLE_PRODUCT_FIELDS:
+                del data[name]
+        return data
 
     def validate_variants(self, rows: list[dict]) -> list[dict]:
         """Allow sizes or one variant without a size, each size once.
@@ -756,6 +770,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
     ordered = serializers.DateTimeField(source="order.created")
     total = serializers.DecimalField(max_digits=10, decimal_places=2)
     lines = serializers.SerializerMethodField()
+    can_send = serializers.SerializerMethodField()
 
     class Meta:
         model = Invoice
@@ -768,7 +783,17 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "amount",
             "reference",
             "lines",
+            "step",
+            "send_error",
+            "send_status",
+            "can_send",
         ]
+
+    def get_can_send(self, invoice: Invoice) -> bool:
+        """Whether the shop can still have Cycle Invoice do something with it."""
+        done = [Invoice.Step.SENT, Invoice.Step.CANCELLED]
+        untouched = not invoice.step and invoice.invoiced
+        return bool(connected() and invoice.step not in done and not untouched)
 
     def get_user_name(self, invoice: Invoice) -> str:
         """The name of the user who ordered."""

@@ -5,6 +5,7 @@ from the permissions.
 """
 
 import csv
+import logging
 from typing import Any
 
 from django.db.models import F
@@ -28,8 +29,12 @@ from shop.collection import open_points
 from shop.collection import packing_list
 from shop.collection import render_pdf
 from shop.collection import render_xlsx
+from shop.cycle_invoice import CycleInvoiceError
+from shop.cycle_invoice import connected
+from shop.cycle_invoice import products
 from shop.invoicing import invoices
 from shop.invoicing import mark_invoiced
+from shop.invoicing import pass_on
 from shop.invoicing import render_xlsx as render_invoices
 from shop.models import Category
 from shop.models import CollectionPoint
@@ -63,6 +68,8 @@ from shop.serializers import StockBulkSerializer
 from shop.serializers import StockCorrectionSerializer
 from shop.serializers import StockSerializer
 from shop.serializers import VatRateSerializer
+
+logger = logging.getLogger(__name__)
 
 
 class CategoryListView(generics.ListCreateAPIView):
@@ -591,6 +598,15 @@ class InvoicePermissions(CataloguePermissions):
     }
 
 
+class ItemChangePermissions(CataloguePermissions):
+    """Only for those who may change items."""
+
+    perms_map = {
+        **CataloguePermissions.perms_map,
+        "GET": ["shop.change_item"],
+    }
+
+
 class InvoiceListView(generics.ListAPIView):
     """What is to be invoiced or credited, or with ?all=1 the latest orders."""
 
@@ -616,6 +632,43 @@ class MarkInvoicedView(generics.GenericAPIView):
         serializer.is_valid(raise_exception=True)
         mark_invoiced(serializer.validated_data["invoices"])
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SendInvoiceView(generics.GenericAPIView):
+    queryset = Invoice.objects.all()
+    permission_classes = [InvoicePermissions]
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Approve the invoice: have Cycle Invoice confirm and send it."""
+        invoice = self.get_object()
+        if not connected():
+            raise ValidationError({"detail": _("Cycle Invoice is not connected.")})
+        pass_on(invoice.pk, approved=True)
+        return Response(status=status.HTTP_202_ACCEPTED)
+
+
+class CycleProductsView(generics.GenericAPIView):
+    """Search the products of Cycle Invoice, to link them to items."""
+
+    queryset = Item.objects.all()
+    permission_classes = [ItemChangePermissions]
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Give the products whose name contains ?search=."""
+        term = request.query_params.get("search", "").strip()[:100]
+        if not connected() or not term:
+            return Response({"connected": connected(), "results": []})
+        try:
+            found = products(term)
+        except CycleInvoiceError as error:
+            logger.warning("Searching Cycle Invoice failed: %s", error)
+            return Response(
+                {"detail": _("Cycle Invoice could not be reached.")},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        fields = ["id", "name", "description", "price"]
+        results = [{name: product.get(name) for name in fields} for product in found]
+        return Response({"connected": True, "results": results})
 
 
 class InvoiceExportView(generics.GenericAPIView):

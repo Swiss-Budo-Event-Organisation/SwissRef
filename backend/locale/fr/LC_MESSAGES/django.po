@@ -2057,3 +2057,48 @@ msgstr "Nouvelle commande à la boutique"
 #, python-format
 msgid "%(name)s placed order %(number)s."
 msgstr "%(name)s a passé la commande %(number)s."
+
+msgid "Cycle Invoice product"
+msgstr "Produit dans Cycle Invoice"
+
+msgid "Cycle Invoice product (German)"
+msgstr "Produit dans Cycle Invoice (allemand)"
+
+msgid "Cycle Invoice product (French)"
+msgstr "Produit dans Cycle Invoice (français)"
+
+msgid "Being created"
+msgstr "En cours de création"
+
+msgid "Sent"
+msgstr "Envoyée"
+
+#, python-format
+msgid "Order #%(number)s"
+msgstr "Commande n° %(number)s"
+
+#, python-format
+msgid "Invoice %(number)s"
+msgstr "Facture %(number)s"
+
+#, python-format
+msgid ""
+"Dear %(name)s,\n"
+"\n"
+"Please find attached invoice %(number)s.\n"
+"\n"
+"Kind regards\n"
+"%(sender)s"
+msgstr ""
+"Bonjour %(name)s,\n"
+"\n"
+"Vous trouverez ci-joint la facture %(number)s.\n"
+"\n"
+"Meilleures salutations\n"
+"%(sender)s"
+
+msgid "Cycle Invoice is not connected."
+msgstr "Cycle Invoice n'est pas connecté."
+
+msgid "Cycle Invoice could not be reached."
+msgstr "Cycle Invoice est injoignable."

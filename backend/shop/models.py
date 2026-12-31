@@ -234,6 +234,18 @@ class Item(models.Model):
         ],
         verbose_name=_("Longest personalisation text"),
     )
+    # The product of the item in Cycle Invoice, per language of the user.
+    # Without one for theirs, the first is used; without that, nothing is
+    # passed on.
+    cycle_product = models.UUIDField(
+        null=True, blank=True, verbose_name=_("Cycle Invoice product")
+    )
+    cycle_product_de = models.UUIDField(
+        null=True, blank=True, verbose_name=_("Cycle Invoice product (German)")
+    )
+    cycle_product_fr = models.UUIDField(
+        null=True, blank=True, verbose_name=_("Cycle Invoice product (French)")
+    )
     made_to_order = models.BooleanField(
         default=False,
         verbose_name=_("Made to order"),
@@ -600,6 +612,23 @@ class Invoice(models.Model):
     )
     # Why the invoicing tool did not get the invoice, if it was tried.
     send_error = models.CharField(max_length=200, blank=True, editable=False)
+
+    class Step(models.TextChoices):
+        # How far the invoice got in Cycle Invoice (see shop.tasks).
+        CREATING = "creating", _("Being created")
+        DRAFT = "draft", _("Draft")
+        CONFIRMED = "confirmed", _("Confirmed")
+        SENT = "sent", _("Sent")
+        CANCELLED = "cancelled", _("Cancelled")
+
+    step = models.CharField(max_length=10, choices=Step, blank=True, editable=False)
+    external_id = models.UUIDField(null=True, blank=True, editable=False)
+    contact = models.UUIDField(null=True, blank=True, editable=False)
+    # Why it was not passed on, as a code, and the HTTP status if there was one.
+    send_error = models.CharField(max_length=20, blank=True, editable=False)
+    send_status = models.PositiveSmallIntegerField(
+        null=True, blank=True, editable=False
+    )
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:

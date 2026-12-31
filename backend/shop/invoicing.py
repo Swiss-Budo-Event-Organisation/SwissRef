@@ -1,6 +1,6 @@
 """
 What the shop asks of the invoicing: an order is to be invoiced once the shop
-starts it. Without a connection to an invoicing tool (see shop.connector), the
+starts it. Without a connection to an invoicing tool (see shop.tasks), the
 invoices are made by hand from the export and marked here. What is cancelled
 after that shows as an amount to credit.
 """
@@ -27,7 +27,7 @@ from rest_framework.exceptions import ValidationError
 import audit
 from accounts.users import display_name
 from helper.spreadsheet import set_text
-from shop.connector import connector
+from shop.cycle_invoice import connected
 from shop.models import Invoice
 from shop.models import Order
 from shop.tasks import send_invoice
@@ -42,9 +42,35 @@ def record(order: Order) -> None:
         order: The order the shop started.
     """
     invoice, created = Invoice.objects.get_or_create(order=order)
-    if created and connector() is not None:
-        # Robust: the order is started even if the task cannot be queued.
-        transaction.on_commit(lambda: send_invoice.delay(invoice.pk), robust=True)
+    if created:
+        pass_on(invoice.pk)
+
+
+def pass_on(invoice_id: int, approved: bool = False) -> None:
+    """Queue an invoice for Cycle Invoice, if it is connected.
+
+    Args:
+        invoice_id: The id of the invoice.
+        approved: Whether the shop approved confirming and sending it.
+    """
+    if connected():
+        # Robust: the order goes on even if the task cannot be queued.
+        transaction.on_commit(
+            lambda: send_invoice.delay(invoice_id, approved), robust=True
+        )
+
+
+def record_cancellation(order: Order) -> None:
+    """Have the invoice of an order undone once nothing is left of it.
+
+    A part that is cancelled stays as an amount to credit by hand.
+
+    Args:
+        order: The order something was cancelled of.
+    """
+    invoice = Invoice.objects.filter(order=order).exclude(external_id=None).first()
+    if invoice and not any(line.remaining for line in order.lines.all()):
+        pass_on(invoice.pk)
 
 
 def invoices(open_only: bool) -> QuerySet:
@@ -70,7 +96,7 @@ def invoices(open_only: bool) -> QuerySet:
             )
         )
         .select_related("order__user__account", "order__user__referee__address")
-        .prefetch_related("order__lines")
+        .prefetch_related("order__lines__variant__item")
         .order_by("order_id")
     )
     return queryset.exclude(total=F("amount")) if open_only else queryset
