@@ -2,9 +2,6 @@
 
 Thanks for helping with SwissRef.
 
-> [!WARNING]
-> The project is a **work in progress**. Features, structure and setup can change at any time without prior notice. Before starting on something larger, open an issue to check that the area isn't about to change.
-
 ## Before you start
 
 - **Bugs and ideas:** open an issue in [Swiss-Budo-Event-Organisation/SwissRef](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues). For a bug, include the steps to reproduce it, what you expected and what happened.
@@ -22,6 +19,16 @@ uv sync                     # dependencies and dev tools
 uv run pre-commit install   # checks every commit
 uv run manage.py test       # tests, no other services needed
 ```
+
+For frontend work outside Docker, install [Node.js](https://nodejs.org) 26, then run in `frontend/`:
+
+```sh
+npm ci
+npm test
+VITE_API_URL=http://localhost:8000 npm run dev   # with the backend of the stack running
+```
+
+Stop the stack's `app-frontend` first, since both use port 8080.
 
 ## Workflow
 
