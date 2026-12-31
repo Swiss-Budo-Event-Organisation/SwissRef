@@ -22,10 +22,14 @@ export type StockRow = {
 export type DeliveryData = {
     received_on: string;
     note: string;
-    lines: { variant: number; quantity: number }[];
+    lines: ({ variant: number; quantity: number } | { order_line: number; quantity: number })[];
 };
 
-export type Delivery = DeliveryData & { id: number };
+/** A booked line names its variant, and its order line if it was made to order. */
+export type Delivery = Omit<DeliveryData, "lines"> & {
+    id: number;
+    lines: { variant: number; quantity: number; order_line?: number | null }[];
+};
 
 export type CorrectionData = { variant: number; quantity: number; reason: string };
 

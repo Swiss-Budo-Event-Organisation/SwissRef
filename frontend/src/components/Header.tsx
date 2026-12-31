@@ -17,6 +17,7 @@ import {
     VIEW_STOCK,
     ORDER_ITEMS,
     VIEW_ORDERS,
+    PROCESS_ORDERS,
 } from "../hooks/usePermissions";
 import { useProfileLanguage } from "../features/Profile/hooks/useProfileLanguage";
 import { useProfileTheme } from "../features/Profile/hooks/useProfileTheme";
@@ -174,10 +175,12 @@ function ShopMenu() {
     const canStock = useHasPermission(VIEW_STOCK) === true;
     const canOrder = useHasPermission(ORDER_ITEMS) === true;
     const canSeeOrders = useHasPermission(VIEW_ORDERS) === true;
+    const canProcess = useHasPermission(PROCESS_ORDERS) === true;
     const pages = [
         { to: "/shop", icon: "bi-bag", title: t("nav.shopItems"), show: canView },
         { to: "/shop/basket", icon: "bi-basket", title: t("nav.shopBasket"), show: canOrder },
         { to: "/shop/orders", icon: "bi-receipt", title: t("nav.shopOrders"), show: canSeeOrders },
+        { to: "/shop/process", icon: "bi-clipboard-check", title: t("nav.shopProcess"), show: canProcess },
         { to: "/shop/manage", icon: "bi-pencil-square", title: t("nav.shopManage"), show: canKeep },
         { to: "/shop/stock", icon: "bi-box-seam", title: t("nav.shopStock"), show: canStock },
     ];

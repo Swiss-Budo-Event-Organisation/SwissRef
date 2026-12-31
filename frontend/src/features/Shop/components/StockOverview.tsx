@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Alert, Badge, Button, ListGroup } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
+import { toast } from "react-toastify";
 import LoadError from "../../../components/LoadError";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import { formatDate } from "../../../lib/helper";
-import { useStockQuery } from "../hooks/useShopQueries";
+import { useMadeToOrderQuery, useStockQuery } from "../hooks/useShopQueries";
+import { downloadMadeToOrder } from "../utils/Processing";
 import { free, sizeName, StockRow, toRestock } from "../utils/Stock";
 import CorrectionModal from "./CorrectionModal";
 import DeliveryModal from "./DeliveryModal";
@@ -15,12 +17,14 @@ import SizeStockModal from "./SizeStockModal";
 function StockOverview() {
     const { t } = useTranslation("shop");
     const stock = useStockQuery();
+    const madeToOrder = useMadeToOrderQuery();
     const [booking, setBooking] = useState<"delivery" | "correction">();
     const [editing, setEditing] = useState<StockRow>();
 
     if (stock.isError) return <LoadError message={t("loadError")} onRetry={() => void stock.refetch()} />;
     if (stock.isPending) return <LoadingIndicator />;
-    if (stock.data.length === 0) return <Alert variant="secondary">{t("stock.empty")}</Alert>;
+    const ordered = madeToOrder.data?.length ?? 0;
+    if (stock.data.length === 0 && ordered === 0) return <Alert variant="secondary">{t("stock.empty")}</Alert>;
 
     const missing = toRestock(stock.data);
     const expected = (row: StockRow) =>
@@ -38,6 +42,15 @@ function StockOverview() {
                 <Button variant="outline-primary" onClick={() => setBooking("correction")}>
                     {t("stock.correction")}
                 </Button>
+                {ordered > 0 && (
+                    <Button
+                        variant="outline-secondary"
+                        onClick={() => downloadMadeToOrder().catch(() => toast.error(t("loadError")))}
+                    >
+                        <i className="bi bi-download me-1" aria-hidden="true" />
+                        {t("stock.export", { count: ordered })}
+                    </Button>
+                )}
             </div>
 
             <h2 className="h4">{t("stock.restock")}</h2>

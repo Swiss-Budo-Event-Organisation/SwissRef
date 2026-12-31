@@ -13,6 +13,7 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 import audit
+from accounts.users import display_name
 from shop.models import Category
 from shop.models import Delivery
 from shop.models import DeliveryLine
@@ -24,6 +25,7 @@ from shop.models import Variant
 from shop.models import VatRate
 from shop.models import default_vat_rate
 from shop.orders import cancel
+from shop.orders import hand_over
 from shop.orders import place_order
 from shop.stock import book_correction
 from shop.stock import book_delivery
@@ -292,12 +294,16 @@ def _stocked() -> QuerySet:
 
 
 class DeliveryLineSerializer(serializers.ModelSerializer):
-    # Checked together for all lines, to not look each one up by itself.
-    variant = serializers.IntegerField(source="variant_id")
+    # Checked together for all lines, to not look each one up by itself. Stock
+    # arrives as a variant, made-to-order goods for an order line.
+    variant = serializers.IntegerField(source="variant_id", required=False)
+    order_line = serializers.IntegerField(
+        source="order_line_id", required=False, allow_null=True
+    )
 
     class Meta:
         model = DeliveryLine
-        fields = ["variant", "quantity"]
+        fields = ["variant", "order_line", "quantity"]
 
 
 class DeliverySerializer(serializers.ModelSerializer):
@@ -308,27 +314,45 @@ class DeliverySerializer(serializers.ModelSerializer):
         fields = ["id", "received_on", "note", "lines"]
 
     def validate_lines(self, lines: list[dict]) -> list[dict]:
-        """Allow each stocked size once.
+        """Allow each stocked size and each made-to-order line once.
 
         Args:
             lines: The lines sent.
 
         Returns:
-            The lines with their variants.
+            The lines with their variants and order lines.
 
         Raises:
-            ValidationError: If a size is repeated or no stock is kept of it.
+            ValidationError: If a size or order line is repeated, no stock is
+                kept of a size, or an order line is not made to order.
         """
-        ids = [line["variant_id"] for line in lines]
-        if len(set(ids)) < len(ids):
+        ids = [x.get("variant_id") for x in lines if not x.get("order_line_id")]
+        wanted = [x["order_line_id"] for x in lines if x.get("order_line_id")]
+        if len(set(ids)) < len(ids) or len(set(wanted)) < len(wanted):
             raise serializers.ValidationError(_("A size is listed twice."))
-        variants = _stocked().in_bulk(ids)
+        variants = _stocked().in_bulk([pk for pk in ids if pk is not None])
         if len(variants) < len(ids):
             raise serializers.ValidationError(_("No stock is kept of this."))
-        return [
-            {"variant": variants[line["variant_id"]], "quantity": line["quantity"]}
-            for line in lines
-        ]
+        ordered = (
+            OrderLine.objects.filter(variant__item__made_to_order=True)
+            .select_related("variant")
+            .in_bulk(wanted)
+        )
+        if len(ordered) < len(wanted):
+            raise serializers.ValidationError(_("This is not made to order."))
+        result = []
+        for line in lines:
+            order_line = ordered.get(line.get("order_line_id"))
+            result.append(
+                {
+                    "variant": order_line.variant
+                    if order_line
+                    else variants[line["variant_id"]],
+                    "order_line": order_line,
+                    "quantity": line["quantity"],
+                }
+            )
+        return result
 
     def create(self, validated_data: dict) -> Delivery:
         """Book the delivery.
@@ -398,6 +422,7 @@ class OrderLineSerializer(serializers.ModelSerializer):
             "personalisation",
             "quantity",
             "cancelled",
+            "handed_over",
             "reserved",
         ]
 
@@ -409,7 +434,15 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ["id", "status", "remark", "created", "total", "lines"]
+        fields = [
+            "id",
+            "status",
+            "remark",
+            "cancel_reason",
+            "created",
+            "total",
+            "lines",
+        ]
 
     def get_total(self, order: Order) -> str:
         """Add up what is not cancelled.
@@ -479,3 +512,94 @@ class CancelOrderSerializer(serializers.Serializer):
         rows = validated_data.get("lines")
         cancel(order, rows and {row["id"]: row["quantity"] for row in rows})
         return order
+
+
+class ManagedOrderSerializer(OrderSerializer):
+    """An order with who placed it, for those who process it."""
+
+    user_name = serializers.SerializerMethodField()
+
+    class Meta(OrderSerializer.Meta):
+        fields = [*OrderSerializer.Meta.fields, "user_name"]
+
+    def get_user_name(self, order: Order) -> str:
+        """Give the name of who ordered.
+
+        Args:
+            order: The order.
+
+        Returns:
+            The name.
+        """
+        return display_name(order.user)
+
+
+class HandOverSerializer(serializers.Serializer):
+    # Without lines, all that is ready is handed over.
+    lines = CancelLineSerializer(many=True, required=False, allow_empty=False)
+
+    def update(self, order: Order, validated_data: dict) -> Order:
+        """Hand the pieces over.
+
+        Args:
+            order: The order.
+            validated_data: The pieces.
+
+        Returns:
+            The order.
+        """
+        rows = validated_data.get("lines")
+        hand_over(order, rows and {row["id"]: row["quantity"] for row in rows})
+        return order
+
+
+class ShopCancelSerializer(CancelOrderSerializer):
+    reason = serializers.CharField(max_length=200)
+
+    def update(self, order: Order, validated_data: dict) -> Order:
+        """Cancel the pieces for the reason given.
+
+        Args:
+            order: The order.
+            validated_data: The pieces and the reason.
+
+        Returns:
+            The order.
+        """
+        rows = validated_data.get("lines")
+        cancel(
+            order,
+            rows and {row["id"]: row["quantity"] for row in rows},
+            validated_data["reason"],
+        )
+        return order
+
+
+class MadeToOrderSerializer(serializers.ModelSerializer):
+    """A line waiting for goods to be made for it."""
+
+    waiting = serializers.SerializerMethodField()
+
+    class Meta:
+        model = OrderLine
+        fields = [
+            "id",
+            "order",
+            "name",
+            "name_de",
+            "name_fr",
+            "size",
+            "personalisation",
+            "waiting",
+        ]
+
+    def get_waiting(self, line: OrderLine) -> int:
+        """Count the pieces that have not arrived.
+
+        Args:
+            line: The line.
+
+        Returns:
+            The pieces.
+        """
+        return line.outstanding - line.reserved

@@ -1,6 +1,6 @@
 """
-Placing and cancelling orders. Both keep the reserved stock up to date (see
-shop.stock).
+Placing, cancelling and processing orders. All of them keep the reserved stock
+up to date (see shop.stock).
 """
 
 from typing import Any
@@ -19,6 +19,7 @@ from shop.models import OrderLine
 from shop.models import Variant
 from shop.stock import allocate
 from shop.stock import lock
+from shop.stock import notify_ready
 
 
 def _problem(variant: Variant | None, row: dict) -> str | None:
@@ -106,37 +107,127 @@ def place_order(
     return order, True
 
 
-@transaction.atomic
-def cancel(order: Order, pieces: dict[int, int] | None = None) -> None:
-    """Cancel pieces of a placed order, or all of it.
+def _locked(order: Order) -> tuple[dict, Order, dict[int, OrderLine]]:
+    """Lock what a change of the order touches: its variants, then itself.
 
-    An order with nothing left is cancelled.
+    Args:
+        order: The order.
+
+    Returns:
+        The variants by id, the order as it is now and its lines by id.
+    """
+    variants = lock(order.lines.values_list("variant_id", flat=True))
+    order = (
+        Order.objects.select_for_update(of=("self",))
+        .select_related("user__account")
+        .get(pk=order.pk)
+    )
+    lines = {line.pk: line for line in order.lines.select_related("order")}
+    return variants, order, lines
+
+
+def _settle(order: Order, lines: dict[int, OrderLine]) -> None:
+    """Close an order with nothing left to hand over, and save it.
+
+    Args:
+        order: The order.
+        lines: All of its lines.
+    """
+    if not any(line.outstanding for line in lines.values()):
+        handed = any(line.handed_over for line in lines.values())
+        order.status = Order.Status.COMPLETED if handed else Order.Status.CANCELLED
+    order.save(update_fields=["status", "cancel_reason", "modified"])
+
+
+@transaction.atomic
+def cancel(
+    order: Order, pieces: dict[int, int] | None = None, reason: str | None = None
+) -> None:
+    """Cancel pieces of an order, or all that is not handed over.
+
+    Its user can cancel while it is placed; the shop, with a reason, until it
+    is completed. An order with nothing left is closed.
 
     Args:
         order: The order.
         pieces: How many pieces to cancel of each line, by id; None for all.
+        reason: Why the shop cancels; None if the user does.
 
     Raises:
-        ValidationError: If the order is in progress or further, or the pieces
-            are not there to cancel.
+        ValidationError: If the order is too far, or the pieces are not there
+            to cancel.
     """
-    variants = lock(order.lines.values_list("variant_id", flat=True))
-    order = Order.objects.select_for_update().get(pk=order.pk)
-    if order.status != Order.Status.PLACED:
+    variants, order, lines = _locked(order)
+    allowed = [Order.Status.PLACED] if reason is None else Order.OPEN
+    if order.status not in allowed:
         raise ValidationError({"detail": _("This order can no longer be cancelled.")})
-    lines = {line.pk: line for line in order.lines.select_related("order")}
     if pieces is None:
-        pieces = {pk: line.remaining for pk, line in lines.items() if line.remaining}
+        pieces = {
+            pk: line.outstanding for pk, line in lines.items() if line.outstanding
+        }
     for pk, quantity in pieces.items():
         line = lines.get(pk)
-        if line is None or quantity > line.remaining:
+        if line is None or quantity > line.outstanding:
             raise ValidationError(
                 {"detail": _("There is not that much left to cancel.")}
             )
         line.cancelled += quantity
-        line.reserved = min(line.reserved, line.remaining)
+        line.reserved = min(line.reserved, line.outstanding)
+        line.pieces = quantity
     audit.bulk_save([lines[pk] for pk in pieces], ["cancelled", "reserved"])
-    if not any(line.remaining for line in lines.values()):
-        order.status = Order.Status.CANCELLED
+    if reason is not None:
+        order.cancel_reason = reason
+        emails.order_cancelled(order, [lines[pk] for pk in pieces], reason)
+    _settle(order, lines)
+    allocate(variants)
+
+
+@transaction.atomic
+def start(order: Order) -> None:
+    """Take up a placed order, after which its user cannot cancel it.
+
+    Args:
+        order: The order.
+
+    Raises:
+        ValidationError: If the order is not placed.
+    """
+    _variants, order, _lines = _locked(order)
+    if order.status != Order.Status.PLACED:
+        raise ValidationError({"detail": _("This order is not waiting to start.")})
+    order.status = Order.Status.IN_PROGRESS
     order.save(update_fields=["status", "modified"])
+    notify_ready([order.pk])
+
+
+@transaction.atomic
+def hand_over(order: Order, pieces: dict[int, int] | None = None) -> None:
+    """Record pieces given to the user; with all of them it is completed.
+
+    Args:
+        order: The order.
+        pieces: How many pieces of each line, by id; None for all at hand.
+
+    Raises:
+        ValidationError: If the order is not in progress, or the pieces are
+            not at hand.
+    """
+    variants, order, lines = _locked(order)
+    if order.status != Order.Status.IN_PROGRESS:
+        raise ValidationError({"detail": _("This order is not in progress.")})
+    if pieces is None:
+        pieces = {pk: line.reserved for pk, line in lines.items() if line.reserved}
+    if not pieces:
+        raise ValidationError({"detail": _("Nothing is ready to hand over.")})
+    for pk, quantity in pieces.items():
+        line = lines.get(pk)
+        if line is None or quantity > line.reserved:
+            raise ValidationError({"detail": _("That much is not ready.")})
+        line.reserved -= quantity
+        line.handed_over += quantity
+        variant = variants[line.variant_id]
+        if not variant.item.made_to_order:
+            variant.on_hand -= quantity
+    audit.bulk_save([lines[pk] for pk in pieces], ["reserved", "handed_over"])
+    _settle(order, lines)
     allocate(variants)

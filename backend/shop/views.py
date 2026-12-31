@@ -4,31 +4,41 @@ browse the catalogue and those who keep it: what a user gets and may do follows
 from the permissions.
 """
 
+import csv
 from typing import Any
 
+from django.db.models import F
 from django.db.models import ProtectedError
 from django.db.models import QuerySet
-from django.utils.translation import gettext_lazy as _
+from django.http import HttpResponse
+from django.utils.translation import gettext as _
 from rest_framework import generics
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from helper.spreadsheet import csv_text
 from shop.models import Category
 from shop.models import Delivery
 from shop.models import Item
 from shop.models import Order
+from shop.models import OrderLine
 from shop.models import StockCorrection
 from shop.models import Variant
 from shop.models import VatRate
+from shop.orders import start
 from shop.permissions import CataloguePermissions
 from shop.serializers import CancelOrderSerializer
 from shop.serializers import CategorySerializer
 from shop.serializers import DeliverySerializer
+from shop.serializers import HandOverSerializer
 from shop.serializers import ItemSerializer
+from shop.serializers import MadeToOrderSerializer
+from shop.serializers import ManagedOrderSerializer
 from shop.serializers import NewOrderSerializer
 from shop.serializers import OrderSerializer
+from shop.serializers import ShopCancelSerializer
 from shop.serializers import StockCorrectionSerializer
 from shop.serializers import StockSerializer
 from shop.serializers import VatRateSerializer
@@ -172,6 +182,146 @@ class CorrectionListView(generics.ListCreateAPIView):
             serializer: The checked correction.
         """
         serializer.save(booked_by=self.request.user)
+
+
+class ManageOrderPermissions(CataloguePermissions):
+    """Processing orders, anyone's, needs the permission to change orders."""
+
+    perms_map = {
+        **CataloguePermissions.perms_map,
+        "GET": ["shop.change_order"],
+        "HEAD": ["shop.change_order"],
+        "POST": ["shop.change_order"],
+    }
+
+
+# How many of the latest closed orders are listed.
+CLOSED = 50
+
+
+class ManageOrderListView(generics.ListAPIView):
+    """
+    All orders, for those who process them: the open ones, oldest first, or
+    with ?status= the latest completed or cancelled ones.
+    """
+
+    queryset = Order.objects.select_related("user").prefetch_related("lines")
+    serializer_class = ManagedOrderSerializer
+    permission_classes = [ManageOrderPermissions]
+
+    def get_queryset(self) -> QuerySet:
+        """Give the orders of the status asked for."""
+        orders = super().get_queryset()
+        status_asked = self.request.query_params.get("status")
+        if status_asked in (Order.Status.COMPLETED, Order.Status.CANCELLED):
+            return orders.filter(status=status_asked)[:CLOSED]
+        return orders.filter(status__in=Order.OPEN).order_by("pk")
+
+
+class _OrderActionView(generics.GenericAPIView):
+    queryset = Order.objects.select_related("user").prefetch_related("lines")
+    serializer_class = ManagedOrderSerializer
+    permission_classes = [ManageOrderPermissions]
+
+    def act(self, order: Order, request: Request) -> None:
+        """Do what the endpoint is for.
+
+        Args:
+            order: The order.
+            request: The request.
+        """
+        raise NotImplementedError
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Act and answer with the order as it is now."""
+        order = self.get_object()
+        self.act(order, request)
+        return Response(self.get_serializer(self.get_queryset().get(pk=order.pk)).data)
+
+
+class OrderStartView(_OrderActionView):
+    def act(self, order: Order, request: Request) -> None:
+        """Start the order.
+
+        Args:
+            order: The order.
+            request: The request.
+        """
+        start(order)
+
+
+class OrderHandOverView(_OrderActionView):
+    def act(self, order: Order, request: Request) -> None:
+        """Record what is handed over.
+
+        Args:
+            order: The order.
+            request: The request.
+        """
+        serializer = HandOverSerializer(order, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+
+class ShopOrderCancelView(_OrderActionView):
+    def act(self, order: Order, request: Request) -> None:
+        """Cancel for the reason given.
+
+        Args:
+            order: The order.
+            request: The request.
+        """
+        serializer = ShopCancelSerializer(order, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+
+def _made_to_order() -> QuerySet:
+    """Give the lines that wait for goods to be made for them."""
+    return OrderLine.objects.filter(
+        variant__item__made_to_order=True,
+        order__status__in=Order.OPEN,
+        quantity__gt=F("cancelled") + F("handed_over") + F("reserved"),
+    ).order_by("name", "size", "order_id")
+
+
+class MadeToOrderListView(generics.ListAPIView):
+    queryset = OrderLine.objects.all()
+    serializer_class = MadeToOrderSerializer
+    permission_classes = [StockPermissions]
+
+    def get_queryset(self) -> QuerySet:
+        """Give the waiting lines."""
+        return _made_to_order()
+
+
+class MadeToOrderExportView(generics.GenericAPIView):
+    """The waiting made-to-order lines as CSV, to order them from a supplier."""
+
+    queryset = OrderLine.objects.all()
+    permission_classes = [StockPermissions]
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> HttpResponse:
+        """Write one row for each line."""
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="made-to-order.csv"'
+        # For spreadsheet programs to read it as UTF-8.
+        response.write("\ufeff")
+        writer = csv.writer(response)
+        writer.writerow(
+            [_("Item"), _("Size"), _("Personalisation"), _("Quantity"), _("Order")]
+        )
+        for line in _made_to_order():
+            writer.writerow(
+                [
+                    csv_text(line.name),
+                    csv_text(line.size),
+                    csv_text(line.personalisation),
+                    line.outstanding - line.reserved,
+                    line.order_id,
+                ]
+            )
+        return response
 
 
 def _own_orders(request: Request) -> QuerySet:

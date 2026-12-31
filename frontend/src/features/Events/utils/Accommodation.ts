@@ -9,6 +9,7 @@ import {
 } from "../../../lib/types";
 import { INVITED, NO_SHOW, PARTICIPATED } from "./Application";
 import { addDays } from "./EventForm";
+import { downloadFile } from "../../../lib/download";
 
 /** A request on the booking list of an event. */
 export type BookingRequestType = {
@@ -181,21 +182,6 @@ export async function createOwnRequest(event: number, input: AccommodationReques
 
 export async function getBookingRequests(event: number, signal: AbortSignal): Promise<BookingRequestType[]> {
     return getRequest(`/api/events/${event}/accommodation-requests/`, signal);
-}
-
-/** Saves a file response as a download, named as the server names it. */
-async function downloadFile(url: string, fallback: string, params?: Record<string, string>) {
-    const response = await api.get<Blob>(url, { responseType: "blob", params });
-    const disposition = String(response.headers["content-disposition"] ?? "");
-    const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallback;
-    const objectUrl = URL.createObjectURL(response.data);
-    const link = document.createElement("a");
-    link.href = objectUrl;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(objectUrl);
 }
 
 /** Downloads the booking list as a CSV file, named as the server names it. */

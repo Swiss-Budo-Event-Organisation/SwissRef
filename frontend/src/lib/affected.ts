@@ -37,7 +37,13 @@ export const affected = {
     /** A change of the shop's items or categories. */
     shopCatalogue: (): QueryKey[] => [queryKeys.shopItems(), queryKeys.shopCategories(), queryKeys.shopStock()],
     /** An order placed or cancelled; it changes what is in stock. */
-    shopOrders: (): QueryKey[] => [queryKeys.shopOrders(), queryKeys.shopItems(), queryKeys.shopStock()],
+    shopOrders: (): QueryKey[] => [
+        queryKeys.shopOrders(),
+        queryKeys.shopManagedOrders(),
+        queryKeys.shopMadeToOrder(),
+        queryKeys.shopItems(),
+        queryKeys.shopStock(),
+    ],
     /** A booking or setting of the stock; the shop shows what is in stock. */
     shopStock: (): QueryKey[] => [
         queryKeys.shopStock(),
@@ -45,6 +51,8 @@ export const affected = {
         queryKeys.shopCorrections(),
         queryKeys.shopItems(),
         queryKeys.shopOrders(),
+        queryKeys.shopManagedOrders(),
+        queryKeys.shopMadeToOrder(),
     ],
     /** Examinations give licenses, which decide what a referee may apply for. */
     examination: (): QueryKey[] => [

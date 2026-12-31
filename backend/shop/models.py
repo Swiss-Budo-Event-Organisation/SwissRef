@@ -354,6 +354,15 @@ class DeliveryLine(models.Model):
     quantity = models.PositiveIntegerField(
         validators=[MinValueValidator(1)], verbose_name=_("Quantity")
     )
+    # Made-to-order goods arrive for one line of an order.
+    order_line = models.ForeignKey(
+        "OrderLine",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="delivery_lines",
+        verbose_name=_("Order line"),
+    )
 
     class Meta:
         ordering = ["pk"]
@@ -361,7 +370,13 @@ class DeliveryLine(models.Model):
         verbose_name_plural = _("Delivery lines")
         constraints = [
             models.UniqueConstraint(
-                fields=["delivery", "variant"], name="shop_one_line_per_variant"
+                fields=["delivery", "variant"],
+                condition=models.Q(order_line=None),
+                name="shop_one_line_per_variant",
+            ),
+            models.UniqueConstraint(
+                fields=["delivery", "order_line"],
+                name="shop_one_line_per_order_line",
             ),
             models.CheckConstraint(
                 condition=models.Q(quantity__gt=0),
@@ -442,6 +457,11 @@ class Order(models.Model):
         verbose_name=_("Status"),
     )
     remark = models.CharField(max_length=500, blank=True, verbose_name=_("Remark"))
+    cancel_reason = models.CharField(
+        max_length=200, blank=True, verbose_name=_("Reason of cancelling")
+    )
+    # Whether the user was told that the order can be collected.
+    ready_sent = models.BooleanField(default=False, editable=False)
     # Chosen by the client, so that sending an order twice places it once.
     key = models.UUIDField(editable=False)
     created = models.DateTimeField(auto_now_add=True)
@@ -498,7 +518,10 @@ class OrderLine(models.Model):
     )
     quantity = models.PositiveSmallIntegerField(verbose_name=_("Quantity"))
     cancelled = models.PositiveSmallIntegerField(default=0, verbose_name=_("Cancelled"))
-    # The pieces at hand for this line.
+    handed_over = models.PositiveSmallIntegerField(
+        default=0, verbose_name=_("Handed over")
+    )
+    # The pieces at hand for this line, not yet handed over.
     reserved = models.PositiveSmallIntegerField(default=0, verbose_name=_("Reserved"))
 
     class Meta:
@@ -511,8 +534,10 @@ class OrderLine(models.Model):
                 name="shop_order_quantity_positive",
             ),
             models.CheckConstraint(
-                condition=models.Q(cancelled__lte=models.F("quantity")),
-                name="shop_cancelled_within_quantity",
+                condition=models.Q(
+                    quantity__gte=models.F("cancelled") + models.F("handed_over")
+                ),
+                name="shop_pieces_within_quantity",
             ),
         ]
 
@@ -525,3 +550,8 @@ class OrderLine(models.Model):
     def remaining(self) -> int:
         """The pieces that are not cancelled."""
         return self.quantity - self.cancelled
+
+    @property
+    def outstanding(self) -> int:
+        """The pieces still to hand over."""
+        return self.remaining - self.handed_over

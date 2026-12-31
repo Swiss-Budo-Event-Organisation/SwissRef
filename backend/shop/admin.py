@@ -101,6 +101,7 @@ class OrderLineInline(admin.TabularInline):
         "price",
         "quantity",
         "cancelled",
+        "handed_over",
         "reserved",
     ]
 

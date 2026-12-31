@@ -1,0 +1,12 @@
+{% extends "email/base.html" %}{% load i18n %}
+{% block content %}
+  <p>{% blocktranslate %}Dear {{ name }}{% endblocktranslate %}</p>
+  <p>{% translate "We have cancelled these from your order:" %}</p>
+  <ul>
+    {% for line in lines %}
+    <li>{{ line.pieces }} x {{ line.shown_name }}{% if line.size %} ({{ line.size }}){% endif %}{% if line.personalisation %}: "{{ line.personalisation }}"{% endif %}</li>
+    {% endfor %}
+  </ul>
+  <p>{% translate "Reason" %}: {{ reason }}</p>
+  {% include "email/link.html" %}
+{% endblock %}

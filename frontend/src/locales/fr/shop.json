@@ -97,7 +97,8 @@
     "minimumHelp": "En dessous, la taille figure dans « À réapprovisionner ».",
     "expectedOn": "Livraison attendue",
     "expectedHelp": "Affichée dans la boutique tant qu’il n’y en a pas en stock.",
-    "saved": "Enregistré."
+    "saved": "Enregistré.",
+    "export": "Exporter les commandes à fabriquer ({{count}})"
   },
   "delivery": {
     "receivedOn": "Reçue le",
@@ -108,7 +109,9 @@
     "addLine": "Ajouter un article",
     "removeLine": "Supprimer l’article {{number}}",
     "book": "Saisir",
-    "booked": "Livraison saisie."
+    "booked": "Livraison saisie.",
+    "madeToOrder": "Fait sur commande",
+    "arrived": "{{label}}, commande {{order}} ({{count}} en attente)"
   },
   "correction": {
     "size": "Article",
@@ -174,6 +177,28 @@
     "cancelOrderTitle": "Annuler la commande {{number}} ?",
     "keep": "Garder",
     "cancelled": "Annulé.",
-    "cancelFailed": "L’annulation n’a pas fonctionné. Réessayez."
+    "cancelFailed": "L’annulation n’a pas fonctionné. Réessayez.",
+    "handedOver": "{{count}} remis",
+    "reason": "Annulé par la boutique : {{reason}}"
+  },
+  "process": {
+    "intro": "Traiter les commandes, les remettre et annuler ce qui ne peut pas être livré.",
+    "forbidden": "Vous n’êtes pas autorisé à traiter des commandes.",
+    "show": "Afficher",
+    "open": "Ouvertes",
+    "none": "Il n’y a pas de telles commandes.",
+    "ready": "{{ready}} sur {{count}} prêts",
+    "start": "Prendre en charge",
+    "started": "Commande en cours.",
+    "handOver": "Remettre",
+    "handOverOf": "Remettre {{name}}",
+    "handOverReady": "Remettre tout ce qui est prêt",
+    "handedOver": "Remis.",
+    "cancelPieces": "Annuler des pièces",
+    "howManyOf": "Combien de {{name}} annuler",
+    "reason": "Motif",
+    "reasonHelp": "La personne qui a commandé le reçoit par e-mail.",
+    "reasonNeeded": "Indiquez un motif.",
+    "failed": "Cela n’a pas fonctionné. Réessayez."
   }
 }

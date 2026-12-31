@@ -97,7 +97,8 @@
     "minimumHelp": "Below this, the size is listed to restock.",
     "expectedOn": "Expected delivery",
     "expectedHelp": "Shown in the shop while none is in stock.",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "export": "Export made to order ({{count}})"
   },
   "delivery": {
     "receivedOn": "Received on",
@@ -108,7 +109,9 @@
     "addLine": "Add item",
     "removeLine": "Remove item {{number}}",
     "book": "Book",
-    "booked": "Delivery booked."
+    "booked": "Delivery booked.",
+    "madeToOrder": "Made to order",
+    "arrived": "{{label}}, order {{order}} ({{count}} waiting)"
   },
   "correction": {
     "size": "Item",
@@ -174,6 +177,28 @@
     "cancelOrderTitle": "Cancel order {{number}}?",
     "keep": "Keep",
     "cancelled": "Cancelled.",
-    "cancelFailed": "Cancelling did not work. Try again."
+    "cancelFailed": "Cancelling did not work. Try again.",
+    "handedOver": "{{count}} handed over",
+    "reason": "Cancelled by the shop: {{reason}}"
+  },
+  "process": {
+    "intro": "Start orders, hand them over and cancel what cannot be delivered.",
+    "forbidden": "You are not allowed to process orders.",
+    "show": "Show",
+    "open": "Open",
+    "none": "There are no such orders.",
+    "ready": "{{ready}} of {{count}} ready",
+    "start": "Start",
+    "started": "Order started.",
+    "handOver": "Hand over",
+    "handOverOf": "Hand over {{name}}",
+    "handOverReady": "Hand over all ready",
+    "handedOver": "Handed over.",
+    "cancelPieces": "Cancel pieces",
+    "howManyOf": "Cancel how many of {{name}}",
+    "reason": "Reason",
+    "reasonHelp": "The orderer receives it by e-mail.",
+    "reasonNeeded": "Give a reason.",
+    "failed": "That did not work. Try again."
   }
 }

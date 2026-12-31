@@ -82,7 +82,8 @@
     "shopManage": "Sortiment verwalten",
     "shopStock": "Lager",
     "shopBasket": "Warenkorb",
-    "shopOrders": "Meine Bestellungen"
+    "shopOrders": "Meine Bestellungen",
+    "shopProcess": "Bestellungen bearbeiten"
   },
   "titles": {
     "assignment": "Kampfrichter zuteilen",
@@ -135,7 +136,8 @@
     "editShopItem": "Artikel bearbeiten",
     "shopStock": "Lager",
     "shopBasket": "Warenkorb",
-    "shopOrders": "Meine Bestellungen"
+    "shopOrders": "Meine Bestellungen",
+    "shopProcess": "Bestellungen bearbeiten"
   },
   "notFound": {
     "title": "Seite nicht gefunden",
