@@ -79,7 +79,8 @@
     "errorLog": "Error log",
     "shop": "Shop",
     "shopItems": "Items",
-    "shopManage": "Manage catalogue"
+    "shopManage": "Manage catalogue",
+    "shopStock": "Stock"
   },
   "titles": {
     "assignment": "Assign referees",
@@ -129,7 +130,8 @@
     "shopItem": "Item",
     "shopManage": "Manage catalogue",
     "newShopItem": "New item",
-    "editShopItem": "Edit item"
+    "editShopItem": "Edit item",
+    "shopStock": "Stock"
   },
   "notFound": {
     "title": "Page not found",

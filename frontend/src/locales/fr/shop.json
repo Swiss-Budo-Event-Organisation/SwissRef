@@ -77,5 +77,51 @@
   },
   "card": {
     "open": "Ouvrir l’article"
+  },
+  "outOfStock": "En rupture de stock",
+  "expected": "Attendu le {{date}}",
+  "stock": {
+    "intro": "Ce qui est en stock, ce qu’il faut réapprovisionner et ce qui est arrivé. Les quantités ne changent que par des livraisons et des corrections.",
+    "forbidden": "Vous n’êtes pas autorisé à voir le stock.",
+    "delivery": "Saisir une livraison",
+    "correction": "Corriger le stock",
+    "restock": "À réapprovisionner",
+    "nothingToRestock": "Rien n’est en dessous du minimum.",
+    "missing": "Il en manque {{count}}",
+    "all": "Toutes les tailles",
+    "empty": "Il n’y a encore rien à garder en stock.",
+    "amounts": "En stock : {{onHand}} · minimum : {{minimum}}",
+    "inactive": "Ne peut pas être commandée",
+    "edit": "Minimum et date attendue de {{name}}",
+    "minimum": "Stock minimum",
+    "minimumHelp": "En dessous, la taille figure dans « À réapprovisionner ».",
+    "expectedOn": "Livraison attendue",
+    "expectedHelp": "Affichée dans la boutique tant qu’il n’y en a pas en stock.",
+    "saved": "Enregistré."
+  },
+  "delivery": {
+    "receivedOn": "Reçue le",
+    "note": "Remarque",
+    "lines": "Marchandise",
+    "size": "Article {{number}}",
+    "quantity": "Quantité {{number}}",
+    "addLine": "Ajouter un article",
+    "removeLine": "Supprimer l’article {{number}}",
+    "book": "Saisir",
+    "booked": "Livraison saisie."
+  },
+  "correction": {
+    "size": "Article",
+    "quantity": "Variation",
+    "quantityHelp": "Un nombre négatif retire.",
+    "reason": "Motif",
+    "booked": "Stock corrigé."
+  },
+  "history": {
+    "title": "Dernières écritures",
+    "deliveries": "Livraisons",
+    "corrections": "Corrections",
+    "none": "Aucune pour l’instant.",
+    "unknown": "Article sur commande"
   }
 }

@@ -7,15 +7,22 @@ from typing import Any
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.db.models import ProtectedError
+from django.db.models import QuerySet
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 import audit
 from shop.models import Category
+from shop.models import Delivery
+from shop.models import DeliveryLine
 from shop.models import Item
+from shop.models import StockCorrection
 from shop.models import Variant
 from shop.models import VatRate
 from shop.models import default_vat_rate
+from shop.stock import book_correction
+from shop.stock import book_delivery
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -52,10 +59,24 @@ class VatRateSerializer(serializers.ModelSerializer):
 class VariantSerializer(serializers.ModelSerializer):
     # Sent back to change a size; without it, the size is a new one.
     id = serializers.IntegerField(required=False)
+    # The amounts are for those who keep the stock; see StockSerializer.
+    in_stock = serializers.SerializerMethodField()
 
     class Meta:
         model = Variant
-        fields = ["id", "size", "active"]
+        fields = ["id", "size", "active", "in_stock", "expected_on"]
+        read_only_fields = ["expected_on"]
+
+    def get_in_stock(self, variant: Variant) -> bool:
+        """Tell whether the size can be had without waiting.
+
+        Args:
+            variant: The variant.
+
+        Returns:
+            Whether it is made to order or some are in stock.
+        """
+        return variant.item.made_to_order or variant.on_hand > 0
 
 
 class ItemSerializer(serializers.ModelSerializer):
@@ -144,6 +165,11 @@ class ItemSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"made_to_order": _("Personalised items are made to order.")}
             )
+        if made_to_order and self.instance is not None:
+            if any(variant.on_hand for variant in self.instance.variants.all()):
+                raise serializers.ValidationError(
+                    {"made_to_order": _("There is still stock of this item.")}
+                )
         if self.instance is None and "vat_rate" not in attrs:
             if default_vat_rate() is None:
                 raise serializers.ValidationError(
@@ -213,6 +239,129 @@ def _save_variants(item: Item, rows: list[dict[str, Any]]) -> None:
             changed.append(variant)
     # Removed ones first, so their sizes are free again.
     removed = Variant.objects.filter(pk__in=stored.keys() - kept)
-    audit.bulk_delete(removed, select_related=["item"])
+    try:
+        audit.bulk_delete(removed, select_related=["item"])
+    except ProtectedError as error:
+        raise serializers.ValidationError(
+            {"variants": [_("A size with bookings cannot be removed. Switch it off.")]}
+        ) from error
     audit.bulk_save(changed, ["size", "active", "position"])
     audit.bulk_create(Variant, new)
+
+
+class StockSerializer(serializers.ModelSerializer):
+    """The stock of one size; its minimum and expected date can be set."""
+
+    name = serializers.CharField(source="item.name", read_only=True)
+    name_de = serializers.CharField(source="item.name_de", read_only=True)
+    name_fr = serializers.CharField(source="item.name_fr", read_only=True)
+
+    class Meta:
+        model = Variant
+        fields = [
+            "id",
+            "item",
+            "name",
+            "name_de",
+            "name_fr",
+            "size",
+            "active",
+            "on_hand",
+            "minimum",
+            "expected_on",
+        ]
+        read_only_fields = ["item", "size", "active", "on_hand"]
+
+
+def _stocked() -> QuerySet:
+    """Give the variants stock is kept of."""
+    return Variant.objects.filter(item__made_to_order=False)
+
+
+class DeliveryLineSerializer(serializers.ModelSerializer):
+    # Checked together for all lines, to not look each one up by itself.
+    variant = serializers.IntegerField(source="variant_id")
+
+    class Meta:
+        model = DeliveryLine
+        fields = ["variant", "quantity"]
+
+
+class DeliverySerializer(serializers.ModelSerializer):
+    lines = DeliveryLineSerializer(many=True, allow_empty=False)
+
+    class Meta:
+        model = Delivery
+        fields = ["id", "received_on", "note", "lines"]
+
+    def validate_lines(self, lines: list[dict]) -> list[dict]:
+        """Allow each stocked size once.
+
+        Args:
+            lines: The lines sent.
+
+        Returns:
+            The lines with their variants.
+
+        Raises:
+            ValidationError: If a size is repeated or no stock is kept of it.
+        """
+        ids = [line["variant_id"] for line in lines]
+        if len(set(ids)) < len(ids):
+            raise serializers.ValidationError(_("A size is listed twice."))
+        variants = _stocked().in_bulk(ids)
+        if len(variants) < len(ids):
+            raise serializers.ValidationError(_("No stock is kept of this."))
+        return [
+            {"variant": variants[line["variant_id"]], "quantity": line["quantity"]}
+            for line in lines
+        ]
+
+    def create(self, validated_data: dict) -> Delivery:
+        """Book the delivery.
+
+        Args:
+            validated_data: The values and lines of the delivery.
+
+        Returns:
+            The delivery, with its lines.
+        """
+        delivery = book_delivery(validated_data.pop("lines"), **validated_data)
+        return Delivery.objects.prefetch_related("lines").get(pk=delivery.pk)
+
+
+class StockCorrectionSerializer(serializers.ModelSerializer):
+    variant = serializers.PrimaryKeyRelatedField(
+        queryset=Variant.objects.filter(item__made_to_order=False)
+    )
+
+    class Meta:
+        model = StockCorrection
+        fields = ["id", "variant", "quantity", "reason", "created"]
+
+    def validate_quantity(self, quantity: int) -> int:
+        """Refuse a change of nothing.
+
+        Args:
+            quantity: The change.
+
+        Returns:
+            The change.
+
+        Raises:
+            ValidationError: If it is zero.
+        """
+        if quantity == 0:
+            raise serializers.ValidationError(_("Enter a change other than 0."))
+        return quantity
+
+    def create(self, validated_data: dict) -> StockCorrection:
+        """Book the correction.
+
+        Args:
+            validated_data: The values of the correction.
+
+        Returns:
+            The correction.
+        """
+        return book_correction(**validated_data)

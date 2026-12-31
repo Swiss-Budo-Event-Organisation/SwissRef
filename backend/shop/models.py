@@ -10,6 +10,7 @@ include VAT.
 from decimal import Decimal
 from typing import Any
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator
 from django.core.validators import MinValueValidator
@@ -276,6 +277,16 @@ class Variant(models.Model):
         help_text=_("The sizes are listed in this order."),
     )
     active = models.BooleanField(default=True, verbose_name=_("Active"))
+    # Changed only by deliveries and corrections, so each change has a record.
+    on_hand = models.PositiveIntegerField(default=0, verbose_name=_("In stock"))
+    minimum = models.PositiveIntegerField(
+        default=0,
+        verbose_name=_("Minimum stock"),
+        help_text=_("Below this, the size is listed to restock."),
+    )
+    expected_on = models.DateField(
+        null=True, blank=True, verbose_name=_("Expected delivery")
+    )
 
     class Meta:
         ordering = ["item", "position", "pk"]
@@ -292,3 +303,106 @@ class Variant(models.Model):
     def __str__(self) -> str:
         """Describe the variant by item and size."""
         return f"{self.item} ({self.size})" if self.size else str(self.item)
+
+
+class Delivery(models.Model):
+    """Goods that arrived; booking them adds to the stock."""
+
+    received_on = models.DateField(verbose_name=_("Received on"))
+    note = models.CharField(max_length=200, blank=True, verbose_name=_("Note"))
+    booked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="+",
+        verbose_name=_("Booked by"),
+    )
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-received_on", "-pk"]
+        verbose_name = _("Delivery")
+        verbose_name_plural = _("Deliveries")
+
+    def __str__(self) -> str:
+        """Describe the delivery by its date."""
+        return f"{self.received_on:%Y-%m-%d}"
+
+
+class DeliveryLine(models.Model):
+    """How many of one size a delivery brought."""
+
+    delivery = models.ForeignKey(
+        Delivery,
+        on_delete=models.CASCADE,
+        related_name="lines",
+        verbose_name=_("Delivery"),
+    )
+    variant = models.ForeignKey(
+        Variant,
+        on_delete=models.PROTECT,
+        related_name="delivery_lines",
+        verbose_name=_("Variant"),
+    )
+    quantity = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)], verbose_name=_("Quantity")
+    )
+
+    class Meta:
+        ordering = ["pk"]
+        verbose_name = _("Delivery line")
+        verbose_name_plural = _("Delivery lines")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["delivery", "variant"], name="shop_one_line_per_variant"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(quantity__gt=0),
+                name="shop_delivery_quantity_positive",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        """Describe the line by quantity and variant."""
+        return f"{self.quantity} x {self.variant}"
+
+
+class StockCorrection(models.Model):
+    """
+    A change of the stock that is no delivery, such as the opening stock or a
+    lost piece.
+    """
+
+    variant = models.ForeignKey(
+        Variant,
+        on_delete=models.PROTECT,
+        related_name="corrections",
+        verbose_name=_("Variant"),
+    )
+    quantity = models.IntegerField(
+        verbose_name=_("Change"),
+        help_text=_("Negative to take away."),
+    )
+    reason = models.CharField(max_length=200, verbose_name=_("Reason"))
+    booked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="+",
+        verbose_name=_("Booked by"),
+    )
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-pk"]
+        verbose_name = _("Stock correction")
+        verbose_name_plural = _("Stock corrections")
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(quantity=0), name="shop_correction_not_zero"
+            )
+        ]
+
+    def __str__(self) -> str:
+        """Describe the correction by change and variant."""
+        return f"{self.quantity:+} {self.variant}"

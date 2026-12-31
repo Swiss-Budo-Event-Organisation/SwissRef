@@ -14,6 +14,7 @@ import {
     useHasPermission,
     CHANGE_ITEMS,
     VIEW_ITEMS,
+    VIEW_STOCK,
 } from "../hooks/usePermissions";
 import { useProfileLanguage } from "../features/Profile/hooks/useProfileLanguage";
 import { useProfileTheme } from "../features/Profile/hooks/useProfileTheme";
@@ -168,9 +169,11 @@ function ShopMenu() {
     const { t } = useTranslation();
     const canView = useHasPermission(VIEW_ITEMS) === true;
     const canKeep = useHasPermission(CHANGE_ITEMS) === true;
+    const canStock = useHasPermission(VIEW_STOCK) === true;
     const pages = [
         { to: "/shop", icon: "bi-bag", title: t("nav.shopItems"), show: canView },
         { to: "/shop/manage", icon: "bi-pencil-square", title: t("nav.shopManage"), show: canKeep },
+        { to: "/shop/stock", icon: "bi-box-seam", title: t("nav.shopStock"), show: canStock },
     ];
     return <PageMenu id="shop-menu" title={t("nav.shop")} pages={pages} />;
 }

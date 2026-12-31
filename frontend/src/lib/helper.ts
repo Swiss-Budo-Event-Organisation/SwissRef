@@ -14,6 +14,13 @@ export function formatDate(date: Date | string): string {
     return value.toLocaleDateString(locale(), { dateStyle: "medium" });
 }
 
+/** The day of the browser as YYYY-MM-DD, as date fields want it. */
+export function today(): string {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    return `${now.getFullYear()}-${month}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
 /** A date and time, e.g. "1 Dec 2024, 09:05" or "01.12.2024, 09:05". */
 export function formatDateTime(date: Date | string): string {
     return new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(date));

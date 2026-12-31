@@ -77,5 +77,51 @@
   },
   "card": {
     "open": "Artikel öffnen"
+  },
+  "outOfStock": "Nicht an Lager",
+  "expected": "Erwartet am {{date}}",
+  "stock": {
+    "intro": "Was an Lager ist, was nachbestellt werden muss und was eingetroffen ist. Mengen ändern sich nur durch Lieferungen und Korrekturen.",
+    "forbidden": "Du darfst das Lager nicht sehen.",
+    "delivery": "Lieferung erfassen",
+    "correction": "Bestand korrigieren",
+    "restock": "Nachzubestellen",
+    "nothingToRestock": "Nichts liegt unter dem Mindestbestand.",
+    "missing": "{{count}} fehlen",
+    "all": "Alle Grössen",
+    "empty": "Es gibt noch nichts, was an Lager gehalten wird.",
+    "amounts": "An Lager: {{onHand}} · Minimum: {{minimum}}",
+    "inactive": "Nicht bestellbar",
+    "edit": "Mindestbestand und Liefertermin von {{name}}",
+    "minimum": "Mindestbestand",
+    "minimumHelp": "Darunter erscheint die Grösse unter «Nachzubestellen».",
+    "expectedOn": "Erwartete Lieferung",
+    "expectedHelp": "Wird im Shop angezeigt, solange nichts an Lager ist.",
+    "saved": "Gespeichert."
+  },
+  "delivery": {
+    "receivedOn": "Eingetroffen am",
+    "note": "Bemerkung",
+    "lines": "Ware",
+    "size": "Artikel {{number}}",
+    "quantity": "Anzahl {{number}}",
+    "addLine": "Artikel hinzufügen",
+    "removeLine": "Artikel {{number}} entfernen",
+    "book": "Erfassen",
+    "booked": "Lieferung erfasst."
+  },
+  "correction": {
+    "size": "Artikel",
+    "quantity": "Änderung",
+    "quantityHelp": "Eine negative Zahl zieht ab.",
+    "reason": "Grund",
+    "booked": "Bestand korrigiert."
+  },
+  "history": {
+    "title": "Letzte Buchungen",
+    "deliveries": "Lieferungen",
+    "corrections": "Korrekturen",
+    "none": "Noch keine.",
+    "unknown": "Artikel auf Bestellung"
   }
 }

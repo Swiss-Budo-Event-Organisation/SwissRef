@@ -77,5 +77,51 @@
   },
   "card": {
     "open": "Open item"
+  },
+  "outOfStock": "Out of stock",
+  "expected": "Expected on {{date}}",
+  "stock": {
+    "intro": "What is in stock, what has to be restocked and what arrived. Amounts change only by deliveries and corrections.",
+    "forbidden": "You are not allowed to see the stock.",
+    "delivery": "Book delivery",
+    "correction": "Correct stock",
+    "restock": "To restock",
+    "nothingToRestock": "Nothing is below its minimum.",
+    "missing": "{{count}} missing",
+    "all": "All sizes",
+    "empty": "There is nothing to keep in stock yet.",
+    "amounts": "In stock: {{onHand}} · minimum: {{minimum}}",
+    "inactive": "Cannot be ordered",
+    "edit": "Minimum and expected date of {{name}}",
+    "minimum": "Minimum stock",
+    "minimumHelp": "Below this, the size is listed to restock.",
+    "expectedOn": "Expected delivery",
+    "expectedHelp": "Shown in the shop while none is in stock.",
+    "saved": "Saved."
+  },
+  "delivery": {
+    "receivedOn": "Received on",
+    "note": "Note",
+    "lines": "Goods",
+    "size": "Item {{number}}",
+    "quantity": "Quantity {{number}}",
+    "addLine": "Add item",
+    "removeLine": "Remove item {{number}}",
+    "book": "Book",
+    "booked": "Delivery booked."
+  },
+  "correction": {
+    "size": "Item",
+    "quantity": "Change",
+    "quantityHelp": "A negative number takes away.",
+    "reason": "Reason",
+    "booked": "Stock corrected."
+  },
+  "history": {
+    "title": "Recent bookings",
+    "deliveries": "Deliveries",
+    "corrections": "Corrections",
+    "none": "None yet.",
+    "unknown": "Made to order item"
   }
 }

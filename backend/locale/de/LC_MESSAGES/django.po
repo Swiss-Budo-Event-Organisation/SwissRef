@@ -1778,3 +1778,75 @@ msgstr "Das ist keine Grösse des Artikels."
 
 msgid "Items are still in this category."
 msgstr "In dieser Kategorie sind noch Artikel."
+
+msgid "There is not that much in stock."
+msgstr "So viel ist nicht an Lager."
+
+msgid "A size is listed twice."
+msgstr "Eine Grösse ist doppelt aufgeführt."
+
+msgid "No stock is kept of this."
+msgstr "Davon wird kein Lagerbestand geführt."
+
+msgid "Enter a change other than 0."
+msgstr "Gib eine Änderung ungleich 0 ein."
+
+msgid "There is still stock of this item."
+msgstr "Von diesem Artikel ist noch etwas an Lager."
+
+msgid "A size with bookings cannot be removed. Switch it off."
+msgstr "Eine Grösse mit Buchungen kann nicht entfernt werden. Schalte sie aus."
+
+msgid "An item with bookings cannot be deleted. Hide it."
+msgstr "Ein Artikel mit Buchungen kann nicht gelöscht werden. Blende ihn aus."
+
+msgid "In stock"
+msgstr "An Lager"
+
+msgid "Minimum stock"
+msgstr "Mindestbestand"
+
+msgid "Below this, the size is listed to restock."
+msgstr "Darunter wird die Grösse zum Nachbestellen aufgeführt."
+
+msgid "Expected delivery"
+msgstr "Erwartete Lieferung"
+
+msgid "Received on"
+msgstr "Eingetroffen am"
+
+msgid "Note"
+msgstr "Bemerkung"
+
+msgid "Booked by"
+msgstr "Erfasst von"
+
+msgid "Delivery"
+msgstr "Lieferung"
+
+msgid "Deliveries"
+msgstr "Lieferungen"
+
+msgid "Delivery line"
+msgstr "Lieferposition"
+
+msgid "Delivery lines"
+msgstr "Lieferpositionen"
+
+msgid "Quantity"
+msgstr "Anzahl"
+
+msgid "Change"
+msgstr "Änderung"
+
+msgid "Negative to take away."
+msgstr "Negativ, um abzuziehen."
+
+msgid "Reason"
+msgstr "Grund"
+
+msgid "Stock correction"
+msgstr "Bestandeskorrektur"
+
+msgid "Stock corrections"
+msgstr "Bestandeskorrekturen"

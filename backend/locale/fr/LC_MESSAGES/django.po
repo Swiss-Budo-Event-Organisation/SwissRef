@@ -1782,3 +1782,75 @@ msgstr "Ce n’est pas une taille de l’article."
 
 msgid "Items are still in this category."
 msgstr "Des articles se trouvent encore dans cette catégorie."
+
+msgid "There is not that much in stock."
+msgstr "Il n’y en a pas autant en stock."
+
+msgid "A size is listed twice."
+msgstr "Une taille figure deux fois."
+
+msgid "No stock is kept of this."
+msgstr "Il n’y a pas de stock pour cet article."
+
+msgid "Enter a change other than 0."
+msgstr "Saisissez une variation différente de 0."
+
+msgid "There is still stock of this item."
+msgstr "Il reste du stock de cet article."
+
+msgid "A size with bookings cannot be removed. Switch it off."
+msgstr "Une taille avec des écritures ne peut pas être supprimée. Désactivez-la."
+
+msgid "An item with bookings cannot be deleted. Hide it."
+msgstr "Un article avec des écritures ne peut pas être supprimé. Masquez-le."
+
+msgid "In stock"
+msgstr "En stock"
+
+msgid "Minimum stock"
+msgstr "Stock minimum"
+
+msgid "Below this, the size is listed to restock."
+msgstr "En dessous, la taille figure parmi celles à réapprovisionner."
+
+msgid "Expected delivery"
+msgstr "Livraison attendue"
+
+msgid "Received on"
+msgstr "Reçue le"
+
+msgid "Note"
+msgstr "Remarque"
+
+msgid "Booked by"
+msgstr "Saisi par"
+
+msgid "Delivery"
+msgstr "Livraison"
+
+msgid "Deliveries"
+msgstr "Livraisons"
+
+msgid "Delivery line"
+msgstr "Ligne de livraison"
+
+msgid "Delivery lines"
+msgstr "Lignes de livraison"
+
+msgid "Quantity"
+msgstr "Quantité"
+
+msgid "Change"
+msgstr "Variation"
+
+msgid "Negative to take away."
+msgstr "Négatif pour retirer."
+
+msgid "Reason"
+msgstr "Motif"
+
+msgid "Stock correction"
+msgstr "Correction de stock"
+
+msgid "Stock corrections"
+msgstr "Corrections de stock"
