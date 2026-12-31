@@ -72,11 +72,19 @@ const ORDER: Order = {
 
 const CUP = { id: 4, name: "Cup", start: "2027-01-12T09:00:00Z", order_until: null };
 
-function answer({ items = [SHIRT], orders = [ORDER], events = [] as (typeof CUP)[] } = {}) {
+function answer({
+    items = [SHIRT],
+    orders = [ORDER],
+    events = [] as (typeof CUP)[],
+    older = [] as (typeof ORDER)[],
+} = {}) {
     (getRequest as Mock).mockImplementation(async (url: string) => {
         if (url === "/api/shop/items/") return items;
         if (url === "/api/shop/categories/") return [{ id: 1, name: "Clothing", parent: null }];
-        if (url === "/api/shop/orders/") return orders;
+        if (url.startsWith("/api/shop/orders/")) {
+            const next = url.endsWith("=1") && older.length ? "more" : null;
+            return { next, results: url.endsWith("=1") ? orders : older };
+        }
         if (url.startsWith("/api/shop/collection-events/")) return events;
         if (url === "/api/shop/events/4/collection/") return { point: null };
         if (url.startsWith("/api/shop/manage/orders/")) {
@@ -145,6 +153,25 @@ describe("ordering", () => {
             lines: [{ variant: 12, quantity: 2, personalisation: "Nina", price: "40.00" }],
         });
         await waitFor(() => expect(stored()).toBeNull());
+    });
+
+    it("asks where to collect before placing, which may be left for later", async () => {
+        const user = userEvent.setup();
+        localStorage.setItem(
+            "shopBasket.5",
+            JSON.stringify({ key: "k1", lines: [{ variant: 12, quantity: 1, personalisation: "Nina" }] }),
+        );
+        answer({ events: [CUP] });
+        const { container } = show(<BasketView />);
+        await screen.findByRole("group", { name: "Where do you collect your order?" });
+        const place = screen.getByRole("button", { name: "Place order" });
+        await user.click(place);
+        expect(api.post).not.toHaveBeenCalled();
+        expect(screen.getAllByText("Choose where to collect, or “Choose later”.")[0]).toBeVisible();
+        await expectNoAxeViolations(container);
+        await user.click(screen.getByLabelText(/^Cup,/));
+        await user.click(place);
+        expect(api.post).toHaveBeenLastCalledWith("/api/shop/orders/", expect.objectContaining({ event: 4 }));
     });
 
     it("does not place what is not offered any more", async () => {
@@ -220,6 +247,15 @@ describe("ordering", () => {
         });
     });
 
+    it("loads older orders when asked", async () => {
+        const user = userEvent.setup();
+        answer({ older: [{ ...ORDER, id: 3 }] });
+        show(<OrderList />);
+        await user.click(await screen.findByRole("button", { name: "Load older orders" }));
+        expect(await screen.findByRole("heading", { name: /^Order 3 of/ })).toBeVisible();
+        expect(screen.queryByRole("button", { name: "Load older orders" })).toBeNull();
+    });
+
     it("chooses where to collect, and asks again when that is gone", async () => {
         const user = userEvent.setup();
         const gone = { id: 9, name: "Old Cup", start: "2027-01-02T09:00:00Z", available: false };
@@ -227,7 +263,18 @@ describe("ordering", () => {
         const { container } = show(<OrderList />);
         expect(await screen.findByText("Old Cup is no longer a collection event. Choose another.")).toBeVisible();
         await expectNoAxeViolations(container);
-        await user.selectOptions(screen.getByLabelText("Collection event"), "4");
+        const pencil = screen.getByRole("button", { name: "Change the collection event of order 7" });
+        const choose = async () => {
+            await user.click(pencil);
+            const dialog = screen.getByRole("dialog");
+            await user.selectOptions(within(dialog).getByLabelText("Collection event"), "4");
+            return dialog;
+        };
+        // Closing the dialog changes nothing.
+        await user.click(within(await choose()).getByRole("button", { name: "Cancel" }));
+        expect(api.post).not.toHaveBeenCalled();
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        await user.click(within(await choose()).getByRole("button", { name: "Save" }));
         expect(api.post).toHaveBeenLastCalledWith("/api/shop/orders/7/event/", { event: 4 });
     });
 

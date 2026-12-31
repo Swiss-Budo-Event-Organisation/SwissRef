@@ -113,6 +113,27 @@ describe("ItemList", () => {
         expect(screen.getByText("There are no items in this category.")).toBeVisible();
     });
 
+    it("searches names, descriptions and categories, within the chosen one", async () => {
+        const user = userEvent.setup();
+        const { router } = renderWithProviders(<ItemList />);
+        await screen.findByRole("link", { name: "Open item: Tie" });
+        const search = screen.getByRole("searchbox", { name: "Search items" });
+        await user.type(search, "shi");
+        expect(titles()).toEqual(["Shirt"]);
+        // The category above those of the items.
+        await user.clear(search);
+        await user.type(search, "cloth");
+        expect(titles()).toEqual(["Tie", "Shirt"]);
+        await user.selectOptions(screen.getByLabelText("Category"), "2");
+        expect(titles()).toEqual(["Shirt"]);
+        expect(router.state.location.search).toBe("?q=cloth&category=2");
+        await user.clear(search);
+        await user.type(search, "a thing");
+        expect(titles()).toEqual(["Shirt"]);
+        await user.type(search, "zzz");
+        expect(screen.getByText("Nothing matches.")).toBeVisible();
+    });
+
     it("says that there are no items", async () => {
         answer([]);
         renderWithProviders(<ItemList />);

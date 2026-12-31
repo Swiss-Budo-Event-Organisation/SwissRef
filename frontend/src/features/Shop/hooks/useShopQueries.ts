@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { affected, outdate } from "../../../lib/affected";
 import { REFETCH_ON_MOUNT } from "../../../lib/queryClient";
 import { queryKeys } from "../../../lib/queryKeys";
@@ -128,10 +128,13 @@ export function useStockSettingsMutation(id: number) {
 }
 
 /** The orders of the user. */
+/** One's own orders, a page at a time, the latest first. */
 export function useOrdersQuery() {
-    return useQuery({
+    return useInfiniteQuery({
         queryKey: queryKeys.shopOrders(),
-        queryFn: (obj) => getOrders(obj.signal),
+        queryFn: (obj) => getOrders(obj.pageParam, obj.signal),
+        initialPageParam: 1,
+        getNextPageParam: (last, pages) => (last.next ? pages.length + 1 : undefined),
         ...REFETCH_ON_MOUNT,
     });
 }

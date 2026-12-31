@@ -2006,3 +2006,9 @@ msgstr "Prêt"
 
 msgid "Missing"
 msgstr "Manquant"
+
+msgid "Out of stock"
+msgstr "En rupture de stock"
+
+msgid "This follows from the stock."
+msgstr "Cela découle du stock."

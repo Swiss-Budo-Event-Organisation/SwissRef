@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Badge, Button, Card, Form, ListGroup } from "react-bootstrap";
+import { Alert, Badge, Button, Card, Col, Form, ListGroup, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import FormField from "../../../components/FormField";
@@ -7,18 +7,14 @@ import LoadError from "../../../components/LoadError";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
 import { formatDate } from "../../../lib/helper";
-import {
-    useCollectionEventsQuery,
-    useManagedOrdersQuery,
-    useOrderActionMutation,
-    useSetOrderEventMutation,
-} from "../hooks/useShopQueries";
+import { useCollectionEventsQuery, useManagedOrdersQuery, useOrderActionMutation } from "../hooks/useShopQueries";
 import { useSearchParam } from "../../../hooks/useUrlState";
 import { CollectionEvent, eventLabel } from "../utils/Collection";
 import { lineName, OrderLine, outstanding, Pieces, STATUS_COLOURS } from "../utils/Orders";
 import { ManagedOrder, OrderAction, OrderFilter } from "../utils/Processing";
 import BookingModal from "./BookingModal";
-import CollectionSelect from "./CollectionSelect";
+import CollectionChoice from "./CollectionChoice";
+import NoCollectionEvents from "./NoCollectionEvents";
 import { PackingListButtons } from "./EventCollection";
 
 /** Cancels pieces of an order with the reason its user is told. */
@@ -96,7 +92,6 @@ function ShopCancelModal({ order, onClose }: { order: ManagedOrder; onClose: () 
 function ProcessCard({ order, events }: { order: ManagedOrder; events: CollectionEvent[] }) {
     const { t } = useTranslation("shop");
     const act = useOrderActionMutation();
-    const move = useSetOrderEventMutation(true);
     const [cancelling, setCancelling] = useState(false);
     const open = order.status === "placed" || order.status === "in_progress";
     const inProgress = order.status === "in_progress";
@@ -110,12 +105,6 @@ function ProcessCard({ order, events }: { order: ManagedOrder; events: Collectio
             toast.error(fieldErrors(error).general?.[0] ?? t("process.failed"));
         }
     }
-
-    const changeEvent = (event: number | null) =>
-        move.mutateAsync({ id: order.id, event }).then(
-            () => toast.success(t("collection.saved")),
-            (error: unknown) => toast.error(fieldErrors(error).event?.[0] ?? t("process.failed")),
-        );
 
     const handOver = (line?: OrderLine) =>
         run(
@@ -175,13 +164,7 @@ function ProcessCard({ order, events }: { order: ManagedOrder; events: Collectio
                         <span className="w-100 small">{t("orders.reason", { reason: order.cancel_reason })}</span>
                     )}
                     {open && (events.length > 0 || order.event) && (
-                        <CollectionSelect
-                            id={`process-event-${order.id}`}
-                            events={events}
-                            current={order.event}
-                            onChange={(event) => void changeEvent(event)}
-                            disabled={move.isPending}
-                        />
+                        <CollectionChoice order={order} events={events} byShop />
                     )}
                     {!open && order.event && (
                         <span className="w-100 small">{t("collection.at", { event: eventLabel(order.event) })}</span>
@@ -230,27 +213,30 @@ function ProcessOrders() {
 
     return (
         <>
-            <Form.Group controlId="process-filter" className="mb-3 col-md-6 col-lg-4">
-                <Form.Label>{t("process.show")}</Form.Label>
-                <Form.Select value={filter} onChange={(e) => setFilter(e.target.value as OrderFilter)}>
-                    <option value="open">{t("process.open")}</option>
-                    <option value="completed">{t("orders.status.completed")}</option>
-                    <option value="cancelled">{t("orders.status.cancelled")}</option>
-                </Form.Select>
-            </Form.Group>
-            {(marked.data?.length || event) && (
-                <Form.Group controlId="process-event" className="mb-3 col-md-6 col-lg-4">
-                    <Form.Label>{t("collection.label")}</Form.Label>
-                    <Form.Select value={event} onChange={(e) => setEvent(e.target.value)}>
-                        <option value="">{t("collection.any")}</option>
-                        {marked.data?.map((entry) => (
-                            <option key={entry.id} value={entry.id}>
-                                {eventLabel(entry)}
-                            </option>
-                        ))}
+            <Row className="g-2 mb-3">
+                <Form.Group as={Col} xs={12} md={6} lg={4} controlId="process-filter">
+                    <Form.Label>{t("process.show")}</Form.Label>
+                    <Form.Select value={filter} onChange={(e) => setFilter(e.target.value as OrderFilter)}>
+                        <option value="open">{t("process.open")}</option>
+                        <option value="completed">{t("orders.status.completed")}</option>
+                        <option value="cancelled">{t("orders.status.cancelled")}</option>
                     </Form.Select>
                 </Form.Group>
-            )}
+                {(marked.data?.length || event) && (
+                    <Form.Group as={Col} xs={12} md={6} lg={4} controlId="process-event">
+                        <Form.Label>{t("collection.label")}</Form.Label>
+                        <Form.Select value={event} onChange={(e) => setEvent(e.target.value)}>
+                            <option value="">{t("collection.any")}</option>
+                            {marked.data?.map((entry) => (
+                                <option key={entry.id} value={entry.id}>
+                                    {eventLabel(entry)}
+                                </option>
+                            ))}
+                        </Form.Select>
+                    </Form.Group>
+                )}
+            </Row>
+            {upcoming.data?.length === 0 && <NoCollectionEvents />}
             {event && (
                 <div className="d-flex flex-wrap gap-2 mb-3">
                     <PackingListButtons event={Number(event)} />
