@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Badge, Button, Card, Form, ListGroup } from "react-bootstrap";
+import { Alert, Badge, Button, Card, Col, Form, ListGroup, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import FormField from "../../../components/FormField";
@@ -213,27 +213,29 @@ function ProcessOrders() {
 
     return (
         <>
-            <Form.Group controlId="process-filter" className="mb-3 col-md-6 col-lg-4">
-                <Form.Label>{t("process.show")}</Form.Label>
-                <Form.Select value={filter} onChange={(e) => setFilter(e.target.value as OrderFilter)}>
-                    <option value="open">{t("process.open")}</option>
-                    <option value="completed">{t("orders.status.completed")}</option>
-                    <option value="cancelled">{t("orders.status.cancelled")}</option>
-                </Form.Select>
-            </Form.Group>
-            {(marked.data?.length || event) && (
-                <Form.Group controlId="process-event" className="mb-3 col-md-6 col-lg-4">
-                    <Form.Label>{t("collection.label")}</Form.Label>
-                    <Form.Select value={event} onChange={(e) => setEvent(e.target.value)}>
-                        <option value="">{t("collection.any")}</option>
-                        {marked.data?.map((entry) => (
-                            <option key={entry.id} value={entry.id}>
-                                {eventLabel(entry)}
-                            </option>
-                        ))}
+            <Row className="g-2 mb-3">
+                <Form.Group as={Col} xs={12} md={6} lg={4} controlId="process-filter">
+                    <Form.Label>{t("process.show")}</Form.Label>
+                    <Form.Select value={filter} onChange={(e) => setFilter(e.target.value as OrderFilter)}>
+                        <option value="open">{t("process.open")}</option>
+                        <option value="completed">{t("orders.status.completed")}</option>
+                        <option value="cancelled">{t("orders.status.cancelled")}</option>
                     </Form.Select>
                 </Form.Group>
-            )}
+                {(marked.data?.length || event) && (
+                    <Form.Group as={Col} xs={12} md={6} lg={4} controlId="process-event">
+                        <Form.Label>{t("collection.label")}</Form.Label>
+                        <Form.Select value={event} onChange={(e) => setEvent(e.target.value)}>
+                            <option value="">{t("collection.any")}</option>
+                            {marked.data?.map((entry) => (
+                                <option key={entry.id} value={entry.id}>
+                                    {eventLabel(entry)}
+                                </option>
+                            ))}
+                        </Form.Select>
+                    </Form.Group>
+                )}
+            </Row>
             {upcoming.data?.length === 0 && <NoCollectionEvents />}
             {event && (
                 <div className="d-flex flex-wrap gap-2 mb-3">

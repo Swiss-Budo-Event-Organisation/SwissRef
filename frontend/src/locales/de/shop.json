@@ -182,7 +182,8 @@
     "cancelled": "Storniert.",
     "cancelFailed": "Das Stornieren hat nicht geklappt. Versuche es erneut.",
     "handedOver": "{{count}} übergeben",
-    "reason": "Vom Shop storniert: {{reason}}"
+    "reason": "Vom Shop storniert: {{reason}}",
+    "loadOlder": "Ältere Bestellungen laden"
   },
   "process": {
     "intro": "Bestellungen bearbeiten, übergeben und stornieren, was nicht geliefert werden kann.",
@@ -226,5 +227,10 @@
     "choose": "Wähle, wo du abholst, oder «Später wählen».",
     "notChosen": "Abholanlass noch nicht gewählt",
     "changeTitle": "Abholanlass der Bestellung {{number}} ändern"
+  },
+  "search": {
+    "label": "Artikel suchen",
+    "placeholder": "Name, Beschreibung oder Kategorie",
+    "none": "Nichts gefunden."
   }
 }

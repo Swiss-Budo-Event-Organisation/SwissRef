@@ -169,13 +169,33 @@ function OrderCard({ order }: { order: Order }) {
 
 /** The orders of the user, the latest first. */
 function OrderList() {
-    const { t } = useTranslation("shop");
+    const { t } = useTranslation(["shop", "common"]);
     const orders = useOrdersQuery();
 
-    if (orders.isError) return <LoadError message={t("loadError")} onRetry={() => void orders.refetch()} />;
+    if (orders.isError && !orders.data)
+        return <LoadError message={t("loadError")} onRetry={() => void orders.refetch()} />;
     if (orders.isPending) return <LoadingIndicator />;
-    if (orders.data.length === 0) return <Alert variant="secondary">{t("orders.none")}</Alert>;
-    return orders.data.map((order) => <OrderCard key={order.id} order={order} />);
+    // An order placed meanwhile moves one to the next page: show it once.
+    const all = [...new Map(orders.data.pages.flatMap((page) => page.results).map((o) => [o.id, o])).values()];
+    if (all.length === 0) return <Alert variant="secondary">{t("orders.none")}</Alert>;
+    return (
+        <>
+            {all.map((order) => (
+                <OrderCard key={order.id} order={order} />
+            ))}
+            {orders.hasNextPage && (
+                <div className="text-center">
+                    <Button
+                        variant="outline-primary"
+                        onClick={() => void orders.fetchNextPage()}
+                        disabled={orders.isFetchingNextPage}
+                    >
+                        {orders.isFetchingNextPage ? t("common:loading") : t("orders.loadOlder")}
+                    </Button>
+                </div>
+            )}
+        </>
+    );
 }
 
 export default OrderList;

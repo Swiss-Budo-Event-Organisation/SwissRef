@@ -125,7 +125,7 @@ class PlaceOrderTests(OrderTestCase):
         self.order(self.line(self.small))
         number = self.order(self.line(self.small), user=self.other).data["id"]
         self.client.force_authenticate(self.customer)
-        self.assertEqual(len(self.client.get(reverse("shop-orders")).data), 1)
+        self.assertEqual(self.client.get(reverse("shop-orders")).data["count"], 1)
         self.assertEqual(self.cancel(number).status_code, 404)
 
     def test_queries_do_not_grow_with_the_lines(self):
@@ -243,3 +243,22 @@ class AccountTests(OrderTestCase):
         self.assertFalse(LogEntry.objects.filter(target_type__model="orderline"))
         with self.assertRaises(ProtectedError):
             self.customer.delete()
+
+
+class OrderPageTests(OrderTestCase):
+    def test_own_orders_come_twenty_at_a_time_the_latest_first(self):
+        numbers = [self.order(self.line(self.small)).data["id"] for _ in range(21)]
+        self.client.force_authenticate(self.customer)
+
+        def page(number):
+            with CaptureQueriesContext(connection) as context:
+                response = self.client.get(reverse("shop-orders"), {"page": number})
+            return response.data, len(context)
+
+        page(1)  # Loads the permissions of the user.
+        first, full = page(1)
+        second, single = page(2)
+        self.assertEqual([x["id"] for x in first["results"]], numbers[:0:-1])
+        self.assertEqual([x["id"] for x in second["results"]], numbers[:1])
+        self.assertIsNone(second["next"])
+        self.assertEqual(full, single)

@@ -182,7 +182,8 @@
     "cancelled": "Cancelled.",
     "cancelFailed": "Cancelling did not work. Try again.",
     "handedOver": "{{count}} handed over",
-    "reason": "Cancelled by the shop: {{reason}}"
+    "reason": "Cancelled by the shop: {{reason}}",
+    "loadOlder": "Load older orders"
   },
   "process": {
     "intro": "Start orders, hand them over and cancel what cannot be delivered.",
@@ -226,5 +227,10 @@
     "choose": "Choose where to collect, or “Choose later”.",
     "notChosen": "Not chosen yet where to collect",
     "changeTitle": "Change the collection event of order {{number}}"
+  },
+  "search": {
+    "label": "Search items",
+    "placeholder": "Name, description or category",
+    "none": "Nothing matches."
   }
 }

@@ -72,11 +72,19 @@ const ORDER: Order = {
 
 const CUP = { id: 4, name: "Cup", start: "2027-01-12T09:00:00Z", order_until: null };
 
-function answer({ items = [SHIRT], orders = [ORDER], events = [] as (typeof CUP)[] } = {}) {
+function answer({
+    items = [SHIRT],
+    orders = [ORDER],
+    events = [] as (typeof CUP)[],
+    older = [] as (typeof ORDER)[],
+} = {}) {
     (getRequest as Mock).mockImplementation(async (url: string) => {
         if (url === "/api/shop/items/") return items;
         if (url === "/api/shop/categories/") return [{ id: 1, name: "Clothing", parent: null }];
-        if (url === "/api/shop/orders/") return orders;
+        if (url.startsWith("/api/shop/orders/")) {
+            const next = url.endsWith("=1") && older.length ? "more" : null;
+            return { next, results: url.endsWith("=1") ? orders : older };
+        }
         if (url.startsWith("/api/shop/collection-events/")) return events;
         if (url === "/api/shop/events/4/collection/") return { point: null };
         if (url.startsWith("/api/shop/manage/orders/")) {
@@ -237,6 +245,15 @@ describe("ordering", () => {
         expect(api.post).toHaveBeenLastCalledWith("/api/shop/manage/orders/7/handover/", {
             lines: [{ id: 71, quantity: 1 }],
         });
+    });
+
+    it("loads older orders when asked", async () => {
+        const user = userEvent.setup();
+        answer({ older: [{ ...ORDER, id: 3 }] });
+        show(<OrderList />);
+        await user.click(await screen.findByRole("button", { name: "Load older orders" }));
+        expect(await screen.findByRole("heading", { name: /^Order 3 of/ })).toBeVisible();
+        expect(screen.queryByRole("button", { name: "Load older orders" })).toBeNull();
     });
 
     it("chooses where to collect, and asks again when that is gone", async () => {

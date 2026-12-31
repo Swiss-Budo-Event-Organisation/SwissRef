@@ -182,7 +182,8 @@
     "cancelled": "Annulé.",
     "cancelFailed": "L’annulation n’a pas fonctionné. Réessayez.",
     "handedOver": "{{count}} remis",
-    "reason": "Annulé par la boutique : {{reason}}"
+    "reason": "Annulé par la boutique : {{reason}}",
+    "loadOlder": "Charger les commandes plus anciennes"
   },
   "process": {
     "intro": "Traiter les commandes, les remettre et annuler ce qui ne peut pas être livré.",
@@ -226,5 +227,10 @@
     "choose": "Choisissez où retirer, ou « Choisir plus tard ».",
     "notChosen": "Manifestation de retrait pas encore choisie",
     "changeTitle": "Modifier la manifestation de retrait de la commande {{number}}"
+  },
+  "search": {
+    "label": "Rechercher des articles",
+    "placeholder": "Nom, description ou catégorie",
+    "none": "Aucun résultat."
   }
 }
