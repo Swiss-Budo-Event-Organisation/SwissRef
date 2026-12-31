@@ -2,7 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import api, { getRequest } from "../../../lib/api";
-import { today } from "../../../lib/helper";
+import i18n from "../../../i18n";
+import { formatNumericDate, today } from "../../../lib/helper";
 import { expectNoAxeViolations } from "../../../test/axe";
 import { renderWithProviders } from "../../../test/utils";
 import { StockRow } from "../utils/Stock";
@@ -135,6 +136,30 @@ describe("StockOverview", () => {
         await user.type(minimum, "6");
         await user.click(within(dialog).getByRole("button", { name: "Save" }));
         expect(api.patch).toHaveBeenCalledWith("/api/shop/stock/4/", { minimum: 6, expected_on: null });
+    });
+
+    it("shows and takes dates in the format of the language", async () => {
+        const user = userEvent.setup();
+        (api.patch as Mock).mockResolvedValue({ data: {} });
+        await i18n.changeLanguage("de");
+        try {
+            renderWithProviders(<StockOverview />);
+            await user.click(await screen.findByRole("button", { name: /von Shirt \(S\)$/ }));
+            const dialog = screen.getByRole("dialog");
+            const date = within(dialog).getByLabelText("Erwartete Lieferung");
+            expect(date).toHaveValue("12.01.2027");
+            await user.clear(date);
+            await user.type(date, "31.02.2027");
+            await user.click(within(dialog).getByRole("button", { name: "Speichern" }));
+            expect(within(dialog).getByText(`Gib das Datum als ${formatNumericDate(today())} ein.`)).toBeVisible();
+            expect(api.patch).not.toHaveBeenCalled();
+            await user.clear(date);
+            await user.type(date, "1.3.2027");
+            await user.click(within(dialog).getByRole("button", { name: "Speichern" }));
+            expect(api.patch).toHaveBeenCalledWith("/api/shop/stock/1/", { minimum: 4, expected_on: "2027-03-01" });
+        } finally {
+            await i18n.changeLanguage("en");
+        }
     });
 
     it("says that there is nothing to keep", async () => {

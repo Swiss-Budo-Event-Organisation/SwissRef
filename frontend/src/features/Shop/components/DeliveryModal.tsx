@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Alert, Button, Form, InputGroup } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
+import DateField from "../../../components/DateField";
 import FormField from "../../../components/FormField";
 import { FieldErrors, fieldErrors, flattenMessages, responseData } from "../../../lib/errors";
-import { today } from "../../../lib/helper";
+import { formatNumericDate, today } from "../../../lib/helper";
 import { useBookDeliveryMutation } from "../hooks/useShopQueries";
 import { sizeName, StockRow } from "../utils/Stock";
 import BookingModal from "./BookingModal";
@@ -15,7 +16,7 @@ type Line = { key: number; variant: string; quantity: string };
 function DeliveryModal({ rows, onClose }: { rows: StockRow[]; onClose: () => void }) {
     const { t } = useTranslation(["shop", "common"]);
     const book = useBookDeliveryMutation();
-    const [receivedOn, setReceivedOn] = useState(today);
+    const [receivedOn, setReceivedOn] = useState<string | null>(today);
     const [note, setNote] = useState("");
     const [lines, setLines] = useState<Line[]>([{ key: 0, variant: "", quantity: "" }]);
     const [errors, setErrors] = useState<FieldErrors>({});
@@ -24,6 +25,10 @@ function DeliveryModal({ rows, onClose }: { rows: StockRow[]; onClose: () => voi
         setLines(lines.map((line) => (line.key === key ? { ...line, ...values } : line)));
 
     async function submit() {
+        if (receivedOn === null) {
+            setErrors({ received_on: [t("common:date.invalid", { example: formatNumericDate(today()) })] });
+            return;
+        }
         setErrors({});
         try {
             await book.mutateAsync({
@@ -55,7 +60,7 @@ function DeliveryModal({ rows, onClose }: { rows: StockRow[]; onClose: () => voi
             onClose={onClose}
         >
             <FormField id="delivery-date" label={t("delivery.receivedOn")} errors={errors.received_on} required>
-                <Form.Control type="date" value={receivedOn} onChange={(e) => setReceivedOn(e.target.value)} />
+                <DateField value={receivedOn} onChange={setReceivedOn} isInvalid={Boolean(errors.received_on)} />
             </FormField>
             <FormField id="delivery-note" label={t("delivery.note")} errors={errors.note}>
                 <Form.Control value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />

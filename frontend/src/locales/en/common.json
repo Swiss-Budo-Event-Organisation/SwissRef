@@ -194,5 +194,9 @@
     "confirmLabel": "Type {{name}} to confirm",
     "notify": "Tell the user by e-mail",
     "deleting": "Deleting…"
+  },
+  "date": {
+    "pick": "Pick a date",
+    "invalid": "Enter the date as {{example}}."
   }
 }
