@@ -569,6 +569,20 @@ class TestBookingList(AccommodationTestCase):
                 self.assertEqual(self.client.get(self.url()).status_code, 403)
                 self.assertEqual(self.client.get(self.url("csv")).status_code, 403)
 
+    def test_only_admins_and_invitors_send_the_email(self):
+        observer = member_of("observer", "Region 1 Observer")
+        for user in (self.anna, observer, make_user("nobody")):
+            with self.subTest(user=user.username):
+                self.client.force_authenticate(user)
+                with self.captureOnCommitCallbacks(execute=True):
+                    response = self.client.post(
+                        self.url("email"),
+                        {"emails": ["booking@hotel.example"]},
+                        format="json",
+                    )
+                self.assertEqual(response.status_code, 403)
+        self.assertEqual(mail.outbox, [])
+
     def test_event_tells_who_may_manage_the_requests(self):
         detail = reverse("event-detail", args=[self.event.pk])
         self.assertTrue(self.client.get(detail).data["can_manage_accommodation"])
