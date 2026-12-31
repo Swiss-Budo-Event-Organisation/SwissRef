@@ -438,6 +438,7 @@
       "confirm": "Confirmer",
       "reopen": "Rouvrir",
       "stepFailed": "Cela n'a pas pu être fait. Veuillez réessayer.",
+      "outdated": "Les montants ont été modifiés entre-temps. Veuillez vérifier les nouvelles valeurs et confirmer à nouveau.",
       "statuses": {
         "draft": "Brouillon",
         "requested": "Demandé",

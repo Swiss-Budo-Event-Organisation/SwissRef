@@ -1713,11 +1713,17 @@ class EventExpenseRowView(EventExpenseRequestView):
     def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Take the step for the referee of the URL and show the sheet."""
         event = self.get_event()
-        step = {
-            "confirm": expense_actions.head_confirm,
-            "reopen": expense_actions.reopen,
-        }
-        step[self.step](event, self.kwargs["referee"])
+        referee = self.kwargs["referee"]
+        if self.step == "reopen":
+            expense_actions.reopen(event, referee)
+        else:
+            # An empty body is a page opened before the amounts were sent.
+            seen = None
+            if request.data:
+                serializer = expense_serializers.SeenSerializer(data=request.data)
+                serializer.is_valid(raise_exception=True)
+                seen = serializer.validated_data
+            expense_actions.head_confirm(event, referee, seen)
         return Response(expense_sheet.load_sheet(event))
 
 
