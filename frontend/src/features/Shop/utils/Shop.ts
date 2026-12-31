@@ -119,6 +119,11 @@ export function getItems(signal: AbortSignal) {
     return getRequest<Item[]>("/api/shop/items/", signal);
 }
 
+/** A page of the items the shop offers, by name. */
+export function getItemPage(page: number, signal: AbortSignal) {
+    return getRequest<{ next: string | null; results: Item[] }>(`/api/shop/items/?page=${page}`, signal);
+}
+
 export function getCategories(signal: AbortSignal) {
     return getRequest<Category[]>("/api/shop/categories/", signal);
 }

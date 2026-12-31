@@ -2012,3 +2012,9 @@ msgstr "En rupture de stock"
 
 msgid "This follows from the stock."
 msgstr "Cela découle du stock."
+
+msgid "Choose what to change."
+msgstr "Choisissez ce qu’il faut modifier."
+
+msgid "No stock is kept of one of these sizes."
+msgstr "Aucun stock n’est tenu pour l’une de ces tailles."

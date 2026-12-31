@@ -29,6 +29,7 @@ function row(id: number, extra: Partial<StockRow> = {}): StockRow {
         minimum: 0,
         expected_on: null,
         state: "available",
+        category: 1,
         ...extra,
     };
 }
@@ -44,6 +45,8 @@ function answer(rows: StockRow[] = ROWS) {
     (getRequest as Mock).mockImplementation(async (url: string) => {
         if (url === "/api/shop/stock/") return rows;
         if (url === "/api/shop/made-to-order/") return [];
+        if (url === "/api/shop/categories/")
+            return [{ id: 1, name: "Clothing", name_de: "", name_fr: "", parent: null }];
         if (url === "/api/shop/deliveries/") {
             return [{ id: 1, received_on: "2026-12-30", note: "Box 1", lines: [{ variant: 2, quantity: 5 }] }];
         }
@@ -73,15 +76,46 @@ async function show() {
 }
 
 describe("StockOverview", () => {
-    it("lists what to restock and every size", async () => {
+    it("lists every size and narrows them down to what is to be restocked", async () => {
+        const user = userEvent.setup();
         const { container } = await show();
-        const restock = screen.getByLabelText("To restock");
-        // A size that cannot be ordered is not to be restocked.
-        expect(within(restock).getAllByText(/Shirt|Tie/)).toHaveLength(1);
-        expect(within(restock).getByText("3 missing")).toBeVisible();
-        expect(within(restock).getByText("Expected on 12 Jan 2027")).toBeVisible();
-        expect(screen.getAllByRole("button", { name: /^Minimum and expected date of/ })).toHaveLength(4);
+        expect(screen.getAllByRole("checkbox", { name: /^Select/ })).toHaveLength(4);
         expect(screen.getByText("Cannot be ordered")).toBeVisible();
+        await expectNoAxeViolations(container);
+        // A size that cannot be ordered is not to be restocked.
+        await user.selectOptions(screen.getByLabelText("Show"), "To restock (1)");
+        expect(screen.getAllByRole("checkbox", { name: /^Select/ })).toHaveLength(1);
+        expect(screen.getByText("3 missing")).toBeVisible();
+        expect(screen.getByText("Expected on 12 Jan 2027")).toBeVisible();
+        await user.type(screen.getByRole("searchbox", { name: "Search the stock" }), "tie");
+        expect(screen.getByText("Nothing matches.")).toBeVisible();
+    });
+
+    it("changes all sizes of the filter at once, also those on other pages", async () => {
+        const user = userEvent.setup();
+        answer(Array.from({ length: 25 }, (_, n) => row(n + 1, { size: `${n + 1}` })));
+        const { container } = await show();
+        const boxes = () => screen.getAllByRole("checkbox", { name: /^Select/ });
+        expect(boxes()).toHaveLength(20);
+        await user.click(screen.getByRole("button", { name: "Next page" }));
+        expect(boxes()).toHaveLength(5);
+        await user.click(screen.getByRole("button", { name: "Select all 25 shown by the filter" }));
+        expect(screen.getByText("25 selected")).toBeVisible();
+        await user.click(screen.getByRole("button", { name: "Change selected" }));
+        const dialog = screen.getByRole("dialog");
+        await user.click(within(dialog).getByRole("button", { name: "Save" }));
+        expect(await within(dialog).findByText("Choose what to change.")).toBeVisible();
+        await user.click(within(dialog).getByLabelText("Set the minimum stock"));
+        await user.clear(within(dialog).getByLabelText("Minimum stock"));
+        await user.type(within(dialog).getByLabelText("Minimum stock"), "3");
+        await user.click(within(dialog).getByRole("button", { name: "Save" }));
+        expect(api.post).toHaveBeenCalledWith("/api/shop/stock/bulk/", {
+            variants: Array.from({ length: 25 }, (_, n) => n + 1),
+            minimum: 3,
+        });
+        expect(await screen.findByText("0 selected")).toBeVisible();
+        await user.selectOptions(screen.getByLabelText("Per page"), "50");
+        expect(boxes()).toHaveLength(25);
         await expectNoAxeViolations(container);
     });
 

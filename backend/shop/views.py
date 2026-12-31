@@ -19,6 +19,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from competition.models import Event
 from helper.spreadsheet import csv_text
@@ -51,6 +52,7 @@ from shop.serializers import NewOrderSerializer
 from shop.serializers import OrderEventSerializer
 from shop.serializers import OrderSerializer
 from shop.serializers import ShopCancelSerializer
+from shop.serializers import StockBulkSerializer
 from shop.serializers import StockCorrectionSerializer
 from shop.serializers import StockSerializer
 from shop.serializers import VatRateSerializer
@@ -87,15 +89,46 @@ class CategoryDetailView(generics.UpdateAPIView, generics.DestroyAPIView):
             ) from error
 
 
+class ItemPagination(PageNumberPagination):
+    """Pages of the items as the shop lists them; without `page`, all at once."""
+
+    page_size = 20
+
+    def paginate_queryset(
+        self, queryset: QuerySet, request: Request, view: APIView | None = None
+    ) -> list | None:
+        """Give a page only when one is asked for.
+
+        Args:
+            queryset: The items.
+            request: The request.
+            view: The view listing them.
+
+        Returns:
+            The page, or None to list everything.
+        """
+        if self.page_query_param not in request.query_params:
+            return None
+        return super().paginate_queryset(queryset, request, view)
+
+
 class ItemListView(generics.ListCreateAPIView):
+    """
+    The items by name. With `?page=` they are those of the shop, in pages and
+    without the hidden ones, also for those who keep the catalogue.
+    """
+
     queryset = Item.objects.prefetch_related("variants")
     serializer_class = ItemSerializer
     permission_classes = [CataloguePermissions]
+    pagination_class = ItemPagination
 
     def get_queryset(self) -> QuerySet:
-        """Leave out hidden items for those who cannot change items."""
-        items = super().get_queryset()
-        if self.request.user.has_perm("shop.change_item"):
+        """Leave out hidden items in the shop and for those who cannot change."""
+        # By id as well, so that no page repeats or skips an item.
+        items = super().get_queryset().order_by("name", "pk")
+        shop = "page" in self.request.query_params
+        if not shop and self.request.user.has_perm("shop.change_item"):
             return items
         return items.exclude(state=Item.State.HIDDEN)
 
@@ -158,6 +191,28 @@ class StockDetailView(generics.UpdateAPIView):
     serializer_class = StockSerializer
     permission_classes = [StockPermissions]
     http_method_names = ["patch", "options"]
+
+
+class StockBulkPermissions(StockPermissions):
+    """Changing several sizes changes them, though it is sent as POST."""
+
+    perms_map = {
+        **StockPermissions.perms_map,
+        "POST": ["shop.change_variant"],
+    }
+
+
+class StockBulkView(generics.GenericAPIView):
+    queryset = Variant.objects.all()
+    serializer_class = StockBulkSerializer
+    permission_classes = [StockBulkPermissions]
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Set the minimum or expected date of several sizes at once."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class DeliveryListView(generics.ListCreateAPIView):

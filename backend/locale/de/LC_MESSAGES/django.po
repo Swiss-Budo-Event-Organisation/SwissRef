@@ -2008,3 +2008,9 @@ msgstr "Nicht an Lager"
 
 msgid "This follows from the stock."
 msgstr "Das ergibt sich aus dem Lagerbestand."
+
+msgid "Choose what to change."
+msgstr "Wähle, was geändert werden soll."
+
+msgid "No stock is kept of one of these sizes."
+msgstr "Von einer dieser Grössen wird kein Lager geführt."

@@ -27,7 +27,10 @@
     "newCategory": "Nouvelle catégorie",
     "noCategories": "Il n’y a pas encore de catégories. Ajoutez-en une avant le premier article.",
     "editItem": "Modifier {{name}}",
-    "editCategory": "Modifier {{name}}"
+    "editCategory": "Modifier {{name}}",
+    "anyState": "Tous les états",
+    "searchCategories": "Rechercher des catégories",
+    "categoryName": "Nom de la catégorie"
   },
   "form": {
     "name": "Nom",
@@ -86,8 +89,6 @@
     "forbidden": "Vous n’êtes pas autorisé à voir le stock.",
     "delivery": "Saisir une livraison",
     "correction": "Corriger le stock",
-    "restock": "À réapprovisionner",
-    "nothingToRestock": "Rien n’est en dessous du minimum.",
     "missing": "Il en manque {{count}}",
     "all": "Toutes les tailles",
     "empty": "Il n’y a encore rien à garder en stock.",
@@ -232,5 +233,37 @@
     "label": "Rechercher des articles",
     "placeholder": "Nom, description ou catégorie",
     "none": "Aucun résultat."
+  },
+  "bulk": {
+    "search": "Rechercher dans le stock",
+    "searchPlaceholder": "Article, taille ou catégorie",
+    "all": "Toutes les tailles",
+    "restock": "À réapprovisionner ({{count}})",
+    "noneFree": "Rien de libre",
+    "selected_one": "{{count}} sélectionnée",
+    "selected_other": "{{count}} sélectionnées",
+    "selectAll": "Sélectionner les {{count}} du filtre",
+    "clear": "Effacer la sélection",
+    "change": "Modifier la sélection",
+    "select": "Sélectionner {{name}}",
+    "title_one": "Modifier {{count}} taille",
+    "title_other": "Modifier {{count}} tailles",
+    "setMinimum": "Définir le stock minimum",
+    "setExpected": "Définir la livraison attendue",
+    "expectedHelp": "Laisser vide pour retirer la date.",
+    "nothing": "Choisissez ce qu’il faut modifier.",
+    "selected_many": "{{count}} sélectionnées",
+    "title_many": "Modifier {{count}} tailles"
+  },
+  "paging": {
+    "size": "Par page",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "page": "Page {{page}} sur {{pages}}"
+  },
+  "more": {
+    "load": "Charger plus d’articles",
+    "loading": "Chargement d’autres articles, d’autres peuvent apparaître…",
+    "notAll": "Tous les articles ne sont pas encore chargés : d’autres peuvent correspondre."
   }
 }

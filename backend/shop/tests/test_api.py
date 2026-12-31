@@ -250,3 +250,25 @@ class VatRateAPITests(CatalogueAPITestCase):
             [rate["name"] for rate in response.data],
             ["No VAT", "Reduced rate", "Accommodation", "Normal rate"],
         )
+
+
+class ItemPageTests(APITestCase):
+    def test_the_shop_gets_twenty_items_at_a_time_without_hidden_ones(self):
+        self.client.force_authenticate(member_of("keeper", "Shop logistics"))
+        for number in range(22):
+            make_item(f"Item {number:02}", state="available").variants.create()
+        make_item("Item 00 secret", state="hidden").variants.create()
+
+        def page(number):
+            with CaptureQueriesContext(connection) as context:
+                response = self.client.get(reverse("shop-items"), {"page": number})
+            return response.data, len(context)
+
+        page(1)  # Loads the permissions of the user.
+        first, full = page(1)
+        second, rest = page(2)
+        names = [item["name"] for item in first["results"] + second["results"]]
+        self.assertEqual(names, [f"Item {number:02}" for number in range(22)])
+        self.assertIsNone(second["next"])
+        self.assertEqual(full, rest)
+        self.assertEqual(len(self.client.get(reverse("shop-items")).data), 23)
