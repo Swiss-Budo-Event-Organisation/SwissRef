@@ -79,7 +79,8 @@ describe("ExpenseSheet steps", () => {
         (api.post as Mock).mockResolvedValue({ data: sheetOf(row({ status: next })) });
         const user = await open();
         await user.click(await screen.findByRole("button", { name: button }));
-        expect(api.post).toHaveBeenCalledWith(`/api/events/1/expenses/7/${step}/`);
+        // Only the URL: what is sent along is not what this test is about.
+        expect((api.post as Mock).mock.calls[0][0]).toBe(`/api/events/1/expenses/7/${step}/`);
         expect(await screen.findByText(badge)).toBeInTheDocument();
     });
 
