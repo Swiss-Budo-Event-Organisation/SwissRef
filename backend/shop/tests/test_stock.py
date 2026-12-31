@@ -6,6 +6,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from audit.models import LogEntry
+from ref_sys.tests.factories import make_user
 from shop.models import Delivery
 from shop.models import StockCorrection
 from shop.tests.test_api import CatalogueAPITestCase
@@ -180,3 +181,42 @@ class BookedItemTests(StockTestCase):
         response = self.client.put(url, data, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertIn("made_to_order", response.data)
+
+
+class BulkSettingsTests(StockTestCase):
+    def change(self, variants, **data):
+        url = reverse("shop-stock-bulk")
+        data["variants"] = [variant.pk for variant in variants]
+        return self.client.post(url, data, format="json")
+
+    def test_sets_only_what_is_sent_on_all(self):
+        response = self.change([self.small, self.medium], minimum=4)
+        self.assertEqual(response.status_code, 204, response.data)
+        self.small.refresh_from_db()
+        self.assertEqual((self.small.minimum, self.small.expected_on), (4, LATER))
+        self.change([self.small, self.medium], expected_on=None)
+        self.small.refresh_from_db()
+        self.assertEqual((self.small.minimum, self.small.expected_on), (4, None))
+
+    def test_all_or_nothing(self):
+        made = make_item("Badge", made_to_order=True).variants.create()
+        response = self.change([self.small, made], minimum=4)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.change([self.small]).status_code, 400)
+        self.small.refresh_from_db()
+        self.assertEqual(self.small.minimum, 0)
+        self.client.force_authenticate(make_user("nobody"))
+        self.assertEqual(self.change([self.small], minimum=1).status_code, 403)
+
+    def test_queries_do_not_grow_with_the_sizes(self):
+        def queries(count):
+            rows = [
+                self.item.variants.create(size=f"{count}-{n}") for n in range(count)
+            ]
+            with CaptureQueriesContext(connection) as context:
+                response = self.change(rows, minimum=2)
+            self.assertEqual(response.status_code, 204, response.data)
+            return len(context)
+
+        queries(1)  # Loads the permissions of the user.
+        self.assertEqual(queries(2), queries(12))

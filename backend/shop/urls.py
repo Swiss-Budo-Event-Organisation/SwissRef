@@ -77,6 +77,7 @@ urlpatterns = [
     path(
         "shop/stock/<int:pk>/", views.StockDetailView.as_view(), name="shop-stock-size"
     ),
+    path("shop/stock/bulk/", views.StockBulkView.as_view(), name="shop-stock-bulk"),
     path("shop/deliveries/", views.DeliveryListView.as_view(), name="shop-deliveries"),
     path(
         "shop/corrections/",

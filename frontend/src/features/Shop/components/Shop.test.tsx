@@ -75,6 +75,15 @@ const ITEMS = [
 function answer(items: Item[] = ITEMS, categories: Category[] = CATEGORIES) {
     (getRequest as Mock).mockImplementation(async (url: string) => {
         if (url === "/api/shop/items/") return items;
+        // The shop gets those that are not hidden, twenty at a time.
+        const page = Number(/^\/api\/shop\/items\/\?page=(\d+)$/.exec(url)?.[1]);
+        if (page) {
+            const offered = items.filter((item) => item.state !== "hidden");
+            return {
+                next: offered.length > page * 20 ? "more" : null,
+                results: offered.slice(page * 20 - 20, page * 20),
+            };
+        }
         if (url === "/api/shop/categories/") return categories;
         if (url === "/api/shop/vat-rates/") return VAT_RATES;
         throw new Error(url);
@@ -134,6 +143,24 @@ describe("ItemList", () => {
         expect(screen.getByText("Nothing matches.")).toBeVisible();
     });
 
+    it("loads more when asked, and by itself while the filter shows next to nothing", async () => {
+        const user = userEvent.setup();
+        answer(
+            Array.from({ length: 65 }, (_, n) => ({ ...ITEMS[0], id: n + 1, name: n === 64 ? "Scarf" : `Tie ${n}` })),
+        );
+        renderWithProviders(<ItemList />);
+        await screen.findByRole("link", { name: "Open item: Tie 0" });
+        expect(titles()).toHaveLength(20);
+        await user.click(screen.getByRole("button", { name: "Load more items" }));
+        await waitFor(() => expect(titles()).toHaveLength(40));
+        await user.type(screen.getByRole("searchbox", { name: "Search items" }), "scarf");
+        // The last page holds the only match.
+        expect(await screen.findByText("Scarf", {}, { timeout: 5000 })).toBeVisible();
+        await waitFor(() => expect(screen.queryByRole("button", { name: "Load more items" })).toBeNull());
+        const asked = (getRequest as Mock).mock.calls.filter(([url]) => String(url).includes("page="));
+        expect(asked).toHaveLength(4);
+    }, 20_000);
+
     it("says that there are no items", async () => {
         answer([]);
         renderWithProviders(<ItemList />);
@@ -186,10 +213,27 @@ describe("ManageCatalogue", () => {
             </main>,
         );
         expect(await screen.findByRole("link", { name: "Edit Secret" })).toBeVisible();
-        expect(screen.getByText("Hidden")).toBeVisible();
         expect(screen.getByRole("link", { name: "New item" })).toBeVisible();
-        expect(screen.getByRole("button", { name: "Edit Shirts" })).toBeVisible();
         await expectNoAxeViolations(container);
+        await userEvent.click(screen.getByRole("tab", { name: "Categories" }));
+        expect(screen.getByRole("button", { name: "Edit Shirts" })).toHaveTextContent("ShirtsClothing");
+        await expectNoAxeViolations(container);
+    });
+
+    it("narrows the items down, and lists them in pages", async () => {
+        const user = userEvent.setup();
+        answer(Array.from({ length: 25 }, (_, n) => ({ ...ITEMS[0], id: n + 1, name: `Tie ${n + 1}` })));
+        renderWithProviders(<ManageCatalogue />);
+        const rows = () => screen.queryAllByRole("link", { name: /^Edit / });
+        await screen.findByRole("link", { name: "Edit Tie 1" });
+        expect(rows()).toHaveLength(20);
+        await user.click(screen.getByRole("button", { name: "Next page" }));
+        expect(rows()).toHaveLength(5);
+        // A filter starts at the first page again.
+        await user.type(screen.getByRole("searchbox", { name: "Search items" }), "tie 2");
+        expect(rows()).toHaveLength(7);
+        await user.selectOptions(screen.getByLabelText("State"), "hidden");
+        expect(screen.getByText("Nothing matches.")).toBeVisible();
     });
 
     it("adds a category and shows why one cannot be deleted", async () => {
@@ -200,7 +244,8 @@ describe("ManageCatalogue", () => {
         });
         renderWithProviders(<ManageCatalogue />, { toasts: true });
 
-        await user.click(await screen.findByRole("button", { name: "New category" }));
+        await user.click(await screen.findByRole("tab", { name: "Categories" }));
+        await user.click(screen.getByRole("button", { name: "New category" }));
         let dialog = screen.getByRole("dialog");
         await user.type(within(dialog).getByLabelText(/^Name\b(?!.*\()/), "Socks");
         await user.selectOptions(within(dialog).getByLabelText("Next higher category"), "1");

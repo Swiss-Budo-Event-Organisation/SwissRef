@@ -19,6 +19,7 @@ export type StockRow = {
     expected_on: string | null;
     /** The state of the item. */
     state: ItemState;
+    category: number;
 };
 
 export type DeliveryData = {
@@ -44,6 +45,10 @@ export type CorrectionData = {
 export type Correction = CorrectionData & { id: number; created: string };
 
 export type StockSettings = Pick<StockRow, "minimum" | "expected_on">;
+
+export async function saveStockBulk(variants: number[], settings: Partial<StockSettings>) {
+    await api.post("/api/shop/stock/bulk/", { variants, ...settings });
+}
 
 /** The item and, if it has one, the size, e.g. "Shirt (M)". */
 export function sizeName(row: StockRow): string {
