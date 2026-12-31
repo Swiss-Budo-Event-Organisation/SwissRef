@@ -10,6 +10,7 @@ class ShopConfig(AppConfig):
     def ready(self) -> None:
         """Register the models with the audit log."""
         from shop import auditing
+        from shop import customers  # noqa: F401  (connects its signal)
 
         auditing.register()
 

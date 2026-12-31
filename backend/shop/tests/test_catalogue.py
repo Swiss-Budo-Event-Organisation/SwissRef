@@ -44,7 +44,7 @@ class CatalogueDefaultsTests(TestCase):
         self.assertFalse(user.has_perm("shop.change_vatrate"))
 
     def test_other_groups_get_nothing_of_the_shop(self):
-        others = Group.objects.exclude(name="Shop logistics")
+        others = Group.objects.exclude(name__in=["Shop logistics", "Shop customers"])
         self.assertFalse(
             others.filter(permissions__content_type__app_label="shop").exists()
         )

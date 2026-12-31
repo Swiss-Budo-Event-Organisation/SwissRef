@@ -109,7 +109,8 @@
     "weekly_invitations": "A summary of the competitions I am invited to this week",
     "due_invitations": "When a competition I am the invitor of starts in 14 or 7 days and its invitation is not sent yet",
     "expenses": "When the head referee asks me to confirm my expenses of an event",
-    "expenses_review": "When a referee changed their expenses of an event I am head referee or invitor of"
+    "expenses_review": "When a referee changed their expenses of an event I am head referee or invitor of",
+    "shop_orders": "When a referee places an order in the shop"
   },
   "deleteAccount": {
     "title": "Delete account",

@@ -319,6 +319,8 @@ class TestKinds(TestCase):
                 (notify.EXPENSES_REVIEW, "push"),
                 (notify.EXPENSES, "email"),
                 (notify.EXPENSES_REVIEW, "email"),
+                (notify.SHOP_ORDERS, "push"),
+                (notify.SHOP_ORDERS, "email"),
             ],
         )
 

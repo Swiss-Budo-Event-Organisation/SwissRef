@@ -38,8 +38,11 @@ def make_superuser(username="root", password="s3cret-Pa55word", **kwargs):
 
 
 def member_of(username, *group_names, **kwargs):
-    """A user in the named groups, fresh so no permissions are cached."""
+    """A user in the named groups, fresh so no permissions are cached. They are
+    no customer of the shop, as accounts are by default, unless named."""
     user = make_user(username, **kwargs)
+    # Not through the relation, which the audit log would record.
+    User.groups.through.objects.filter(user=user, group__name="Shop customers").delete()
     user.groups.add(*Group.objects.filter(name__in=group_names))
     return User.objects.get(pk=user.pk)
 

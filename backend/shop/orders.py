@@ -13,6 +13,7 @@ from rest_framework.exceptions import ValidationError
 
 import audit
 from competition.models import Event
+from push import notify as push_notify
 from shop import emails
 from shop.collection import open_points
 from shop.invoicing import record as record_invoice
@@ -157,6 +158,7 @@ def place_order(
     audit.bulk_create(OrderLine, lines)
     allocate(variants)
     emails.order_placed(order)
+    push_notify.shop_order_placed(order.pk, user)
     return order, True
 
 

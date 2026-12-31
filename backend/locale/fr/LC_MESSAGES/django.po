@@ -2048,3 +2048,12 @@ msgstr "Total (CHF)"
 
 msgid "Due (CHF)"
 msgstr "Dû (CHF)"
+
+#: push/notify.py
+msgid "New shop order"
+msgstr "Nouvelle commande à la boutique"
+
+#: push/notify.py
+#, python-format
+msgid "%(name)s placed order %(number)s."
+msgstr "%(name)s a passé la commande %(number)s."

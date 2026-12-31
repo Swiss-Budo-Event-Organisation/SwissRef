@@ -64,7 +64,7 @@ class ItemListTests(CatalogueAPITestCase):
         self.assertEqual(self.names(), ["Tie"])
 
     def test_nothing_without_permission(self):
-        self.client.force_authenticate(make_user("someone"))
+        self.client.force_authenticate(member_of("someone"))
         for name in ("shop-items", "shop-categories", "shop-vat-rates"):
             with self.subTest(name=name):
                 self.assertEqual(self.client.get(reverse(name)).status_code, 403)
