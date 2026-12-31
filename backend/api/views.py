@@ -7,7 +7,6 @@ from typing import Any
 
 from django.contrib.auth.models import User
 from django.db import transaction
-from django.db.models import Model
 from django.db.models import Prefetch
 from django.db.models import Q
 from django.db.models import QuerySet
@@ -64,7 +63,6 @@ from competition import grades
 from competition import mailing
 from competition.application_search import search_applications
 from competition.applications import check_application
-from competition.backends import ALL_CATEGORIES
 from competition.conflicts import overlapping_appointments
 from competition.event_search import search_events
 from competition.grade_search import search_grades
@@ -88,21 +86,14 @@ from competition.models import Grade
 from competition.past_events import past_events
 from competition.past_events import search_past_events
 from competition.permissions import administers_any
-from competition.permissions import can_assign_categories
 from competition.permissions import can_invite
 from competition.permissions import can_list_grades
-from competition.permissions import can_manage_competition
 from competition.permissions import full_profile_users
-from competition.permissions import managed_applications
-from competition.permissions import observed_competitions
 from competition.serializers import AccommodationRequestSerializer
-from competition.serializers import ApplicationSerializer
 from competition.serializers import AssignmentSerializer
 from competition.serializers import AttendanceFormSerializer
 from competition.serializers import BookingRequestSerializer
 from competition.serializers import CompetitionCategorySerializer
-from competition.serializers import CompetitionOverviewSerializer
-from competition.serializers import CompetitionSerializer
 from competition.serializers import CreateGradesSerializer
 from competition.serializers import EventApplicationSerializer
 from competition.serializers import EventApplicationStatusSerializer
@@ -147,72 +138,6 @@ if TYPE_CHECKING:
     from competition.models import Invitation
 
 
-class CompetitionPermission(DjangoModelPermissions):
-    """
-    Model permissions plus the category check: changing or deleting a
-    competition requires administering one of its categories, or acting in
-    all categories.
-    """
-
-    def has_object_permission(
-        self, request: Request, view: APIView, obj: Competition
-    ) -> bool:
-        """Allow reading to all, and changing to those who manage the competition."""
-        if request.method in SAFE_METHODS:
-            return True
-        return can_manage_competition(request.user, obj)
-
-
-def _check_event(user: User, event: Event) -> None:
-    """Check that the user may add a day to the event.
-
-    A day may only be added to, or moved into, an event the user may change:
-    as an admin of one of its categories, or as a staff member.
-
-    Args:
-        user: The acting user.
-        event: The event the day belongs to or moves into.
-
-    Raises:
-        PermissionDenied: If the user may not change the event.
-    """
-    if not user.has_perm("competition.change_event", event):
-        raise PermissionDenied(
-            detail=_("You may only add days to events of categories you administer.")
-        )
-
-
-def _check_categories(
-    user: User,
-    categories: Iterable[CompetitionCategory] | None,
-    current: Iterable[CompetitionCategory] = (),
-) -> None:
-    """Check that the user may assign the categories.
-
-    Staff members must choose at least one. Others may only assign categories
-    they administer.
-
-    Args:
-        user: The acting user.
-        categories: The chosen categories, None if not sent.
-        current: The categories the object has already.
-
-    Raises:
-        ValidationError: If a staff member chose none.
-        PermissionDenied: If the user may not assign one of them.
-    """
-    if categories is None:
-        return
-    if user.has_perm(ALL_CATEGORIES):
-        if not categories:
-            raise ValidationError({"category": [_("Choose at least one category.")]})
-        return
-    if not can_assign_categories(user, categories, current):
-        raise PermissionDenied(
-            detail=_("You may only assign categories you administer.")
-        )
-
-
 CanCreateEvents = has_permission(
     "competition.add_event", _("You may not create events.")
 )
@@ -253,55 +178,6 @@ def ensure_not_archived(event: Event) -> None:
     """
     if event.status == Event.Status.ARCHIVED:
         raise EventArchived()
-
-
-def _keep_fixed_fields(
-    serializer: BaseSerializer, instance: Model, *fields: Any
-) -> None:
-    """Check that the fields were not changed.
-
-    Args:
-        serializer: The validated serializer.
-        instance: The saved object.
-        *fields: The names of the fields that must stay.
-
-    Raises:
-        ValidationError: If one of them differs from the saved value.
-    """
-    for field in fields:
-        value = serializer.validated_data.get(field, getattr(instance, field))
-        if value != getattr(instance, field):
-            raise ValidationError({field: _("This field cannot be changed.")})
-
-
-def _save_and_notify(serializer: BaseSerializer, user: User) -> None:
-    """Save the changed application and notify the referee.
-
-    The referee gets a push notification if the status changed (see
-    push.notify.status_changed), in the background.
-
-    Args:
-        serializer: The validated serializer of the application.
-        user: The user who changes it.
-    """
-    instance = serializer.instance
-    before = instance.status
-    after = serializer.validated_data.get("status", before)
-    extra = {}
-    if after != before and after not in accommodation.INACTIVE:
-        # Saved with the status, so that the application is logged once.
-        request = accommodation.request_of(instance.user, instance.competition.event)
-        if request is not None and instance.accommodation_request_id != request.pk:
-            extra["accommodation_request"] = request
-    application = serializer.save(**extra)
-    if application.status != before:
-        transaction.on_commit(
-            lambda: notify_status_changed.delay([application.pk], user.pk)
-        )
-        if application.status in accommodation.INACTIVE:
-            accommodation.drop_if_unused(
-                application.user, application.competition.event
-            )
 
 
 class DetailUserView(generics.RetrieveUpdateAPIView):
@@ -769,8 +645,22 @@ class EventApplicationDetailView(EventApplicationsView, generics.UpdateAPIView):
         return get_object_or_404(self.get_queryset(), pk=self.kwargs["application"])
 
     def perform_update(self, serializer: BaseSerializer) -> None:
-        """Save the application and notify the referee of a changed status."""
-        _save_and_notify(serializer, self.request.user)
+        """Save the application and notify the referee of a changed status.
+
+        The serializer only allows the statuses that take the referee out
+        (accommodation.INACTIVE), so their accommodation request may go with
+        it. The notification is sent in the background (see
+        push.notify.status_changed).
+        """
+        before = serializer.instance.status
+        application = serializer.save()
+        if application.status == before:
+            return
+        user = self.request.user
+        transaction.on_commit(
+            lambda: notify_status_changed.delay([application.pk], user.pk)
+        )
+        accommodation.drop_if_unused(application.user, application.competition.event)
 
     def delete(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Delete the application, for members of the commission only.
@@ -789,16 +679,6 @@ class EventApplicationDetailView(EventApplicationsView, generics.UpdateAPIView):
         application.delete()
         accommodation.drop_if_unused(application.user, self.event)
         return Response(status=status.HTTP_204_NO_CONTENT)
-
-
-class ListEventsView(generics.ListAPIView):
-    serializer_class = EventSerializer
-    permission_classes = [IsAuthenticated]
-
-    def get_queryset(self) -> QuerySet:
-        """Give the active events for the list."""
-        events = Event.objects.filter(status=Event.Status.ACTIVE)
-        return events_for_list(events, self.request.user)
 
 
 class ListFutureEventsView(generics.ListAPIView):
@@ -856,78 +736,6 @@ class DetailEventView(generics.RetrieveAPIView):
         """Give the events that are not deleted, with everything loaded."""
         events = Event.objects.exclude(status=Event.Status.DELETED)
         return events_for_list(events, self.request.user)
-
-
-class CreateCompetitionView(generics.CreateAPIView):
-    queryset = Competition.objects.all()
-    serializer_class = CompetitionSerializer
-    permission_classes = [CompetitionPermission]
-
-    def perform_create(self, serializer: BaseSerializer) -> None:
-        """Create the competition.
-
-        Raises:
-            PermissionDenied: If the user may not change the event or assign the
-                categories.
-        """
-        ensure_not_archived(serializer.validated_data["event"])
-        _check_event(self.request.user, serializer.validated_data["event"])
-        _check_categories(
-            self.request.user, serializer.validated_data.get("category", [])
-        )
-        serializer.save()
-
-
-class DetailCompetitionView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = Competition.objects.all()
-    permission_classes = [CompetitionPermission]
-
-    def get_serializer_class(self) -> type[BaseSerializer]:
-        """Use the overview to read and the full serializer to write."""
-        if self.request.method in SAFE_METHODS:
-            return CompetitionOverviewSerializer
-        return CompetitionSerializer
-
-    def perform_update(self, serializer: BaseSerializer) -> None:
-        """Change the competition, and move it to another event if asked.
-
-        Raises:
-            PermissionDenied: If the user may not change the events or assign the
-                categories.
-        """
-        ensure_not_archived(serializer.instance.event)
-        event = serializer.validated_data.get("event")
-        if event is not None and event != serializer.instance.event:
-            ensure_not_archived(event)
-            _check_event(self.request.user, event)
-        _check_categories(
-            self.request.user,
-            serializer.validated_data.get("category"),
-            serializer.instance.category.all(),
-        )
-        serializer.save()
-
-    def perform_destroy(self, instance: Competition) -> None:
-        """Delete the competition, unless its event is archived."""
-        ensure_not_archived(instance.event)
-        instance.delete()
-
-
-class CompetitionApplicationsView(generics.ListAPIView):
-    """
-    Applications of one competition, for admins and observers of one of its
-    categories.
-    """
-
-    serializer_class = ApplicationSerializer
-    permission_classes = [IsAuthenticated]
-
-    def get_queryset(self) -> QuerySet:
-        """Give the applications of a competition the user observes."""
-        competition = get_object_or_404(
-            observed_competitions(self.request.user), pk=self.kwargs["pk"]
-        )
-        return competition.applications.all()
 
 
 class ListCompetitionCategoriesView(generics.ListAPIView):
@@ -1100,25 +908,6 @@ class CreateListApplicationView(generics.ListCreateAPIView):
         )
 
 
-class DetailOwnApplicationView(generics.RetrieveUpdateAPIView):
-    """
-    Every referee may view and change their own applications.
-    """
-
-    serializer_class = OwnApplicationSerializer
-    permission_classes = [IsAuthenticated]
-
-    def get_queryset(self) -> QuerySet:
-        """Give the user's own applications."""
-        return own_applications(self.request.user)
-
-    def perform_update(self, serializer: BaseSerializer) -> None:
-        """Change the application, which stays with its user and competition."""
-        ensure_not_archived(serializer.instance.competition.event)
-        _keep_fixed_fields(serializer, serializer.instance, "user", "competition")
-        serializer.save()
-
-
 class OwnApplicationInvitationView(APIView):
     """
     The invitation sent last for one of the user's own applications, read
@@ -1168,26 +957,6 @@ class DashboardView(APIView):
                 "missing_referees": dashboard.missing_referees(user),
             }
         )
-
-
-class ManageApplicationView(generics.RetrieveUpdateAPIView):
-    """
-    Competition admins may change applications (e.g. the status) of
-    competitions in the categories they administer.
-    """
-
-    serializer_class = ApplicationSerializer
-    permission_classes = [DjangoModelPermissions]
-
-    def get_queryset(self) -> QuerySet:
-        """Give the applications the user manages."""
-        return managed_applications(self.request.user)
-
-    def perform_update(self, serializer: BaseSerializer) -> None:
-        """Change the application, notify the referee, keep user and competition."""
-        ensure_not_archived(serializer.instance.competition.event)
-        _keep_fixed_fields(serializer, serializer.instance, "user", "competition")
-        _save_and_notify(serializer, self.request.user)
 
 
 class CancelOwnApplicationView(APIView):
@@ -2130,27 +1899,10 @@ class ListLocationsView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
 
 
-class DetailLocationView(generics.RetrieveAPIView):
-    queryset = Location.objects.all()
-    serializer_class = LocationSerializer
+class ListLicenseView(generics.ListAPIView):
+    queryset = RefereeLicense.objects.all()
+    serializer_class = RefereeLicenseSerializer
     permission_classes = [IsAuthenticated]
-
-
-class ListLicenseView(generics.ListCreateAPIView):
-    """
-    Everyone may list licenses; creating requires the add permission, which
-    only the National Admin group has.
-    """
-
-    queryset = RefereeLicense.objects.all()
-    serializer_class = RefereeLicenseSerializer
-    permission_classes = [DjangoModelPermissions]
-
-
-class DetailLicenseView(generics.RetrieveUpdateAPIView):
-    queryset = RefereeLicense.objects.all()
-    serializer_class = RefereeLicenseSerializer
-    permission_classes = [DjangoModelPermissions]
 
 
 class CanViewExaminations(BasePermission):

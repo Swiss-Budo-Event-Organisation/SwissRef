@@ -19,22 +19,16 @@ from api.views import AssignmentCompetitionsView
 from api.views import AssignmentOptionsView
 from api.views import AssignmentView
 from api.views import CancelOwnApplicationView
-from api.views import CompetitionApplicationsView
 from api.views import CompetitionAttendanceView
 from api.views import CompetitionInvitationConflictsView
 from api.views import CompetitionInvitationEmailView
 from api.views import CompetitionInvitationView
 from api.views import CreateAddressView
-from api.views import CreateCompetitionView
 from api.views import CreateEventWithCompetitionsView
 from api.views import CreateListApplicationView
 from api.views import DashboardView
 from api.views import DeleteOwnAccountView
-from api.views import DetailCompetitionView
 from api.views import DetailEventView
-from api.views import DetailLicenseView
-from api.views import DetailLocationView
-from api.views import DetailOwnApplicationView
 from api.views import DetailProfileView
 from api.views import DetailUserView
 from api.views import EditEventWithCompetitionsView
@@ -60,7 +54,6 @@ from api.views import GradeOptionsView
 from api.views import ListCompetitionCategoriesView
 from api.views import ListCreateExaminationView
 from api.views import ListCreateGradesView
-from api.views import ListEventsView
 from api.views import ListExaminationsView
 from api.views import ListFutureEventsView
 from api.views import ListLicenseView
@@ -71,7 +64,6 @@ from api.views import ListRefereesView
 from api.views import MailOptionsView
 from api.views import MailUsersView
 from api.views import MailView
-from api.views import ManageApplicationView
 from api.views import ManageUserView
 from api.views import MarkCompetitionInvitationSentView
 from api.views import OwnAccommodationRequestView
@@ -130,7 +122,6 @@ urlpatterns = [
         SendPasswordLinkView.as_view(),
         name="user-password-link",
     ),
-    path("events/", ListEventsView.as_view(), name="event-list"),
     path(
         "events/create/",
         CreateEventWithCompetitionsView.as_view(),
@@ -226,16 +217,10 @@ urlpatterns = [
         name="accommodation-request",
     ),
     path("events/<int:pk>/status/", EventStatusView.as_view(), name="event-status"),
-    path("competition/", CreateCompetitionView.as_view(), name="competition-create"),
     path(
         "competition/<int:pk>/attendance/",
         CompetitionAttendanceView.as_view(),
         name="competition-attendance",
-    ),
-    path(
-        "competition/<int:pk>/applications/",
-        CompetitionApplicationsView.as_view(),
-        name="competition-applications",
     ),
     path(
         "competition/<int:pk>/invitation/",
@@ -280,26 +265,14 @@ urlpatterns = [
         AssignmentCompetitionsView.as_view(),
         name="competition-assignment-competitions",
     ),
-    path(
-        "competition/<int:pk>/",
-        DetailCompetitionView.as_view(),
-        name="competition-detail",
-    ),
     path("categories/", ListCompetitionCategoriesView.as_view(), name="category-list"),
     path("referees/", ListRefereesView.as_view(), name="referee-list"),
     path("locations/", ListLocationsView.as_view(), name="locations-list"),
-    path("locations/<int:pk>/", DetailLocationView.as_view(), name="locations-detail"),
     path("licenses/", ListLicenseView.as_view(), name="license-list"),
-    path("licenses/<int:pk>/", DetailLicenseView.as_view(), name="license-detail"),
     path(
         "applications/",
         CreateListApplicationView.as_view(),
         name="application-create-list",
-    ),
-    path(
-        "applications/<int:pk>/",
-        DetailOwnApplicationView.as_view(),
-        name="application-detail",
     ),
     path(
         "applications/<int:pk>/cancel/",
@@ -310,11 +283,6 @@ urlpatterns = [
         "applications/<int:pk>/invitation/",
         OwnApplicationInvitationView.as_view(),
         name="application-invitation",
-    ),
-    path(
-        "applications/<int:pk>/manage/",
-        ManageApplicationView.as_view(),
-        name="application-manage",
     ),
     path("calendar/", CalendarFeedView.as_view(), name="calendar-feed"),
     path(

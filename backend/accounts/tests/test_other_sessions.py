@@ -41,7 +41,10 @@ class Device:
         return self.client.get(path)
 
     def can_use_the_api(self, access=None):
-        return self.get(reverse("event-list"), access).status_code == status.HTTP_200_OK
+        return (
+            self.get(reverse("event-list-future"), access).status_code
+            == status.HTTP_200_OK
+        )
 
     def refresh(self):
         self.client.credentials()

@@ -129,10 +129,9 @@ class TestArchivedEventIsReadOnly(APITestCase):
     def assertConflict(self, response):
         self.assertEqual(response.status_code, status.HTTP_409_CONFLICT, response.data)
 
-    def test_competition_cannot_be_changed_or_deleted(self):
-        url = reverse("competition-detail", args=[self.competition.pk])
-        self.assertConflict(self.client.patch(url, {"info": "x"}, format="json"))
-        self.assertConflict(self.client.delete(url))
+    def test_event_and_its_days_cannot_be_changed(self):
+        url = reverse("event-edit", args=[self.event.pk])
+        self.assertConflict(self.client.put(url, {}, format="json"))
 
     def test_applications_cannot_be_added_or_changed(self):
         self.assertConflict(
@@ -174,6 +173,8 @@ class TestArchivedEventIsReadOnly(APITestCase):
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        url = reverse("competition-detail", args=[self.competition.pk])
-        response = self.client.patch(url, {"info": "x"}, format="json")
+        url = reverse(
+            "event-application-detail", args=[self.event.pk, self.application.pk]
+        )
+        response = self.client.patch(url, {"status": -2}, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)

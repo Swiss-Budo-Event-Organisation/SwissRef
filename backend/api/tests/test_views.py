@@ -40,7 +40,6 @@ class TestAnonymousAccess(APITestCase):
     def test_endpoints_require_authentication(self):
         event = make_event()
         urls = [
-            reverse("event-list"),
             reverse("event-list-future"),
             reverse("event-detail", args=[event.pk]),
             reverse("locations-list"),
@@ -59,22 +58,6 @@ class TestAnonymousAccess(APITestCase):
 
 
 class TestEvents(AuthenticatedTestCase):
-    def test_list_events(self):
-        location = make_location()
-        make_event("Past Event", timezone.now() - timedelta(days=5), location)
-        make_event("Future Event", timezone.now() + timedelta(days=5), location)
-
-        response = self.client.get(reverse("event-list"))
-
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(
-            [e["name"] for e in response.data], ["Past Event", "Future Event"]
-        )
-        event = response.data[1]
-        self.assertEqual(event["slug"], "future-event")
-        self.assertEqual(event["location"]["name"], "Dojo")
-        self.assertEqual(event["competitions"], [])
-
     def test_list_future_events(self):
         location = make_location()
         make_event("Past Event", timezone.now() - timedelta(days=5), location)
@@ -84,6 +67,10 @@ class TestEvents(AuthenticatedTestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual([e["name"] for e in response.data], ["Future Event"])
+        event = response.data[0]
+        self.assertEqual(event["slug"], "future-event")
+        self.assertEqual(event["location"]["name"], "Dojo")
+        self.assertEqual(event["competitions"], [])
 
     def test_event_detail_includes_competitions(self):
         event = make_event()
@@ -136,16 +123,19 @@ class TestEvents(AuthenticatedTestCase):
 
 class TestCompetition(AuthenticatedTestCase):
     def test_competition_overview(self):
-        event = make_event()
-        competition = make_competition(event, self.user.referee, info="Bring a suit")
+        competition = make_competition(
+            make_event(), self.user.referee, info="Bring a suit"
+        )
+        Application.objects.create(user=self.user.referee, competition=competition)
 
-        response = self.client.get(reverse("competition-detail", args=[competition.pk]))
+        response = self.client.get(reverse("application-create-list"))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(set(response.data), {"id", "event", "start", "info"})
-        self.assertEqual(response.data["info"], "Bring a suit")
-        self.assertEqual(response.data["event"]["name"], "Test Event")
-        self.assertEqual(response.data["event"]["location"]["name"], "Dojo")
+        overview = response.data["results"][0]["competition_overview"]
+        self.assertEqual(set(overview), {"id", "event", "start", "info"})
+        self.assertEqual(overview["info"], "Bring a suit")
+        self.assertEqual(overview["event"]["name"], "Test Event")
+        self.assertEqual(overview["event"]["location"]["name"], "Dojo")
 
 
 class TestLocations(AuthenticatedTestCase):
@@ -165,20 +155,6 @@ class TestLocations(AuthenticatedTestCase):
                 }
             ],
         )
-
-        response = self.client.get(reverse("locations-detail", args=[location.pk]))
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data["name"], "Arena")
-
-    def test_detail_is_read_only(self):
-        location = make_location("Arena")
-        url = reverse("locations-detail", args=[location.pk])
-
-        for method in (self.client.put, self.client.patch):
-            response = method(url, {"name": "Renamed"}, format="json")
-            self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
-        location.refresh_from_db()
-        self.assertEqual(location.name, "Arena")
 
 
 class TestLicenses(AuthenticatedTestCase):

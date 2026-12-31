@@ -55,18 +55,18 @@ class TestPlainErrors(TestCase):
 
     def test_html_is_never_rendered_for_the_browser(self):
         self.client.force_authenticate(self.user)
-        for url in ("/api/events/", "/api/events/999999/", "/api/nope/"):
+        for url in ("/api/events/future/", "/api/events/999999/", "/api/nope/"):
             response = self.client.get(url, HTTP_ACCEPT="text/html")
             self.assertEqual(response["Content-Type"], "application/json", url)
             self.assertNotIn(b"Django REST framework", response.content)
 
     def test_html_is_not_rendered_when_unauthenticated(self):
-        response = self.client.get("/api/events/", HTTP_ACCEPT="text/html")
+        response = self.client.get("/api/events/future/", HTTP_ACCEPT="text/html")
         self.assertPlainJson(response, status.HTTP_401_UNAUTHORIZED)
 
     def test_options_does_not_describe_the_fields(self):
         self.client.force_authenticate(self.user)
-        response = self.client.options("/api/events/")
+        response = self.client.options("/api/events/future/")
         self.assertPlainJson(response, status.HTTP_405_METHOD_NOT_ALLOWED)
 
     def test_options_of_an_open_form_is_plain(self):
@@ -74,7 +74,9 @@ class TestPlainErrors(TestCase):
         self.assertPlainJson(response, status.HTTP_405_METHOD_NOT_ALLOWED)
 
     def test_invalid_token_is_generic(self):
-        response = self.client.get("/api/events/", HTTP_AUTHORIZATION="Bearer abc")
+        response = self.client.get(
+            "/api/events/future/", HTTP_AUTHORIZATION="Bearer abc"
+        )
         self.assertPlainJson(response, status.HTTP_401_UNAUTHORIZED)
         self.assertEqual(response.json()["detail"], "Invalid token.")
 

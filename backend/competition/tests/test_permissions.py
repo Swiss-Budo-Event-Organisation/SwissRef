@@ -66,11 +66,6 @@ class TestCompetitionPermissions(TestCase):
                     CompetitionCategory.objects.count(),
                 )
                 self.assertTrue(permissions.can_manage_competition(user, self.comp_r2))
-                self.assertTrue(
-                    permissions.managed_applications(user)
-                    .filter(pk=self.app_r2.pk)
-                    .exists()
-                )
 
     def test_inactive_staff_has_no_privileges(self):
         staff = make_user("former", is_staff=True, is_active=False)
@@ -102,13 +97,6 @@ class TestCompetitionPermissions(TestCase):
         self.comp_r1.category.add(self.region2)
         self.admin.groups.add(Group.objects.get(name="Region 2 Admin"))
         self.assertEqual(permissions.managed_competitions(self.admin).count(), 2)
-
-    def test_applications(self):
-        self.assertEqual(
-            list(permissions.managed_applications(self.admin)), [self.app_r1]
-        )
-        self.assertFalse(permissions.managed_applications(self.observer).exists())
-        self.assertEqual(permissions.managed_applications(self.superuser).count(), 2)
 
     def test_can_assign_categories(self):
         assign = permissions.can_assign_categories

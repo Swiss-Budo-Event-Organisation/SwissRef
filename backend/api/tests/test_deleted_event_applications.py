@@ -35,7 +35,6 @@ class TestApplicationsOfDeletedEvents(APITestCase):
     def test_not_found_by_id(self):
         pk = self.gone_application.pk
         for method, url in (
-            ("get", reverse("application-detail", args=[pk])),
             ("get", reverse("application-invitation", args=[pk])),
             ("post", reverse("application-cancel", args=[pk])),
         ):

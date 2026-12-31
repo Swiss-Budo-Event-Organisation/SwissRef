@@ -75,9 +75,6 @@ class TestOverview(APITestCase):
     def test_future_events_show_only_active(self):
         self.assertEqual(self.names("event-list-future"), ["Active Event"])
 
-    def test_event_list_shows_only_active(self):
-        self.assertEqual(self.names("event-list"), ["Active Event"])
-
     def test_detail_reachable_by_link_unless_deleted(self):
         for event_status, event in self.events.items():
             with self.subTest(status=event_status.label):
