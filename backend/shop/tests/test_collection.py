@@ -2,6 +2,8 @@ import datetime
 import io
 
 from django.db import connection
+from django.test import SimpleTestCase
+from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
@@ -10,6 +12,7 @@ from openpyxl import load_workbook
 from competition.models import Event
 from ref_sys.tests.factories import make_event
 from ref_sys.tests.factories import member_of
+from shop import letterhead
 from shop.models import Order
 from shop.tests.test_processing import ProcessingTestCase
 
@@ -142,3 +145,23 @@ class CollectionTests(CollectionTestCase):
             self.place(self.line(self.small), event=self.event.pk)
         self.client.force_authenticate(self.keeper)
         self.assertEqual([count(url) for url in urls], few)
+
+
+class FooterTests(SimpleTestCase):
+    @override_settings(
+        ORGANISATION_NAME="Example Association",
+        ORGANISATION_ADDRESS="Example Street 1\n3000 Bern",
+        ORGANISATION_EMAIL="office@example.org",
+        ORGANISATION_PHONE="",
+        ORGANISATION_WEBSITE="example.org",
+        ORGANISATION_UID="",
+    )
+    def test_footer_has_the_details_that_are_set(self):
+        self.assertEqual(
+            letterhead.footer_parts(),
+            [
+                "Example Association, Example Street 1, 3000 Bern",
+                "office@example.org",
+                "example.org",
+            ],
+        )

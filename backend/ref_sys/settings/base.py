@@ -40,6 +40,10 @@ ORGANISATION_ADDRESS = (
     env.str("ORGANISATION_ADDRESS", default="").replace("\\n", "\n").strip()
 )
 ORGANISATION_EMAIL = env.str("ORGANISATION_EMAIL", default="").strip()
+# Only printed in the footer of the shop's documents (see shop.letterhead).
+ORGANISATION_PHONE = env.str("ORGANISATION_PHONE", default="").strip()
+ORGANISATION_WEBSITE = env.str("ORGANISATION_WEBSITE", default="").strip()
+ORGANISATION_UID = env.str("ORGANISATION_UID", default="").strip()
 # Where the data is stored, e.g. a country.
 DATA_LOCATION = env.str("DATA_LOCATION", default="").strip()
 # Who runs a changed version has to offer its source to its users (AGPL-3.0,

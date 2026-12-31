@@ -152,7 +152,15 @@ ORGANISATION_EMAIL=office@example.org
 DATA_LOCATION=Switzerland
 ```
 
-Values left empty are shown as not provided. `DATA_LOCATION` is shown as written, in every language. After a change, run `up -d`; no build is needed. If you run a changed version of SwissRef, also set `SOURCE_CODE_URL` to where its source is (AGPL-3.0, section 13).
+The shop's packing list prints the name, address and e-mail address in its footer, and also these if set:
+
+```sh
+ORGANISATION_PHONE="+41 31 000 00 00"
+ORGANISATION_WEBSITE=example.org
+ORGANISATION_UID=CHE-000.000.000
+```
+
+Values left empty are shown as not provided on the page and left out of the footer. `DATA_LOCATION` is shown as written, in every language. After a change, run `up -d`; no build is needed. If you run a changed version of SwissRef, also set `SOURCE_CODE_URL` to where its source is (AGPL-3.0, section 13).
 
 Have the text of the privacy notice checked before going live. It describes what the software does; you have to know and, where needed, add what only you know, such as your hosting and e-mail providers, the countries they process data in, and how long you keep backups and server logs.
 
