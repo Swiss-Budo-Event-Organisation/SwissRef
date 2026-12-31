@@ -598,6 +598,8 @@ class Invoice(models.Model):
     invoiced = models.DateTimeField(
         null=True, blank=True, verbose_name=_("Invoiced on")
     )
+    # Why the invoicing tool did not get the invoice, if it was tried.
+    send_error = models.CharField(max_length=200, blank=True, editable=False)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:

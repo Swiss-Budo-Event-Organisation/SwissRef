@@ -1,8 +1,8 @@
 """
 What the shop asks of the invoicing: an order is to be invoiced once the shop
-starts it. Without a connection to an invoicing tool, the invoices are made by
-hand from the export and marked here. What is cancelled after that shows as an
-amount to credit.
+starts it. Without a connection to an invoicing tool (see shop.connector), the
+invoices are made by hand from the export and marked here. What is cancelled
+after that shows as an amount to credit.
 """
 
 from __future__ import annotations
@@ -27,8 +27,10 @@ from rest_framework.exceptions import ValidationError
 import audit
 from accounts.users import display_name
 from helper.spreadsheet import set_text
+from shop.connector import connector
 from shop.models import Invoice
 from shop.models import Order
+from shop.tasks import send_invoice
 
 _AMOUNT = DecimalField(max_digits=10, decimal_places=2)
 
@@ -39,7 +41,10 @@ def record(order: Order) -> None:
     Args:
         order: The order the shop started.
     """
-    Invoice.objects.get_or_create(order=order)
+    invoice, created = Invoice.objects.get_or_create(order=order)
+    if created and connector() is not None:
+        # Robust: the order is started even if the task cannot be queued.
+        transaction.on_commit(lambda: send_invoice.delay(invoice.pk), robust=True)
 
 
 def invoices(open_only: bool) -> QuerySet:
