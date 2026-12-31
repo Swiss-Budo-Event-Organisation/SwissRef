@@ -3,8 +3,8 @@ The SBEO look of the shop's printed documents: A4 with the logo and a red
 rule on the first page, the footer on every page, Montserrat and Inter.
 
 It applies to the shop only; everything else keeps the design of the tool.
-The fonts in shop/brand are under the SIL Open Font License, next to them.
-Inter there has its tabular figures as the default digits.
+Montserrat, in shop/brand, is under the SIL Open Font License, next to it;
+for Inter see helper.pdf_fonts.
 """
 
 from functools import cache
@@ -28,6 +28,7 @@ from reportlab.platypus import PageTemplate
 from reportlab.platypus import Paragraph
 from reportlab.platypus import Spacer
 
+from helper.pdf_fonts import register_inter
 from shop.operator import shop_organisation
 
 BRAND = Path(__file__).parent / "brand"
@@ -50,11 +51,12 @@ RULE_TOP = 38 * mm
 TEXT_TOP = 46 * mm
 FOOTER_BOTTOM = 12 * mm
 
-FONTS = ("Inter-Regular", "Inter-SemiBold", "Montserrat-Bold", "Montserrat-ExtraBold")
+FONTS = ("Montserrat-Bold", "Montserrat-ExtraBold")
 
 
 @cache
 def _register_fonts() -> None:
+    register_inter()
     for name in FONTS:
         pdfmetrics.registerFont(TTFont(name, BRAND / f"{name}.ttf"))
 
