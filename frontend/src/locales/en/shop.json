@@ -200,5 +200,20 @@
     "reasonHelp": "The orderer receives it by e-mail.",
     "reasonNeeded": "Give a reason.",
     "failed": "That did not work. Try again."
+  },
+  "collection": {
+    "title": "Shop pick-up",
+    "mark": "Orders can be collected at this event",
+    "until": "Last day to choose it",
+    "untilHelp": "Empty: it can be chosen until the event.",
+    "saved": "Saved.",
+    "orders": "Orders for this event",
+    "packingList": "Packing list ({{format}})",
+    "label": "Collection event",
+    "none": "Not chosen yet",
+    "any": "All events",
+    "lost": "{{event}} is no longer a collection event. Choose another.",
+    "at": "Collect at {{event}}",
+    "later": "You can also choose or change it later, until the order is in progress."
   }
 }

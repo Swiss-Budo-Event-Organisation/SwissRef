@@ -25,6 +25,8 @@ export type Order = {
     remark: string;
     /** Why the shop cancelled, if it did. */
     cancel_reason: string;
+    /** Where it is collected; not available once that stopped being a collection event. */
+    event: { id: number; name: string; start: string; available: boolean } | null;
     created: string;
     /** Of what is not cancelled. */
     total: string;
@@ -34,6 +36,7 @@ export type Order = {
 export type NewOrder = {
     key: string;
     remark: string;
+    event: number | null;
     lines: { variant: number; quantity: number; price: string; personalisation: string }[];
 };
 
@@ -69,4 +72,9 @@ export const STATUS_COLOURS: Record<OrderStatus, string> = {
 export function lineName(line: OrderLine): string {
     const name = localized(line, "name");
     return line.size ? `${name} (${line.size})` : name;
+}
+
+/** Changes where one's own order is collected, or with `byShop` anyone's. */
+export async function setOrderEvent(id: number, event: number | null, byShop = false) {
+    await api.post(`/api/shop/${byShop ? "manage/" : ""}orders/${id}/event/`, { event });
 }

@@ -23,8 +23,9 @@ export type OrderAction =
     | { id: number; action: "handover"; lines?: Pieces }
     | { id: number; action: "cancel"; reason: string; lines?: Pieces };
 
-export function getManagedOrders(filter: OrderFilter, signal: AbortSignal) {
-    return getRequest<ManagedOrder[]>(`/api/shop/manage/orders/?status=${filter}`, signal);
+export function getManagedOrders(filter: OrderFilter, event: string, signal: AbortSignal) {
+    const params = new URLSearchParams({ status: filter, ...(event ? { event } : {}) });
+    return getRequest<ManagedOrder[]>(`/api/shop/manage/orders/?${params}`, signal);
 }
 
 export async function actOnOrder({ id, action, ...data }: OrderAction) {

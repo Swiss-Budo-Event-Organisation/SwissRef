@@ -462,6 +462,15 @@ class Order(models.Model):
     )
     # Whether the user was told that the order can be collected.
     ready_sent = models.BooleanField(default=False, editable=False)
+    # Where the user collects the goods; may not be chosen yet.
+    event = models.ForeignKey(
+        "competition.Event",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="shop_orders",
+        verbose_name=_("Collection event"),
+    )
     # Chosen by the client, so that sending an order twice places it once.
     key = models.UUIDField(editable=False)
     created = models.DateTimeField(auto_now_add=True)
@@ -555,3 +564,25 @@ class OrderLine(models.Model):
     def outstanding(self) -> int:
         """The pieces still to hand over."""
         return self.remaining - self.handed_over
+
+
+class CollectionPoint(models.Model):
+    """An event at which orders can be collected."""
+
+    event = models.OneToOneField(
+        "competition.Event",
+        on_delete=models.CASCADE,
+        related_name="shop_collection",
+        verbose_name=_("Event"),
+    )
+    order_until = models.DateField(
+        null=True, blank=True, verbose_name=_("Last day to choose it")
+    )
+
+    class Meta:
+        verbose_name = _("Collection event")
+        verbose_name_plural = _("Collection events")
+
+    def __str__(self) -> str:
+        """Describe the point by its event."""
+        return str(self.event)

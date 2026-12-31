@@ -11,6 +11,7 @@ from django.db.models import F
 from django.db.models import ProtectedError
 from django.db.models import QuerySet
 from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
 from rest_framework import generics
 from rest_framework import status
@@ -18,8 +19,14 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from competition.models import Event
 from helper.spreadsheet import csv_text
+from shop.collection import open_points
+from shop.collection import packing_list
+from shop.collection import render_pdf
+from shop.collection import render_xlsx
 from shop.models import Category
+from shop.models import CollectionPoint
 from shop.models import Delivery
 from shop.models import Item
 from shop.models import Order
@@ -27,16 +34,20 @@ from shop.models import OrderLine
 from shop.models import StockCorrection
 from shop.models import Variant
 from shop.models import VatRate
+from shop.orders import set_event
 from shop.orders import start
 from shop.permissions import CataloguePermissions
 from shop.serializers import CancelOrderSerializer
 from shop.serializers import CategorySerializer
+from shop.serializers import CollectionEventSerializer
+from shop.serializers import CollectionPointSerializer
 from shop.serializers import DeliverySerializer
 from shop.serializers import HandOverSerializer
 from shop.serializers import ItemSerializer
 from shop.serializers import MadeToOrderSerializer
 from shop.serializers import ManagedOrderSerializer
 from shop.serializers import NewOrderSerializer
+from shop.serializers import OrderEventSerializer
 from shop.serializers import OrderSerializer
 from shop.serializers import ShopCancelSerializer
 from shop.serializers import StockCorrectionSerializer
@@ -202,16 +213,22 @@ CLOSED = 50
 class ManageOrderListView(generics.ListAPIView):
     """
     All orders, for those who process them: the open ones, oldest first, or
-    with ?status= the latest completed or cancelled ones.
+    with ?status= the latest completed or cancelled ones; with ?event= only
+    those collected there.
     """
 
-    queryset = Order.objects.select_related("user").prefetch_related("lines")
+    queryset = Order.objects.select_related(
+        "user", "event__shop_collection"
+    ).prefetch_related("lines")
     serializer_class = ManagedOrderSerializer
     permission_classes = [ManageOrderPermissions]
 
     def get_queryset(self) -> QuerySet:
         """Give the orders of the status asked for."""
         orders = super().get_queryset()
+        event = self.request.query_params.get("event", "")
+        if event.isdecimal():
+            orders = orders.filter(event_id=event)
         status_asked = self.request.query_params.get("status")
         if status_asked in (Order.Status.COMPLETED, Order.Status.CANCELLED):
             return orders.filter(status=status_asked)[:CLOSED]
@@ -219,7 +236,9 @@ class ManageOrderListView(generics.ListAPIView):
 
 
 class _OrderActionView(generics.GenericAPIView):
-    queryset = Order.objects.select_related("user").prefetch_related("lines")
+    queryset = Order.objects.select_related(
+        "user", "event__shop_collection"
+    ).prefetch_related("lines")
     serializer_class = ManagedOrderSerializer
     permission_classes = [ManageOrderPermissions]
 
@@ -276,6 +295,114 @@ class ShopOrderCancelView(_OrderActionView):
         serializer.save()
 
 
+class ShopOrderEventView(_OrderActionView):
+    def act(self, order: Order, request: Request) -> None:
+        """Move the order to another collection event.
+
+        Args:
+            order: The order.
+            request: The request.
+        """
+        serializer = OrderEventSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        set_event(order, serializer.validated_data["event"], by_shop=True)
+
+
+class CollectionPointPermissions(CataloguePermissions):
+    """Marking events: seeing and changing the mark need their permissions."""
+
+    perms_map = {
+        **CataloguePermissions.perms_map,
+        "PUT": [
+            "shop.add_collectionpoint",
+            "shop.change_collectionpoint",
+        ],
+    }
+
+
+class CollectionEventListView(generics.ListAPIView):
+    """
+    The collection events that can be chosen; with ?all=1, for those who
+    process orders, every marked one, also past ones.
+    """
+
+    queryset = Order.objects.all()
+    serializer_class = CollectionEventSerializer
+    permission_classes = [CataloguePermissions]
+
+    def get_queryset(self) -> QuerySet:
+        """Give the events asked for."""
+        if self.request.query_params.get("all") and self.request.user.has_perm(
+            "shop.change_order"
+        ):
+            return (
+                CollectionPoint.objects.exclude(event__status=Event.Status.DELETED)
+                .select_related("event")
+                .order_by("-event__start", "pk")
+            )
+        return open_points()
+
+
+class CollectionPointView(generics.GenericAPIView):
+    """Whether an event is a collection event: read, mark (PUT) and unmark."""
+
+    queryset = CollectionPoint.objects.all()
+    serializer_class = CollectionPointSerializer
+    permission_classes = [CollectionPointPermissions]
+
+    def _event(self) -> Event:
+        return get_object_or_404(
+            Event.objects.exclude(status=Event.Status.DELETED), pk=self.kwargs["pk"]
+        )
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Answer with the mark, or null for an event without one."""
+        point = self.get_queryset().filter(event=self._event()).first()
+        return Response({"point": point and self.get_serializer(point).data})
+
+    def put(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Mark the event, or change its last day."""
+        event = self._event()
+        point = self.get_queryset().filter(event=event).first()
+        serializer = self.get_serializer(point, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(event=event)
+        return Response({"point": serializer.data})
+
+    def delete(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Unmark the event; orders for it count as without one."""
+        point = get_object_or_404(self.get_queryset(), event=self._event())
+        point.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PackingListView(generics.GenericAPIView):
+    """What to take to an event, as PDF or, with ?as=xlsx, as spreadsheet."""
+
+    queryset = Order.objects.all()
+    permission_classes = [ManageOrderPermissions]
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> HttpResponse:
+        """Write the list."""
+        event = get_object_or_404(
+            Event.objects.exclude(status=Event.Status.DELETED), pk=kwargs["pk"]
+        )
+        listing = packing_list(event)
+        if request.query_params.get("as") == "xlsx":
+            kind, content = "xlsx", render_xlsx(listing)
+            content_type = (
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            )
+        else:
+            kind, content = "pdf", render_pdf(listing)
+            content_type = "application/pdf"
+        response = HttpResponse(content, content_type=content_type)
+        response["Content-Disposition"] = (
+            f'attachment; filename="packing-list-{event.pk}.{kind}"'
+        )
+        return response
+
+
 def _made_to_order() -> QuerySet:
     """Give the lines that wait for goods to be made for them."""
     return OrderLine.objects.filter(
@@ -326,7 +453,11 @@ class MadeToOrderExportView(generics.GenericAPIView):
 
 def _own_orders(request: Request) -> QuerySet:
     """Give the orders of the user, with their lines."""
-    return Order.objects.filter(user=request.user).prefetch_related("lines")
+    return (
+        Order.objects.filter(user=request.user)
+        .select_related("event__shop_collection")
+        .prefetch_related("lines")
+    )
 
 
 class OrderListView(generics.ListCreateAPIView):
@@ -366,4 +497,16 @@ class OrderCancelView(generics.GenericAPIView):
         serializer = CancelOrderSerializer(order, data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+        return Response(self.get_serializer(self.get_queryset().get(pk=order.pk)).data)
+
+
+class OrderEventView(OrderCancelView):
+    """Choose where one's own order is collected, while it is placed."""
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Change the event and answer with the order as it is now."""
+        order = self.get_object()
+        serializer = OrderEventSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        set_event(order, serializer.validated_data["event"])
         return Response(self.get_serializer(self.get_queryset().get(pk=order.pk)).data)

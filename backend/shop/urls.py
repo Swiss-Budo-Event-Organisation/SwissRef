@@ -48,6 +48,31 @@ urlpatterns = [
         views.MadeToOrderExportView.as_view(),
         name="shop-made-to-order-csv",
     ),
+    path(
+        "shop/orders/<int:pk>/event/",
+        views.OrderEventView.as_view(),
+        name="shop-order-event",
+    ),
+    path(
+        "shop/manage/orders/<int:pk>/event/",
+        views.ShopOrderEventView.as_view(),
+        name="shop-order-shop-event",
+    ),
+    path(
+        "shop/collection-events/",
+        views.CollectionEventListView.as_view(),
+        name="shop-collection-events",
+    ),
+    path(
+        "shop/events/<int:pk>/collection/",
+        views.CollectionPointView.as_view(),
+        name="shop-collection",
+    ),
+    path(
+        "shop/events/<int:pk>/packing-list/",
+        views.PackingListView.as_view(),
+        name="shop-packing-list",
+    ),
     path("shop/stock/", views.StockListView.as_view(), name="shop-stock"),
     path(
         "shop/stock/<int:pk>/", views.StockDetailView.as_view(), name="shop-stock-size"

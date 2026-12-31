@@ -124,9 +124,9 @@ class OrderAdmin(admin.ModelAdmin):
     behind.
     """
 
-    list_display = ["pk", "user", "status", "created"]
+    list_display = ["pk", "user", "status", "event", "created"]
     list_filter = ["status"]
-    list_select_related = ["user"]
+    list_select_related = ["user", "event"]
     inlines = [OrderLineInline]
 
     def has_add_permission(self, request: HttpRequest) -> bool:

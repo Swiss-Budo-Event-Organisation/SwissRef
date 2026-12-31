@@ -12,7 +12,9 @@ from django.utils.translation import gettext as _
 from rest_framework.exceptions import ValidationError
 
 import audit
+from competition.models import Event
 from shop import emails
+from shop.collection import open_points
 from shop.models import Item
 from shop.models import Order
 from shop.models import OrderLine
@@ -52,9 +54,56 @@ def _problem(variant: Variant | None, row: dict) -> str | None:
     return None
 
 
+def _chosen(event: int | None) -> Event | None:
+    """Give the event to collect at.
+
+    Args:
+        event: Its id, or None for none.
+
+    Returns:
+        The event.
+
+    Raises:
+        ValidationError: If it cannot be chosen.
+    """
+    if event is None:
+        return None
+    point = open_points().filter(event_id=event).first()
+    if point is None:
+        raise ValidationError(
+            {"event": [_("This event cannot be chosen for collecting.")]}
+        )
+    return point.event
+
+
+@transaction.atomic
+def set_event(order: Order, event: int | None, by_shop: bool = False) -> None:
+    """Change where an order is collected.
+
+    Its user can while it is placed, the shop until it is completed.
+
+    Args:
+        order: The order.
+        event: The id of the event, or None for none.
+        by_shop: Whether those who process orders change it.
+
+    Raises:
+        ValidationError: If the order is too far or the event cannot be chosen.
+    """
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status not in (Order.OPEN if by_shop else [Order.Status.PLACED]):
+        raise ValidationError({"detail": _("This order can no longer be changed.")})
+    order.event = _chosen(event)
+    order.save(update_fields=["event", "modified"])
+
+
 @transaction.atomic
 def place_order(
-    user: User, key: UUID, remark: str, rows: list[dict[str, Any]]
+    user: User,
+    key: UUID,
+    remark: str,
+    rows: list[dict[str, Any]],
+    event: int | None = None,
 ) -> tuple[Order, bool]:
     """Place an order, unless it was placed with this key before.
 
@@ -65,6 +114,7 @@ def place_order(
         key: The key the client chose for this order.
         remark: What the user wrote with it.
         rows: The variant, quantity, price and personalisation of each line.
+        event: The id of the event to collect at, if chosen.
 
     Returns:
         The order, and whether it is new.
@@ -82,7 +132,9 @@ def place_order(
     if problems:
         raise ValidationError({"lines": problems})
 
-    order = Order.objects.create(user=user, key=key, remark=remark)
+    order = Order.objects.create(
+        user=user, key=key, remark=remark, event=_chosen(event)
+    )
     lines = []
     for row in rows:
         variant = variants[row["variant"]]

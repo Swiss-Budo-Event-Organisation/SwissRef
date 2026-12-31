@@ -200,5 +200,20 @@
     "reasonHelp": "Die bestellende Person erhält ihn per E-Mail.",
     "reasonNeeded": "Gib einen Grund an.",
     "failed": "Das hat nicht geklappt. Versuche es erneut."
+  },
+  "collection": {
+    "title": "Abholung aus dem Shop",
+    "mark": "Bestellungen können an diesem Anlass abgeholt werden",
+    "until": "Letzter Tag zur Auswahl",
+    "untilHelp": "Leer: wählbar bis zum Anlass.",
+    "saved": "Gespeichert.",
+    "orders": "Bestellungen für diesen Anlass",
+    "packingList": "Packliste ({{format}})",
+    "label": "Abholanlass",
+    "none": "Noch nicht gewählt",
+    "any": "Alle Anlässe",
+    "lost": "{{event}} ist kein Abholanlass mehr. Wähle einen anderen.",
+    "at": "Abholung: {{event}}",
+    "later": "Du kannst ihn auch später wählen oder ändern, bis die Bestellung in Bearbeitung ist."
   }
 }

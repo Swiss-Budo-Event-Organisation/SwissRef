@@ -104,7 +104,7 @@ def notify_ready(ids: Iterable[int]) -> None:
             pk__in=ids, status=Order.Status.IN_PROGRESS, ready_sent=False
         )
         .exclude(pk__in=waiting.values("order_id"))
-        .select_related("user__account")
+        .select_related("user__account", "event__shop_collection")
         .prefetch_related("lines")
     )
     if not ready:

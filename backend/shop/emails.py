@@ -10,6 +10,7 @@ from django.utils.translation import gettext_lazy as _
 
 from accounts.models import user_language
 from accounts.users import display_name
+from shop.collection import is_collection
 from shop.models import Order
 
 
@@ -74,7 +75,13 @@ def order_ready(order: Order) -> None:
         if line.outstanding:
             line.pieces = line.outstanding
             lines.append(line)
-    _send(order, "order_ready", _("Your order %(number)s is ready"), lines=lines)
+    _send(
+        order,
+        "order_ready",
+        _("Your order %(number)s is ready"),
+        lines=lines,
+        event=order.event if is_collection(order.event) else None,
+    )
 
 
 def order_cancelled(order: Order, lines: list, reason: str) -> None:

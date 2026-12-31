@@ -12,6 +12,8 @@ import EventSummary from "./EventSummary";
 import EventGrades from "../../Grades/components/EventGrades";
 import OwnAccommodation from "./OwnAccommodation";
 import ExpenseForm from "./ExpenseForm";
+import EventCollection from "../../Shop/components/EventCollection";
+import { MARK_COLLECTION, useHasPermission } from "../../../hooks/usePermissions";
 import AuditLog from "../../AuditLog/components/AuditLog";
 import { EVENT_LOG_TYPES } from "../../AuditLog/utils/AuditLog";
 
@@ -31,6 +33,7 @@ function Structure({ count, children }: { count: number; children: ReactNode }) 
 function EventContent({ event }: { event: EventType }) {
     const { t } = useTranslation(["events", "common"]);
     useRecordTitle(event.name);
+    const marks = useHasPermission(MARK_COLLECTION) === true;
     const competitions = event.competitions ?? [];
     return (
         <>
@@ -66,6 +69,7 @@ function EventContent({ event }: { event: EventType }) {
                 </Structure>
             )}
             <EventGrades event={event.id} />
+            {marks && <EventCollection event={event.id} />}
             <AuditLog className="mt-4" target={`competition.event:${event.id}`} types={EVENT_LOG_TYPES} />
             {/* Those who see the details page find it there. */}
             {event.can_download_expenses && !event.can_view_details && <ExpenseForm event={event.id} />}

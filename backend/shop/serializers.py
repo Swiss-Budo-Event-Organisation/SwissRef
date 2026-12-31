@@ -14,7 +14,9 @@ from rest_framework import serializers
 
 import audit
 from accounts.users import display_name
+from shop.collection import is_collection
 from shop.models import Category
+from shop.models import CollectionPoint
 from shop.models import Delivery
 from shop.models import DeliveryLine
 from shop.models import Item
@@ -429,6 +431,7 @@ class OrderLineSerializer(serializers.ModelSerializer):
 
 class OrderSerializer(serializers.ModelSerializer):
     lines = OrderLineSerializer(many=True, read_only=True)
+    event = serializers.SerializerMethodField()
     # Of what is not cancelled.
     total = serializers.SerializerMethodField()
 
@@ -438,11 +441,32 @@ class OrderSerializer(serializers.ModelSerializer):
             "id",
             "status",
             "remark",
+            "event",
             "cancel_reason",
             "created",
             "total",
             "lines",
         ]
+
+    def get_event(self, order: Order) -> dict | None:
+        """Give the event chosen for collecting.
+
+        Args:
+            order: The order, with its event and collection point loaded.
+
+        Returns:
+            The id, name and start of the event, and whether orders can still
+            be collected there; None if none was chosen.
+        """
+        event = order.event
+        if event is None:
+            return None
+        return {
+            "id": event.pk,
+            "name": event.name,
+            "start": event.start,
+            "available": is_collection(event),
+        }
 
     def get_total(self, order: Order) -> str:
         """Add up what is not cancelled.
@@ -471,6 +495,7 @@ class NewOrderSerializer(serializers.Serializer):
     key = serializers.UUIDField()
     remark = serializers.CharField(allow_blank=True, default="", max_length=500)
     lines = NewOrderLineSerializer(many=True, allow_empty=False, max_length=MAX_LINES)
+    event = serializers.IntegerField(required=False, allow_null=True, default=None)
 
     def create(self, validated_data: dict) -> Order:
         """Place the order.
@@ -486,6 +511,7 @@ class NewOrderSerializer(serializers.Serializer):
             validated_data["key"],
             validated_data["remark"],
             validated_data["lines"],
+            validated_data["event"],
         )
         return order
 
@@ -603,3 +629,25 @@ class MadeToOrderSerializer(serializers.ModelSerializer):
             The pieces.
         """
         return line.outstanding - line.reserved
+
+
+class OrderEventSerializer(serializers.Serializer):
+    event = serializers.IntegerField(allow_null=True)
+
+
+class CollectionEventSerializer(serializers.ModelSerializer):
+    """A collection event as it is chosen from."""
+
+    id = serializers.IntegerField(source="event_id")
+    name = serializers.CharField(source="event.name")
+    start = serializers.DateTimeField(source="event.start")
+
+    class Meta:
+        model = CollectionPoint
+        fields = ["id", "name", "start", "order_until"]
+
+
+class CollectionPointSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CollectionPoint
+        fields = ["order_until"]

@@ -200,5 +200,20 @@
     "reasonHelp": "La personne qui a commandé le reçoit par e-mail.",
     "reasonNeeded": "Indiquez un motif.",
     "failed": "Cela n’a pas fonctionné. Réessayez."
+  },
+  "collection": {
+    "title": "Retrait de la boutique",
+    "mark": "Les commandes peuvent être retirées à cette manifestation",
+    "until": "Dernier jour pour la choisir",
+    "untilHelp": "Vide : elle peut être choisie jusqu’à la manifestation.",
+    "saved": "Enregistré.",
+    "orders": "Commandes pour cette manifestation",
+    "packingList": "Liste de colisage ({{format}})",
+    "label": "Manifestation de retrait",
+    "none": "Pas encore choisie",
+    "any": "Toutes les manifestations",
+    "lost": "{{event}} n’est plus une manifestation de retrait. Choisissez-en une autre.",
+    "at": "Retrait : {{event}}",
+    "later": "Vous pouvez aussi la choisir ou la changer plus tard, tant que la commande n’est pas en cours."
   }
 }
