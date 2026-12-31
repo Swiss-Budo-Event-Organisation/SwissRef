@@ -4,6 +4,71 @@ All notable changes to SwissRef are listed here. Versions follow [Semantic Versi
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.0](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/compare/v1.0.1...v1.1.0) (2026-12-31)
+
+### ⚠ BREAKING CHANGES
+
+* **backend:** the API no longer offers GET events/, POST competition/,
+  competition/<id>/, competition/<id>/applications/, applications/<id>/,
+  applications/<id>/manage/, profiles/<id>/, locations/<id>/, licenses/<id>/
+  and POST licenses/.
+
+  * refactor(backend): keep the public profile endpoint
+
+  profiles/<id>/ is needed for a coming view to edit any user. The smoke test
+  of the production stack asks an endpoint that still exists.
+
+### Added
+
+* add an imprint and privacy page with the operator's details set per deployment ([#271](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/271)) ([16a9ec9](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/16a9ec9eb13f5725cb43c071154c406d0d30acdd))
+* add the shop catalogue screens ([#289](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/289)) ([c5b3640](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/c5b36400176dc9c90e3da2d15c9bb46a83802873))
+* **backend:** add the shop catalogue ([#287](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/287)) ([0ac6c4d](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/0ac6c4dd7b0825dc06b807440d8637c3cf0d8638))
+* collect shop orders at events and export packing lists ([#294](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/294)) ([40ce3fb](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/40ce3fb6589991f1d0baf9efb387e1bc9def526d))
+* filter the shop stock in pages and change several sizes at once ([#296](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/296)) ([7d44ebc](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/7d44ebc2473e2a1041a4c38c1aa8877b984cf650))
+* give the shop its own operator and the packing list the SBEO design ([#297](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/297)) ([71a6123](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/71a612376bf28938786390e97a020d216a03b091))
+* keep stock of the shop's items ([#290](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/290)) ([0939b64](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/0939b64dabed5b4b1eec65c7197e03ceca5aca77))
+* mark shop items out of stock and update availability on bookings ([#295](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/295)) ([1c52fc1](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/1c52fc1f2848fb5c069a381379b72f61e0424e2f))
+* order items of the shop ([#292](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/292)) ([7ae58ed](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/7ae58edf81882c47c01d700255778f69c16460ba))
+* process orders of the shop ([#293](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/293)) ([1db2af9](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/1db2af916d6915ccc853802238713bbb1ced3e57))
+* **shop:** connect invoicing to Cycle Invoice ([#310](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/310)) ([064e1ee](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/064e1eef782de06f4536a5f37456501eeaf8721d))
+* **shop:** open the shop to every user and announce new orders ([#301](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/301)) ([d77e55c](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/d77e55c8c52cbe00803b640c56a5d2f870ac0d90))
+* **shop:** record what is to be invoiced and export it ([#299](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/299)) ([0c0b56d](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/0c0b56d9cae6169f246c6504191488e6f2f45f54))
+
+### Fixed
+
+* **backend:** freshen up the look of the expense form PDF ([#298](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/298)) ([918e600](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/918e600cc959847cc53b193285b0441613a5737b))
+* **backend:** print letters such as Ł and ć on the expense form ([#300](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/300)) ([54813c0](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/54813c059ef7cceecdf97abca610f877ce15d661))
+* **deploy:** have browsers revalidate index.html and the service worker ([#284](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/284)) ([8c03105](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/8c03105d5d37a54d30da44d6006715a5c9a9c064))
+* drop the fixed version tag from the frontend dev image ([#311](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/311)) ([a7d78e5](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/a7d78e578b545b8f885d25e7cb70eba184d3494f))
+* **frontend:** forget loaded data when another user takes over ([#285](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/285)) ([e36f590](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/e36f59012a160734849fea77361a6a77a90a970f))
+* **frontend:** refresh what a save changes and show it at once ([#286](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/286)) ([12d1426](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/12d14266997d52440242e70e45b533f0d938fd43))
+* **frontend:** show all date fields in the language's format ([#291](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/291)) ([19246fe](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/19246fe0768809fecb3a6e9aaf3371a641def685))
+* refuse to confirm a referee's change once the amounts have changed ([#309](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/309)) ([6d6b5e5](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/6d6b5e5e4549ccacf4e212d8c6c64bf39f9c3b94))
+* refuse to confirm expenses whose amounts have changed ([#302](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/302)) ([cdda04c](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/cdda04c41e6ae624d3ff94e7defb3768a2c86905))
+* remove the calendar link when an account is deleted ([#303](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/303)) ([44735f2](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/44735f21dfff2f94b361f8eb3aa65df68a345907))
+* rename the Commission group to System Administrators ([#315](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/315)) ([70ffb03](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/70ffb03ac5103523107d0dd1323f371ea85b1d99))
+* **shop:** choose the pick-up event from a dropdown ([#313](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/313)) ([33cb17c](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/33cb17cea2fc6a2b0634bdf376d17cedc63f45c4))
+* **shop:** say nothing of VAT for prices without it ([#314](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/314)) ([73ccf27](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/73ccf27dde2773b764fbdd8ca97c73c73cb39608))
+
+### Changed
+
+* **backend:** check each permission once ([#272](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/272)) ([511c420](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/511c420faced0b0dfaff9a7acb70bb4a48c65dc1))
+* **backend:** combine overlapping serializers ([#280](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/280)) ([d99b5cc](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/d99b5cc21ae46cfc60ce315e6952211804f0407a))
+* **backend:** load the assignment grid's picks in one go when saving ([#275](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/275)) ([3488fef](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/3488fefe92e6f80e63ab45a6358ead681bd8adb4))
+* **backend:** remove API endpoints the app does not call ([#273](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/273)) ([56d6b64](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/56d6b643d3f0dc60b87b283b268282e27fa84231))
+* **deploy:** run three Gunicorn workers by default ([#283](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/283)) ([35c818f](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/35c818f6dcfd5a2fdf3ca57d772a9edb30f0361a))
+* **frontend:** share the load error, error summary, search field and restricted page ([#274](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/274)) ([29f9a47](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/29f9a4728c9b5fcccb84e4f3d26c61ef16ff77d5))
+
+### Dependencies
+
+* **deps-dev:** bump minimatch from 11.0.12 to 11.0.31 in /frontend ([#288](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/288)) ([b90b8fc](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/b90b8fc0d5f3cbfd119f33d21bdd550de816d27a))
+* **deps-dev:** leave npm out of the release tooling ([#282](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/282)) ([497c653](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/497c6538d3c8d407eae44e862a1ca7778c7b0e29))
+* **deps:** bump altcha in /frontend in the minor-and-patch group ([#270](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/270)) ([c69d791](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/c69d7911cf64f90b01f3e9666165e272f9a6852d))
+* **deps:** bump postgres from 19 to 19 ([#277](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/277)) ([73de047](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/73de0475202f64bb0913f0d722860226ddf3a02b))
+* **deps:** bump the minor-and-patch group in /backend with 2 updates ([#278](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/278)) ([2a21392](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/2a21392887b57c74ca46c735174c185c6695751e))
+* **deps:** bump the minor-and-patch group in /frontend with 10 updates ([#279](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/279)) ([928904d](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/928904d0e5b83298d388d578c29d25a4a17b0709))
+* **deps:** bump valkey/valkey from 9.2.2-alpine to 9.2.2-alpine ([#276](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/276)) ([a21adcc](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/a21adcc2d487f55969adbfed407bb90addd376d0))
+
 ## [1.0.1](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/compare/v1.0.0...v1.0.1) (2026-12-23)
 
 ### Fixed
