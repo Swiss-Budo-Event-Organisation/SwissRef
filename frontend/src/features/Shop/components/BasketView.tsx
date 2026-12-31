@@ -15,6 +15,9 @@ import { formatPrice, localized, orderable } from "../utils/Shop";
 import { eventLabel } from "../utils/Collection";
 import NoCollectionEvents from "./NoCollectionEvents";
 
+// The choice to say later where to collect.
+const LATER = "later";
+
 /** What the user is about to order, and placing the order. */
 function BasketView() {
     const { t } = useTranslation(["shop", "common"]);
@@ -56,6 +59,10 @@ function BasketView() {
 
     const change = (at: number, quantity: number) =>
         saveBasket(basket.lines.map((line, index) => (index === at ? { ...line, quantity } : line)));
+
+    // Empty until answered, and again when the event chosen is gone.
+    let answered = event === null ? LATER : "";
+    if (events.data?.some((entry) => entry.id === event)) answered = String(event);
 
     async function submit(submitted: FormEvent) {
         submitted.preventDefault();
@@ -136,22 +143,26 @@ function BasketView() {
             {events.data && events.data.length > 0 && (
                 <Card className="mb-3 col-md-8 col-lg-6" border={errors.event ? "danger" : "primary"}>
                     <Card.Body>
-                        <fieldset aria-describedby="order-event-help">
-                            <legend className="h5">{t("collection.question")}</legend>
-                            {[...events.data, null].map((entry) => (
-                                <Form.Check
-                                    key={entry?.id ?? "later"}
-                                    type="radio"
-                                    name="order-event"
-                                    id={`order-event-${entry?.id ?? "later"}`}
-                                    label={entry ? eventLabel(entry) : t("collection.chooseLater")}
-                                    checked={event === (entry?.id ?? null)}
-                                    onChange={() => setEvent(entry?.id ?? null)}
-                                    isInvalid={Boolean(errors.event)}
-                                    required
-                                />
-                            ))}
-                        </fieldset>
+                        <Form.Group controlId="order-event">
+                            <Form.Label className="h5">{t("collection.question")}</Form.Label>
+                            <Form.Select
+                                value={answered}
+                                onChange={(e) => setEvent(e.target.value === LATER ? null : Number(e.target.value))}
+                                isInvalid={Boolean(errors.event)}
+                                aria-describedby="order-event-help"
+                                required
+                            >
+                                <option value="" disabled>
+                                    {t("common:select.choose")}
+                                </option>
+                                <option value={LATER}>{t("collection.chooseLater")}</option>
+                                {events.data.map((entry) => (
+                                    <option key={entry.id} value={entry.id}>
+                                        {eventLabel(entry)}
+                                    </option>
+                                ))}
+                            </Form.Select>
+                        </Form.Group>
                         <Form.Text id="order-event-help" muted>
                             {t("collection.later")}
                         </Form.Text>
