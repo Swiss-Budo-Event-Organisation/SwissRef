@@ -295,6 +295,7 @@ class StockSerializer(serializers.ModelSerializer):
     name_de = serializers.CharField(source="item.name_de", read_only=True)
     name_fr = serializers.CharField(source="item.name_fr", read_only=True)
     state = serializers.CharField(source="item.state", read_only=True)
+    category = serializers.IntegerField(source="item.category_id", read_only=True)
 
     class Meta:
         model = Variant
@@ -305,6 +306,7 @@ class StockSerializer(serializers.ModelSerializer):
             "name_de",
             "name_fr",
             "state",
+            "category",
             "size",
             "active",
             "on_hand",
@@ -314,6 +316,53 @@ class StockSerializer(serializers.ModelSerializer):
             "expected_on",
         ]
         read_only_fields = ["item", "size", "active", "on_hand", "reserved", "waiting"]
+
+
+# The most sizes changed at once.
+MAX_BULK = 1000
+
+
+class StockBulkSerializer(serializers.Serializer):
+    """The minimum or expected date of several sizes; what is left out stays."""
+
+    variants = serializers.ListField(
+        child=serializers.IntegerField(), allow_empty=False, max_length=MAX_BULK
+    )
+    minimum = serializers.IntegerField(required=False, min_value=0, max_value=100000)
+    expected_on = serializers.DateField(required=False, allow_null=True)
+
+    def validate(self, attrs: dict) -> dict:
+        """Look the sizes up together and see that something is to be set.
+
+        Args:
+            attrs: The values sent.
+
+        Returns:
+            The values, with the variants.
+
+        Raises:
+            ValidationError: If there is nothing to set, or no stock is kept
+                of one of the sizes.
+        """
+        fields = [name for name in ("minimum", "expected_on") if name in attrs]
+        if not fields:
+            raise serializers.ValidationError(_("Choose what to change."))
+        ids = set(attrs["variants"])
+        variants = list(_stocked().select_related("item").filter(pk__in=ids))
+        if len(variants) != len(ids):
+            raise serializers.ValidationError(
+                _("No stock is kept of one of these sizes.")
+            )
+        return {**attrs, "variants": variants, "fields": fields}
+
+    def save(self) -> None:
+        """Set the values on all of the sizes."""
+        fields = self.validated_data["fields"]
+        variants = self.validated_data["variants"]
+        for variant in variants:
+            for name in fields:
+                setattr(variant, name, self.validated_data[name])
+        audit.bulk_save(variants, fields)
 
 
 def _stocked() -> QuerySet:

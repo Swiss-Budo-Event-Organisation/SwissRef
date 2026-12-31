@@ -86,8 +86,6 @@
     "forbidden": "Du darfst das Lager nicht sehen.",
     "delivery": "Lieferung erfassen",
     "correction": "Bestand korrigieren",
-    "restock": "Nachzubestellen",
-    "nothingToRestock": "Nichts liegt unter dem Mindestbestand.",
     "missing": "{{count}} fehlen",
     "all": "Alle Grössen",
     "empty": "Es gibt noch nichts, was an Lager gehalten wird.",
@@ -232,5 +230,28 @@
     "label": "Artikel suchen",
     "placeholder": "Name, Beschreibung oder Kategorie",
     "none": "Nichts gefunden."
+  },
+  "bulk": {
+    "search": "Lager durchsuchen",
+    "searchPlaceholder": "Artikel, Grösse oder Kategorie",
+    "all": "Alle Grössen",
+    "restock": "Nachzubestellen ({{count}})",
+    "noneFree": "Nichts frei",
+    "selected_one": "{{count}} ausgewählt",
+    "selected_other": "{{count}} ausgewählt",
+    "selectAll": "Alle {{count}} des Filters auswählen",
+    "clear": "Auswahl aufheben",
+    "change": "Auswahl ändern",
+    "select": "{{name}} auswählen",
+    "pageSize": "Pro Seite",
+    "previous": "Vorherige Seite",
+    "next": "Nächste Seite",
+    "page": "Seite {{page}} von {{pages}}",
+    "title_one": "{{count}} Grösse ändern",
+    "title_other": "{{count}} Grössen ändern",
+    "setMinimum": "Mindestbestand setzen",
+    "setExpected": "Erwartete Lieferung setzen",
+    "expectedHelp": "Leer lassen, um das Datum zu entfernen.",
+    "nothing": "Wähle, was geändert werden soll."
   }
 }

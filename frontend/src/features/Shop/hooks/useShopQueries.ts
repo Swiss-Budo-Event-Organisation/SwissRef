@@ -21,6 +21,7 @@ import {
     getStock,
     saveStockSettings,
     StockSettings,
+    saveStockBulk,
 } from "../utils/Stock";
 import { actOnOrder, getMadeToOrder, getManagedOrders, OrderAction, OrderFilter } from "../utils/Processing";
 import { cancelOrder, getOrders, NewOrder, Pieces, placeOrder, setOrderEvent } from "../utils/Orders";
@@ -125,6 +126,12 @@ export function useBookCorrectionMutation() {
 
 export function useStockSettingsMutation(id: number) {
     return useStockMutation((data: StockSettings) => saveStockSettings(id, data));
+}
+
+export function useStockBulkMutation() {
+    return useStockMutation(({ variants, ...settings }: { variants: number[] } & Partial<StockSettings>) =>
+        saveStockBulk(variants, settings),
+    );
 }
 
 /** The orders of the user. */

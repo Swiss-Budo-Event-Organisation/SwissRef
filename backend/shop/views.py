@@ -51,6 +51,7 @@ from shop.serializers import NewOrderSerializer
 from shop.serializers import OrderEventSerializer
 from shop.serializers import OrderSerializer
 from shop.serializers import ShopCancelSerializer
+from shop.serializers import StockBulkSerializer
 from shop.serializers import StockCorrectionSerializer
 from shop.serializers import StockSerializer
 from shop.serializers import VatRateSerializer
@@ -158,6 +159,28 @@ class StockDetailView(generics.UpdateAPIView):
     serializer_class = StockSerializer
     permission_classes = [StockPermissions]
     http_method_names = ["patch", "options"]
+
+
+class StockBulkPermissions(StockPermissions):
+    """Changing several sizes changes them, though it is sent as POST."""
+
+    perms_map = {
+        **StockPermissions.perms_map,
+        "POST": ["shop.change_variant"],
+    }
+
+
+class StockBulkView(generics.GenericAPIView):
+    queryset = Variant.objects.all()
+    serializer_class = StockBulkSerializer
+    permission_classes = [StockBulkPermissions]
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Set the minimum or expected date of several sizes at once."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class DeliveryListView(generics.ListCreateAPIView):

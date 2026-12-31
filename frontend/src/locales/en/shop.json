@@ -86,8 +86,6 @@
     "forbidden": "You are not allowed to see the stock.",
     "delivery": "Book delivery",
     "correction": "Correct stock",
-    "restock": "To restock",
-    "nothingToRestock": "Nothing is below its minimum.",
     "missing": "{{count}} missing",
     "all": "All sizes",
     "empty": "There is nothing to keep in stock yet.",
@@ -232,5 +230,28 @@
     "label": "Search items",
     "placeholder": "Name, description or category",
     "none": "Nothing matches."
+  },
+  "bulk": {
+    "search": "Search the stock",
+    "searchPlaceholder": "Item, size or category",
+    "all": "All sizes",
+    "restock": "To restock ({{count}})",
+    "noneFree": "Nothing free",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "selectAll": "Select all {{count}} shown by the filter",
+    "clear": "Clear selection",
+    "change": "Change selected",
+    "select": "Select {{name}}",
+    "pageSize": "Per page",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {{page}} of {{pages}}",
+    "title_one": "Change {{count}} size",
+    "title_other": "Change {{count}} sizes",
+    "setMinimum": "Set the minimum stock",
+    "setExpected": "Set the expected delivery",
+    "expectedHelp": "Leave empty to remove the date.",
+    "nothing": "Choose what to change."
   }
 }
