@@ -91,6 +91,8 @@ class VariantSerializer(serializers.ModelSerializer):
 class ItemSerializer(serializers.ModelSerializer):
     # In the order they are listed in. Without any, the item has no sizes.
     variants = VariantSerializer(many=True, required=False)
+    # Whether the shop says that the price includes VAT.
+    with_vat = serializers.SerializerMethodField()
 
     class Meta:
         model = Item
@@ -108,6 +110,7 @@ class ItemSerializer(serializers.ModelSerializer):
             "info_fr",
             "price",
             "vat_rate",
+            "with_vat",
             "state",
             "personalised",
             "personalisation_label",
@@ -117,6 +120,17 @@ class ItemSerializer(serializers.ModelSerializer):
             "made_to_order",
             "variants",
         ]
+
+    def get_with_vat(self, item: Item) -> bool:
+        """Whether the price of the item includes VAT.
+
+        Args:
+            item: The item, with its VAT rate loaded.
+
+        Returns:
+            Whether its rate is above 0 %.
+        """
+        return item.vat_rate.rate > 0
 
     def validate_variants(self, rows: list[dict]) -> list[dict]:
         """Allow sizes or one variant without a size, each size once.

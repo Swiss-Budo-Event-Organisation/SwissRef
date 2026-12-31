@@ -33,6 +33,7 @@ const SHIRT: Item = {
     info_fr: "",
     price: "40.00",
     vat_rate: 1,
+    with_vat: true,
     state: "available",
     personalised: true,
     personalisation_label: "Your name",
@@ -156,6 +157,23 @@ describe("ordering", () => {
         await waitFor(() => expect(stored()).toBeNull());
     });
 
+    it("says nothing of VAT for prices without it", async () => {
+        localStorage.setItem(
+            "shopBasket.5",
+            JSON.stringify({ key: "k1", lines: [{ variant: 12, quantity: 1, personalisation: "Nina" }] }),
+        );
+        answer({ items: [{ ...SHIRT, with_vat: false }] });
+        show(
+            <>
+                <ItemDetail pk={1} />
+                <BasketView />
+            </>,
+        );
+        await screen.findByRole("button", { name: "Place order" });
+        await screen.findByRole("button", { name: "Add to basket" });
+        expect(screen.queryByText("incl. VAT")).not.toBeInTheDocument();
+    });
+
     it("asks where to collect before placing, which may be left for later", async () => {
         const user = userEvent.setup();
         localStorage.setItem(
@@ -164,13 +182,13 @@ describe("ordering", () => {
         );
         answer({ events: [CUP] });
         const { container } = show(<BasketView />);
-        await screen.findByRole("group", { name: "Where do you collect your order?" });
+        const where = await screen.findByRole("combobox", { name: "Where do you collect your order?" });
         const place = screen.getByRole("button", { name: "Place order" });
         await user.click(place);
         expect(api.post).not.toHaveBeenCalled();
         expect(screen.getAllByText("Choose where to collect, or “Choose later”.")[0]).toBeVisible();
         await expectNoAxeViolations(container);
-        await user.click(screen.getByLabelText(/^Cup,/));
+        await user.selectOptions(where, "4");
         await user.click(place);
         expect(api.post).toHaveBeenLastCalledWith("/api/shop/orders/", expect.objectContaining({ event: 4 }));
     });
