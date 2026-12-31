@@ -54,6 +54,7 @@ function BasketView() {
         return { ...line, item, name, orderable: item !== undefined && orderable(item) && variant?.active === true };
     });
     const blocked = lines.some((line) => !line.orderable);
+    const withVat = lines.some((line) => line.orderable && line.item?.with_vat);
     const total = lines.reduce((sum, line) => sum + (line.orderable ? Number(line.item?.price) * line.quantity : 0), 0);
 
     const change = (at: number, quantity: number) =>
@@ -135,8 +136,8 @@ function BasketView() {
                 ))}
             </ListGroup>
             <p className="fs-5">
-                {t("order.total", { total: formatPrice(total.toFixed(2)) })}{" "}
-                <span className="fs-6 text-body-secondary">{t("inclVat")}</span>
+                {t("order.total", { total: formatPrice(total.toFixed(2)) })}
+                {withVat && <span className="fs-6 text-body-secondary"> {t("inclVat")}</span>}
             </p>
             {events.data?.length === 0 && <NoCollectionEvents />}
             {events.data && events.data.length > 0 && (
