@@ -1,10 +1,10 @@
-# SwissRef v1.0.0 – Deployment on a VPS
+# SwissRef – Deployment on a VPS
 
-This guide deploys release `v1.0.0` on one VPS with two domains: the frontend on `ref.example.org` and the backend (API, admin) on `api.example.org`. Replace both with the real domains. For the one-domain setup with the published images, see [Deployment in the README](../README.md#deployment).
+This guide deploys the [latest release](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/releases/latest) on one VPS. Wherever it says `X.Y.Z`, use that release's version number. The guide uses two domains: the frontend on `ref.example.org` and the backend (API, admin) on `api.example.org`. Replace both with the real domains. For the one-domain setup with the published images, see [Deployment in the README](../README.md#deployment).
 
 ## Overview
 
-SwissRef runs as one Docker Compose stack on the VPS, built from the release tag `v1.0.0`. Caddy is the only public entry point and gets the HTTPS certificates for both domains automatically.
+SwissRef runs as one Docker Compose stack on the VPS, built from the release tag `vX.Y.Z`. Caddy is the only public entry point and gets the HTTPS certificates for both domains automatically.
 
 > **Important:** with two domains, the frontend image must be **built on the server** (`--build`). The published `swissref-frontend` image is built for the one-domain setup and would call the API on `ref.example.org`, where it doesn't exist.
 
@@ -69,7 +69,7 @@ No MX record is needed for sending; it only matters if replies to the sender add
 Clone exactly the release tag into `/opt/swissref` and create the settings file from the template.
 
 ```sh
-sudo git clone --branch v1.0.0 --depth 1 \
+sudo git clone --branch vX.Y.Z --depth 1 \
   https://github.com/Swiss-Budo-Event-Organisation/SwissRef.git /opt/swissref
 sudo chown -R $USER: /opt/swissref
 cd /opt/swissref
@@ -106,7 +106,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 | awk 'NF {printf "
 **The file** (replace every `<…>`; keep the lines on one line each, no quotes needed):
 
 ```sh
-SWISSREF_VERSION=1.0.0
+SWISSREF_VERSION=X.Y.Z
 
 # Leave CADDYFILE unset: the Caddyfile is mounted from its place in the clone.
 
@@ -168,6 +168,8 @@ SHOP_ORGANISATION_UID=CHE-000.000.000
 If any of them is set, the imprint names this organisation as the one running the shop, and the footer of the shop's packing list shows these details only, leaving out the empty ones. Otherwise the footer shows the name, address and e-mail address of the operator above.
 
 Have the text of the privacy notice checked before going live. It describes what the software does; you have to know and, where needed, add what only you know, such as your hosting and e-mail providers, the countries they process data in, and how long you keep backups and server logs.
+
+**Push notifications** stay off until the server has a key pair. To turn them on, follow [Push notifications in the README](../README.md#push-notifications), after the first start or before it.
 
 ## 5. SMTP settings
 
@@ -235,15 +237,17 @@ The test mail must arrive, and not in spam. If the command hangs or fails, see T
 
 Tick these off before handing the system over.
 
-- [ ] `https://ref.example.org` shows the app with a valid certificate; the footer shows version 1.0.0
+- [ ] `https://ref.example.org` shows the app with a valid certificate; the footer shows the version you deployed
 - [ ] `http://ref.example.org` redirects to HTTPS
 - [ ] `https://api.example.org/admin/` opens the admin login, and the administrator can log in (or 403 from addresses outside `ADMIN_ALLOWED_IPS`, if set)
-- [ ] `https://api.example.org/` and `https://ref.example.org/api/` both answer 404 (expected: each domain serves only its own part)
+- [ ] `https://api.example.org/` answers 404, and `https://ref.example.org/api/` shows the frontend, not the API (expected: each domain serves only its own part)
 - [ ] In the browser's developer tools (Network tab) on `ref.example.org`, the API requests go to `api.example.org` and the console shows no CORS errors
 - [ ] Registering a test account sends the confirmation e-mail, and its link opens `https://ref.example.org`
 - [ ] Password reset of the test account sends an e-mail that works
 
 ## 9. After it works
+
+**Roles.** The first administrator can do everything. Give the others their rights by adding them to groups, in the app's user management or the admin: **Commission** for those who manage all events and users, and **Shop logistics** for those who run the shop. Every user can order in the shop already. The migrations add the Swiss VAT rates; check them in the admin before the first invoice.
 
 **HSTS.** Django and Caddy (for the frontend) start with a 60-second HSTS header, so a mistake with HTTPS is quickly undone. It covers subdomains too. Once everything in step 8 works, add this line to `.env.prod` and apply it with `up -d` (no `--build` needed):
 
@@ -251,7 +255,7 @@ Tick these off before handing the system over.
 SECURE_HSTS_SECONDS=31536000
 ```
 
-**Content Security Policy.** Caddy sends the frontend's policy as `Content-Security-Policy-Report-Only`, so a violation only shows in the browser's console (open the developer tools, log in, and visit the events, grades, expense sheet and downloads). When none is reported, change the header's name in the `Caddyfile` to `Content-Security-Policy` and run `up -d caddy`.
+**Content Security Policy.** Caddy sends the frontend's policy as `Content-Security-Policy-Report-Only`, so a violation only shows in the browser's console (open the developer tools, log in, and visit the events, grades, expense sheet, shop and downloads). When none is reported, change the header's name in `compose/production/caddy/Caddyfile` to `Content-Security-Policy` and run `docker compose --env-file .env.prod -f docker-compose.production.yml restart caddy` (`up -d` doesn't notice a changed file).
 
 **Admin behind a VPN (recommended).** The Django admin can change every user, group and permission, so keep it off the open internet even though its login asks for the second factor. Make it reachable only through a VPN: set `ADMIN_ALLOWED_IPS` in `.env.prod` to the address range your VPN gives its clients, then apply it with `up -d`:
 
@@ -264,25 +268,29 @@ Caddy then answers `/admin` with 403 for every other address; the app and the AP
 **Backups.** Back up the database daily, e.g. from cron, and copy the files off the server. Keep `.env.prod` in a safe place too (step 4).
 
 ```sh
+sudo install -d -m 700 -o $USER /var/backups/swissref   # once
 cd /opt/swissref
 docker compose --env-file .env.prod -f docker-compose.production.yml exec -T postgres \
-  pg_dump -U swissref -d swissref | gzip > /var/backups/swissref-$(date +%F).sql.gz
+  pg_dump -U swissref -d swissref | gzip > /var/backups/swissref/$(date +%F).sql.gz
 ```
 
 Use the `POSTGRES_USER` and `POSTGRES_DB` values from `.env.prod`. The `caddy_data` volume (certificates) needn't be backed up: Caddy gets new ones on its own.
 
 ## 10. Updates
 
-Check out the new tag, set the version, and rebuild. The migrations run on their own before the app starts. Read the release notes first and take a database backup.
+Check out the new tag, set the version, and rebuild. The migrations run on their own before the app starts. Read the release notes first, for breaking changes above all, and take a database backup.
 
 ```sh
 cd /opt/swissref
 git fetch --depth 1 origin tag vX.Y.Z
+git restore compose/production/caddy/Caddyfile   # drops your edit, see below
 git checkout vX.Y.Z
 # compare .env.prod with the new .env.prod.example for new settings
 nano .env.prod   # SWISSREF_VERSION=X.Y.Z
 docker compose --env-file .env.prod -f docker-compose.production.yml up -d --build
 ```
+
+If you enforced the Content Security Policy (step 9), change the header's name in the new `Caddyfile` again and run `restart caddy`.
 
 A change of `API_DOMAIN` or `DOMAIN` also needs `up -d --build`, since the frontend has the API address built in.
 
@@ -297,7 +305,7 @@ Most problems show in the logs: `docker compose --env-file .env.prod -f docker-c
 | `caddy` never starts | `django` isn't healthy (often a failed `migrate` or a wrong Postgres password) | `logs migrate django` |
 | Browser shows a certificate error; Caddy log shows ACME/challenge errors | DNS not pointing at the VPS (check AAAA too), or 80/443 blocked | Fix DNS or firewall, then `restart caddy` |
 | Django answers `Bad Request (400)` | Request for a host other than `DOMAIN`/`API_DOMAIN` | Check both values in `.env.prod` |
-| App loads, but login fails; Network tab shows requests to `ref.example.org/api/...` (404) | Frontend image built without `API_DOMAIN` (published image pulled, or no `--build`) | `up -d --build` |
+| App loads, but login fails; Network tab shows requests to `ref.example.org/api/...` that answer with the app's page or an error | Frontend image built without `API_DOMAIN` (published image pulled, or no `--build`) | `up -d --build` |
 | CORS errors in the browser console | `DOMAIN` differs from the address in the browser (e.g. `www.`) | Open exactly `https://ref.example.org`, or fix `DOMAIN` |
 | `sendtestemail` hangs, then times out | Outgoing SMTP port blocked by the VPS provider, or wrong port/TLS mode | Ask the provider; try 587 with `smtp+tls://` or 465 with `smtp+ssl://` |
 | `sendtestemail` fails with an authentication error | Wrong credentials, or special characters not URL-encoded | Encode as in step 5 |
