@@ -15,7 +15,9 @@ function CorrectionModal({ rows, onClose }: { rows: StockRow[]; onClose: () => v
     const [variant, setVariant] = useState("");
     const [quantity, setQuantity] = useState("");
     const [reason, setReason] = useState("");
+    const [change, setChange] = useState(false);
     const [errors, setErrors] = useState<FieldErrors>({});
+    const state = rows.find((row) => row.id === Number(variant))?.state;
 
     async function submit() {
         setErrors({});
@@ -24,6 +26,7 @@ function CorrectionModal({ rows, onClose }: { rows: StockRow[]; onClose: () => v
                 variant: Number(variant) || (null as unknown as number),
                 quantity: Number(quantity),
                 reason: reason.trim(),
+                ...(change && { available: state === "unavailable" }),
             });
             toast.success(t("correction.booked"));
             onClose();
@@ -44,7 +47,10 @@ function CorrectionModal({ rows, onClose }: { rows: StockRow[]; onClose: () => v
             <FormField id="correction-size" label={t("correction.size")} errors={errors.variant} required>
                 <Form.Select
                     value={variant}
-                    onChange={(e) => setVariant(e.target.value)}
+                    onChange={(e) => {
+                        setVariant(e.target.value);
+                        setChange(false);
+                    }}
                     isInvalid={Boolean(errors.variant)}
                 >
                     <option value="">{t("common:select.choose")}</option>
@@ -77,6 +83,15 @@ function CorrectionModal({ rows, onClose }: { rows: StockRow[]; onClose: () => v
                     isInvalid={Boolean(errors.reason)}
                 />
             </FormField>
+            {state && state !== "hidden" && (
+                <Form.Check
+                    type="checkbox"
+                    id="correction-availability"
+                    label={t(state === "unavailable" ? "correction.makeAvailable" : "correction.makeUnavailable")}
+                    checked={change}
+                    onChange={(e) => setChange(e.target.checked)}
+                />
+            )}
         </BookingModal>
     );
 }

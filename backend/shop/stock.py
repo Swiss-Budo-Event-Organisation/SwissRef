@@ -19,6 +19,7 @@ import audit
 from shop import emails
 from shop.models import Delivery
 from shop.models import DeliveryLine
+from shop.models import Item
 from shop.models import Order
 from shop.models import OrderLine
 from shop.models import StockCorrection
@@ -75,6 +76,7 @@ def allocate(variants: dict[int, Variant]) -> None:
     audit.bulk_save(
         variants.values(), ["on_hand", "expected_on", "reserved", "waiting"]
     )
+    _mark_out_of_stock(variants.values())
     notify_ready(
         {
             line.order_id
@@ -84,6 +86,40 @@ def allocate(variants: dict[int, Variant]) -> None:
             and not line.order.ready_sent
         }
     )
+
+
+def _mark_out_of_stock(variants: Iterable[Variant]) -> None:
+    """Set the items of the variants to out of stock, or back to available.
+
+    An item is out of stock while none of its active sizes has a piece free.
+    Unavailable and hidden items, and made-to-order ones, stay as they are.
+
+    Args:
+        variants: The variants whose stock changed, as saved.
+    """
+    ids = {v.item_id for v in variants if not v.item.made_to_order}
+    # Locked so that two bookings of different sizes see each other's.
+    items = list(
+        Item.objects.select_for_update()
+        .filter(pk__in=ids, state__in=Item.ORDERABLE)
+        .order_by("pk")
+    )
+    if not items:
+        return
+    sizes = Variant.objects.filter(item__in=items, active=True)
+    stocked = set(sizes.values_list("item_id", flat=True))
+    free = set(
+        sizes.filter(on_hand__gt=F("reserved")).values_list("item_id", flat=True)
+    )
+    changed = []
+    for item in items:
+        state = Item.State.AVAILABLE
+        if item.pk in stocked and item.pk not in free:
+            state = Item.State.OUT_OF_STOCK
+        if item.state != state:
+            item.state = state
+            changed.append(item)
+    audit.bulk_save(changed, ["state"])
 
 
 def notify_ready(ids: Iterable[int]) -> None:
@@ -171,17 +207,36 @@ def book_delivery(lines: list[dict], **fields: Any) -> Delivery:
         )
     audit.bulk_create(DeliveryLine, new)
     audit.bulk_save(arrived, ["reserved"])
+    _set_available(
+        {line.variant.item_id for line in new if not line.variant.item.made_to_order}
+    )
     allocate(variants)
     return delivery
 
 
+def _set_available(ids: set[int]) -> None:
+    """Make those of the items available that are unavailable.
+
+    Args:
+        ids: The ids of the items.
+    """
+    items = list(Item.objects.filter(pk__in=ids, state=Item.State.UNAVAILABLE))
+    for item in items:
+        item.state = Item.State.AVAILABLE
+    audit.bulk_save(items, ["state"])
+
+
 @transaction.atomic
-def book_correction(variant: Variant, quantity: int, **fields: Any) -> StockCorrection:
+def book_correction(
+    variant: Variant, quantity: int, available: bool | None = None, **fields: Any
+) -> StockCorrection:
     """Record a correction and apply it to the stock.
 
     Args:
         variant: The variant.
         quantity: What to add, or to take away if negative.
+        available: Whether to make the item available or unavailable as well;
+            None to leave that. A hidden item stays hidden.
         **fields: The other values of the correction.
 
     Returns:
@@ -195,5 +250,12 @@ def book_correction(variant: Variant, quantity: int, **fields: Any) -> StockCorr
     if variant.on_hand + quantity < 0:
         raise ValidationError({"quantity": [_("There is not that much in stock.")]})
     variant.on_hand += quantity
+    if available is True:
+        _set_available({variant.item_id})
+    elif available is False:
+        item = Item.objects.get(pk=variant.item_id)
+        if item.state in Item.ORDERABLE:
+            item.state = Item.State.UNAVAILABLE
+            item.save(update_fields=["state", "modified"])
     allocate(variants)
     return StockCorrection.objects.create(variant=variant, quantity=quantity, **fields)

@@ -15,7 +15,8 @@
   "state": {
     "available": "Verfügbar",
     "unavailable": "Zurzeit nicht verfügbar",
-    "hidden": "Ausgeblendet"
+    "hidden": "Ausgeblendet",
+    "out_of_stock": "Nicht an Lager"
   },
   "manage": {
     "intro": "Die Artikel und Kategorien des Shops.",
@@ -118,7 +119,9 @@
     "quantity": "Änderung",
     "quantityHelp": "Eine negative Zahl zieht ab.",
     "reason": "Grund",
-    "booked": "Bestand korrigiert."
+    "booked": "Bestand korrigiert.",
+    "makeAvailable": "Verfügbarkeit: Artikel wieder verfügbar machen",
+    "makeUnavailable": "Verfügbarkeit: Artikel auf zurzeit nicht verfügbar setzen"
   },
   "history": {
     "title": "Letzte Buchungen",
@@ -214,6 +217,9 @@
     "any": "Alle Anlässe",
     "lost": "{{event}} ist kein Abholanlass mehr. Wähle einen anderen.",
     "at": "Abholung: {{event}}",
-    "later": "Du kannst ihn auch später wählen oder ändern, bis die Bestellung in Bearbeitung ist."
+    "later": "Du kannst ihn auch später wählen oder ändern, bis die Bestellung in Bearbeitung ist.",
+    "noneMarked": "Noch ist kein Anlass für die Abholung markiert. Du kannst später unter «Meine Bestellungen» einen wählen.",
+    "howToMark": "Um einen zu markieren, öffne einen Anlass und schalte «Abholung aus dem Shop» ein.",
+    "toEvents": "Zu den Anlässen"
   }
 }

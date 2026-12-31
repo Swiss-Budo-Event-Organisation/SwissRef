@@ -15,7 +15,8 @@
   "state": {
     "available": "Disponible",
     "unavailable": "Momentanément indisponible",
-    "hidden": "Masqué"
+    "hidden": "Masqué",
+    "out_of_stock": "En rupture de stock"
   },
   "manage": {
     "intro": "Les articles et les catégories de la boutique.",
@@ -118,7 +119,9 @@
     "quantity": "Variation",
     "quantityHelp": "Un nombre négatif retire.",
     "reason": "Motif",
-    "booked": "Stock corrigé."
+    "booked": "Stock corrigé.",
+    "makeAvailable": "Disponibilité : rendre l’article à nouveau disponible",
+    "makeUnavailable": "Disponibilité : mettre l’article indisponible pour le moment"
   },
   "history": {
     "title": "Dernières écritures",
@@ -214,6 +217,9 @@
     "any": "Toutes les manifestations",
     "lost": "{{event}} n’est plus une manifestation de retrait. Choisissez-en une autre.",
     "at": "Retrait : {{event}}",
-    "later": "Vous pouvez aussi la choisir ou la changer plus tard, tant que la commande n’est pas en cours."
+    "later": "Vous pouvez aussi la choisir ou la changer plus tard, tant que la commande n’est pas en cours.",
+    "noneMarked": "Aucune manifestation n’est encore désignée pour le retrait. Vous pourrez en choisir une plus tard sous Mes commandes.",
+    "howToMark": "Pour en désigner une, ouvrez une manifestation et activez « Retrait de la boutique ».",
+    "toEvents": "Vers les manifestations"
   }
 }

@@ -39,7 +39,7 @@ def _problem(variant: Variant | None, row: dict) -> str | None:
     item = variant.item
     values = {"name": str(variant)}
     text = row["personalisation"]
-    if item.state != Item.State.AVAILABLE or not variant.active:
+    if item.state not in Item.ORDERABLE or not variant.active:
         return _("%(name)s is not available at the moment.") % values
     if row["price"] != item.price:
         return _("The price of %(name)s has changed. Check it and order again.") % (

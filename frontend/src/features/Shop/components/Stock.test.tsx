@@ -28,6 +28,7 @@ function row(id: number, extra: Partial<StockRow> = {}): StockRow {
         waiting: 0,
         minimum: 0,
         expected_on: null,
+        state: "available",
         ...extra,
     };
 }
@@ -126,6 +127,15 @@ describe("StockOverview", () => {
         await user.click(within(dialog).getByRole("button", { name: "Save" }));
         expect(api.post).toHaveBeenCalledWith("/api/shop/corrections/", { variant: 4, quantity: -9, reason: "Lost" });
         expect(await within(dialog).findByText("There is not that much in stock.")).toBeVisible();
+        // The availability changes only when asked for.
+        await user.click(within(dialog).getByLabelText("Availability: set the item to currently unavailable"));
+        await user.click(within(dialog).getByRole("button", { name: "Save" }));
+        expect(api.post).toHaveBeenLastCalledWith("/api/shop/corrections/", {
+            variant: 4,
+            quantity: -9,
+            reason: "Lost",
+            available: false,
+        });
     });
 
     it("sets the minimum and the expected date", async () => {

@@ -19,6 +19,7 @@ import { lineName, OrderLine, outstanding, Pieces, STATUS_COLOURS } from "../uti
 import { ManagedOrder, OrderAction, OrderFilter } from "../utils/Processing";
 import BookingModal from "./BookingModal";
 import CollectionSelect from "./CollectionSelect";
+import NoCollectionEvents from "./NoCollectionEvents";
 import { PackingListButtons } from "./EventCollection";
 
 /** Cancels pieces of an order with the reason its user is told. */
@@ -251,6 +252,7 @@ function ProcessOrders() {
                     </Form.Select>
                 </Form.Group>
             )}
+            {upcoming.data?.length === 0 && <NoCollectionEvents />}
             {event && (
                 <div className="d-flex flex-wrap gap-2 mb-3">
                     <PackingListButtons event={Number(event)} />

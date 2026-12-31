@@ -56,6 +56,9 @@ function ItemList() {
                                     {localized(item, "name")}
                                 </Card.Title>
                                 <span>{formatPrice(item.price)}</span>
+                                {item.state === "out_of_stock" && (
+                                    <Badge bg="secondary">{t("state.out_of_stock")}</Badge>
+                                )}
                                 {item.state === "unavailable" && (
                                     <Badge bg="warning" text="dark">
                                         {t("state.unavailable")}

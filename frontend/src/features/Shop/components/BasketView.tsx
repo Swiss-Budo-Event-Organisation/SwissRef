@@ -11,8 +11,9 @@ import { useFocusOnError } from "../../../hooks/useFocusOnError";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
 import { useCollectionEventsQuery, useItemsQuery, usePlaceOrderMutation } from "../hooks/useShopQueries";
 import { MAX_QUANTITY, saveBasket, useBasket } from "../utils/Basket";
-import { formatPrice, localized } from "../utils/Shop";
+import { formatPrice, localized, orderable } from "../utils/Shop";
 import CollectionSelect from "./CollectionSelect";
+import NoCollectionEvents from "./NoCollectionEvents";
 
 /** What the user is about to order, and placing the order. */
 function BasketView() {
@@ -46,7 +47,7 @@ function BasketView() {
         const item = items.data.find((entry) => entry.variants.some((variant) => variant.id === line.variant));
         const variant = item?.variants.find((entry) => entry.id === line.variant);
         const name = item && `${localized(item, "name")}${variant?.size ? ` (${variant.size})` : ""}`;
-        return { ...line, item, name, orderable: item?.state === "available" && variant?.active === true };
+        return { ...line, item, name, orderable: item !== undefined && orderable(item) && variant?.active === true };
     });
     const blocked = lines.some((line) => !line.orderable);
     const total = lines.reduce((sum, line) => sum + (line.orderable ? Number(line.item?.price) * line.quantity : 0), 0);
@@ -123,6 +124,7 @@ function BasketView() {
                 {t("order.total", { total: formatPrice(total.toFixed(2)) })}{" "}
                 <span className="fs-6 text-body-secondary">{t("inclVat")}</span>
             </p>
+            {events.data?.length === 0 && <NoCollectionEvents />}
             {events.data && events.data.length > 0 && (
                 <div className="mb-3 col-md-8 col-lg-6">
                     <CollectionSelect

@@ -23,7 +23,12 @@ export type Variant = {
     expected_on?: string | null;
 };
 
-export type ItemState = "available" | "unavailable" | "hidden";
+export type ItemState = "available" | "out_of_stock" | "unavailable" | "hidden";
+
+/** Whether the item can be ordered; what is out of stock is waited for. */
+export function orderable(item: { state: ItemState }): boolean {
+    return item.state === "available" || item.state === "out_of_stock";
+}
 
 export type Item = {
     id: number;

@@ -8,7 +8,12 @@ import { useCategoriesQuery, useItemsQuery } from "../hooks/useShopQueries";
 import { Category, categoryPath, categoryTree, formatPrice, ItemState, localized } from "../utils/Shop";
 import CategoryModal from "./CategoryModal";
 
-const STATE_VARIANTS: Record<ItemState, string> = { available: "success", unavailable: "warning", hidden: "secondary" };
+const STATE_VARIANTS: Record<ItemState, string> = {
+    available: "success",
+    out_of_stock: "info",
+    unavailable: "warning",
+    hidden: "secondary",
+};
 
 /** All items and categories, for those who keep the catalogue. */
 function ManageCatalogue() {
@@ -55,7 +60,10 @@ function ManageCatalogue() {
                             </span>
                         </span>
                         <span>{formatPrice(item.price)}</span>
-                        <Badge bg={STATE_VARIANTS[item.state]} text={item.state === "unavailable" ? "dark" : undefined}>
+                        <Badge
+                            bg={STATE_VARIANTS[item.state]}
+                            text={["out_of_stock", "unavailable"].includes(item.state) ? "dark" : undefined}
+                        >
                             {t(`state.${item.state}`)}
                         </Badge>
                     </ListGroup.Item>
