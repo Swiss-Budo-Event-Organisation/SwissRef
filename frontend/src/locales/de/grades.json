@@ -13,7 +13,7 @@
   },
   "page": {
     "steps": "Schritte",
-    "forbidden": "Nur die Admins, Hauptkampfrichter und Beobachter des Anlasses und Mitglieder der Kommission können die Anwesenheit öffnen, sobald der Wettkampf begonnen hat.",
+    "forbidden": "Nur die Admins, Hauptkampfrichter und Beobachter des Anlasses und Mitglieder der Systemadministration können die Anwesenheit öffnen, sobald der Wettkampf begonnen hat.",
     "loadFailed": "Die Anwesenheit konnte nicht geladen werden.",
     "back": "Zurück zum Anlass",
     "title": "Anwesenheit und Bewertungen"
@@ -25,7 +25,7 @@
     "yourPersonalNote": "Deine persönliche Notiz:",
     "adminNote": "Administrative Notiz",
     "adminNoteLabel": "Administrative Notiz:",
-    "adminNoteHelp": "Nur Admins, Hauptkampfrichter und Mitglieder der Kommission können sie lesen.",
+    "adminNoteHelp": "Nur Admins, Hauptkampfrichter und Mitglieder der Systemadministration können sie lesen.",
     "countsFor_one": "Zählt für die Prüfung: {{exams}}",
     "countsFor_other": "Zählt für die Prüfungen: {{exams}}",
     "title": "Bewertung für {{title}}",
@@ -101,12 +101,12 @@
     "submit": "Bewertungen speichern",
     "back": "Zurück zur Anwesenheit",
     "lockedShort": "(nur lesbar: vor mehr als vier Wochen erfasst)",
-    "locked": "Nur lesbar: vor mehr als vier Wochen erfasst. Nur Mitglieder der Kommission können es ändern."
+    "locked": "Nur lesbar: vor mehr als vier Wochen erfasst. Nur Mitglieder der Systemadministration können es ändern."
   },
   "notes": {
     "enteredBy": "Bewertung erfasst von {{name}}",
     "noteTo": "Notiz an {{name}}",
-    "feedbackHelp": "Der Kampfrichter, die Hauptkampfrichter, die Admins und Mitglieder der Kommission können sie lesen.",
+    "feedbackHelp": "Der Kampfrichter, die Hauptkampfrichter, die Admins und Mitglieder der Systemadministration können sie lesen.",
     "exam": "Prüfung",
     "licenseHelp": "Standardmässig die nächsthöhere Lizenz. Du kannst unter denen wählen, die du prüfst.",
     "licenseOnlyExaminers": "Nur Prüfende dieser Lizenz können die Prüfung erfassen.",

@@ -369,12 +369,12 @@ describe("Resetting the login security", () => {
     it("shows why a link could not be sent", async () => {
         managed = { ...MANAGED, security: { totp: false, recovery_codes: false, passkeys: 0 } };
         (api.post as Mock).mockRejectedValue(
-            apiError(403, { detail: "Only staff members may reset the login security of other users." }),
+            apiError(403, { detail: "Only System Administrators may reset the login security of other users." }),
         );
         const { user, dialog } = await openEdit();
         await user.click(dialog.getByRole("button", { name: "Send password link" }));
         await user.click(dialog.getByRole("button", { name: "Send" }));
-        expect(await dialog.findByRole("alert")).toHaveTextContent(/Only staff members/);
+        expect(await dialog.findByRole("alert")).toHaveTextContent(/Only System Administrators/);
     });
 
     it("cannot send a link without an e-mail address", async () => {

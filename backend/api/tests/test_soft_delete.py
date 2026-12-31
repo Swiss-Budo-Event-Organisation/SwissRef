@@ -92,7 +92,7 @@ class TestDeleteExamination(SoftDeleteTestCase):
 
     def test_marked_deleted(self):
         self.client.force_authenticate(
-            grant(make_user("commission"), "delete_examination")
+            grant(make_user("sysadmin"), "delete_examination")
         )
         response = self.client.delete(self.url())
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)

@@ -64,7 +64,7 @@ class MailPermissionTests(MailTestCase):
 
     def test_others_may_not(self):
         # Being a staff member is not enough, nor is a category's member group.
-        staff = make_user("commission", is_staff=True)
+        staff = make_user("sysadmin", is_staff=True)
         for user in (self.anna, self.cleo, staff):
             with self.subTest(user=user.username):
                 self.client.force_authenticate(user)

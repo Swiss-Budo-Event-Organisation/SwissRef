@@ -45,7 +45,7 @@
     "lookupFailed": "The referees or licenses could not be loaded. Reload the page.",
     "gradeHelp": "From 1 to 10, optional.",
     "feedbackHelp": "The candidate can read this note.",
-    "adminNoteHelp": "Only admins and staff members can read this note.",
+    "adminNoteHelp": "Only admins and System Administrators can read this note.",
     "submit": "Add examination",
     "done": "The examination was recorded.",
     "eventHelp": "The exam takes the address of the event's location. Only events that have started are listed.",

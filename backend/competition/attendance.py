@@ -82,12 +82,12 @@ ADDED_STATUSES = (Status.PARTICIPATED, Status.NOSHOW)
 
 
 LOCKED_GRADE = gettext_lazy(
-    "The grade was recorded more than four weeks ago; only members of the "
-    "commission may change it now."
+    "The grade was recorded more than four weeks ago; only System "
+    "Administrators may change it now."
 )
 LOCKED_EXAM = gettext_lazy(
-    "The exam was recorded more than four weeks ago; only members of the "
-    "commission may change it now."
+    "The exam was recorded more than four weeks ago; only System "
+    "Administrators may change it now."
 )
 
 
@@ -292,7 +292,7 @@ def _remove_grades_of_absent(
                 f"{referee.name}: "
                 + _(
                     "The grade or exam was recorded more than four weeks ago; "
-                    "only members of the commission may remove it now."
+                    "only System Administrators may remove it now."
                 )
             )
             continue

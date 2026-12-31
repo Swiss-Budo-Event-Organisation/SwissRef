@@ -2,5 +2,5 @@
 
 {% if by %}{% blocktranslate trimmed %}{{ by }} deleted your SwissRef account.{% endblocktranslate %}{% else %}{% translate "You deleted your SwissRef account." %}{% endif %} {% translate "You can no longer log in." %}
 
-{% blocktranslate trimmed %}Your name and personal details are removed {{ days }} days after the deletion. Until then, contact the commission if the account should be restored.{% endblocktranslate %}
+{% blocktranslate trimmed %}Your name and personal details are removed {{ days }} days after the deletion. Until then, contact the System Administrators if the account should be restored.{% endblocktranslate %}
 {% endautoescape %}

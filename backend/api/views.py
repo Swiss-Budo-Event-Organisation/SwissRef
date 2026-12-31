@@ -347,7 +347,7 @@ class ManageUserView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class MaySetActive(BasePermission):
-    message = _("Only members of the commission may deactivate or reactivate users.")
+    message = _("Only System Administrators may deactivate or reactivate users.")
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         """Allow those who may deactivate users."""
@@ -663,15 +663,15 @@ class EventApplicationDetailView(EventApplicationsView, generics.UpdateAPIView):
         accommodation.drop_if_unused(application.user, application.competition.event)
 
     def delete(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        """Delete the application, for members of the commission only.
+        """Delete the application, for system administrators only.
 
         Raises:
-            PermissionDenied: If the user is not a member of the commission.
+            PermissionDenied: If the user is not a system administrator.
         """
         if not request.user.has_perm("competition.purge_application"):
             raise PermissionDenied(
                 detail=_(
-                    "Only members of the commission may delete applications. "
+                    "Only System Administrators may delete applications. "
                     "Set the status to cancelled or declined instead."
                 )
             )
@@ -2112,8 +2112,8 @@ class CanConfirmAttendance(BasePermission):
     """
 
     message = _(
-        "Only the admins and head referees of the event and members of the "
-        "commission may confirm the attendance, once the competition has "
+        "Only the admins and head referees of the event and System "
+        "Administrators may confirm the attendance, once the competition has "
         "started."
     )
 

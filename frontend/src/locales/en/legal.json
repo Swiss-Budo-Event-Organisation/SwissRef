@@ -35,7 +35,7 @@
     "visible": {
       "title": "Who sees it in SwissRef",
       "everyone": "Every signed-in user sees your name, username and highest licence, and your grades with the event. E-mail address, phone numbers, date of birth and address are shown only if you allow it in your profile.",
-      "organisers": "Those who organise, lead or observe a competition see what they need for it, such as applications, attendance, accommodation requests and expenses. Members of the commission can see your full profile, and the invitors of your competitions your IBAN.",
+      "organisers": "Those who organise, lead or observe a competition see what they need for it, such as applications, attendance, accommodation requests and expenses. System Administrators can see your full profile, and the invitors of your competitions your IBAN.",
       "notes": "Notes on grades are limited: you see the feedback written to you, internal notes only those who administer or lead the event."
     },
     "sent": {

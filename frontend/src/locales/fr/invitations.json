@@ -103,7 +103,7 @@
     "selectedOf": "{{selected}} sélectionné(s) sur {{needed}} nécessaires",
     "rolesHelp": "Chaque arbitre convoqué a un rôle. Il y a un seul arbitre en chef : en choisir un autre fait du précédent un arbitre.",
     "statusHelp": "L'enregistrement marque les candidatures choisies comme sélectionnées et les autres comme non sélectionnées. L'envoi les marque comme convoquées et refusées.",
-    "staffHelp": "En tant que membre de la commission, vous pouvez aussi convoquer des candidatures annulées ; elles deviennent sélectionnées, puis convoquées une fois l'envoi effectué.",
+    "staffHelp": "En tant que membre de l'administration système, vous pouvez aussi convoquer des candidatures annulées ; elles deviennent sélectionnées, puis convoquées une fois l'envoi effectué.",
     "email": "E-mail",
     "message": "Message",
     "messagePlaceholder": "Informations pour les arbitres convoqués…",

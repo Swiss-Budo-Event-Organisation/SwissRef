@@ -6,7 +6,7 @@ Use it through Django's permission API, for example
 ``user.has_perm("competition.change_event", event)``:
 
 - Users with the permission to act in all categories (competition.
-  manage_all_categories, which the commission group grants) have the model
+  manage_all_categories, which the system administrators' group grants) have the model
   permissions they hold on every event and competition.
 - Members of the admin group of any category of an event may change and
   delete the event, and add, change and delete its competitions.
@@ -14,7 +14,7 @@ Use it through Django's permission API, for example
   view the event and its competitions.
 
 Users always need the model permission itself, which the admin and observer
-groups and the commission group grant (see competition.groups).
+groups and the system administrators' group grant (see competition.groups).
 """
 
 from __future__ import annotations

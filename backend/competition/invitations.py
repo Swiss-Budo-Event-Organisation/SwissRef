@@ -93,7 +93,7 @@ MANAGED = frozenset(
 
 INVITE_ANY = "competition.invite_any_competition"
 
-# Those who may invite for any competition (the commission group grants it,
+# Those who may invite for any competition (the system administrators' group grants it,
 # superusers have it) may also invite cancelled applications.
 STAFF_MANAGED = MANAGED | {Status.CANCELLED}
 

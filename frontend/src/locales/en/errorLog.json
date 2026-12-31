@@ -1,5 +1,5 @@
 {
-  "forbidden": "Only staff members can see the error log.",
+  "forbidden": "Only System Administrators can see the error log.",
   "status": {
     "read": "Read",
     "unread": "Unread"
