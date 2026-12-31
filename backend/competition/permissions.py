@@ -5,7 +5,7 @@ Members of a category's admin group manage the competitions in that category;
 members of its observer group may view those competitions and their
 applications. Admins can also see everything they manage. Users with the
 permission to act in all categories (``competition.manage_all_categories``,
-which the commission group grants, and superusers have anyway) act in every
+which the system administrators' group grants, and superusers have anyway) act in every
 category.
 """
 

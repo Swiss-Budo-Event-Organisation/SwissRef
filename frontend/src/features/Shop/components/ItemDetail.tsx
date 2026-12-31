@@ -52,7 +52,8 @@ function ItemDetail({ pk }: { pk: number | undefined }) {
                     {categoryPath(categories.data, item.category).join(" › ")}
                 </p>
                 <p className="fs-4 mb-3">
-                    {formatPrice(item.price)} <span className="fs-6 text-body-secondary">{t("inclVat")}</span>
+                    {formatPrice(item.price)}
+                    {item.with_vat && <span className="fs-6 text-body-secondary"> {t("inclVat")}</span>}
                 </p>
                 {item.state === "out_of_stock" && !single && (
                     <Alert variant="secondary">{t("state.out_of_stock")}</Alert>

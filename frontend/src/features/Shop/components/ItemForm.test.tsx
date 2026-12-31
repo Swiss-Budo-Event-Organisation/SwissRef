@@ -25,6 +25,7 @@ const item: Item = {
     info_fr: "",
     price: "25.00",
     vat_rate: 1,
+    with_vat: true,
     state: "available",
     personalised: false,
     personalisation_label: "",

@@ -136,7 +136,7 @@ class ItemListView(generics.ListCreateAPIView):
     without the hidden ones, also for those who keep the catalogue.
     """
 
-    queryset = Item.objects.prefetch_related("variants")
+    queryset = Item.objects.select_related("vat_rate").prefetch_related("variants")
     serializer_class = ItemSerializer
     permission_classes = [CataloguePermissions]
     pagination_class = ItemPagination
@@ -152,7 +152,7 @@ class ItemListView(generics.ListCreateAPIView):
 
 
 class ItemDetailView(generics.UpdateAPIView, generics.DestroyAPIView):
-    queryset = Item.objects.prefetch_related("variants")
+    queryset = Item.objects.select_related("vat_rate").prefetch_related("variants")
     serializer_class = ItemSerializer
     permission_classes = [CataloguePermissions]
     http_method_names = ["put", "delete", "options"]

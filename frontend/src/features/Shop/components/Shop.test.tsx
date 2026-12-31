@@ -41,6 +41,7 @@ function item(id: number, extra: Partial<Item> = {}): Item {
         info_fr: "",
         price: "25.00",
         vat_rate: 4,
+        with_vat: true,
         state: "available",
         personalised: false,
         personalisation_label: "",

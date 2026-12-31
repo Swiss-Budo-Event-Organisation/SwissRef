@@ -45,7 +45,7 @@
     "lookupFailed": "Die Kampfrichter oder Lizenzen konnten nicht geladen werden. Lade die Seite neu.",
     "gradeHelp": "Von 1 bis 10, optional.",
     "feedbackHelp": "Der Kandidat kann diese Notiz lesen.",
-    "adminNoteHelp": "Nur Admins und Kommissionsmitglieder können diese Notiz lesen.",
+    "adminNoteHelp": "Nur Admins und Mitglieder der Systemadministration können diese Notiz lesen.",
     "submit": "Prüfung hinzufügen",
     "done": "Die Prüfung wurde erfasst.",
     "eventHelp": "Die Prüfung übernimmt die Adresse des Austragungsorts. Es werden nur bereits begonnene Anlässe aufgeführt.",

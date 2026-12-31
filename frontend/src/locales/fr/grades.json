@@ -13,7 +13,7 @@
   },
   "page": {
     "steps": "Étapes",
-    "forbidden": "Seuls les admins, les arbitres en chef et les observateurs de l'événement et les membres de la commission peuvent ouvrir la présence, une fois la compétition commencée.",
+    "forbidden": "Seuls les admins, les arbitres en chef et les observateurs de l'événement et les membres de l'administration système peuvent ouvrir la présence, une fois la compétition commencée.",
     "loadFailed": "La présence n'a pas pu être chargée.",
     "back": "Retour à l'événement",
     "title": "Présence et évaluations"
@@ -25,7 +25,7 @@
     "yourPersonalNote": "Votre note personnelle :",
     "adminNote": "Note administrative",
     "adminNoteLabel": "Note administrative :",
-    "adminNoteHelp": "Seuls les admins, les arbitres en chef et les membres de la commission peuvent la lire.",
+    "adminNoteHelp": "Seuls les admins, les arbitres en chef et les membres de l'administration système peuvent la lire.",
     "countsFor_one": "Compte pour l'examen : {{exams}}",
     "countsFor_other": "Compte pour les examens : {{exams}}",
     "countsFor_many": "Compte pour les examens : {{exams}}",
@@ -103,12 +103,12 @@
     "submit": "Enregistrer les évaluations",
     "back": "Retour à la présence",
     "lockedShort": "(lecture seule : saisi il y a plus de quatre semaines)",
-    "locked": "Lecture seule : saisi il y a plus de quatre semaines. Seuls les membres de la commission peuvent le modifier."
+    "locked": "Lecture seule : saisi il y a plus de quatre semaines. Seuls les membres de l'administration système peuvent le modifier."
   },
   "notes": {
     "enteredBy": "Évaluation saisie par {{name}}",
     "noteTo": "Note pour {{name}}",
-    "feedbackHelp": "L'arbitre, les arbitres en chef, les admins et les membres de la commission peuvent la lire.",
+    "feedbackHelp": "L'arbitre, les arbitres en chef, les admins et les membres de l'administration système peuvent la lire.",
     "exam": "Examen",
     "licenseHelp": "Par défaut, la licence immédiatement supérieure. Vous pouvez choisir parmi celles que vous examinez.",
     "licenseOnlyExaminers": "Seuls les examinateurs de cette licence peuvent saisir l'examen.",

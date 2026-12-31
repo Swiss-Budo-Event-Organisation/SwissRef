@@ -451,7 +451,7 @@ class SetPasswordView(APIView):
 
 class MayResetSecurity(BasePermission):
     message = _(
-        "Only members of the commission may reset the login security of other users."
+        "Only System Administrators may reset the login security of other users."
     )
 
     def has_permission(self, request: Request, view: APIView) -> bool:

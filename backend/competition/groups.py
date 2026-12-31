@@ -126,13 +126,14 @@ def permissions_query(codenames: list[tuple[str, str]]) -> Q:
     return query
 
 
-# The commission group acts in every category: it holds the model permissions
-# on events and competitions, which the permission to act in all categories
-# extends to every category (see competition.backends), the permissions to
-# act beyond the categories, and the addresses. Staff members are added to it
-# by a migration and by hand later; being staff alone grants nothing.
-COMMISSION_GROUP = "Commission"
-COMMISSION_PERMISSIONS = [
+# The system administrators' group acts in every category: it holds the model
+# permissions on events and competitions, which the permission to act in all
+# categories extends to every category (see competition.backends), the
+# permissions to act beyond the categories, and the addresses. Staff members
+# were added to it by a migration and are added by hand since; being staff
+# alone grants nothing.
+SYSTEM_ADMIN_GROUP = "System Administrators"
+SYSTEM_ADMIN_PERMISSIONS = [
     *_codenames(
         {"competition": ["event", "competition"]}, ["add", "change", "delete", "view"]
     ),

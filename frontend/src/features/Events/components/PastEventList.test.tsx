@@ -80,7 +80,7 @@ describe("PastEventList", () => {
         expect(await screen.findByText("Swiss Open")).toBeInTheDocument();
         expect(screen.getByText("Zurich Cup")).toBeInTheDocument();
         expect(screen.getByRole("tab", { name: "All past events" })).toHaveAttribute("aria-selected", "true");
-        // Only staff members see the open attendance of everyone.
+        // Only system administrators see the open attendance of everyone.
         expect(screen.queryByRole("tab", { name: /All open attendance/ })).not.toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Open event: Swiss Open" })).toHaveAttribute("href", "/events/1");
         // The state is told by colour and in words.

@@ -7,8 +7,8 @@ from rest_framework.test import APITestCase
 
 from helper.models import Address
 from ref_sys.tests.factories import grant
-from ref_sys.tests.factories import join_commission
-from ref_sys.tests.factories import leave_commission
+from ref_sys.tests.factories import join_system_admins
+from ref_sys.tests.factories import leave_system_admins
 from ref_sys.tests.factories import make_competition
 from ref_sys.tests.factories import make_event
 from ref_sys.tests.factories import make_superuser
@@ -61,7 +61,7 @@ class TestProfileFlags(ManageUsersTestCase):
     def test_staff(self):
         self.manager.is_staff = True
         self.manager.save()
-        self.manager = join_commission(self.manager)
+        self.manager = join_system_admins(self.manager)
         self.log_in()
         data = self.profile(self.other)
         # Deleting takes the permission, also for staff members.
@@ -179,7 +179,7 @@ class TestDeleteUser(ManageUsersTestCase):
     def test_needs_delete_permission(self):
         self.manager.is_staff = True
         self.manager.save()
-        self.manager = join_commission(self.manager)
+        self.manager = join_system_admins(self.manager)
         self.log_in("change_user")
         response = self.delete()
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
@@ -269,7 +269,7 @@ class TestAssignGroups(ManageUsersTestCase):
         self.manager.is_staff = True
         self.manager.save()
         self.manager.groups.clear()
-        self.manager = join_commission(self.manager)
+        self.manager = join_system_admins(self.manager)
 
     def assign(self, *groups, user=None):
         return self.client.patch(
@@ -305,7 +305,7 @@ class TestAssignGroups(ManageUsersTestCase):
         self.assertEqual(list(self.other.groups.all()), [self.organisers])
 
     def test_not_without_the_permission(self):
-        self.manager = leave_commission(self.manager)
+        self.manager = leave_system_admins(self.manager)
         self.log_in("change_user")
         self.assertIsNone(self.client.get(self.url()).data["groups"])
         response = self.assign(self.examiners)
@@ -327,7 +327,8 @@ class TestAssignGroups(ManageUsersTestCase):
         response = self.assign(self.examiners, user=self.manager)
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(
-            list(self.manager.groups.values_list("name", flat=True)), ["Commission"]
+            list(self.manager.groups.values_list("name", flat=True)),
+            ["System Administrators"],
         )
 
     def test_superusers_only_by_superusers(self):
@@ -348,7 +349,7 @@ class TestAssignGroups(ManageUsersTestCase):
         )
 
     def test_group_list_needs_the_permission(self):
-        self.manager = leave_commission(self.manager)
+        self.manager = leave_system_admins(self.manager)
         self.log_in("change_user")
         response = self.client.get(reverse("group-list"))
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)

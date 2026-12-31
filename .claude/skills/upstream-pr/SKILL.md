@@ -35,7 +35,7 @@ When a check fails:
 1. Read the failing job's log (`gh run view <run-id> --repo Swiss-Budo-Event-Organisation/SwissRef --log-failed`).
 2. Reproduce the failure locally with the check's command from CONTRIBUTING's Checks table. If Node isn't installed, run the frontend checks in the dev image from `frontend/`. The image exists only after `docker compose build app-frontend` (or a `docker compose up --build`):
    ```sh
-   MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/app" -v /app/node_modules referee-frontend:V0.1-dev sh -c "npm ci --silent && npm run lint && npm run format:check && npm test && npm run build"
+   MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/app" -v /app/node_modules referee-frontend sh -c "npm ci --silent && npm run lint && npm run format:check && npm test && npm run build"
    ```
    Leave out `MSYS_NO_PATHCONV=1` and `-W` outside Git Bash.
 3. Fix the cause, not the check, and push a new commit. Don't force-push; CONTRIBUTING's Workflow section says why. Say in one line what failed and what was changed.

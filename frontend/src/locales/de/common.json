@@ -161,7 +161,7 @@
     "mobile": "Handynummer",
     "dob": "Geburtsdatum",
     "iban": "IBAN",
-    "ibanHelp": "Nur Mitglieder der Kommission und die Einladenden deiner Wettkämpfe sehen sie.",
+    "ibanHelp": "Nur Mitglieder der Systemadministration und die Einladenden deiner Wettkämpfe sehen sie.",
     "address": "Adresse",
     "addressHelp": "Optional. Wenn du eine Adresse angibst, braucht es Strasse und Ort.",
     "street": "Strasse",

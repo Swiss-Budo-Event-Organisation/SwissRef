@@ -161,7 +161,7 @@
     "mobile": "Mobile phone number",
     "dob": "Date of birth",
     "iban": "IBAN",
-    "ibanHelp": "Only members of the commission and the invitors of your competitions see it.",
+    "ibanHelp": "Only System Administrators and the invitors of your competitions see it.",
     "address": "Address",
     "addressHelp": "Optional. If you give an address, street and city are needed.",
     "street": "Street",

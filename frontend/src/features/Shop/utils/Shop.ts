@@ -44,6 +44,8 @@ export type Item = {
     info_fr: string;
     price: string;
     vat_rate: number;
+    /** Whether the price includes VAT: not at a rate of 0 %. */
+    with_vat: boolean;
     state: ItemState;
     personalised: boolean;
     personalisation_label: string;
@@ -58,7 +60,7 @@ export type Item = {
     cycle_product_fr?: string | null;
 };
 
-export type ItemData = Omit<Item, "id">;
+export type ItemData = Omit<Item, "id" | "with_vat">;
 
 type Translated<F extends string> = Record<F | `${F}_de` | `${F}_fr`, string>;
 

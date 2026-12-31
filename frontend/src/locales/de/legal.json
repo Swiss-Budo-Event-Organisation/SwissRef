@@ -35,7 +35,7 @@
     "visible": {
       "title": "Wer sie in SwissRef sieht",
       "everyone": "Alle angemeldeten Personen sehen deinen Namen, Benutzernamen und deine höchste Lizenz sowie deine Noten mit dem Anlass. E-Mail-Adresse, Telefonnummern, Geburtsdatum und Adresse werden nur angezeigt, wenn du es in deinem Profil erlaubst.",
-      "organisers": "Wer einen Wettkampf organisiert, leitet oder beobachtet, sieht, was dafür nötig ist, etwa Anmeldungen, Anwesenheit, Unterkunftswünsche und Spesen. Mitglieder der Kommission sehen dein vollständiges Profil, und wer dich zu einem Wettkampf aufbietet, deine IBAN.",
+      "organisers": "Wer einen Wettkampf organisiert, leitet oder beobachtet, sieht, was dafür nötig ist, etwa Anmeldungen, Anwesenheit, Unterkunftswünsche und Spesen. Mitglieder der Systemadministration sehen dein vollständiges Profil, und wer dich zu einem Wettkampf aufbietet, deine IBAN.",
       "notes": "Notizen zu Noten sind eingeschränkt: Du siehst das an dich gerichtete Feedback, interne Notizen nur, wer den Anlass verwaltet oder leitet."
     },
     "sent": {

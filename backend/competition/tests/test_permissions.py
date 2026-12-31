@@ -54,8 +54,8 @@ class TestCompetitionPermissions(TestCase):
             CompetitionCategory.objects.count(),
         )
 
-    def test_commission_acts_in_every_category(self):
-        # Staff members (the commission) are treated like superusers, so the
+    def test_system_admin_acts_in_every_category(self):
+        # System administrators are treated like superusers, so the
         # querysets agree with the permission backend and the grades.
         staff = make_user("staff", is_staff=True)
         for user in (staff, self.superuser):

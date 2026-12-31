@@ -101,7 +101,7 @@
     "selectedOf": "{{selected}} selected of {{needed}} needed",
     "rolesHelp": "Each invited referee has a role. There is one head referee: choosing another makes the previous one a referee.",
     "statusHelp": "Saving marks the selected applications as selected and the others as not selected. Sending marks them as invited and declined.",
-    "staffHelp": "As a member of the commission you may also invite cancelled applications; they become selected, and invited once sent.",
+    "staffHelp": "As a System Administrator you may also invite cancelled applications; they become selected, and invited once sent.",
     "email": "E-mail",
     "message": "Message",
     "messagePlaceholder": "Information for the invited referees…",
