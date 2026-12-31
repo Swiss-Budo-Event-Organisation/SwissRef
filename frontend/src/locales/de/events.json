@@ -452,6 +452,7 @@
       "saved": "Änderungen gespeichert.",
       "confirmed": "Spesen bestätigt.",
       "saveFailed": "Deine Änderungen konnten nicht gespeichert werden. Bitte versuche es erneut.",
+      "outdated": "Die Beträge wurden inzwischen geändert. Bitte prüfe die neuen Werte und bestätige erneut.",
       "confirmFailed": "Die Spesen konnten nicht bestätigt werden. Bitte versuche es erneut.",
       "loadFailed": "Deine Spesen konnten nicht geladen werden.",
       "none": "Du hast hier keine Spesen zu bestätigen.",

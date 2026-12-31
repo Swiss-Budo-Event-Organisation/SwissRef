@@ -33,6 +33,19 @@ const row = {
     total: "35.00",
 };
 
+/** The amounts of the row, as sent along when confirming. */
+const seen = {
+    travel: "10.00",
+    meals: "5.00",
+    accommodation: null,
+    days: [{ competition: 3, amount: "20.00" }],
+};
+
+const conflict = Object.assign(new Error("conflict"), {
+    isAxiosError: true,
+    response: { status: 409, data: { detail: "The amounts have changed." } },
+});
+
 beforeEach(() => {
     vi.clearAllMocks();
     logInAs(7);
@@ -99,6 +112,7 @@ describe("OwnExpenses", () => {
         await user.click(screen.getByRole("button", { name: "Confirm" }));
         await waitFor(() => expect(api.patch).toHaveBeenCalled());
         expect(api.patch).toHaveBeenCalledWith("/api/events/1/expenses/mine/", {
+            seen,
             meals: "7.5",
             accommodation: null,
             days: [{ competition: 3, amount: "20.00" }],
@@ -111,7 +125,7 @@ describe("OwnExpenses", () => {
         show({ ...row, iban_missing: false, iban_requested: false });
         const user = userEvent.setup();
         await user.click(await screen.findByRole("button", { name: "Confirm" }));
-        await waitFor(() => expect(api.post).toHaveBeenCalledWith("/api/events/1/expenses/mine/confirm/"));
+        await waitFor(() => expect(api.post).toHaveBeenCalledWith("/api/events/1/expenses/mine/confirm/", seen));
         expect(await screen.findByText("Your expenses are confirmed.")).toBeInTheDocument();
     });
 
@@ -126,6 +140,36 @@ describe("OwnExpenses", () => {
         await waitFor(() => expect(api.patch).toHaveBeenCalled());
         expect(api.post).not.toHaveBeenCalled();
         expect(await screen.findByText(/confirmed once the head referee confirms/)).toBeInTheDocument();
+    });
+
+    it.each([
+        ["confirming", false],
+        ["saving a change", true],
+    ])("shows the new amounts if they changed before %s", async (_name, edit) => {
+        const open = { ...row, iban_missing: false, iban_requested: false };
+        (api.post as Mock).mockRejectedValueOnce(conflict);
+        (api.patch as Mock).mockRejectedValueOnce(conflict);
+        show(open);
+        const user = userEvent.setup();
+        const meals = await screen.findByRole("textbox", { name: "Meals" });
+        if (edit) {
+            await user.clear(meals);
+            await user.type(meals, "7");
+        }
+        (getRequest as Mock).mockResolvedValue({ ...open, travel: "12.00" });
+        await user.click(screen.getByRole("button", { name: "Confirm" }));
+        expect(await screen.findByText(/amounts were changed in the meantime/)).toBeInTheDocument();
+        expect(screen.getByRole("textbox", { name: "Travel" })).toHaveValue("12.00");
+        expect(meals).toHaveValue("5.00");
+        // Confirming again sends the new amounts.
+        (api.post as Mock).mockResolvedValue({ data: { ...open, travel: "12.00", status: "confirmed" } });
+        await user.click(screen.getByRole("button", { name: "Confirm" }));
+        await waitFor(() =>
+            expect(api.post).toHaveBeenLastCalledWith("/api/events/1/expenses/mine/confirm/", {
+                ...seen,
+                travel: "12.00",
+            }),
+        );
     });
 
     it("needs the IBAN before confirming when asked for it", async () => {

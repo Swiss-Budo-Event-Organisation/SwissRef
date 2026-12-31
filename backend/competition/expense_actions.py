@@ -10,6 +10,9 @@ from datetime import datetime
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
+from rest_framework import status
+from rest_framework.exceptions import APIException
 from rest_framework.exceptions import ValidationError
 
 import audit
@@ -29,6 +32,51 @@ STATE_FIELDS = [
     "head_confirmed_at",
     "referee_confirmed_at",
 ]
+
+
+class ExpensesOutdated(APIException):
+    """The amounts the referee confirms are not the ones saved (any more)."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = gettext_lazy(
+        "The amounts have changed. Reload the page, check them and confirm again."
+    )
+    default_code = "expenses_outdated"
+
+
+def _lock_current(expense: Expense, seen: dict | None) -> Expense:
+    """Lock a row and check that the referee has seen its amounts.
+
+    The lock holds back changes of the row until the transaction ends.
+
+    Args:
+        expense: The row of the referee.
+        seen: The amounts the referee was shown (see
+            expense_serializers.SeenSerializer); None if none were sent.
+
+    Returns:
+        The row as saved now, with its days.
+
+    Raises:
+        ExpensesOutdated: If no amounts were sent, or any of them differs.
+    """
+    current = (
+        Expense.objects.select_for_update(of=("self",))
+        .select_related("referee__user")
+        .prefetch_related("days")
+        .get(pk=expense.pk)
+    )
+    if seen is None:
+        raise ExpensesOutdated
+    saved_days = {d.competition_id: d.amount for d in current.days.all()}
+    seen_days = {
+        d["competition"]: d["amount"] for d in seen["days"] if d["amount"] is not None
+    }
+    if saved_days != seen_days or any(
+        seen[name] != getattr(current, name) for name in Expense.AMOUNT_FIELDS
+    ):
+        raise ExpensesOutdated
+    return current
 
 
 def _flow_errors(error: expense_flow.ExpenseFlowError) -> ValidationError:
@@ -167,7 +215,9 @@ def save_own(
     Args:
         event: The event.
         expense: The row of the referee, with its days.
-        data: The validated input (see expense_serializers.OwnSerializer).
+        data: The validated input (see expense_serializers.OwnSerializer), with
+            the amounts the referee saw before changing them in "seen". Saving
+            approves the fields left as they are, so those have to be current.
         now: The time, now by default.
 
     Returns:
@@ -176,7 +226,9 @@ def save_own(
     Raises:
         ValidationError: If a locked field changes, the row is closed, or an
             IBAN was not asked for.
+        ExpensesOutdated: If the amounts in "seen" are not the saved ones.
     """
+    expense = _lock_current(expense, data.get("seen"))
     expense.event = event
     form = build_form(event)
     person = next((p for p in form.people if p.referee.pk == expense.referee_id), None)
@@ -203,13 +255,29 @@ def save_own(
 
 
 @transaction.atomic
-def confirm_own(event: Event, expense: Expense, now: datetime | None = None) -> dict:
+def confirm_own(
+    event: Event,
+    expense: Expense,
+    seen: dict | None,
+    now: datetime | None = None,
+) -> dict:
     """Confirm the amounts as the referee.
 
+    Args:
+        event: The event.
+        expense: The row of the referee.
+        seen: The amounts the referee was shown; None if none were sent.
+        now: The time, now by default.
+
+    Returns:
+        The row as the referee sees it.
+
     Raises:
+        ExpensesOutdated: If the amounts seen are not the saved ones.
         ValidationError: If nothing is to confirm, or the IBAN that was asked
             for is missing.
     """
+    expense = _lock_current(expense, seen)
     expense.event = event
     if expense.iban_requested and not expense.referee.iban:
         raise ValidationError({"iban": _("Enter your IBAN first.")})
