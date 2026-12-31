@@ -97,7 +97,7 @@ Each [release](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/release
    docker compose --env-file .env.prod -f docker-compose.production.yml exec django python manage.py sendtestemail you@example.ch
    ```
 
-To update, read the release notes and back up the database. Then replace the compose file and the Caddyfile with those of the new release, add any new settings of its `.env.prod.example` to `.env.prod`, set `SWISSREF_VERSION` to the new version and run `pull` and `up -d` again. The migrations run on their own before the app starts.
+To update, read the release notes and back up the database. Then replace the compose file and the Caddyfile with those of the new release, add any new settings of its `.env.prod.example` to `.env.prod`, set `SWISSREF_VERSION` to the new version and run `pull` and `up -d` again. The migrations run on their own before the app starts. Coming from 1.x, also read [Upgrading from 1.x to 2.0](docs/DEPLOYMENT.md#upgrading-from-1x-to-20).
 
 ### Shop
 

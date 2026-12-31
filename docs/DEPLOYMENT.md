@@ -294,6 +294,14 @@ If you enforced the Content Security Policy (step 9), change the header's name i
 
 A change of `API_DOMAIN` or `DOMAIN` also needs `up -d --build`, since the frontend has the API address built in.
 
+### Upgrading from 1.x to 2.0
+
+The database needs no manual step: the migrations run on their own. Besides the steps above:
+
+- **Your own API clients:** `GET events/`, `POST competition/`, `competition/<id>/`, `competition/<id>/applications/`, `applications/<id>/`, `applications/<id>/manage/`, `locations/<id>/`, `licenses/<id>/` and `POST licenses/` under `/api` are gone. `POST events/<id>/expenses/mine/confirm/` now needs the amounts being confirmed and answers 409 without them. The app itself is not affected, but pages left open during the update have to be reloaded.
+- **Settings:** the [imprint and privacy page](#4-fill-in-envprod) is new, so set the `ORGANISATION_…` values and `DATA_LOCATION` (with one domain, see `.env.prod.example`).
+- **Shop:** it is new and open to every user. Add the people who run it to the group **Shop logistics** and check the VAT rates (step 9).
+
 ## Troubleshooting
 
 Most problems show in the logs: `docker compose --env-file .env.prod -f docker-compose.production.yml logs <service>` (`caddy`, `django`, `migrate`, `celeryworker`).
