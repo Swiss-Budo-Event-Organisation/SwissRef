@@ -54,6 +54,10 @@ export type Item = {
     personalisation_max_length: number;
     made_to_order: boolean;
     variants: Variant[];
+    /** The products in Cycle Invoice; only those who keep the catalogue get them. */
+    cycle_product?: string | null;
+    cycle_product_de?: string | null;
+    cycle_product_fr?: string | null;
 };
 
 export type ItemData = Omit<Item, "id" | "with_vat">;

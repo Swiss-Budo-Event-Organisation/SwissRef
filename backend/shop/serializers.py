@@ -15,6 +15,7 @@ from rest_framework import serializers
 import audit
 from accounts.users import display_name
 from shop.collection import is_collection
+from shop.cycle_invoice import connected
 from shop.models import Category
 from shop.models import CollectionPoint
 from shop.models import Delivery
@@ -88,6 +89,9 @@ class VariantSerializer(serializers.ModelSerializer):
         return variant.item.made_to_order or variant.on_hand > variant.reserved
 
 
+CYCLE_PRODUCT_FIELDS = ["cycle_product", "cycle_product_de", "cycle_product_fr"]
+
+
 class ItemSerializer(serializers.ModelSerializer):
     # In the order they are listed in. Without any, the item has no sizes.
     variants = VariantSerializer(many=True, required=False)
@@ -119,7 +123,17 @@ class ItemSerializer(serializers.ModelSerializer):
             "personalisation_max_length",
             "made_to_order",
             "variants",
+            *CYCLE_PRODUCT_FIELDS,
         ]
+
+    def to_representation(self, item: Item) -> dict:
+        """Show the products of the invoicing tool to the logistics only."""
+        data = super().to_representation(item)
+        request = self.context.get("request")
+        if not request or not request.user.has_perm("shop.change_item"):
+            for name in CYCLE_PRODUCT_FIELDS:
+                del data[name]
+        return data
 
     def get_with_vat(self, item: Item) -> bool:
         """Whether the price of the item includes VAT.
@@ -770,6 +784,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
     ordered = serializers.DateTimeField(source="order.created")
     total = serializers.DecimalField(max_digits=10, decimal_places=2)
     lines = serializers.SerializerMethodField()
+    can_send = serializers.SerializerMethodField()
 
     class Meta:
         model = Invoice
@@ -782,7 +797,39 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "amount",
             "reference",
             "lines",
+            "step",
+            "send_error",
+            "send_status",
+            "can_send",
+            "new_contact",
         ]
+
+    def to_representation(self, invoice: Invoice) -> dict:
+        """Add the user's contact of the invoicing tool for those who invoice.
+
+        Args:
+            invoice: The invoice, with the account of its user loaded.
+
+        Returns:
+            The data, with `contact_id` and whether the invoice keeps another
+            one (`keeps_contact`) if the user may change invoices.
+        """
+        data = super().to_representation(invoice)
+        request = self.context.get("request")
+        if request and request.user.has_perm("shop.change_invoice"):
+            account = getattr(invoice.order.user, "account", None)
+            saved = account.cycle_contact_id if account else None
+            data["contact_id"] = str(saved) if saved else None
+            data["keeps_contact"] = bool(invoice.contact) and invoice.contact != saved
+        return data
+
+    def get_can_send(self, invoice: Invoice) -> bool:
+        """Whether the shop can still have Cycle Invoice do something with it."""
+        done = invoice.step == Invoice.Step.CANCELLED or (
+            invoice.step == Invoice.Step.SENT and invoice.total == invoice.amount
+        )
+        untouched = not invoice.step and invoice.invoiced
+        return bool(connected() and not done and not untouched)
 
     def get_user_name(self, invoice: Invoice) -> str:
         """The name of the user who ordered."""
@@ -798,6 +845,11 @@ class InvoicedEntrySerializer(serializers.Serializer):
     id = serializers.IntegerField()
     total = serializers.DecimalField(max_digits=10, decimal_places=2)
     reference = serializers.CharField(max_length=50, required=False, allow_blank=True)
+
+
+class ContactChoiceSerializer(serializers.Serializer):
+    # None for a new contact.
+    contact = serializers.UUIDField(allow_null=True)
 
 
 class MarkInvoicedSerializer(serializers.Serializer):

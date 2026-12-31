@@ -249,6 +249,7 @@ def _remove_details(user: User, account: Account, referee: Referee) -> None:
     account.confirmed_email = ""
     account.pending_email = ""
     account.pending_email_sent = None
+    account.cycle_contact_id = None
     account.anonymised = timezone.now()
     account.save()
 

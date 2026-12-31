@@ -2060,3 +2060,54 @@ msgstr "Neue Shop-Bestellung"
 #, python-format
 msgid "%(name)s placed order %(number)s."
 msgstr "%(name)s hat die Bestellung %(number)s aufgegeben."
+
+msgid "Cycle Invoice product"
+msgstr "Produkt in Cycle Invoice"
+
+msgid "Cycle Invoice product (German)"
+msgstr "Produkt in Cycle Invoice (Deutsch)"
+
+msgid "Cycle Invoice product (French)"
+msgstr "Produkt in Cycle Invoice (Französisch)"
+
+msgid "Being created"
+msgstr "Wird erstellt"
+
+msgid "Sent"
+msgstr "Versendet"
+
+#, python-format
+msgid "Order #%(number)s"
+msgstr "Bestellung #%(number)s"
+
+#, python-format
+msgid "Invoice %(number)s"
+msgstr "Rechnung %(number)s"
+
+#, python-format
+msgid ""
+"Dear %(name)s,\n"
+"\n"
+"Please find attached invoice %(number)s.\n"
+"\n"
+"Kind regards\n"
+"%(sender)s"
+msgstr ""
+"Guten Tag %(name)s\n"
+"\n"
+"Im Anhang findest du die Rechnung %(number)s.\n"
+"\n"
+"Freundliche Grüsse\n"
+"%(sender)s"
+
+msgid "Cycle Invoice is not connected."
+msgstr "Cycle Invoice ist nicht verbunden."
+
+msgid "Cycle Invoice could not be reached."
+msgstr "Cycle Invoice konnte nicht erreicht werden."
+
+msgid "This contact does not fit."
+msgstr "Dieser Kontakt passt nicht."
+
+msgid "There is no contact to choose."
+msgstr "Es gibt keinen Kontakt zu wählen."

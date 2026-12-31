@@ -5,6 +5,7 @@ from the permissions.
 """
 
 import csv
+import logging
 from typing import Any
 
 from django.db.models import F
@@ -28,8 +29,13 @@ from shop.collection import open_points
 from shop.collection import packing_list
 from shop.collection import render_pdf
 from shop.collection import render_xlsx
+from shop.cycle_invoice import CycleInvoiceError
+from shop.cycle_invoice import connected
+from shop.cycle_invoice import contacts_named
+from shop.cycle_invoice import products
 from shop.invoicing import invoices
 from shop.invoicing import mark_invoiced
+from shop.invoicing import pass_on
 from shop.invoicing import render_xlsx as render_invoices
 from shop.models import Category
 from shop.models import CollectionPoint
@@ -48,6 +54,7 @@ from shop.serializers import CancelOrderSerializer
 from shop.serializers import CategorySerializer
 from shop.serializers import CollectionEventSerializer
 from shop.serializers import CollectionPointSerializer
+from shop.serializers import ContactChoiceSerializer
 from shop.serializers import DeliverySerializer
 from shop.serializers import HandOverSerializer
 from shop.serializers import InvoiceSerializer
@@ -63,6 +70,12 @@ from shop.serializers import StockBulkSerializer
 from shop.serializers import StockCorrectionSerializer
 from shop.serializers import StockSerializer
 from shop.serializers import VatRateSerializer
+from shop.tasks import candidates
+from shop.tasks import create_contact
+from shop.tasks import remember_contact
+from shop.tasks import set_contact
+
+logger = logging.getLogger(__name__)
 
 
 class CategoryListView(generics.ListCreateAPIView):
@@ -591,6 +604,24 @@ class InvoicePermissions(CataloguePermissions):
     }
 
 
+class ItemChangePermissions(CataloguePermissions):
+    """Only for those who may change items."""
+
+    perms_map = {
+        **CataloguePermissions.perms_map,
+        "GET": ["shop.change_item"],
+    }
+
+
+class ContactPermissions(InvoicePermissions):
+    """Seeing the contacts that could be a user is for those who invoice."""
+
+    perms_map = {
+        **InvoicePermissions.perms_map,
+        "GET": ["shop.change_invoice"],
+    }
+
+
 class InvoiceListView(generics.ListAPIView):
     """What is to be invoiced or credited, or with ?all=1 the latest orders."""
 
@@ -618,6 +649,144 @@ class MarkInvoicedView(generics.GenericAPIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class SendInvoiceView(generics.GenericAPIView):
+    queryset = Invoice.objects.all()
+    permission_classes = [InvoicePermissions]
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Approve the invoice: have Cycle Invoice confirm and send it."""
+        invoice = self.get_object()
+        if not connected():
+            raise ValidationError({"detail": _("Cycle Invoice is not connected.")})
+        pass_on(invoice.pk, approved=True)
+        return Response(status=status.HTTP_202_ACCEPTED)
+
+
+class InvoiceContactView(generics.GenericAPIView):
+    """Choose the contact of Cycle Invoice where it is not certain."""
+
+    queryset = Invoice.objects.select_related(
+        "order__user__account", "order__user__referee__address"
+    )
+    serializer_class = ContactChoiceSerializer
+    permission_classes = [ContactPermissions]
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Give the contacts that could be the user."""
+        found = self._candidates(self.get_object())
+        if isinstance(found, Response):
+            return found
+        fields = ["id", "first_name", "last_name", "email", "city"]
+        contacts = [
+            {name: contact.get(name, "") for name in fields} for contact in found
+        ]
+        return Response({"contacts": contacts})
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Take the contact chosen, or a new one, and go on with the invoice."""
+        invoice = self.get_object()
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        chosen = serializer.validated_data["contact"]
+        found = self._candidates(invoice)
+        if isinstance(found, Response):
+            return found
+        if chosen is None:
+            try:
+                contact = create_contact(invoice.order.user)
+            except CycleInvoiceError as error:
+                return self._failed(error)
+        else:
+            contact = str(chosen)
+            if contact not in [c["id"] for c in found]:
+                raise ValidationError({"detail": _("This contact does not fit.")})
+        remember_contact(invoice, contact, chosen is None)
+        pass_on(invoice.pk)
+        return Response(status=status.HTTP_202_ACCEPTED)
+
+    def put(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Set the contact by its ID, or clear it; no connection is needed.
+
+        It applies to invoices passed on from now on.
+        """
+        invoice = self.get_object()
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        contact = serializer.validated_data["contact"]
+        set_contact(invoice.order.user, str(contact) if contact else None)
+        if not invoice.step:
+            # What went wrong about the contact no longer holds.
+            Invoice.objects.filter(pk=invoice.pk).update(
+                new_contact=False, send_error="", send_status=None
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def _candidates(self, invoice: Invoice) -> list[dict] | Response:
+        """The contacts to choose from, or the answer if there is no choosing."""
+        if not connected() or invoice.step:
+            raise ValidationError({"detail": _("There is no contact to choose.")})
+        try:
+            return candidates(invoice.order.user)[1]
+        except CycleInvoiceError as error:
+            return self._failed(error)
+
+    def _failed(self, error: CycleInvoiceError) -> Response:
+        """Say that the tool did not answer, without details."""
+        logger.warning("Contacts of Cycle Invoice: %s", error)
+        return Response(
+            {"detail": _("Cycle Invoice could not be reached.")},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
+
+
+class CycleContactsView(generics.GenericAPIView):
+    """Search the contacts of Cycle Invoice by last name, to set one."""
+
+    queryset = Invoice.objects.all()
+    permission_classes = [ContactPermissions]
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Give the contacts whose last name contains ?search=."""
+        term = request.query_params.get("search", "").strip()[:100]
+        if not connected() or not term:
+            return Response({"connected": connected(), "results": []})
+        try:
+            found = contacts_named(term)
+        except CycleInvoiceError as error:
+            logger.warning("Searching Cycle Invoice failed: %s", error)
+            return Response(
+                {"detail": _("Cycle Invoice could not be reached.")},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        fields = ["id", "first_name", "last_name", "email", "city"]
+        results = [{name: c.get(name, "") for name in fields} for c in found]
+        return Response({"connected": True, "results": results})
+
+
+class CycleProductsView(generics.GenericAPIView):
+    """Search the products of Cycle Invoice, to link them to items."""
+
+    queryset = Item.objects.all()
+    permission_classes = [ItemChangePermissions]
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Give the products whose name contains ?search=."""
+        term = request.query_params.get("search", "").strip()[:100]
+        if not connected() or not term:
+            return Response({"connected": connected(), "results": []})
+        try:
+            found = products(term)
+        except CycleInvoiceError as error:
+            logger.warning("Searching Cycle Invoice failed: %s", error)
+            return Response(
+                {"detail": _("Cycle Invoice could not be reached.")},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        fields = ["id", "name", "description", "price"]
+        results = [{name: product.get(name) for name in fields} for product in found]
+        return Response({"connected": True, "results": results})
+
+
 class InvoiceExportView(generics.GenericAPIView):
     """What is to be invoiced or credited, as spreadsheet."""
 
@@ -627,7 +796,7 @@ class InvoiceExportView(generics.GenericAPIView):
     def get(self, request: Request, *args: Any, **kwargs: Any) -> HttpResponse:
         """Write the open invoices."""
         response = HttpResponse(
-            render_invoices(list(invoices(True))),
+            render_invoices([x for x in invoices(True) if x.total != x.amount]),
             content_type=(
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             ),

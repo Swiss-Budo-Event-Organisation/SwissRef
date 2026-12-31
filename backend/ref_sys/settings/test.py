@@ -28,6 +28,14 @@ FRONTEND_URL = "http://frontend.test"
 DATABASES = {"default": env.db("TEST_DATABASE_URL", default="sqlite://:memory:")}
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
 
+# Invoicing
+# ------------------------------------------------------------------------------
+# Never the real one, whatever the environment says.
+CYCLE_INVOICE_USERNAME = ""
+CYCLE_INVOICE_PASSWORD = ""
+CYCLE_INVOICE_URL = "http://invoice.test"
+CYCLE_INVOICE_AUTOMATIC = False
+
 # Authentication and passwords
 # ------------------------------------------------------------------------------
 # Argon2 is deliberately slow; MD5 keeps user-heavy tests fast.

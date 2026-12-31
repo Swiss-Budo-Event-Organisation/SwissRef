@@ -116,6 +116,8 @@ class Account(models.Model):
         verbose_name=_("Language"),
         help_text=_("Of the interface and the e-mails. E-mails are English if unset."),
     )
+    # The user's contact in Cycle Invoice, once the shop invoiced them.
+    cycle_contact_id = models.UUIDField(null=True, blank=True, editable=False)
     hidden = models.BooleanField(
         default=False,
         verbose_name=_("Hidden"),

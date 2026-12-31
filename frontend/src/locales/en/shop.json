@@ -66,7 +66,19 @@
     "deleteTitle": "Delete this item?",
     "deleteBody": "{{name}} and its sizes are deleted.",
     "deleted": "Item deleted.",
-    "noCategory": "Add a category first, on the page to manage the catalogue."
+    "noCategory": "Add a category first, on the page to manage the catalogue.",
+    "cycle": {
+      "title": "Cycle Invoice",
+      "help": "Without a product, invoices with this item are made by hand. German and French fall back to the English one.",
+      "english": "Product ID (English)",
+      "german": "Product ID (German, optional)",
+      "french": "Product ID (French, optional)",
+      "term": "Search term for {{field}}",
+      "searchFor": "Search for {{field}}",
+      "search": "Search",
+      "none": "No product found.",
+      "failed": "Cycle Invoice could not be reached."
+    }
   },
   "categoryForm": {
     "new": "New category",
@@ -280,6 +292,51 @@
     "markAllBody_other": "Mark {{count}} orders as invoiced or credited?",
     "marked": "Marked.",
     "intro": "Invoice what was ordered, then mark it here. What is cancelled afterwards shows as to credit.",
-    "forbidden": "You may not see the invoices of the shop."
+    "forbidden": "You may not see the invoices of the shop.",
+    "cycle": {
+      "queued": "Handed to Cycle Invoice. Reload in a moment to see the result.",
+      "approve": "Approve and send",
+      "send": "Send e-mail",
+      "retry": "Pass on to Cycle Invoice",
+      "step": {
+        "creating": "Being created in Cycle Invoice.",
+        "draft": "Draft in Cycle Invoice, waiting for approval.",
+        "confirmed": "Confirmed in Cycle Invoice, not e-mailed yet.",
+        "sent": "Sent by Cycle Invoice.",
+        "cancelled": "Cancelled in Cycle Invoice."
+      },
+      "error": {
+        "refused": "Cycle Invoice refused the request.",
+        "unreachable": "Cycle Invoice could not be reached.",
+        "unknown": "Cycle Invoice did not answer. Check there before trying again.",
+        "no_product": "An item has no product in Cycle Invoice. Link it on the page of the item.",
+        "contacts": "It is not certain which contact in Cycle Invoice this is.",
+        "check_draft": "Check in Cycle Invoice whether a draft was made, then invoice it there and mark it here.",
+        "vat": "An item has VAT, which cannot be passed on yet. Invoice it by hand.",
+        "paid": "Payments are recorded on this invoice, so it was not reopened. Correct it in Cycle Invoice.",
+        "login": "Cycle Invoice refused the login. Check its username and password in the server settings.",
+        "mismatch": "The draft in Cycle Invoice does not match the order. Check it there."
+      },
+      "contact": {
+        "choose": "Choose contact",
+        "create": "Create a new contact",
+        "cancel": "Close",
+        "none": "No contact fits any more.",
+        "new": "A new contact was created in Cycle Invoice.",
+        "failed": "Cycle Invoice could not be reached.",
+        "current": "Cycle Invoice contact ID: {{id}}",
+        "unset": "Cycle Invoice contact ID: not set",
+        "edit": "Change",
+        "editFor": "Change the contact of order {{number}}",
+        "id": "Contact ID",
+        "lastName": "Search by last name",
+        "search": "Search",
+        "noneFound": "No contact found.",
+        "clear": "Clear",
+        "saved": "Contact saved.",
+        "keeps": "This invoice keeps the contact it was made with. The change applies to later invoices."
+      },
+      "update": "Update and send again"
+    }
   }
 }

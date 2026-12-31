@@ -17,6 +17,7 @@ from push import notify as push_notify
 from shop import emails
 from shop.collection import open_points
 from shop.invoicing import record as record_invoice
+from shop.invoicing import record_cancellation
 from shop.models import Item
 from shop.models import Order
 from shop.models import OrderLine
@@ -235,6 +236,7 @@ def cancel(
         emails.order_cancelled(order, [lines[pk] for pk in pieces], reason)
     _settle(order, lines)
     allocate(variants)
+    record_cancellation(order)
 
 
 @transaction.atomic

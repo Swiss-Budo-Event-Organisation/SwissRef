@@ -44,6 +44,14 @@ SHOP_ORGANISATION_PHONE = env.str("SHOP_ORGANISATION_PHONE", default="").strip()
 SHOP_ORGANISATION_WEBSITE = env.str("SHOP_ORGANISATION_WEBSITE", default="").strip()
 SHOP_ORGANISATION_UID = env.str("SHOP_ORGANISATION_UID", default="").strip()
 
+# Invoicing tool of the shop (see shop.cycle_invoice). Without both, nothing is
+# passed on to it.
+CYCLE_INVOICE_USERNAME = env.str("CYCLE_INVOICE_USERNAME", default="").strip()
+CYCLE_INVOICE_PASSWORD = env.str("CYCLE_INVOICE_PASSWORD", default="")
+CYCLE_INVOICE_URL = env.str("CYCLE_INVOICE_URL", default="https://inv.sbeo.ch")
+# Confirm and send invoices without the shop approving each one.
+CYCLE_INVOICE_AUTOMATIC = env.bool("CYCLE_INVOICE_AUTOMATIC", default=False)
+
 # ------------------------------------------------------------------------------
 # Shown on the imprint and privacy page. Empty values are shown as not provided.
 ORGANISATION_NAME = env.str("ORGANISATION_NAME", default="").strip()

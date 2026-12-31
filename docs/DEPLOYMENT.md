@@ -167,6 +167,18 @@ SHOP_ORGANISATION_UID=CHE-000.000.000
 
 If any of them is set, the imprint names this organisation as the one running the shop, and the footer of the shop's packing list shows these details only, leaving out the empty ones. Otherwise the footer shows the name, address and e-mail address of the operator above.
 
+**Cycle Invoice.** To make the shop's invoices in Cycle Invoice, set the login of an account of its own:
+
+```sh
+CYCLE_INVOICE_USERNAME=shop
+CYCLE_INVOICE_PASSWORD="..."
+```
+
+> [!WARNING]
+> Cycle Invoice has no test system. With both set, starting an order creates a real contact and a real draft invoice there.
+
+A draft is confirmed and e-mailed once it is approved on the shop's Invoices page, or right away with `CYCLE_INVOICE_AUTOMATIC=True`. `CYCLE_INVOICE_URL` is `https://inv.sbeo.ch` unless set. Before an order can be passed on, link each item to its product on the page of the item and give it a VAT rate of 0 %; orders with VAT are not passed on. Without both settings, invoices are made by hand.
+
 Have the text of the privacy notice checked before going live. It describes what the software does; you have to know and, where needed, add what only you know, such as your hosting and e-mail providers, the countries they process data in, and how long you keep backups and server logs.
 
 **Push notifications** stay off until the server has a key pair. To turn them on, follow [Push notifications in the README](../README.md#push-notifications), after the first start or before it.

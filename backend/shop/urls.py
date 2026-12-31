@@ -80,6 +80,26 @@ urlpatterns = [
         name="shop-invoices-mark",
     ),
     path(
+        "shop/invoices/<int:pk>/send/",
+        views.SendInvoiceView.as_view(),
+        name="shop-invoices-send",
+    ),
+    path(
+        "shop/invoices/<int:pk>/contact/",
+        views.InvoiceContactView.as_view(),
+        name="shop-invoices-contact",
+    ),
+    path(
+        "shop/cycle-invoice/contacts/",
+        views.CycleContactsView.as_view(),
+        name="shop-cycle-contacts",
+    ),
+    path(
+        "shop/cycle-invoice/products/",
+        views.CycleProductsView.as_view(),
+        name="shop-cycle-products",
+    ),
+    path(
         "shop/invoices/export/",
         views.InvoiceExportView.as_view(),
         name="shop-invoices-export",

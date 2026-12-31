@@ -87,6 +87,7 @@ function answer(items: Item[] = ITEMS, categories: Category[] = CATEGORIES) {
         }
         if (url === "/api/shop/categories/") return categories;
         if (url === "/api/shop/vat-rates/") return VAT_RATES;
+        if (url.startsWith("/api/shop/cycle-invoice/")) return { connected: false, results: [] };
         throw new Error(url);
     });
 }
@@ -336,5 +337,35 @@ describe("ItemEditor", () => {
             }),
         );
         expect(await screen.findByText("The item already has this size.")).toHaveFocus();
+    });
+});
+
+describe("Cycle Invoice products", () => {
+    const PRODUCT = { id: "2b909225", name: "D - Headset", description: "For radios.", price: "20.00" };
+
+    it("fills a new item from the product chosen", async () => {
+        const user = userEvent.setup();
+        const answers = (getRequest as Mock).getMockImplementation()!;
+        (getRequest as Mock).mockImplementation(async (url: string) => {
+            if (url.startsWith("/api/shop/cycle-invoice/")) {
+                return { connected: true, results: url.endsWith("=head") ? [PRODUCT] : [] };
+            }
+            return answers(url);
+        });
+        const { container } = renderWithProviders(<ItemEditor pk={undefined} />);
+        await user.type(await screen.findByRole("searchbox", { name: "Search term for Product ID (English)" }), "head");
+        await user.click(screen.getByRole("button", { name: "Search for Product ID (English)" }));
+        await user.click(await screen.findByRole("button", { name: "D - Headset" }));
+
+        expect(screen.getByLabelText("Product ID (English)")).toHaveValue("2b909225");
+        expect(screen.getByRole("textbox", { name: /^Name\s*\*?$/ })).toHaveValue("D - Headset");
+        expect(screen.getByLabelText(/^Price/)).toHaveValue(20);
+        await expectNoAxeViolations(container);
+    });
+
+    it("offers no search while it is not connected", async () => {
+        renderWithProviders(<ItemEditor pk={undefined} />);
+        expect(await screen.findByLabelText("Product ID (English)")).toBeVisible();
+        expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     });
 });

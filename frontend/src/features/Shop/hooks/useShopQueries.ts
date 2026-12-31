@@ -26,7 +26,17 @@ import {
 } from "../utils/Stock";
 import { actOnOrder, getMadeToOrder, getManagedOrders, OrderAction, OrderFilter } from "../utils/Processing";
 import { cancelOrder, getOrders, NewOrder, Pieces, placeOrder, setOrderEvent } from "../utils/Orders";
-import { getInvoices, InvoicedEntry, markInvoiced } from "../utils/Invoices";
+import {
+    chooseContact,
+    getContacts,
+    getInvoices,
+    InvoicedEntry,
+    markInvoiced,
+    searchContacts,
+    sendInvoice,
+    setContact,
+} from "../utils/Invoices";
+import { searchCycleProducts } from "../utils/CycleProducts";
 import { CollectionPoint, getCollectionEvents, getCollectionPoint, saveCollectionPoint } from "../utils/Collection";
 
 /** The items the user may see; hidden ones only come to those who keep the catalogue. */
@@ -243,6 +253,63 @@ export function useMarkInvoicedMutation() {
     return useMutation({
         mutationFn: (invoices: InvoicedEntry[]) => markInvoiced(invoices),
         // Also after a refusal: an amount may have changed.
+        onSettled: () => {
+            outdate(queryClient, [queryKeys.shopInvoices()]);
+        },
+    });
+}
+
+export function useSendInvoiceMutation() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: sendInvoice,
+        onSettled: () => {
+            outdate(queryClient, [queryKeys.shopInvoices()]);
+        },
+    });
+}
+
+/** The products of Cycle Invoice with the term in their name; without a term only whether it is connected. */
+export function useCycleProductsQuery(term: string) {
+    return useQuery({
+        queryKey: queryKeys.shopCycleProducts(term),
+        queryFn: (obj) => searchCycleProducts(term, obj.signal),
+        retry: false,
+    });
+}
+
+export function useContactsQuery(invoice: number) {
+    return useQuery({
+        queryKey: queryKeys.shopCycleContacts(invoice),
+        queryFn: (obj) => getContacts(invoice, obj.signal),
+        retry: false,
+        ...REFETCH_ON_MOUNT,
+    });
+}
+
+export function useChooseContactMutation() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: chooseContact,
+        onSettled: () => {
+            outdate(queryClient, [queryKeys.shopInvoices()]);
+        },
+    });
+}
+
+/** The contacts of Cycle Invoice with the term in their last name; without one only whether it is connected. */
+export function useContactSearchQuery(term: string) {
+    return useQuery({
+        queryKey: queryKeys.shopCycleSearch(term),
+        queryFn: (obj) => searchContacts(term, obj.signal),
+        retry: false,
+    });
+}
+
+export function useSetContactMutation() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: setContact,
         onSettled: () => {
             outdate(queryClient, [queryKeys.shopInvoices()]);
         },

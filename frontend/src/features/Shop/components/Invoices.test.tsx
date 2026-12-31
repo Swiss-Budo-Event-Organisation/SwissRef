@@ -24,6 +24,11 @@ function invoice(id: number, total: string, amount = "0.00"): Invoice {
         amount,
         reference: "",
         lines: [],
+        step: "",
+        send_error: "",
+        send_status: null,
+        can_send: false,
+        new_contact: false,
     };
 }
 
