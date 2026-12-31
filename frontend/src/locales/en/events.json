@@ -452,6 +452,7 @@
       "saved": "Changes saved.",
       "confirmed": "Expenses confirmed.",
       "saveFailed": "Your changes could not be saved. Please try again.",
+      "outdated": "The amounts were changed in the meantime. Please check the new values and confirm again.",
       "confirmFailed": "The expenses could not be confirmed. Please try again.",
       "loadFailed": "Your expenses could not be loaded.",
       "none": "You have no expenses to confirm here.",
