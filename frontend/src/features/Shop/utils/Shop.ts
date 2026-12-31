@@ -13,7 +13,15 @@ export type CategoryData = Omit<Category, "id">;
 
 export type VatRate = { id: number; name: string; rate: string; is_default: boolean };
 
-export type Variant = { id?: number; size: string; active: boolean };
+export type Variant = {
+    id?: number;
+    size: string;
+    active: boolean;
+    /** Made to order or some left; read only. */
+    in_stock?: boolean;
+    /** When more is expected; set on the stock page. */
+    expected_on?: string | null;
+};
 
 export type ItemState = "available" | "unavailable" | "hidden";
 
@@ -97,9 +105,9 @@ export function categoryPath(categories: Category[], id: number): string[] {
     return path;
 }
 
-/** The sizes of an item that can be ordered; none for an item without sizes. */
-export function activeSizes(item: Item): string[] {
-    return item.variants.filter((variant) => variant.active && variant.size).map((variant) => variant.size);
+/** The variants that can be ordered; an item without sizes has one without a size. */
+export function activeVariants(item: Item): Variant[] {
+    return item.variants.filter((variant) => variant.active);
 }
 
 export function getItems(signal: AbortSignal) {

@@ -35,7 +35,14 @@ export const affected = {
     /** A user's details, also the logged-in user's own. */
     user: (): QueryKey[] => [...people(), queryKeys.fullProfiles()],
     /** A change of the shop's items or categories. */
-    shopCatalogue: (): QueryKey[] => [queryKeys.shopItems(), queryKeys.shopCategories()],
+    shopCatalogue: (): QueryKey[] => [queryKeys.shopItems(), queryKeys.shopCategories(), queryKeys.shopStock()],
+    /** A booking or setting of the stock; the shop shows what is in stock. */
+    shopStock: (): QueryKey[] => [
+        queryKeys.shopStock(),
+        queryKeys.shopDeliveries(),
+        queryKeys.shopCorrections(),
+        queryKeys.shopItems(),
+    ],
     /** Examinations give licenses, which decide what a referee may apply for. */
     examination: (): QueryKey[] => [
         queryKeys.examinations(),

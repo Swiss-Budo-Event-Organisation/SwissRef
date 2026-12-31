@@ -79,7 +79,8 @@
     "errorLog": "Journal des erreurs",
     "shop": "Boutique",
     "shopItems": "Articles",
-    "shopManage": "Gérer l’assortiment"
+    "shopManage": "Gérer l’assortiment",
+    "shopStock": "Stock"
   },
   "titles": {
     "assignment": "Attribuer les arbitres",
@@ -129,7 +130,8 @@
     "shopItem": "Article",
     "shopManage": "Gérer l’assortiment",
     "newShopItem": "Nouvel article",
-    "editShopItem": "Modifier l’article"
+    "editShopItem": "Modifier l’article",
+    "shopStock": "Stock"
   },
   "notFound": {
     "title": "Page introuvable",
@@ -192,5 +194,9 @@
     "confirmLabel": "Saisissez {{name}} pour confirmer",
     "notify": "Informer la personne par e-mail",
     "deleting": "Suppression…"
+  },
+  "date": {
+    "pick": "Choisir une date",
+    "invalid": "Saisissez la date sous la forme {{example}}."
   }
 }

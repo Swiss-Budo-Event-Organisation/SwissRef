@@ -10,11 +10,17 @@ from rest_framework import generics
 from rest_framework.exceptions import ValidationError
 
 from shop.models import Category
+from shop.models import Delivery
 from shop.models import Item
+from shop.models import StockCorrection
+from shop.models import Variant
 from shop.models import VatRate
 from shop.permissions import CataloguePermissions
 from shop.serializers import CategorySerializer
+from shop.serializers import DeliverySerializer
 from shop.serializers import ItemSerializer
+from shop.serializers import StockCorrectionSerializer
+from shop.serializers import StockSerializer
 from shop.serializers import VatRateSerializer
 
 
@@ -68,8 +74,91 @@ class ItemDetailView(generics.UpdateAPIView, generics.DestroyAPIView):
     permission_classes = [CataloguePermissions]
     http_method_names = ["put", "delete", "options"]
 
+    def perform_destroy(self, instance: Item) -> None:
+        """Delete the item unless stock of it was ever booked.
+
+        Args:
+            instance: The item.
+
+        Raises:
+            ValidationError: If there are bookings of it.
+        """
+        try:
+            instance.delete()
+        except ProtectedError as error:
+            raise ValidationError(
+                {"detail": _("An item with bookings cannot be deleted. Hide it.")}
+            ) from error
+
 
 class VatRateListView(generics.ListAPIView):
     queryset = VatRate.objects.all()
     serializer_class = VatRateSerializer
     permission_classes = [CataloguePermissions]
+
+
+# How many of the latest deliveries and corrections are listed.
+LATEST = 20
+
+
+class StockPermissions(CataloguePermissions):
+    """The stock is for those who book it: seeing it needs their permission."""
+
+    perms_map = {
+        **CataloguePermissions.perms_map,
+        "GET": ["shop.view_delivery"],
+        "HEAD": ["shop.view_delivery"],
+    }
+
+
+class StockListView(generics.ListAPIView):
+    queryset = Variant.objects.filter(item__made_to_order=False).select_related("item")
+    serializer_class = StockSerializer
+    permission_classes = [StockPermissions]
+
+    def get_queryset(self) -> QuerySet:
+        """Order the sizes by item and position."""
+        return super().get_queryset().order_by("item__name", "position", "pk")
+
+
+class StockDetailView(generics.UpdateAPIView):
+    queryset = Variant.objects.filter(item__made_to_order=False).select_related("item")
+    serializer_class = StockSerializer
+    permission_classes = [StockPermissions]
+    http_method_names = ["patch", "options"]
+
+
+class DeliveryListView(generics.ListCreateAPIView):
+    queryset = Delivery.objects.prefetch_related("lines")
+    serializer_class = DeliverySerializer
+    permission_classes = [CataloguePermissions]
+
+    def get_queryset(self) -> QuerySet:
+        """Give the latest deliveries."""
+        return super().get_queryset()[:LATEST]
+
+    def perform_create(self, serializer: DeliverySerializer) -> None:
+        """Book the delivery in the name of the user.
+
+        Args:
+            serializer: The checked delivery.
+        """
+        serializer.save(booked_by=self.request.user)
+
+
+class CorrectionListView(generics.ListCreateAPIView):
+    queryset = StockCorrection.objects.all()
+    serializer_class = StockCorrectionSerializer
+    permission_classes = [CataloguePermissions]
+
+    def get_queryset(self) -> QuerySet:
+        """Give the latest corrections."""
+        return super().get_queryset()[:LATEST]
+
+    def perform_create(self, serializer: StockCorrectionSerializer) -> None:
+        """Book the correction in the name of the user.
+
+        Args:
+            serializer: The checked correction.
+        """
+        serializer.save(booked_by=self.request.user)

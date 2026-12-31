@@ -14,6 +14,33 @@ export function formatDate(date: Date | string): string {
     return value.toLocaleDateString(locale(), { dateStyle: "medium" });
 }
 
+/** A day (YYYY-MM-DD) in digits, as the language types it, e.g. "31/12/2026" or "31.12.2026". */
+export function formatNumericDate(value: string): string {
+    return new Intl.DateTimeFormat(locale(), { day: "2-digit", month: "2-digit", year: "numeric" }).format(
+        calendarDay(value),
+    );
+}
+
+/**
+ * The day (YYYY-MM-DD) typed as day, month and year, e.g. "31.12.2026" or
+ * "1/2/2027"; null if it names no day.
+ */
+export function parseDate(text: string): string | null {
+    const match = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(text.trim());
+    if (!match) return null;
+    const [day, month, year] = match.slice(1).map(Number);
+    const date = new Date(year, month - 1, day);
+    if (date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+    return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** The day of the browser as YYYY-MM-DD, as date fields want it. */
+export function today(): string {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    return `${now.getFullYear()}-${month}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
 /** A date and time, e.g. "1 Dec 2024, 09:05" or "01.12.2024, 09:05". */
 export function formatDateTime(date: Date | string): string {
     return new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(date));

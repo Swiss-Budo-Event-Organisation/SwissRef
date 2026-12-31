@@ -152,6 +152,7 @@ class ItemAdminTests(TestCase):
             data[f"variants-{index}-size"] = size
             data[f"variants-{index}-position"] = str(index + 1)
             data[f"variants-{index}-active"] = "on"
+            data[f"variants-{index}-minimum"] = "0"
         return self.client.post(reverse("admin:shop_item_add"), data)
 
     def test_item_without_sizes_gets_one_variant(self):

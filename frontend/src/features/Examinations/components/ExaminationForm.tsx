@@ -12,7 +12,7 @@ import { useFocusOnError } from "../../../hooks/useFocusOnError";
 import { useLicenseQuery, useRefereeSearchQuery } from "../../../hooks/useQueries";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
 import { usePastEventsQuery } from "../../Events/hooks/useEventsQueries";
-import { formatDate } from "../../../lib/helper";
+import { formatDate, today } from "../../../lib/helper";
 import {
     useCreateExaminationMutation,
     useExaminationOptionsQuery,
@@ -20,13 +20,6 @@ import {
     useUpdateExaminationMutation,
 } from "../hooks/useExaminationQueries";
 import ErrorSummary from "../../../components/ErrorSummary";
-
-/** The day of the browser as YYYY-MM-DD, the latest day an exam may have. */
-function today(): string {
-    const now = new Date();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    return `${now.getFullYear()}-${month}-${String(now.getDate()).padStart(2, "0")}`;
-}
 
 /** The local day of a date and time as YYYY-MM-DD, at most today. */
 function dayOf(moment: string): string {

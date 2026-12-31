@@ -24,6 +24,7 @@ const TITLES: [RegExp, string][] = [
     [/^\/shop\/manage$/, "shopManage"],
     [/^\/shop\/manage\/items\/new$/, "newShopItem"],
     [/^\/shop\/manage\/items\/\d+$/, "editShopItem"],
+    [/^\/shop\/stock$/, "shopStock"],
     [/^\/assignment\/grid$/, "assignmentGrid"],
     [/^\/assignment\/overview$/, "assignmentOverview"],
     [/^\/assignment$/, "assignment"],

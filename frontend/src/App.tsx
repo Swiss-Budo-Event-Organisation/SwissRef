@@ -47,6 +47,7 @@ const Shop = lazy(() => import("./pages/Shop"));
 const ShopItem = lazy(() => import("./pages/ShopItem"));
 const ShopManage = lazy(() => import("./pages/ShopManage"));
 const ShopItemEdit = lazy(() => import("./pages/ShopItemEdit"));
+const ShopStock = lazy(() => import("./pages/ShopStock"));
 const Security = lazy(() => import("./pages/Security"));
 const UserApplications = lazy(() => import("./pages/UserApplications"));
 const GradesHistory = lazy(() => import("./pages/GradesHistory"));
@@ -149,6 +150,7 @@ const routes = createRoutesFromElements(
         {protectedRoute("shop/manage", ShopManage)}
         {protectedRoute("shop/manage/items/new", ShopItemEdit)}
         {protectedRoute("shop/manage/items/:pk", ShopItemEdit)}
+        {protectedRoute("shop/stock", ShopStock)}
         {protectedRoute("assignment", Assignment)}
         {protectedRoute("assignment/grid", AssignmentGrid)}
         {protectedRoute("assignment/overview", AssignmentOverview)}

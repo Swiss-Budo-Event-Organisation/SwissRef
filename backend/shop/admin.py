@@ -49,6 +49,9 @@ class VariantInline(admin.TabularInline):
     model = Variant
     formset = VariantFormSet
     extra = 0
+    fields = ["size", "position", "active", "on_hand", "minimum", "expected_on"]
+    # Booked through deliveries and corrections only.
+    readonly_fields = ["on_hand"]
 
     def get_queryset(self, request: HttpRequest) -> QuerySet:
         """Load the item with the variants, which are named after it.

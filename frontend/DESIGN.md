@@ -155,6 +155,8 @@ Click map (desktop, logged in, starting on _Overview_, the start page after logi
 | 2      | All users · Add user · Pending accounts                                  | _Users_ menu → item                                                               |
 | 2      | Assign referees to several competitions (picker)                         | _Admin_ menu → _Assign referees_ (for invitors and staff)                         |
 | 2      | Items of the shop · Manage catalogue                                     | _Shop_ menu → _Items_ · _Manage catalogue_                                        |
+| 2      | Stock of the shop                                                        | _Shop_ menu → _Stock_                                                             |
+| 3      | Book a delivery · Correct the stock · Minimum of a size                  | _Shop_ menu → _Stock_ → _Book delivery_ · _Correct stock_ · size                  |
 | 3      | Item of the shop                                                         | _Shop_ menu → _Items_ → item                                                      |
 | 3      | Invitations of the chosen competitions (overview)                        | _Admin_ menu → _Assign referees_ → grid → _Save selection_ / _To the invitations_ |
 | 3      | Assignment grid                                                          | _Admin_ menu → _Assign referees_ → choose competitions → _Continue_               |

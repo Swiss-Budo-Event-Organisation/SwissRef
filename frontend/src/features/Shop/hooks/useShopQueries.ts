@@ -13,6 +13,15 @@ import {
     saveCategory,
     saveItem,
 } from "../utils/Shop";
+import {
+    bookCorrection,
+    bookDelivery,
+    getCorrections,
+    getDeliveries,
+    getStock,
+    saveStockSettings,
+    StockSettings,
+} from "../utils/Stock";
 
 /** The items the user may see; hidden ones only come to those who keep the catalogue. */
 export function useItemsQuery() {
@@ -64,4 +73,53 @@ export function useSaveCategoryMutation() {
 
 export function useDeleteCategoryMutation() {
     return useCatalogueMutation(deleteCategory);
+}
+
+export function useStockQuery() {
+    return useQuery({
+        queryKey: queryKeys.shopStock(),
+        queryFn: (obj) => getStock(obj.signal),
+        ...REFETCH_ON_MOUNT,
+    });
+}
+
+/** The latest deliveries. */
+export function useDeliveriesQuery() {
+    return useQuery({
+        queryKey: queryKeys.shopDeliveries(),
+        queryFn: (obj) => getDeliveries(obj.signal),
+        ...REFETCH_ON_MOUNT,
+    });
+}
+
+/** The latest corrections. */
+export function useCorrectionsQuery() {
+    return useQuery({
+        queryKey: queryKeys.shopCorrections(),
+        queryFn: (obj) => getCorrections(obj.signal),
+        ...REFETCH_ON_MOUNT,
+    });
+}
+
+/** A change of the stock, after which it is loaded again. */
+function useStockMutation<T>(mutationFn: (value: T) => Promise<void>) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn,
+        onSuccess: () => {
+            outdate(queryClient, affected.shopStock());
+        },
+    });
+}
+
+export function useBookDeliveryMutation() {
+    return useStockMutation(bookDelivery);
+}
+
+export function useBookCorrectionMutation() {
+    return useStockMutation(bookCorrection);
+}
+
+export function useStockSettingsMutation(id: number) {
+    return useStockMutation((data: StockSettings) => saveStockSettings(id, data));
 }

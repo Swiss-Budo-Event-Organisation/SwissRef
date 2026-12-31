@@ -48,7 +48,7 @@ function item(id: number, extra: Partial<Item> = {}): Item {
         personalisation_label_fr: "",
         personalisation_max_length: 30,
         made_to_order: false,
-        variants: [{ id: 100 + id, size: "", active: true }],
+        variants: [{ id: 100 + id, size: "", active: true, in_stock: true }],
         ...extra,
     };
 }
@@ -65,7 +65,7 @@ const ITEMS = [
         personalisation_label: "Your name",
         variants: [
             { id: 1, size: "S", active: true },
-            { id: 2, size: "M", active: false },
+            { id: 2, size: "M", active: false, in_stock: true },
             { id: 3, size: "L", active: true },
         ],
     }),
@@ -133,6 +133,21 @@ describe("ItemDetail", () => {
         expect(screen.getByText(/Your name \(at most 30 characters\)/)).toBeVisible();
         expect(screen.getByText("Clothing › Shirts")).toBeVisible();
         await expectNoAxeViolations(container);
+    });
+
+    it("tells which sizes are out of stock and when more is expected", async () => {
+        answer([
+            item(4, {
+                variants: [
+                    { id: 1, size: "S", active: true, in_stock: false, expected_on: "2027-01-12" },
+                    { id: 2, size: "M", active: true, in_stock: false, expected_on: null },
+                ],
+            }),
+        ]);
+        renderWithProviders(<ItemDetail pk={4} />);
+        const [small, medium] = await screen.findAllByRole("listitem");
+        expect(small).toHaveTextContent("Out of stock. Expected on 12 Jan 2027");
+        expect(medium).toHaveTextContent("MOut of stock");
     });
 
     it("does not show a hidden item", async () => {
