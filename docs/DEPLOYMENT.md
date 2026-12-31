@@ -306,7 +306,7 @@ If you enforced the Content Security Policy (step 9), change the header's name i
 
 A change of `API_DOMAIN` or `DOMAIN` also needs `up -d --build`, since the frontend has the API address built in.
 
-### Upgrading from 1.x to 2.0
+### Upgrading from 1.0 to 1.1
 
 The database needs no manual step: the migrations run on their own. Besides the steps above:
 
