@@ -44,6 +44,10 @@ export type Invoice = {
     can_send: boolean;
     /** Whether a contact was added to Cycle Invoice for it. */
     new_contact: boolean;
+    /** The user's saved contact in Cycle Invoice; only for those who mark invoices. */
+    contact_id?: string | null;
+    /** Whether this invoice was made with another contact than the saved one. */
+    keeps_contact?: boolean;
 };
 
 export type CycleContact = { id: string; first_name: string; last_name: string; email: string; city: string };
@@ -81,4 +85,15 @@ export function getContacts(id: number, signal: AbortSignal) {
 /** Take one of those contacts, or with null a new one. */
 export async function chooseContact({ id, contact }: { id: number; contact: string | null }) {
     await api.post(`/api/shop/invoices/${id}/contact/`, { contact });
+}
+
+/** Set the saved contact of an invoice's user by its ID, or clear it with null. */
+export async function setContact({ id, contact }: { id: number; contact: string | null }) {
+    await api.put(`/api/shop/invoices/${id}/contact/`, { contact });
+}
+
+/** The contacts of Cycle Invoice with the term in their last name; without one only whether it is connected. */
+export function searchContacts(term: string, signal: AbortSignal) {
+    const url = `/api/shop/cycle-invoice/contacts/?search=${encodeURIComponent(term)}`;
+    return getRequest<{ connected: boolean; results: CycleContact[] }>(url, signal);
 }

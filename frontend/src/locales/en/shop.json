@@ -323,7 +323,18 @@
         "cancel": "Close",
         "none": "No contact fits any more.",
         "new": "A new contact was created in Cycle Invoice.",
-        "failed": "Cycle Invoice could not be reached."
+        "failed": "Cycle Invoice could not be reached.",
+        "current": "Cycle Invoice contact ID: {{id}}",
+        "unset": "Cycle Invoice contact ID: not set",
+        "edit": "Change",
+        "editFor": "Change the contact of order {{number}}",
+        "id": "Contact ID",
+        "lastName": "Search by last name",
+        "search": "Search",
+        "noneFound": "No contact found.",
+        "clear": "Clear",
+        "saved": "Contact saved.",
+        "keeps": "This invoice keeps the contact it was made with. The change applies to later invoices."
       },
       "update": "Update and send again"
     }

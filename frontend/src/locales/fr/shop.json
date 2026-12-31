@@ -326,7 +326,18 @@
         "cancel": "Fermer",
         "none": "Aucun contact ne correspond plus.",
         "new": "Un nouveau contact a été créé dans Cycle Invoice.",
-        "failed": "Cycle Invoice est injoignable."
+        "failed": "Cycle Invoice est injoignable.",
+        "current": "ID du contact dans Cycle Invoice : {{id}}",
+        "unset": "ID du contact dans Cycle Invoice : non défini",
+        "edit": "Modifier",
+        "editFor": "Modifier le contact de la commande {{number}}",
+        "id": "ID du contact",
+        "lastName": "Rechercher par nom de famille",
+        "search": "Rechercher",
+        "noneFound": "Aucun contact trouvé.",
+        "clear": "Effacer",
+        "saved": "Contact enregistré.",
+        "keeps": "Cette facture garde le contact avec lequel elle a été créée. La modification s’applique aux factures suivantes."
       },
       "update": "Adapter et renvoyer"
     }

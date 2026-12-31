@@ -6,6 +6,8 @@ from django.test import override_settings
 from django.urls import reverse
 
 from accounts import deletion
+from audit.models import LogEntry
+from ref_sys.tests.factories import grant
 from ref_sys.tests.factories import make_user
 from shop import cycle_invoice
 from shop import cycle_login
@@ -369,6 +371,87 @@ class ChoosingContactTests(CycleInvoiceTestCase):
     def test_only_logistics_see_contacts(self):
         self.client.force_authenticate(make_user("plain"))
         self.assertEqual(self.client.get(self.url()).status_code, 403)
+
+
+class SettingContactTests(CycleInvoiceTestCase):
+    ID = "d919ebf1-c511-4ebe-9608-b08856791965"
+
+    def url(self):
+        return reverse("shop-invoices-contact", args=[self.invoice().pk])
+
+    def put(self, contact, user=None):
+        self.client.force_authenticate(user or self.keeper)
+        return self.client.put(self.url(), {"contact": contact}, format="json")
+
+    def row(self):
+        self.client.force_authenticate(self.keeper)
+        [row] = self.client.get(reverse("shop-invoices"), {"all": 1}).data
+        return row
+
+    def saved(self):
+        self.customer.account.refresh_from_db()
+        return self.customer.account.cycle_contact_id
+
+    @override_settings(CYCLE_INVOICE_PASSWORD="")
+    def test_set_and_cleared_without_a_connection_and_logged(self):
+        self.start()
+        self.assertEqual(self.put(self.ID).status_code, 204)
+        self.assertEqual(self.row()["contact_id"], self.ID)
+        entry = next(
+            e
+            for e in LogEntry.objects.order_by("-pk")
+            if any(c["field"] == "cycle_contact_id" for c in e.changes)
+        )
+        self.assertEqual(entry.actor, self.keeper)
+        self.assertEqual(self.put(None).status_code, 204)
+        self.assertIsNone(self.saved())
+
+    def test_only_an_id_is_taken(self):
+        self.start()
+        self.assertEqual(self.put("anna").status_code, 400)
+
+    def test_only_those_who_invoice_may_read_or_write_it(self):
+        self.start()
+        plain = make_user("plain")
+        viewer = make_user("viewer")
+        grant(viewer, "shop.view_invoice")
+        for user in (plain, viewer):
+            self.assertEqual(self.put(None, user).status_code, 403)
+        self.client.force_authenticate(viewer)
+        [row] = self.client.get(reverse("shop-invoices"), {"all": 1}).data
+        self.assertNotIn("contact_id", row)
+
+    def test_an_invoice_passed_on_keeps_its_contact(self):
+        self.start()
+        self.assertFalse(self.row()["keeps_contact"])
+        self.put(self.ID)
+        self.assertTrue(self.row()["keeps_contact"])
+
+    def test_after_clearing_the_contact_is_looked_up_again(self):
+        found = self.tool.add_contact("Anna", "Koch", "anna@example.ch")
+        self.put_saved(self.ID)
+        self.start()
+        self.assertEqual(str(self.saved()), found)
+
+    def put_saved(self, contact):
+        self.customer.account.cycle_contact_id = contact
+        self.customer.account.save()
+
+    def test_setting_it_clears_the_error_about_it(self):
+        for _ in range(2):
+            self.tool.add_contact("Anna", "Koch", "anna@example.ch")
+        self.start()
+        self.put(self.ID)
+        self.assertEqual(self.row()["send_error"], "")
+
+    def test_contacts_are_searched_by_last_name(self):
+        self.tool.add_contact("Anna", "Koch", "anna@example.ch")
+        self.client.force_authenticate(self.keeper)
+        url = reverse("shop-cycle-contacts")
+        response = self.client.get(url, {"search": "koc"})
+        self.assertEqual(response.data["results"][0]["last_name"], "Koch")
+        self.client.force_authenticate(make_user("plain"))
+        self.assertEqual(self.client.get(url).status_code, 403)
 
 
 class LoginTests(CycleInvoiceTestCase):

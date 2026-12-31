@@ -47,5 +47,6 @@ def register() -> None:
             "approval_notifications",
         ],
         action=account_action,
+        include=["cycle_contact_id"],
         purge_on_delete=True,
     )

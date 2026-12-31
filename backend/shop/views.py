@@ -31,6 +31,7 @@ from shop.collection import render_pdf
 from shop.collection import render_xlsx
 from shop.cycle_invoice import CycleInvoiceError
 from shop.cycle_invoice import connected
+from shop.cycle_invoice import contacts_named
 from shop.cycle_invoice import products
 from shop.invoicing import invoices
 from shop.invoicing import mark_invoiced
@@ -72,6 +73,7 @@ from shop.serializers import VatRateSerializer
 from shop.tasks import candidates
 from shop.tasks import create_contact
 from shop.tasks import remember_contact
+from shop.tasks import set_contact
 
 logger = logging.getLogger(__name__)
 
@@ -702,6 +704,23 @@ class InvoiceContactView(generics.GenericAPIView):
         pass_on(invoice.pk)
         return Response(status=status.HTTP_202_ACCEPTED)
 
+    def put(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Set the contact by its ID, or clear it; no connection is needed.
+
+        It applies to invoices passed on from now on.
+        """
+        invoice = self.get_object()
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        contact = serializer.validated_data["contact"]
+        set_contact(invoice.order.user, str(contact) if contact else None)
+        if not invoice.step:
+            # What went wrong about the contact no longer holds.
+            Invoice.objects.filter(pk=invoice.pk).update(
+                new_contact=False, send_error="", send_status=None
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
     def _candidates(self, invoice: Invoice) -> list[dict] | Response:
         """The contacts to choose from, or the answer if there is no choosing."""
         if not connected() or invoice.step:
@@ -718,6 +737,30 @@ class InvoiceContactView(generics.GenericAPIView):
             {"detail": _("Cycle Invoice could not be reached.")},
             status=status.HTTP_502_BAD_GATEWAY,
         )
+
+
+class CycleContactsView(generics.GenericAPIView):
+    """Search the contacts of Cycle Invoice by last name, to set one."""
+
+    queryset = Invoice.objects.all()
+    permission_classes = [ContactPermissions]
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Give the contacts whose last name contains ?search=."""
+        term = request.query_params.get("search", "").strip()[:100]
+        if not connected() or not term:
+            return Response({"connected": connected(), "results": []})
+        try:
+            found = contacts_named(term)
+        except CycleInvoiceError as error:
+            logger.warning("Searching Cycle Invoice failed: %s", error)
+            return Response(
+                {"detail": _("Cycle Invoice could not be reached.")},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        fields = ["id", "first_name", "last_name", "email", "city"]
+        results = [{name: c.get(name, "") for name in fields} for c in found]
+        return Response({"connected": True, "results": results})
 
 
 class CycleProductsView(generics.GenericAPIView):

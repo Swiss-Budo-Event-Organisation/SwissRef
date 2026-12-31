@@ -323,7 +323,18 @@
         "cancel": "Schliessen",
         "none": "Kein Kontakt passt mehr.",
         "new": "In Cycle Invoice wurde ein neuer Kontakt angelegt.",
-        "failed": "Cycle Invoice konnte nicht erreicht werden."
+        "failed": "Cycle Invoice konnte nicht erreicht werden.",
+        "current": "Kontakt-ID in Cycle Invoice: {{id}}",
+        "unset": "Kontakt-ID in Cycle Invoice: nicht gesetzt",
+        "edit": "Ändern",
+        "editFor": "Kontakt der Bestellung {{number}} ändern",
+        "id": "Kontakt-ID",
+        "lastName": "Nach Nachname suchen",
+        "search": "Suchen",
+        "noneFound": "Kein Kontakt gefunden.",
+        "clear": "Entfernen",
+        "saved": "Kontakt gespeichert.",
+        "keeps": "Diese Rechnung behält den Kontakt, mit dem sie erstellt wurde. Die Änderung gilt für spätere Rechnungen."
       },
       "update": "Anpassen und erneut versenden"
     }

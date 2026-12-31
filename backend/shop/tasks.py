@@ -161,9 +161,24 @@ def create_contact(user: User) -> str:
     )["id"]
 
 
+def set_contact(user: User, contact: str | None) -> None:
+    """Change or clear the saved contact of a user, with its log entry.
+
+    Args:
+        user: The user.
+        contact: The id of the contact in the tool, or None.
+    """
+    account = Account.objects.filter(user=user).first()
+    if account is None:
+        return
+    account.cycle_contact_id = contact
+    with transaction.atomic():
+        audit.bulk_save([account], ["cycle_contact_id"])
+
+
 def remember_contact(invoice: Invoice, contact: str, new: bool) -> None:
     """Keep the contact of the user for this and later invoices."""
-    Account.objects.filter(user=invoice.order.user).update(cycle_contact_id=contact)
+    set_contact(invoice.order.user, contact)
     Invoice.objects.filter(pk=invoice.pk).update(new_contact=new)
 
 

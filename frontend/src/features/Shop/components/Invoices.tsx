@@ -12,6 +12,7 @@ import { useInvoicesQuery, useMarkInvoicedMutation, useSendInvoiceMutation } fro
 import { downloadInvoices, due, Invoice, InvoicedEntry } from "../utils/Invoices";
 import { formatPrice, localized } from "../utils/Shop";
 import ContactChoice from "./ContactChoice";
+import ContactId from "./ContactId";
 
 function useMark() {
     const { t } = useTranslation("shop");
@@ -111,6 +112,7 @@ function InvoiceCard({ invoice, marks }: { invoice: Invoice; marks: boolean }) {
                     {invoice.reference && ` (${invoice.reference})`}
                 </p>
                 <CycleStatus invoice={invoice} marks={marks} />
+                {invoice.contact_id !== undefined && <ContactId invoice={invoice} />}
                 {open !== 0 && marks && (
                     <Form
                         onSubmit={(event) => {

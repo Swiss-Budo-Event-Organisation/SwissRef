@@ -137,6 +137,7 @@ class FakeCycleInvoice:
             if all(
                 value.lower() in contact[name.removesuffix("__icontains")].lower()
                 for name, value in params.items()
+                if name != "limit"
             )
         ]
         return self.answer(200, {"results": results, "next": None})

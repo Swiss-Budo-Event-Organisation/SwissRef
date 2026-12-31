@@ -172,3 +172,16 @@ def products(term: str) -> list[dict]:
     """
     params = {"limit": 20, "search": term, "ordering": "name"}
     return request("GET", PRODUCTS, params=params)["results"]
+
+
+def contacts_named(term: str) -> list[dict]:
+    """Search the contacts by last name.
+
+    Args:
+        term: What their last name contains.
+
+    Returns:
+        The first contacts found.
+    """
+    params = {"limit": 20, "last_name__icontains": term}
+    return request("GET", CONTACTS, params=params)["results"]

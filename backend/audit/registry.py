@@ -34,6 +34,8 @@ class Config:
     # Deleting an object removes its log instead of adding an entry.
     purge_on_delete: bool = False
     labels: dict = field(default_factory=dict)
+    # Fields that are logged although they are not editable.
+    include: frozenset = frozenset()
 
     def field_names(self) -> list[str]:
         """The concrete fields of the model that are logged (by name)."""
@@ -41,7 +43,7 @@ class Config:
         for f in self.model._meta.concrete_fields:
             if f.primary_key:
                 continue
-            if not f.editable and f.name not in (self.fields or ()):
+            if not f.editable and f.name not in (*(self.fields or ()), *self.include):
                 continue
             if self.fields is not None and f.name not in self.fields:
                 continue
@@ -65,6 +67,7 @@ def register(
     m2m: Iterable[str] = (),
     action: Callable | None = None,
     purge_on_delete: bool = False,
+    include: Iterable[str] = (),
 ) -> type[Model]:
     """Register a model with the audit log.
 
@@ -79,6 +82,7 @@ def register(
             e.g. audit.actions.status.
         purge_on_delete: Whether the log goes with the object when it is
             deleted.
+        include: The names of fields that are not editable to log as well.
 
     Returns:
         The model, so that it works as a decorator.
@@ -91,6 +95,7 @@ def register(
         m2m=tuple(m2m),
         action=action,
         purge_on_delete=purge_on_delete,
+        include=frozenset(include),
     )
     _registry[model._meta.concrete_model] = config
     return model

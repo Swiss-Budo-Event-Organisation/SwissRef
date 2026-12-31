@@ -90,6 +90,11 @@ urlpatterns = [
         name="shop-invoices-contact",
     ),
     path(
+        "shop/cycle-invoice/contacts/",
+        views.CycleContactsView.as_view(),
+        name="shop-cycle-contacts",
+    ),
+    path(
         "shop/cycle-invoice/products/",
         views.CycleProductsView.as_view(),
         name="shop-cycle-products",

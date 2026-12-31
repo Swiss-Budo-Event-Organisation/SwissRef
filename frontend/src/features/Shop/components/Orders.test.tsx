@@ -395,4 +395,46 @@ describe("ordering", () => {
         await user.click(screen.getByRole("button", { name: /Lea Koch/ }));
         expect(api.post).toHaveBeenLastCalledWith("/api/shop/invoices/2/contact/", { contact: "c1" });
     });
+
+    it("sets and clears the saved contact of Cycle Invoice", async () => {
+        const user = userEvent.setup();
+        (api.put as Mock).mockResolvedValue({ data: {} });
+        const invoice = {
+            id: 2,
+            number: 7,
+            user_name: "Lea",
+            ordered: "2026-12-31T10:00:00Z",
+            total: "40.00",
+            amount: "40.00",
+            reference: "INV-1",
+            lines: [{ ...ORDER.lines[0], quantity: 1 }],
+            step: "sent",
+            send_error: "",
+            can_send: false,
+            contact_id: "c0",
+            keeps_contact: true,
+        };
+        const contact = { id: "c1", first_name: "Lea", last_name: "Koch", email: "lea@example.ch", city: "Bern" };
+        const answers = (getRequest as Mock).getMockImplementation()!;
+        (getRequest as Mock).mockImplementation(async (url: string) => {
+            if (url.startsWith("/api/shop/invoices/")) return [invoice];
+            if (url.startsWith("/api/shop/cycle-invoice/contacts/")) return { connected: true, results: [contact] };
+            const answered = await answers(url);
+            return "permissions" in answered ? { ...answered, permissions: ["shop.change_invoice"] } : answered;
+        });
+        const { container } = show(<Invoices />);
+        expect(await screen.findByText("Cycle Invoice contact ID: c0")).toBeVisible();
+        expect(screen.getByText(/keeps the contact it was made with/)).toBeVisible();
+        const change = () => user.click(screen.getByRole("button", { name: "Change the contact of order 7" }));
+        await change();
+        await user.type(await screen.findByLabelText("Search by last name"), "Koch{Enter}");
+        await user.click(await screen.findByRole("button", { name: /Lea Koch/ }));
+        expect(screen.getByLabelText("Contact ID")).toHaveValue("c1");
+        await expectNoAxeViolations(container);
+        await user.click(screen.getByRole("button", { name: "Save" }));
+        expect(api.put).toHaveBeenLastCalledWith("/api/shop/invoices/2/contact/", { contact: "c1" });
+        await change();
+        await user.click(screen.getByRole("button", { name: "Clear" }));
+        expect(api.put).toHaveBeenLastCalledWith("/api/shop/invoices/2/contact/", { contact: null });
+    });
 });

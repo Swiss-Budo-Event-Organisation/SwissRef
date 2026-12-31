@@ -804,6 +804,25 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "new_contact",
         ]
 
+    def to_representation(self, invoice: Invoice) -> dict:
+        """Add the user's contact of the invoicing tool for those who invoice.
+
+        Args:
+            invoice: The invoice, with the account of its user loaded.
+
+        Returns:
+            The data, with `contact_id` and whether the invoice keeps another
+            one (`keeps_contact`) if the user may change invoices.
+        """
+        data = super().to_representation(invoice)
+        request = self.context.get("request")
+        if request and request.user.has_perm("shop.change_invoice"):
+            account = getattr(invoice.order.user, "account", None)
+            saved = account.cycle_contact_id if account else None
+            data["contact_id"] = str(saved) if saved else None
+            data["keeps_contact"] = bool(invoice.contact) and invoice.contact != saved
+        return data
+
     def get_can_send(self, invoice: Invoice) -> bool:
         """Whether the shop can still have Cycle Invoice do something with it."""
         done = invoice.step == Invoice.Step.CANCELLED or (

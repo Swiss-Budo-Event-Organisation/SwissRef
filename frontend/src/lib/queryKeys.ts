@@ -76,6 +76,7 @@ export const queryKeys = {
         filter ? (["shop", "managedOrders", filter] as const) : (["shop", "managedOrders"] as const),
     shopMadeToOrder: () => ["shop", "madeToOrder"] as const,
     shopCycleContacts: (invoice: number) => ["shop", "cycleContacts", invoice] as const,
+    shopCycleSearch: (term: string) => ["shop", "cycleSearch", term] as const,
     shopCycleProducts: (term: string) => ["shop", "cycleProducts", term] as const,
     shopInvoices: (all?: boolean) =>
         all === undefined ? (["shop", "invoices"] as const) : (["shop", "invoices", all] as const),
