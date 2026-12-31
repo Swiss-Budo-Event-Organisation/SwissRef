@@ -9,8 +9,14 @@ class TestRemoveFeedsOfDeletedAccounts(TransactionTestCase):
     # Keeps the data the migrations create (groups, licenses) for later tests.
     serialized_rollback = True
 
-    before = [("calendars", "0001_initial")]
-    after = [("calendars", "0002_remove_feeds_of_deleted_accounts")]
+    before = [
+        ("accounts", "0006_commission_user_permissions"),
+        ("calendars", "0001_initial"),
+    ]
+    after = [
+        ("accounts", "0006_commission_user_permissions"),
+        ("calendars", "0002_remove_feeds_of_deleted_accounts"),
+    ]
 
     def migrate(self, targets):
         executor = MigrationExecutor(connection)
