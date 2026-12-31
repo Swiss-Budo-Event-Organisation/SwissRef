@@ -45,6 +45,9 @@ from competition.models import ExpenseSettings
 from competition.models import Invitation
 from competition.models import InvitedReferee
 from competition.permissions import can_invite
+from helper.pdf_fonts import BOLD
+from helper.pdf_fonts import REGULAR
+from helper.pdf_fonts import register_inter
 from helper.spreadsheet import set_text
 from referee.models import Referee
 
@@ -459,30 +462,32 @@ def render_pdf(form: Form) -> bytes:
     from reportlab.platypus import Table
     from reportlab.platypus import TableStyle
 
+    register_inter()
     styles = getSampleStyleSheet()
     # Lines break at spaces only, never inside a word.
     cell = ParagraphStyle(
         "cell",
         parent=styles["Normal"],
-        fontSize=7,
+        fontName=REGULAR,
+        # Inter is wider than most fonts: smaller, so names wrap no sooner.
+        fontSize=6.5,
         leading=8.5,
         splitLongWords=0,
         textColor=colors.HexColor(INK),
     )
-    head = ParagraphStyle(
-        "head", parent=cell, fontName="Helvetica-Bold", alignment=TA_CENTER
-    )
+    head = ParagraphStyle("head", parent=cell, fontName=BOLD, alignment=TA_CENTER)
     amount = ParagraphStyle("amount", parent=cell, alignment=TA_RIGHT)
-    total = ParagraphStyle("total", parent=amount, fontName="Helvetica-Bold")
+    total = ParagraphStyle("total", parent=amount, fontName=BOLD)
     section_name = ParagraphStyle(
         "section",
         parent=cell,
-        fontName="Helvetica-Bold",
+        fontName=BOLD,
         textColor=colors.HexColor(BLUE),
     )
     text = ParagraphStyle(
         "text",
         parent=styles["Normal"],
+        fontName=REGULAR,
         fontSize=9,
         leading=13,
         textColor=colors.HexColor(INK),
@@ -490,7 +495,7 @@ def render_pdf(form: Form) -> bytes:
     title = ParagraphStyle(
         "title",
         parent=text,
-        fontName="Helvetica-Bold",
+        fontName=BOLD,
         fontSize=17,
         leading=21,
         spaceAfter=3 * mm,
