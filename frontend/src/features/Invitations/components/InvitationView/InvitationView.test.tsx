@@ -431,6 +431,85 @@ describe("InvitationView", () => {
         });
     });
 
+    describe("marking as sent without e-mail", () => {
+        async function markAsSent(user: ReturnType<typeof userEvent.setup>) {
+            await user.click(await screen.findByRole("checkbox", { name: "Invite Jane Roe" }));
+            await user.selectOptions(screen.getByRole("combobox", { name: "Role of Jane Roe" }), "Head referee");
+            await user.click(screen.getByRole("button", { name: "More send options" }));
+            await user.click(screen.getByRole("button", { name: "Mark as sent without e-mail…" }));
+            const dialog = await screen.findByRole("dialog", { name: "Mark as sent without e-mail?" });
+            await user.click(within(dialog).getByRole("button", { name: "Mark as sent" }));
+        }
+
+        function answer(marked: () => Promise<unknown>) {
+            (api.post as Mock).mockImplementation(async (url: string) =>
+                url.endsWith("/conflicts/") ? { data: { conflicts: [] } } : marked(),
+            );
+        }
+
+        it("marks the invitation after asking", async () => {
+            answer(async () => ({ data: invitation }));
+            const user = userEvent.setup();
+            renderView();
+            await markAsSent(user);
+            await waitFor(() =>
+                expect(api.post).toHaveBeenLastCalledWith(
+                    "/api/competition/3/invitation/mark-sent/",
+                    expect.objectContaining({ referees: [{ referee: 8, role: "head_referee" }] }),
+                ),
+            );
+        });
+
+        it("shows why it was refused", async () => {
+            answer(async () => {
+                throw new Error("Network error");
+            });
+            const user = userEvent.setup();
+            renderView();
+            await markAsSent(user);
+            expect(await screen.findByText("The invitation could not be marked as sent.")).toBeInTheDocument();
+        });
+    });
+
+    it("shows who gets no e-mail after sending", async () => {
+        (api.post as Mock).mockImplementation(async (url: string) =>
+            url.endsWith("/conflicts/")
+                ? { data: { conflicts: [] } }
+                : { data: { ...invitation, missing_email: ["Jane Roe"] } },
+        );
+        const user = userEvent.setup();
+        renderWithProviders(
+            <main>
+                <InvitationView pk={3} />
+            </main>,
+            { path: "/competitions/3/invitation", toasts: true },
+        );
+        await user.click(await screen.findByRole("checkbox", { name: "Invite Jane Roe" }));
+        await user.selectOptions(screen.getByRole("combobox", { name: "Role of Jane Roe" }), "Head referee");
+        await user.click(screen.getByRole("button", { name: "Send invitation" }));
+        const dialog = await screen.findByRole("dialog", { name: "Send the invitation?" });
+        await user.click(within(dialog).getByRole("button", { name: "Send invitation" }));
+        expect(await screen.findByText("No e-mail address, so no e-mail for: Jane Roe.")).toBeInTheDocument();
+    });
+
+    it("removes a referee added without an application", async () => {
+        const user = userEvent.setup();
+        renderView();
+        await chooseOption(user, "Add a referee who did not apply", "John Doe");
+        await user.click(screen.getByRole("button", { name: "Add" }));
+        await user.click(screen.getByRole("button", { name: "Remove John Doe" }));
+        expect(screen.queryByRole("checkbox", { name: "Invite John Doe" })).not.toBeInTheDocument();
+    });
+
+    it("offers as many travel groups as entered", async () => {
+        const user = userEvent.setup();
+        renderView();
+        await user.click(await screen.findByRole("checkbox", { name: "Invite Jane Roe" }));
+        await user.type(screen.getByRole("spinbutton", { name: "Travel groups" }), "2");
+        const select = screen.getByRole("combobox", { name: "Travel group of Jane Roe" });
+        expect(within(select).getAllByRole("option")).toHaveLength(3);
+    });
+
     describe("language", () => {
         afterEach(async () => {
             await i18n.changeLanguage("en");
