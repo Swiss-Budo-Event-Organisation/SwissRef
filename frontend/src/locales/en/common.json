@@ -83,7 +83,8 @@
     "shopStock": "Stock",
     "shopBasket": "Basket",
     "shopOrders": "My orders",
-    "shopProcess": "Process orders"
+    "shopProcess": "Process orders",
+    "shopInvoices": "Invoices"
   },
   "titles": {
     "assignment": "Assign referees",
@@ -137,7 +138,8 @@
     "shopStock": "Stock",
     "shopBasket": "Basket",
     "shopOrders": "My orders",
-    "shopProcess": "Process orders"
+    "shopProcess": "Process orders",
+    "shopInvoices": "Invoices"
   },
   "notFound": {
     "title": "Page not found",

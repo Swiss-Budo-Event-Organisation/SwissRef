@@ -26,6 +26,7 @@ import {
 } from "../utils/Stock";
 import { actOnOrder, getMadeToOrder, getManagedOrders, OrderAction, OrderFilter } from "../utils/Processing";
 import { cancelOrder, getOrders, NewOrder, Pieces, placeOrder, setOrderEvent } from "../utils/Orders";
+import { getInvoices, InvoicedEntry, markInvoiced } from "../utils/Invoices";
 import { CollectionPoint, getCollectionEvents, getCollectionPoint, saveCollectionPoint } from "../utils/Collection";
 
 /** The items the user may see; hidden ones only come to those who keep the catalogue. */
@@ -225,6 +226,25 @@ export function useSaveCollectionPointMutation(event: number) {
         mutationFn: (point: CollectionPoint | null) => saveCollectionPoint(event, point),
         onSuccess: () => {
             outdate(queryClient, affected.shopCollection(event));
+        },
+    });
+}
+
+export function useInvoicesQuery(all: boolean) {
+    return useQuery({
+        queryKey: queryKeys.shopInvoices(all),
+        queryFn: (obj) => getInvoices(all, obj.signal),
+        ...REFETCH_ON_MOUNT,
+    });
+}
+
+export function useMarkInvoicedMutation() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (invoices: InvoicedEntry[]) => markInvoiced(invoices),
+        // Also after a refusal: an amount may have changed.
+        onSettled: () => {
+            outdate(queryClient, [queryKeys.shopInvoices()]);
         },
     });
 }

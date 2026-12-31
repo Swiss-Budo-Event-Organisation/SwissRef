@@ -41,6 +41,7 @@ export const affected = {
         queryKeys.shopOrders(),
         queryKeys.shopManagedOrders(),
         queryKeys.shopMadeToOrder(),
+        queryKeys.shopInvoices(),
         queryKeys.shopItems(),
         queryKeys.shopStock(),
     ],

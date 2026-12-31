@@ -19,6 +19,7 @@ from shop.models import Category
 from shop.models import CollectionPoint
 from shop.models import Delivery
 from shop.models import DeliveryLine
+from shop.models import Invoice
 from shop.models import Item
 from shop.models import Order
 from shop.models import OrderLine
@@ -730,3 +731,60 @@ class CollectionPointSerializer(serializers.ModelSerializer):
     class Meta:
         model = CollectionPoint
         fields = ["order_until"]
+
+
+class InvoiceLineSerializer(serializers.ModelSerializer):
+    quantity = serializers.IntegerField(source="remaining")
+
+    class Meta:
+        model = OrderLine
+        fields = [
+            "id",
+            "name",
+            "name_de",
+            "name_fr",
+            "size",
+            "personalisation",
+            "quantity",
+            "price",
+        ]
+
+
+class InvoiceSerializer(serializers.ModelSerializer):
+    number = serializers.IntegerField(source="order_id")
+    user_name = serializers.SerializerMethodField()
+    ordered = serializers.DateTimeField(source="order.created")
+    total = serializers.DecimalField(max_digits=10, decimal_places=2)
+    lines = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Invoice
+        fields = [
+            "id",
+            "number",
+            "user_name",
+            "ordered",
+            "total",
+            "amount",
+            "reference",
+            "lines",
+        ]
+
+    def get_user_name(self, invoice: Invoice) -> str:
+        """The name of the user who ordered."""
+        return display_name(invoice.order.user)
+
+    def get_lines(self, invoice: Invoice) -> list[dict]:
+        """The lines with pieces that are not cancelled."""
+        lines = [line for line in invoice.order.lines.all() if line.remaining]
+        return InvoiceLineSerializer(lines, many=True).data
+
+
+class InvoicedEntrySerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    total = serializers.DecimalField(max_digits=10, decimal_places=2)
+    reference = serializers.CharField(max_length=50, required=False, allow_blank=True)
+
+
+class MarkInvoicedSerializer(serializers.Serializer):
+    invoices = InvoicedEntrySerializer(many=True, allow_empty=False)

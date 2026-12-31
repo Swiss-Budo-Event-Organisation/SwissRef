@@ -263,5 +263,23 @@
     "load": "Load more items",
     "loading": "Loading more items, more may appear…",
     "notAll": "Not all items are loaded yet: more may match."
+  },
+  "invoices": {
+    "all": "Show done ones too",
+    "none": "Nothing to invoice.",
+    "export": "Export open (XLSX)",
+    "done": "Invoiced",
+    "toInvoice": "To invoice: {{amount}}",
+    "toCredit": "To credit: {{amount}}",
+    "amounts": "Order total {{total}}, invoiced {{invoiced}}",
+    "reference": "Invoice number (optional)",
+    "markInvoiced": "Mark invoiced",
+    "markCredited": "Mark credited",
+    "markAll": "Mark all as done",
+    "markAllBody_one": "Mark {{count}} order as invoiced or credited?",
+    "markAllBody_other": "Mark {{count}} orders as invoiced or credited?",
+    "marked": "Marked.",
+    "intro": "Invoice what was ordered, then mark it here. What is cancelled afterwards shows as to credit.",
+    "forbidden": "You may not see the invoices of the shop."
   }
 }
