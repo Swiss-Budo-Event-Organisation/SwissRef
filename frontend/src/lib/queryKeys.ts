@@ -63,6 +63,8 @@ export const queryKeys = {
 
     // The shop's catalogue: the items, their categories and the VAT rates.
     shopItems: () => ["shop", "items"] as const,
+    // Under the items, so that whatever changes them outdates the pages too.
+    shopItemPages: () => ["shop", "items", "pages"] as const,
     shopCategories: () => ["shop", "categories"] as const,
     shopVatRates: () => ["shop", "vatRates"] as const,
     shopStock: () => ["shop", "stock"] as const,

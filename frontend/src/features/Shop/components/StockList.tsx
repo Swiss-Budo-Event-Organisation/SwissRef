@@ -4,15 +4,14 @@ import { useTranslation } from "react-i18next";
 import SearchInput from "../../../components/SearchInput";
 import { useSearchParam } from "../../../hooks/useUrlState";
 import { formatDate, matchesSearch } from "../../../lib/helper";
+import { usePaging } from "../hooks/usePaging";
 import { useCategoriesQuery } from "../hooks/useShopQueries";
 import { categoryPath, withDescendants } from "../utils/Shop";
 import { free, sizeName, StockRow, toRestock } from "../utils/Stock";
 import BulkStockModal from "./BulkStockModal";
 import CategoryOptions from "./CategoryOptions";
+import PageControls from "./PageControls";
 import SizeStockModal from "./SizeStockModal";
-
-const PAGE_SIZES = [10, 20, 50, 100];
-const DEFAULT_SIZE = 20;
 
 /** Every size with its amounts, narrowed down and in pages; several can be changed at once. */
 function StockList({ rows }: { rows: StockRow[] }) {
@@ -21,8 +20,6 @@ function StockList({ rows }: { rows: StockRow[] }) {
     const [search, setSearch] = useSearchParam("q");
     const [chosen, setCategory] = useSearchParam("category");
     const [show, setShow] = useSearchParam("show");
-    const [sizeChosen, setSize] = useSearchParam("size");
-    const [pageChosen, setPage] = useState(1);
     const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
     const [editing, setEditing] = useState<StockRow>();
     const [changing, setChanging] = useState(false);
@@ -38,15 +35,13 @@ function StockList({ rows }: { rows: StockRow[] }) {
             (show !== "none" || free(row) <= 0) &&
             matchesSearch([sizeName(row), ...categoryPath(all, row.category)].join("\n"), search),
     );
-    const size = PAGE_SIZES.find((entry) => String(entry) === sizeChosen) ?? DEFAULT_SIZE;
-    const pages = Math.max(Math.ceil(matching.length / size), 1);
-    const page = Math.min(pageChosen, pages);
+    const paging = usePaging(matching);
     // Only those still there count, such as after a size was removed.
     const picked = rows.filter((row) => selected.has(row.id)).map((row) => row.id);
 
     /** A new filter starts at its first page. */
     const filter = (set: (value: string) => void) => (value: string) => {
-        setPage(1);
+        paging.toFirst();
         set(value);
     };
 
@@ -111,7 +106,7 @@ function StockList({ rows }: { rows: StockRow[] }) {
 
             {matching.length === 0 && <Alert variant="secondary">{t("search.none")}</Alert>}
             <ListGroup className="mb-3">
-                {matching.slice((page - 1) * size, page * size).map((row) => (
+                {paging.shown.map((row) => (
                     <ListGroup.Item key={row.id} className="d-flex align-items-center gap-3">
                         <Form.Check
                             type="checkbox"
@@ -154,46 +149,7 @@ function StockList({ rows }: { rows: StockRow[] }) {
                 ))}
             </ListGroup>
 
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
-                <Form.Group controlId="stock-size" className="d-flex align-items-center gap-2">
-                    <Form.Label className="mb-0">{t("bulk.pageSize")}</Form.Label>
-                    <Form.Select
-                        size="sm"
-                        className="w-auto"
-                        value={size}
-                        onChange={(e) => filter(setSize)(e.target.value)}
-                    >
-                        {PAGE_SIZES.map((entry) => (
-                            <option key={entry} value={entry}>
-                                {entry}
-                            </option>
-                        ))}
-                    </Form.Select>
-                </Form.Group>
-                {pages > 1 && (
-                    <div className="d-flex align-items-center gap-2">
-                        <Button
-                            variant="outline-secondary"
-                            size="sm"
-                            aria-label={t("bulk.previous")}
-                            disabled={page === 1}
-                            onClick={() => setPage(page - 1)}
-                        >
-                            <i className="bi bi-chevron-left" aria-hidden="true" />
-                        </Button>
-                        <span>{t("bulk.page", { page, pages })}</span>
-                        <Button
-                            variant="outline-secondary"
-                            size="sm"
-                            aria-label={t("bulk.next")}
-                            disabled={page === pages}
-                            onClick={() => setPage(page + 1)}
-                        >
-                            <i className="bi bi-chevron-right" aria-hidden="true" />
-                        </Button>
-                    </div>
-                )}
-            </div>
+            <PageControls {...paging.controls} />
 
             {editing && <SizeStockModal row={editing} onClose={() => setEditing(undefined)} />}
             {changing && (

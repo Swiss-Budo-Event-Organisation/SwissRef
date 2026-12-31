@@ -175,7 +175,7 @@ Click map (desktop, logged in, starting on _Overview_, the start page after logi
 | 3      | Edit or delete a user · Approve an account                               | _Users_ menu → page → button (below `lg`: → ⋮ menu → item, one click more)        |
 | 3      | Add a key · Set up an authenticator app                                  | Account menu → _Security_ → _Add key_ · _Set up_                                  |
 | 4      | Grades                                                                   | _Events_ menu → _Past_ → _Attendance and grades_ → _Save and continue to grades_  |
-| 3      | New item of the shop · Edit an item · Add or edit a category             | _Shop_ menu → _Manage catalogue_ → _New item_ · item · category                   |
+| 3      | New item of the shop · Edit an item · Add or edit a category             | _Shop_ menu → _Manage catalogue_ → _New item_ · item · _Categories_ → category    |
 | 5      | Change an application's status                                           | Event → _Edit_ → _Remove_ → _Set to cancelled_ · _Set to declined_                |
 | 5      | Notes on a grade                                                         | … → _Save and continue to grades_ → _Notes_                                       |
 

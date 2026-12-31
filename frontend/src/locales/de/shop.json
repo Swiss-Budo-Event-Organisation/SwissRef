@@ -27,7 +27,10 @@
     "newCategory": "Neue Kategorie",
     "noCategories": "Es gibt noch keine Kategorien. Lege eine an, bevor du den ersten Artikel erfasst.",
     "editItem": "{{name}} bearbeiten",
-    "editCategory": "{{name}} bearbeiten"
+    "editCategory": "{{name}} bearbeiten",
+    "anyState": "Jeder Status",
+    "searchCategories": "Kategorien suchen",
+    "categoryName": "Name der Kategorie"
   },
   "form": {
     "name": "Name",
@@ -243,15 +246,22 @@
     "clear": "Auswahl aufheben",
     "change": "Auswahl ändern",
     "select": "{{name}} auswählen",
-    "pageSize": "Pro Seite",
-    "previous": "Vorherige Seite",
-    "next": "Nächste Seite",
-    "page": "Seite {{page}} von {{pages}}",
     "title_one": "{{count}} Grösse ändern",
     "title_other": "{{count}} Grössen ändern",
     "setMinimum": "Mindestbestand setzen",
     "setExpected": "Erwartete Lieferung setzen",
     "expectedHelp": "Leer lassen, um das Datum zu entfernen.",
     "nothing": "Wähle, was geändert werden soll."
+  },
+  "paging": {
+    "size": "Pro Seite",
+    "previous": "Vorherige Seite",
+    "next": "Nächste Seite",
+    "page": "Seite {{page}} von {{pages}}"
+  },
+  "more": {
+    "load": "Weitere Artikel laden",
+    "loading": "Weitere Artikel werden geladen, es können noch welche erscheinen …",
+    "notAll": "Noch sind nicht alle Artikel geladen: Es können weitere passen."
   }
 }

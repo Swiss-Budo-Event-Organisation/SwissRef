@@ -12,6 +12,7 @@ import {
     ItemData,
     saveCategory,
     saveItem,
+    getItemPage,
 } from "../utils/Shop";
 import {
     bookCorrection,
@@ -32,6 +33,17 @@ export function useItemsQuery() {
     return useQuery({
         queryKey: queryKeys.shopItems(),
         queryFn: (obj) => getItems(obj.signal),
+        ...REFETCH_ON_MOUNT,
+    });
+}
+
+/** The items of the shop, a page at a time. */
+export function useItemPagesQuery() {
+    return useInfiniteQuery({
+        queryKey: queryKeys.shopItemPages(),
+        queryFn: (obj) => getItemPage(obj.pageParam, obj.signal),
+        initialPageParam: 1,
+        getNextPageParam: (last, pages) => (last.next ? pages.length + 1 : undefined),
         ...REFETCH_ON_MOUNT,
     });
 }

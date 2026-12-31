@@ -27,7 +27,10 @@
     "newCategory": "New category",
     "noCategories": "There are no categories yet. Add one before the first item.",
     "editItem": "Edit {{name}}",
-    "editCategory": "Edit {{name}}"
+    "editCategory": "Edit {{name}}",
+    "anyState": "Any state",
+    "searchCategories": "Search categories",
+    "categoryName": "Category name"
   },
   "form": {
     "name": "Name",
@@ -243,15 +246,22 @@
     "clear": "Clear selection",
     "change": "Change selected",
     "select": "Select {{name}}",
-    "pageSize": "Per page",
-    "previous": "Previous page",
-    "next": "Next page",
-    "page": "Page {{page}} of {{pages}}",
     "title_one": "Change {{count}} size",
     "title_other": "Change {{count}} sizes",
     "setMinimum": "Set the minimum stock",
     "setExpected": "Set the expected delivery",
     "expectedHelp": "Leave empty to remove the date.",
     "nothing": "Choose what to change."
+  },
+  "paging": {
+    "size": "Per page",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {{page}} of {{pages}}"
+  },
+  "more": {
+    "load": "Load more items",
+    "loading": "Loading more items, more may appear…",
+    "notAll": "Not all items are loaded yet: more may match."
   }
 }

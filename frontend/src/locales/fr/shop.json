@@ -27,7 +27,10 @@
     "newCategory": "Nouvelle catégorie",
     "noCategories": "Il n’y a pas encore de catégories. Ajoutez-en une avant le premier article.",
     "editItem": "Modifier {{name}}",
-    "editCategory": "Modifier {{name}}"
+    "editCategory": "Modifier {{name}}",
+    "anyState": "Tous les états",
+    "searchCategories": "Rechercher des catégories",
+    "categoryName": "Nom de la catégorie"
   },
   "form": {
     "name": "Nom",
@@ -243,10 +246,6 @@
     "clear": "Effacer la sélection",
     "change": "Modifier la sélection",
     "select": "Sélectionner {{name}}",
-    "pageSize": "Par page",
-    "previous": "Page précédente",
-    "next": "Page suivante",
-    "page": "Page {{page}} sur {{pages}}",
     "title_one": "Modifier {{count}} taille",
     "title_other": "Modifier {{count}} tailles",
     "setMinimum": "Définir le stock minimum",
@@ -255,5 +254,16 @@
     "nothing": "Choisissez ce qu’il faut modifier.",
     "selected_many": "{{count}} sélectionnées",
     "title_many": "Modifier {{count}} tailles"
+  },
+  "paging": {
+    "size": "Par page",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "page": "Page {{page}} sur {{pages}}"
+  },
+  "more": {
+    "load": "Charger plus d’articles",
+    "loading": "Chargement d’autres articles, d’autres peuvent apparaître…",
+    "notAll": "Tous les articles ne sont pas encore chargés : d’autres peuvent correspondre."
   }
 }
