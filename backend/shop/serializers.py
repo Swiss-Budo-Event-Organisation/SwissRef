@@ -17,10 +17,14 @@ from shop.models import Category
 from shop.models import Delivery
 from shop.models import DeliveryLine
 from shop.models import Item
+from shop.models import Order
+from shop.models import OrderLine
 from shop.models import StockCorrection
 from shop.models import Variant
 from shop.models import VatRate
 from shop.models import default_vat_rate
+from shop.orders import cancel
+from shop.orders import place_order
 from shop.stock import book_correction
 from shop.stock import book_delivery
 
@@ -74,9 +78,9 @@ class VariantSerializer(serializers.ModelSerializer):
             variant: The variant.
 
         Returns:
-            Whether it is made to order or some are in stock.
+            Whether it is made to order or some are free in stock.
         """
-        return variant.item.made_to_order or variant.on_hand > 0
+        return variant.item.made_to_order or variant.on_hand > variant.reserved
 
 
 class ItemSerializer(serializers.ModelSerializer):
@@ -169,6 +173,13 @@ class ItemSerializer(serializers.ModelSerializer):
             if any(variant.on_hand for variant in self.instance.variants.all()):
                 raise serializers.ValidationError(
                     {"made_to_order": _("There is still stock of this item.")}
+                )
+        if self.instance is not None and made_to_order != self.instance.made_to_order:
+            if OrderLine.objects.filter(
+                variant__item=self.instance, order__status__in=Order.OPEN
+            ).exists():
+                raise serializers.ValidationError(
+                    {"made_to_order": _("There are open orders of this item.")}
                 )
         if self.instance is None and "vat_rate" not in attrs:
             if default_vat_rate() is None:
@@ -267,10 +278,12 @@ class StockSerializer(serializers.ModelSerializer):
             "size",
             "active",
             "on_hand",
+            "reserved",
+            "waiting",
             "minimum",
             "expected_on",
         ]
-        read_only_fields = ["item", "size", "active", "on_hand"]
+        read_only_fields = ["item", "size", "active", "on_hand", "reserved", "waiting"]
 
 
 def _stocked() -> QuerySet:
@@ -365,3 +378,104 @@ class StockCorrectionSerializer(serializers.ModelSerializer):
             The correction.
         """
         return book_correction(**validated_data)
+
+
+# The most lines in an order, and the most pieces in a line.
+MAX_LINES = 50
+MAX_QUANTITY = 99
+
+
+class OrderLineSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OrderLine
+        fields = [
+            "id",
+            "name",
+            "name_de",
+            "name_fr",
+            "size",
+            "price",
+            "personalisation",
+            "quantity",
+            "cancelled",
+            "reserved",
+        ]
+
+
+class OrderSerializer(serializers.ModelSerializer):
+    lines = OrderLineSerializer(many=True, read_only=True)
+    # Of what is not cancelled.
+    total = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Order
+        fields = ["id", "status", "remark", "created", "total", "lines"]
+
+    def get_total(self, order: Order) -> str:
+        """Add up what is not cancelled.
+
+        Args:
+            order: The order.
+
+        Returns:
+            The total in CHF.
+        """
+        total = sum(line.price * line.remaining for line in order.lines.all())
+        return f"{total:.2f}"
+
+
+class NewOrderLineSerializer(serializers.Serializer):
+    variant = serializers.IntegerField()
+    quantity = serializers.IntegerField(min_value=1, max_value=MAX_QUANTITY)
+    # The price the user saw.
+    price = serializers.DecimalField(max_digits=8, decimal_places=2)
+    personalisation = serializers.CharField(
+        allow_blank=True, default="", max_length=100
+    )
+
+
+class NewOrderSerializer(serializers.Serializer):
+    key = serializers.UUIDField()
+    remark = serializers.CharField(allow_blank=True, default="", max_length=500)
+    lines = NewOrderLineSerializer(many=True, allow_empty=False, max_length=MAX_LINES)
+
+    def create(self, validated_data: dict) -> Order:
+        """Place the order.
+
+        Args:
+            validated_data: The order as sent, and its user.
+
+        Returns:
+            The order.
+        """
+        order, _created = place_order(
+            validated_data["user"],
+            validated_data["key"],
+            validated_data["remark"],
+            validated_data["lines"],
+        )
+        return order
+
+
+class CancelLineSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    quantity = serializers.IntegerField(min_value=1)
+
+
+class CancelOrderSerializer(serializers.Serializer):
+    # Without lines, all of the order is cancelled.
+    lines = CancelLineSerializer(many=True, required=False, allow_empty=False)
+
+    def update(self, order: Order, validated_data: dict) -> Order:
+        """Cancel the pieces.
+
+        Args:
+            order: The order.
+            validated_data: The pieces to cancel.
+
+        Returns:
+            The order.
+        """
+        rows = validated_data.get("lines")
+        cancel(order, rows and {row["id"]: row["quantity"] for row in rows})
+        return order

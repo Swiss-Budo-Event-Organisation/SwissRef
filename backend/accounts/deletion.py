@@ -4,6 +4,9 @@ Deactivating and deleting accounts (#74).
 Deactivated users are approved users who are inactive (User.is_active): they
 cannot log in, and staff members may reactivate them. Their details stay.
 
+An account with open orders in the shop cannot be deleted. Anonymising it
+removes what the user wrote on their orders.
+
 Deleting an account only marks it deleted (Account.deleted) and deactivates
 it: it is left out of the user list and of new invitations, but stays in the
 earlier ones. Users with the delete_user permission delete other users, and
@@ -59,6 +62,13 @@ def open_invited_competitions(user: User) -> list:
         .exclude(event__status__in=[Event.Status.ARCHIVED, Event.Status.DELETED])
         .select_related("event")
     )
+
+
+def has_open_orders(user: User) -> bool:
+    """Whether the user still has goods to get from the shop."""
+    from shop.models import Order
+
+    return Order.objects.filter(user=user, status__in=Order.OPEN).exists()
 
 
 def confirms(user: User, typed: str) -> bool:
@@ -134,7 +144,7 @@ def anonymise(user: User) -> None:
     with audit.suppressed():
         _remove_details(user, account, referee)
     # The log of the account goes with its details; one entry stays.
-    audit.purge(user, account, *_referee_objects(referee))
+    audit.purge(user, account, *_referee_objects(referee), *_order_objects(user))
     audit.record_anonymised(user, "Anonymised after deletion")
 
 
@@ -166,6 +176,24 @@ def _referee_objects(referee: Referee) -> list:
     ]
 
 
+def _order_objects(user: User) -> list:
+    """List the orders of the user and their lines, to purge from the log.
+
+    Args:
+        user: The deleted user.
+
+    Returns:
+        The orders and lines.
+    """
+    from shop.models import Order
+    from shop.models import OrderLine
+
+    return [
+        *Order.objects.filter(user=user),
+        *OrderLine.objects.filter(order__user=user),
+    ]
+
+
 def _remove_details(user: User, account: Account, referee: Referee) -> None:
     """Remove the personal details of the account, its user and referee.
 
@@ -176,6 +204,8 @@ def _remove_details(user: User, account: Account, referee: Referee) -> None:
     """
     from competition.models import Grade
     from helper.models import Address
+    from shop.models import Order
+    from shop.models import OrderLine
 
     if referee is not None:
         address = referee.address_id
@@ -201,6 +231,9 @@ def _remove_details(user: User, account: Account, referee: Referee) -> None:
     if referee is not None:
         _reduce_examinations(referee)
     Grade.all_objects.filter(referee__user=user).delete()
+    # The orders stay as accounting records, without what the user wrote.
+    OrderLine.objects.filter(order__user=user).update(personalisation="")
+    Order.objects.filter(user=user).update(remark="")
     EmailAddress.objects.filter(user=user).delete()
     Authenticator.objects.filter(user=user).delete()
     user.push_subscriptions.all().delete()

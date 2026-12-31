@@ -24,6 +24,8 @@ function row(id: number, extra: Partial<StockRow> = {}): StockRow {
         size: "M",
         active: true,
         on_hand: 5,
+        reserved: 0,
+        waiting: 0,
         minimum: 0,
         expected_on: null,
         ...extra,

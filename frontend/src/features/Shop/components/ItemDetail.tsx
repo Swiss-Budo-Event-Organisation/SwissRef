@@ -4,7 +4,9 @@ import LoadError from "../../../components/LoadError";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import { formatDate } from "../../../lib/helper";
 import { useRecordTitle } from "../../../layouts/usePageTitle";
+import { ORDER_ITEMS, useHasPermission } from "../../../hooks/usePermissions";
 import { useCategoriesQuery, useItemsQuery } from "../hooks/useShopQueries";
+import AddToBasket from "./AddToBasket";
 import { activeVariants, categoryPath, formatPrice, localized, Variant } from "../utils/Shop";
 
 /** One item of the shop with its heading; hidden items are not shown here. */
@@ -12,6 +14,7 @@ function ItemDetail({ pk }: { pk: number | undefined }) {
     const { t } = useTranslation(["shop", "common"]);
     const items = useItemsQuery();
     const categories = useCategoriesQuery();
+    const canOrder = useHasPermission(ORDER_ITEMS) === true;
     const item = items.data?.find((entry) => entry.id === pk && entry.state !== "hidden");
     useRecordTitle(item && localized(item, "name"));
 
@@ -41,6 +44,8 @@ function ItemDetail({ pk }: { pk: number | undefined }) {
         // An item without sizes has a single variant; hidden items never get here.
         const single = item.state === "available" ? variants.find((variant) => !variant.size) : undefined;
         const info = localized(item, "info");
+        // The order form names the sizes and the text itself.
+        const ordering = canOrder && item.state === "available" && variants.length > 0;
         content = (
             <>
                 <p className="small text-body-secondary mb-2">
@@ -58,7 +63,7 @@ function ItemDetail({ pk }: { pk: number | undefined }) {
                 )}
                 <p className="text-pre-line">{localized(item, "description")}</p>
                 {single && wait(single) && <Alert variant="secondary">{wait(single)}</Alert>}
-                {sizes.length > 0 && (
+                {!ordering && sizes.length > 0 && (
                     <>
                         <h2 className="h5">{t("sizes")}</h2>
                         <ul className="list-inline">
@@ -73,7 +78,7 @@ function ItemDetail({ pk }: { pk: number | undefined }) {
                         </ul>
                     </>
                 )}
-                {item.personalised && (
+                {!ordering && item.personalised && (
                     <p>
                         {t("personalisation", {
                             label: localized(item, "personalisation_label") || t("personalisationText"),
@@ -82,6 +87,7 @@ function ItemDetail({ pk }: { pk: number | undefined }) {
                     </p>
                 )}
                 {item.made_to_order && <p className="text-body-secondary">{t("madeToOrder")}</p>}
+                {ordering && <AddToBasket key={item.id} item={item} wait={wait} />}
             </>
         );
     }

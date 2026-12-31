@@ -80,7 +80,9 @@
     "shop": "Shop",
     "shopItems": "Items",
     "shopManage": "Manage catalogue",
-    "shopStock": "Stock"
+    "shopStock": "Stock",
+    "shopBasket": "Basket",
+    "shopOrders": "My orders"
   },
   "titles": {
     "assignment": "Assign referees",
@@ -131,7 +133,9 @@
     "shopManage": "Manage catalogue",
     "newShopItem": "New item",
     "editShopItem": "Edit item",
-    "shopStock": "Stock"
+    "shopStock": "Stock",
+    "shopBasket": "Basket",
+    "shopOrders": "My orders"
   },
   "notFound": {
     "title": "Page not found",

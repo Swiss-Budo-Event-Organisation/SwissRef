@@ -1,5 +1,5 @@
 {
-  "intro": "Les articles que l’on peut commander. La commande n’est pas encore possible.",
+  "intro": "Les articles que vous pouvez commander.",
   "forbidden": "Vous n’êtes pas autorisé à voir la boutique.",
   "loadError": "La boutique n’a pas pu être chargée.",
   "category": "Catégorie",
@@ -90,7 +90,7 @@
     "missing": "Il en manque {{count}}",
     "all": "Toutes les tailles",
     "empty": "Il n’y a encore rien à garder en stock.",
-    "amounts": "En stock : {{onHand}} · minimum : {{minimum}}",
+    "amounts": "En stock : {{onHand}} · réservé : {{reserved}} · libre : {{free}} · minimum : {{minimum}}",
     "inactive": "Ne peut pas être commandée",
     "edit": "Minimum et date attendue de {{name}}",
     "minimum": "Stock minimum",
@@ -123,5 +123,57 @@
     "corrections": "Corrections",
     "none": "Aucune pour l’instant.",
     "unknown": "Article sur commande"
+  },
+  "order": {
+    "chooseSize": "Choisissez une taille.",
+    "quantityRange": "Saisissez un nombre de 1 à {{max}}.",
+    "textNeeded": "Saisissez le texte.",
+    "added": "Ajouté au panier.",
+    "size": "Taille",
+    "choose": "Choisir…",
+    "textHelp": "Au plus {{count}} caractères.",
+    "quantity": "Quantité",
+    "add": "Ajouter au panier",
+    "toBasket": "Voir le panier",
+    "total": "Total : {{total}}"
+  },
+  "basket": {
+    "intro": "Vérifiez votre commande. Vous pouvez l’annuler tant qu’elle n’est pas en cours.",
+    "forbidden": "Vous n’êtes pas autorisé à commander.",
+    "title": "Panier",
+    "empty": "Votre panier est vide.",
+    "toShop": "Vers les articles",
+    "gone": "Un article qui n’est plus proposé",
+    "notAvailable": "Pas disponible pour le moment",
+    "quantity": "Quantité de {{name}}",
+    "remove": "Retirer {{name}}",
+    "remark": "Remarque (facultative)",
+    "blocked": "Retirez ce qui n’est pas disponible pour commander le reste.",
+    "place": "Commander",
+    "placed": "Commande passée."
+  },
+  "orders": {
+    "intro": "Vos commandes. Vous pouvez annuler tant qu’une commande n’est pas en cours.",
+    "forbidden": "Vous n’êtes pas autorisé à voir des commandes.",
+    "none": "Vous n’avez encore rien commandé.",
+    "heading": "Commande {{number}} du {{date}}",
+    "status": {
+      "placed": "Passée",
+      "in_progress": "En cours",
+      "completed": "Terminée",
+      "cancelled": "Annulée"
+    },
+    "ready": "En stock pour vous",
+    "partly": "{{ready}} sur {{count}} en stock pour vous",
+    "waiting": "En attente de la marchandise",
+    "cancelledPieces": "{{count}} annulés",
+    "cancelItem": "Annuler l’article",
+    "cancelItemTitle": "Annuler {{name}}",
+    "howMany": "Combien annuler",
+    "cancelOrder": "Annuler la commande",
+    "cancelOrderTitle": "Annuler la commande {{number}} ?",
+    "keep": "Garder",
+    "cancelled": "Annulé.",
+    "cancelFailed": "L’annulation n’a pas fonctionné. Réessayez."
   }
 }

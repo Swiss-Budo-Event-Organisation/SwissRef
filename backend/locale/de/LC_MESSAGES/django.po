@@ -1850,3 +1850,82 @@ msgstr "Bestandeskorrektur"
 
 msgid "Stock corrections"
 msgstr "Bestandeskorrekturen"
+
+msgid "Reserved"
+msgstr "Reserviert"
+
+msgid "Ordered, not in stock"
+msgstr "Bestellt, nicht an Lager"
+
+msgid "Placed"
+msgstr "Aufgegeben"
+
+msgid "In progress"
+msgstr "In Bearbeitung"
+
+msgid "Completed"
+msgstr "Abgeschlossen"
+
+msgid "Order"
+msgstr "Bestellung"
+
+msgid "Orders"
+msgstr "Bestellungen"
+
+msgid "Order line"
+msgstr "Bestellposition"
+
+msgid "Order lines"
+msgstr "Bestellpositionen"
+
+msgid "Personalisation"
+msgstr "Personalisierung"
+
+msgid "An item is no longer available."
+msgstr "Ein Artikel ist nicht mehr verfügbar."
+
+#, python-format
+msgid "%(name)s is not available at the moment."
+msgstr "%(name)s ist zurzeit nicht verfügbar."
+
+#, python-format
+msgid "The price of %(name)s has changed. Check it and order again."
+msgstr "Der Preis von %(name)s hat sich geändert. Prüfe ihn und bestelle erneut."
+
+#, python-format
+msgid "Enter the text for %(name)s."
+msgstr "Gib den Text für %(name)s ein."
+
+#, python-format
+msgid "%(name)s cannot be personalised."
+msgstr "%(name)s kann nicht personalisiert werden."
+
+#, python-format
+msgid "The text for %(name)s is too long."
+msgstr "Der Text für %(name)s ist zu lang."
+
+msgid "This order can no longer be cancelled."
+msgstr "Diese Bestellung kann nicht mehr storniert werden."
+
+msgid "There is not that much left to cancel."
+msgstr "So viel ist nicht mehr zu stornieren."
+
+msgid "There are open orders of this item."
+msgstr "Für diesen Artikel gibt es offene Bestellungen."
+
+#, python-format
+msgid "Your order %(number)s"
+msgstr "Deine Bestellung %(number)s"
+
+msgid "We have received your order:"
+msgstr "Wir haben deine Bestellung erhalten:"
+
+msgid "You can see your order, and cancel it until it is in progress, here:"
+msgstr "Hier siehst du deine Bestellung und kannst sie stornieren, bis sie in Bearbeitung ist:"
+
+#, python-format
+msgid "%(name)s cannot be deleted while having open orders in the shop. Complete or cancel them first."
+msgstr "%(name)s kann nicht gelöscht werden, solange Bestellungen im Shop offen sind. Schliesse oder storniere sie zuerst."
+
+msgid "Order cancelled"
+msgstr "Storniert"

@@ -1,0 +1,12 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate %}Dear {{ name }}{% endblocktranslate %}
+
+{% translate "We have received your order:" %}
+{% for line in lines %}
+- {{ line.quantity }} x {{ line.shown_name }}{% if line.size %} ({{ line.size }}){% endif %}{% if line.personalisation %}: "{{ line.personalisation }}"{% endif %}, CHF {{ line.price }}{% endfor %}
+
+{% translate "Total" %}: CHF {{ total }}
+
+{% translate "You can see your order, and cancel it until it is in progress, here:" %}
+
+{{ url }}
+{% endautoescape %}

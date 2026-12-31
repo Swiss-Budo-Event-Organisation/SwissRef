@@ -1854,3 +1854,82 @@ msgstr "Correction de stock"
 
 msgid "Stock corrections"
 msgstr "Corrections de stock"
+
+msgid "Reserved"
+msgstr "Réservé"
+
+msgid "Ordered, not in stock"
+msgstr "Commandé, pas en stock"
+
+msgid "Placed"
+msgstr "Passée"
+
+msgid "In progress"
+msgstr "En cours"
+
+msgid "Completed"
+msgstr "Terminée"
+
+msgid "Order"
+msgstr "Commande"
+
+msgid "Orders"
+msgstr "Commandes"
+
+msgid "Order line"
+msgstr "Ligne de commande"
+
+msgid "Order lines"
+msgstr "Lignes de commande"
+
+msgid "Personalisation"
+msgstr "Personnalisation"
+
+msgid "An item is no longer available."
+msgstr "Un article n’est plus disponible."
+
+#, python-format
+msgid "%(name)s is not available at the moment."
+msgstr "%(name)s n’est pas disponible pour le moment."
+
+#, python-format
+msgid "The price of %(name)s has changed. Check it and order again."
+msgstr "Le prix de %(name)s a changé. Vérifiez-le et commandez à nouveau."
+
+#, python-format
+msgid "Enter the text for %(name)s."
+msgstr "Saisissez le texte pour %(name)s."
+
+#, python-format
+msgid "%(name)s cannot be personalised."
+msgstr "%(name)s ne peut pas être personnalisé."
+
+#, python-format
+msgid "The text for %(name)s is too long."
+msgstr "Le texte pour %(name)s est trop long."
+
+msgid "This order can no longer be cancelled."
+msgstr "Cette commande ne peut plus être annulée."
+
+msgid "There is not that much left to cancel."
+msgstr "Il ne reste pas autant à annuler."
+
+msgid "There are open orders of this item."
+msgstr "Il y a des commandes ouvertes pour cet article."
+
+#, python-format
+msgid "Your order %(number)s"
+msgstr "Votre commande %(number)s"
+
+msgid "We have received your order:"
+msgstr "Nous avons reçu votre commande :"
+
+msgid "You can see your order, and cancel it until it is in progress, here:"
+msgstr "Vous pouvez voir votre commande, et l’annuler tant qu’elle n’est pas en cours, ici :"
+
+#, python-format
+msgid "%(name)s cannot be deleted while having open orders in the shop. Complete or cancel them first."
+msgstr "%(name)s ne peut pas être supprimé tant que des commandes sont ouvertes dans la boutique. Terminez-les ou annulez-les d’abord."
+
+msgid "Order cancelled"
+msgstr "Annulée"

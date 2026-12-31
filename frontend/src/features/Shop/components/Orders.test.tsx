@@ -1,0 +1,178 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import api, { getRequest } from "../../../lib/api";
+import { expectNoAxeViolations } from "../../../test/axe";
+import { renderWithProviders } from "../../../test/utils";
+import { saveBasket } from "../utils/Basket";
+import { Order } from "../utils/Orders";
+import { Item } from "../utils/Shop";
+import BasketView from "./BasketView";
+import ItemDetail from "./ItemDetail";
+import OrderList from "./OrderList";
+
+vi.mock("../../../lib/api", () => {
+    const api = { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() };
+    return { default: api, api, getRequest: vi.fn() };
+});
+
+const SHIRT: Item = {
+    id: 1,
+    category: 1,
+    name: "Shirt",
+    name_de: "",
+    name_fr: "",
+    description: "A shirt.",
+    description_de: "",
+    description_fr: "",
+    info: "",
+    info_de: "",
+    info_fr: "",
+    price: "40.00",
+    vat_rate: 1,
+    state: "available",
+    personalised: true,
+    personalisation_label: "Your name",
+    personalisation_label_de: "",
+    personalisation_label_fr: "",
+    personalisation_max_length: 30,
+    made_to_order: true,
+    variants: [
+        { id: 11, size: "S", active: true, in_stock: true },
+        { id: 12, size: "M", active: true, in_stock: true },
+    ],
+};
+
+const ORDER: Order = {
+    id: 7,
+    status: "placed",
+    remark: "Soon",
+    created: "2026-12-30T10:00:00Z",
+    total: "120.00",
+    lines: [
+        {
+            id: 71,
+            name: "Shirt",
+            name_de: "",
+            name_fr: "",
+            size: "M",
+            price: "40.00",
+            personalisation: "",
+            quantity: 3,
+            cancelled: 0,
+            reserved: 1,
+        },
+    ],
+};
+
+function answer({ items = [SHIRT], orders = [ORDER] } = {}) {
+    (getRequest as Mock).mockImplementation(async (url: string) => {
+        if (url === "/api/shop/items/") return items;
+        if (url === "/api/shop/categories/") return [{ id: 1, name: "Clothing", parent: null }];
+        if (url === "/api/shop/orders/") return orders;
+        return { first_name: "Nina", last_name: "Muster", permissions: ["shop.add_order"] };
+    });
+}
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    answer();
+    (api.post as Mock).mockResolvedValue({ data: {} });
+});
+
+const show = (ui: React.ReactNode) =>
+    renderWithProviders(
+        <main>
+            <h1>Shop</h1>
+            {ui}
+        </main>,
+        { user: 5, toasts: true },
+    );
+
+const stored = () => JSON.parse(localStorage.getItem("shopBasket.5") ?? "null");
+
+describe("ordering", () => {
+    it("puts a chosen size with the user's name into the basket", async () => {
+        const user = userEvent.setup();
+        const { container } = show(<ItemDetail pk={1} />);
+        const add = await screen.findByRole("button", { name: "Add to basket" });
+        await waitFor(() => expect(screen.getByLabelText(/^Your name/)).toHaveValue("Nina Muster"));
+        await user.click(add);
+        expect(screen.getByText("Choose a size.")).toBeVisible();
+        expect(stored()).toBeNull();
+        await user.selectOptions(screen.getByLabelText(/^Size/), "12");
+        await user.click(add);
+        await user.click(add);
+        expect(stored().lines).toEqual([{ variant: 12, quantity: 2, personalisation: "Nina Muster" }]);
+        await expectNoAxeViolations(container);
+    });
+
+    it("places the basket as an order, with the price shown", async () => {
+        const user = userEvent.setup();
+        saveBasket([]);
+        localStorage.setItem(
+            "shopBasket.5",
+            JSON.stringify({ key: "k1", lines: [{ variant: 12, quantity: 2, personalisation: "Nina" }] }),
+        );
+        (api.post as Mock).mockRejectedValueOnce({
+            isAxiosError: true,
+            response: { status: 400, data: { lines: ["The price of Shirt (M) has changed."] } },
+        });
+        const { container } = show(<BasketView />);
+        const place = await screen.findByRole("button", { name: "Place order" });
+        expect(screen.getByText(/Total: CHF.80\.00/)).toBeVisible();
+        await expectNoAxeViolations(container);
+        await user.click(place);
+        expect(await screen.findByText("The price of Shirt (M) has changed.")).toBeVisible();
+        await user.click(place);
+        expect(api.post).toHaveBeenLastCalledWith("/api/shop/orders/", {
+            key: "k1",
+            remark: "",
+            lines: [{ variant: 12, quantity: 2, personalisation: "Nina", price: "40.00" }],
+        });
+        await waitFor(() => expect(stored()).toBeNull());
+    });
+
+    it("does not place what is not offered any more", async () => {
+        const user = userEvent.setup();
+        localStorage.setItem(
+            "shopBasket.5",
+            JSON.stringify({ key: "k1", lines: [{ variant: 99, quantity: 1, personalisation: "" }] }),
+        );
+        show(<BasketView />);
+        expect(await screen.findByRole("button", { name: "Place order" })).toBeDisabled();
+        await user.click(screen.getByRole("button", { name: /^Remove/ }));
+        expect(screen.getByText("Your basket is empty.")).toBeVisible();
+    });
+
+    it("cancels some pieces or the whole order", async () => {
+        const user = userEvent.setup();
+        const { container } = show(<OrderList />);
+        await screen.findByRole("heading", { name: "Order 7 of 30 Dec 2026" });
+        expect(screen.getByText("1 of 3 in stock for you")).toBeVisible();
+        await expectNoAxeViolations(container);
+
+        await user.click(screen.getByRole("button", { name: "Cancel Shirt (M)" }));
+        let dialog = screen.getByRole("dialog");
+        await user.clear(within(dialog).getByLabelText("How many to cancel"));
+        await user.type(within(dialog).getByLabelText("How many to cancel"), "2");
+        await user.click(within(dialog).getByRole("button", { name: "Cancel item" }));
+        expect(api.post).toHaveBeenLastCalledWith("/api/shop/orders/7/cancel/", {
+            lines: [{ id: 71, quantity: 2 }],
+        });
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        await user.click(screen.getByRole("button", { name: "Cancel order" }));
+        dialog = screen.getByRole("dialog");
+        await user.click(within(dialog).getByRole("button", { name: "Cancel order" }));
+        expect(api.post).toHaveBeenLastCalledWith("/api/shop/orders/7/cancel/", {});
+    });
+
+    it("offers no cancelling once the order is in progress", async () => {
+        answer({ orders: [{ ...ORDER, status: "in_progress" }] });
+        show(<OrderList />);
+        await screen.findByText("In progress");
+        expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    });
+});

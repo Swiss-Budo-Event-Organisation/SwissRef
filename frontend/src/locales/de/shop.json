@@ -1,5 +1,5 @@
 {
-  "intro": "Artikel, die bestellt werden können. Bestellen ist noch nicht möglich.",
+  "intro": "Artikel, die du bestellen kannst.",
   "forbidden": "Du darfst den Shop nicht sehen.",
   "loadError": "Der Shop konnte nicht geladen werden.",
   "category": "Kategorie",
@@ -90,7 +90,7 @@
     "missing": "{{count}} fehlen",
     "all": "Alle Grössen",
     "empty": "Es gibt noch nichts, was an Lager gehalten wird.",
-    "amounts": "An Lager: {{onHand}} · Minimum: {{minimum}}",
+    "amounts": "An Lager: {{onHand}} · reserviert: {{reserved}} · frei: {{free}} · Mindestbestand: {{minimum}}",
     "inactive": "Nicht bestellbar",
     "edit": "Mindestbestand und Liefertermin von {{name}}",
     "minimum": "Mindestbestand",
@@ -123,5 +123,57 @@
     "corrections": "Korrekturen",
     "none": "Noch keine.",
     "unknown": "Artikel auf Bestellung"
+  },
+  "order": {
+    "chooseSize": "Wähle eine Grösse.",
+    "quantityRange": "Gib eine Zahl von 1 bis {{max}} ein.",
+    "textNeeded": "Gib den Text ein.",
+    "added": "In den Warenkorb gelegt.",
+    "size": "Grösse",
+    "choose": "Wählen…",
+    "textHelp": "Höchstens {{count}} Zeichen.",
+    "quantity": "Anzahl",
+    "add": "In den Warenkorb",
+    "toBasket": "Zum Warenkorb",
+    "total": "Total: {{total}}"
+  },
+  "basket": {
+    "intro": "Prüfe deine Bestellung. Du kannst sie stornieren, bis sie in Bearbeitung ist.",
+    "forbidden": "Du darfst nicht bestellen.",
+    "title": "Warenkorb",
+    "empty": "Dein Warenkorb ist leer.",
+    "toShop": "Zu den Artikeln",
+    "gone": "Ein Artikel, der nicht mehr angeboten wird",
+    "notAvailable": "Zurzeit nicht verfügbar",
+    "quantity": "Anzahl von {{name}}",
+    "remove": "{{name}} entfernen",
+    "remark": "Bemerkung (optional)",
+    "blocked": "Entferne, was nicht verfügbar ist, um den Rest zu bestellen.",
+    "place": "Bestellen",
+    "placed": "Bestellung aufgegeben."
+  },
+  "orders": {
+    "intro": "Deine Bestellungen. Du kannst stornieren, bis eine Bestellung in Bearbeitung ist.",
+    "forbidden": "Du darfst keine Bestellungen sehen.",
+    "none": "Du hast noch nichts bestellt.",
+    "heading": "Bestellung {{number}} vom {{date}}",
+    "status": {
+      "placed": "Aufgegeben",
+      "in_progress": "In Bearbeitung",
+      "completed": "Abgeschlossen",
+      "cancelled": "Storniert"
+    },
+    "ready": "Für dich an Lager",
+    "partly": "{{ready}} von {{count}} für dich an Lager",
+    "waiting": "Wartet auf Ware",
+    "cancelledPieces": "{{count}} storniert",
+    "cancelItem": "Artikel stornieren",
+    "cancelItemTitle": "{{name}} stornieren",
+    "howMany": "Wie viele stornieren",
+    "cancelOrder": "Bestellung stornieren",
+    "cancelOrderTitle": "Bestellung {{number}} stornieren?",
+    "keep": "Behalten",
+    "cancelled": "Storniert.",
+    "cancelFailed": "Das Stornieren hat nicht geklappt. Versuche es erneut."
   }
 }

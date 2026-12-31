@@ -11,6 +11,10 @@ export type StockRow = {
     size: string;
     active: boolean;
     on_hand: number;
+    /** Held for open orders. */
+    reserved: number;
+    /** Ordered and not in stock. */
+    waiting: number;
     minimum: number;
     expected_on: string | null;
 };
@@ -35,9 +39,14 @@ export function sizeName(row: StockRow): string {
     return row.size ? `${name} (${row.size})` : name;
 }
 
-/** The sizes that can be ordered and have less than their minimum. */
+/** What is in stock and not ordered, less than nothing while orders wait. */
+export function free(row: StockRow): number {
+    return row.on_hand - row.reserved - row.waiting;
+}
+
+/** The sizes that can be ordered and have less free than their minimum, or orders waiting. */
 export function toRestock(rows: StockRow[]): StockRow[] {
-    return rows.filter((row) => row.active && row.on_hand < row.minimum);
+    return rows.filter((row) => row.active && free(row) < row.minimum);
 }
 
 export function getStock(signal: AbortSignal) {
