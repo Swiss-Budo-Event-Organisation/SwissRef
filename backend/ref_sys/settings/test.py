@@ -31,7 +31,8 @@ DATABASES["default"]["ATOMIC_REQUESTS"] = True
 # Invoicing
 # ------------------------------------------------------------------------------
 # Never the real one, whatever the environment says.
-CYCLE_INVOICE_TOKEN = ""
+CYCLE_INVOICE_USERNAME = ""
+CYCLE_INVOICE_PASSWORD = ""
 CYCLE_INVOICE_URL = "http://invoice.test"
 CYCLE_INVOICE_AUTOMATIC = False
 

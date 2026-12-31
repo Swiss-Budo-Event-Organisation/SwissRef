@@ -27,11 +27,26 @@ export type Invoice = {
     /** How far it got in Cycle Invoice; empty before it was passed on. */
     step: "" | "creating" | "draft" | "confirmed" | "sent" | "cancelled";
     /** Why it was not passed on, and the HTTP status if there was one. */
-    send_error: "" | "refused" | "unreachable" | "unknown" | "no_product" | "contacts" | "check_draft";
+    send_error:
+        | ""
+        | "refused"
+        | "unreachable"
+        | "unknown"
+        | "no_product"
+        | "contacts"
+        | "check_draft"
+        | "vat"
+        | "paid"
+        | "login"
+        | "mismatch";
     send_status: number | null;
     /** Whether Cycle Invoice is connected and can still do something with it. */
     can_send: boolean;
+    /** Whether a contact was added to Cycle Invoice for it. */
+    new_contact: boolean;
 };
+
+export type CycleContact = { id: string; first_name: string; last_name: string; email: string; city: string };
 
 /** Approve an invoice: have Cycle Invoice confirm and send it. */
 export async function sendInvoice(id: number) {
@@ -56,4 +71,14 @@ export async function downloadInvoices() {
 /** What is left to invoice; below zero it is to be credited. */
 export function due(invoice: Invoice): number {
     return (Math.round(Number(invoice.total) * 100) - Math.round(Number(invoice.amount) * 100)) / 100;
+}
+
+/** The contacts of Cycle Invoice that could be the user of an invoice. */
+export function getContacts(id: number, signal: AbortSignal) {
+    return getRequest<{ contacts: CycleContact[] }>(`/api/shop/invoices/${id}/contact/`, signal);
+}
+
+/** Take one of those contacts, or with null a new one. */
+export async function chooseContact({ id, contact }: { id: number; contact: string | null }) {
+    await api.post(`/api/shop/invoices/${id}/contact/`, { contact });
 }

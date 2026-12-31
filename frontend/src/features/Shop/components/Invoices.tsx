@@ -11,6 +11,7 @@ import { formatDate } from "../../../lib/helper";
 import { useInvoicesQuery, useMarkInvoicedMutation, useSendInvoiceMutation } from "../hooks/useShopQueries";
 import { downloadInvoices, due, Invoice, InvoicedEntry } from "../utils/Invoices";
 import { formatPrice, localized } from "../utils/Shop";
+import ContactChoice from "./ContactChoice";
 
 function useMark() {
     const { t } = useTranslation("shop");
@@ -43,6 +44,11 @@ function CycleStatus({ invoice, marks }: { invoice: Invoice; marks: boolean }) {
     let label = t("invoices.cycle.retry");
     if (invoice.step === "draft") label = t("invoices.cycle.approve");
     else if (invoice.step === "confirmed") label = t("invoices.cycle.send");
+    // Items were cancelled since it was confirmed.
+    const changed = ["confirmed", "sent"].includes(invoice.step) && due(invoice) !== 0;
+    if (changed) label = t("invoices.cycle.update");
+    // Without a certain contact, choosing one is the way on.
+    const choosing = invoice.send_error === "contacts" && !invoice.step;
     return (
         <>
             {invoice.step && <p className="mb-2">{t(`invoices.cycle.step.${invoice.step}`)}</p>}
@@ -52,7 +58,9 @@ function CycleStatus({ invoice, marks }: { invoice: Invoice; marks: boolean }) {
                     {invoice.send_status && ` (HTTP ${invoice.send_status})`}
                 </Alert>
             )}
-            {invoice.can_send && marks && (
+            {invoice.new_contact && <p className="mb-2">{t("invoices.cycle.contact.new")}</p>}
+            {choosing && invoice.can_send && marks && <ContactChoice invoice={invoice.id} />}
+            {!choosing && invoice.can_send && marks && (
                 <Button variant="outline-primary" className="mb-2" onClick={approve} disabled={send.isPending}>
                     {label}
                 </Button>

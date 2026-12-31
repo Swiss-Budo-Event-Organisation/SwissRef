@@ -14,10 +14,12 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
+from decimal import Decimal
 
 from celery import Task
 from celery import shared_task
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 from django.utils import translation
@@ -66,12 +68,15 @@ def _product_ids(invoice: Invoice, language: str) -> list[str]:
     """The product of each line that is left, in the user's language.
 
     Raises:
-        Stop: If an item has none; then nothing may be passed on.
+        Stop: If a line has VAT, which is not passed on yet, or an item has no
+            product; then nothing may be passed on.
     """
     ids = []
     for line in invoice.order.lines.all():
         if not line.remaining:
             continue
+        if line.vat_percent:
+            raise Stop("vat")
         item = line.variant.item
         product = getattr(item, f"cycle_product_{language}", None)
         product = product or item.cycle_product
@@ -81,23 +86,98 @@ def _product_ids(invoice: Invoice, language: str) -> list[str]:
     return ids
 
 
-def _contact(invoice: Invoice) -> str:
-    """Find the user in the contacts of the tool, or add them.
+def candidates(user: User) -> tuple[str | None, list[dict]]:
+    """Search the contacts of the tool that could be the user.
 
-    The saved contact comes first, then one with exactly this name, then one
-    with exactly this e-mail address.
+    Those with exactly their name or e-mail address count; the filters of the
+    tool also find parts of them.
+
+    Args:
+        user: The user.
+
+    Returns:
+        The id of the only contact that is them for certain, if there is one,
+        and all that could be them.
+    """
+    email = user.email.strip().casefold()
+    name = (user.first_name.casefold(), user.last_name.casefold())
+
+    def same_email(contact: dict) -> bool:
+        return bool(email) and (contact.get("email") or "").strip().casefold() == email
+
+    def same_name(contact: dict) -> bool:
+        return (
+            contact["first_name"].casefold(),
+            contact["last_name"].casefold(),
+        ) == name
+
+    params = {
+        "first_name__icontains": user.first_name,
+        "last_name__icontains": user.last_name,
+    }
+    named = [c for c in tool.search(tool.CONTACTS, params) if same_name(c)]
+    # Another address on the only namesake can mean another person.
+    sure = [c for c in named if same_email(c) or not c.get("email")]
+    if len(named) == 1 and sure:
+        return sure[0]["id"], sure
+    mailed = []
+    if email:
+        found = tool.search(tool.CONTACTS, {"email__icontains": user.email})
+        mailed = [c for c in found if same_email(c)]
+    everyone = list({c["id"]: c for c in named + mailed}.values())
+    both = [c for c in named if same_email(c)]
+    for sure in (both, mailed):
+        if len(sure) == 1:
+            return sure[0]["id"], everyone
+    return None, everyone
+
+
+def create_contact(user: User) -> str:
+    """Add the user to the contacts of the tool.
+
+    Returns:
+        The id of the new contact.
+    """
+    referee = getattr(user, "referee", None)
+    address = referee.address if referee else None
+    return tool.request(
+        "POST",
+        tool.CONTACTS,
+        json={
+            "last_name": user.last_name,
+            "first_name": user.first_name,
+            "email": user.email,
+            # Telephone numbers are not passed on (see the privacy page).
+            "mobile": "",
+            "phone": "",
+            "street": address.street if address else "",
+            "number": address.house_number if address else "",
+            "additional": "",
+            "zip_code": address.area_code if address else "",
+            "city": address.city if address else "",
+            "country": (address.country if address else "") or "Switzerland",
+            "tags": [],
+        },
+    )["id"]
+
+
+def remember_contact(invoice: Invoice, contact: str, new: bool) -> None:
+    """Keep the contact of the user for this and later invoices."""
+    Account.objects.filter(user=invoice.order.user).update(cycle_contact_id=contact)
+    Invoice.objects.filter(pk=invoice.pk).update(new_contact=new)
+
+
+def _contact(invoice: Invoice) -> str:
+    """The contact of the user: the saved one, else the one found, else a new one.
 
     Returns:
         The id of the contact.
 
     Raises:
-        Stop: If several contacts fit, so that none may be guessed.
+        Stop: If it is not certain which contact is theirs.
     """
     user = invoice.order.user
     account = getattr(user, "account", None)
-    email = user.email.strip().casefold()
-    name = (user.first_name.casefold(), user.last_name.casefold())
-
     if account and account.cycle_contact_id:
         try:
             tool.request("GET", f"{tool.CONTACTS}{account.cycle_contact_id}/")
@@ -105,56 +185,13 @@ def _contact(invoice: Invoice) -> str:
         except tool.Refused as error:
             if str(error) != "HTTP 404":
                 raise
-
-    def same_email(contact: dict) -> bool:
-        return (contact.get("email") or "").strip().casefold() == email
-
-    # The filters also find parts of names, so the results are compared.
-    named = [
-        contact
-        for contact in tool.search(
-            tool.CONTACTS,
-            {
-                "first_name__icontains": user.first_name,
-                "last_name__icontains": user.last_name,
-            },
-        )
-        if (contact["first_name"].casefold(), contact["last_name"].casefold()) == name
-    ]
-    # Another address on the only namesake can mean another person.
-    matches = [c for c in named if same_email(c) or not c.get("email")]
-    if len(named) != 1 or not matches:
-        matches = [c for c in named if same_email(c)]
-    if not matches and email:
-        found = tool.search(tool.CONTACTS, {"email__icontains": user.email})
-        matches = [c for c in found if same_email(c)]
-    if len(matches) > 1:
-        raise Stop("contacts")
-    if matches:
-        contact = matches[0]["id"]
-    else:
-        referee = getattr(user, "referee", None)
-        address = referee.address if referee else None
-        contact = tool.request(
-            "POST",
-            tool.CONTACTS,
-            json={
-                "last_name": user.last_name,
-                "first_name": user.first_name,
-                "email": user.email,
-                # Telephone numbers are not passed on (see the privacy page).
-                "mobile": "",
-                "phone": "",
-                "street": address.street if address else "",
-                "number": address.house_number if address else "",
-                "additional": "",
-                "zip_code": address.area_code if address else "",
-                "city": address.city if address else "",
-                "country": (address.country if address else "") or "Switzerland",
-                "tags": [],
-            },
-        )["id"]
-    Account.objects.filter(user=user).update(cycle_contact_id=contact)
+    contact, others = candidates(user)
+    new = contact is None and not others
+    if contact is None:
+        if others:
+            raise Stop("contacts")
+        contact = create_contact(user)
+    remember_contact(invoice, contact, new)
     return contact
 
 
@@ -213,16 +250,22 @@ def _issue(invoice_id: int, approved: bool) -> None:
     """
     invoice = _load(invoice_id)
     step = invoice.step
-    if step == Invoice.Step.SENT:
+    confirmed = step in (Invoice.Step.CONFIRMED, Invoice.Step.SENT)
+    # Items were cancelled since it was confirmed.
+    changed = confirmed and invoice.total != invoice.amount
+    if step == Invoice.Step.SENT and not (changed and approved):
         return
     # Marked as invoiced by hand, or nothing is left of the order.
     if step in ("", Invoice.Step.DRAFT) and (invoice.invoiced or not invoice.total):
+        return
+    # Correcting a confirmed invoice needs the approval as well.
+    if changed and not approved:
         return
     account = getattr(invoice.order.user, "account", None)
     language = account.language if account else ""
 
     with translation.override(locale_of(language)):
-        if step in ("", Invoice.Step.DRAFT):
+        if step in ("", Invoice.Step.DRAFT) or changed:
             # Nothing is passed on unless every item has a product.
             _product_ids(invoice, language)
         if step == Invoice.Step.CREATING:
@@ -251,7 +294,7 @@ def _issue(invoice_id: int, approved: bool) -> None:
                 external_id=created["id"],
                 reference=created["document_number"],
             )
-        if invoice.step == Invoice.Step.DRAFT:
+        if invoice.step == Invoice.Step.DRAFT or changed:
             _confirm(invoice_id, language, approved)
             invoice = _load(invoice_id)
         if invoice.step == Invoice.Step.CONFIRMED:
@@ -260,18 +303,29 @@ def _issue(invoice_id: int, approved: bool) -> None:
 
 @transaction.atomic
 def _confirm(invoice_id: int, language: str, approved: bool) -> None:
-    """Bring the items of the draft up to date and, if approved, confirm it."""
-    # Locking the order keeps it from changing between the two.
+    """Bring the items of the draft up to date and, if approved, confirm it.
+
+    A confirmed invoice of which items were cancelled is reopened first.
+    """
+    # Locking the order keeps it from changing between the calls.
     list(Order.objects.filter(invoice__pk=invoice_id).select_for_update(of=("self",)))
     invoice = _load(invoice_id)
     path = f"{tool.INVOICES}{invoice.external_id}/"
     # A try whose answer was lost may have confirmed it already.
-    status = tool.request("GET", path)["status"]
+    found = tool.request("GET", path)
+    status = found["status"]
+    if invoice.step != Invoice.Step.DRAFT:
+        if status != "draft":
+            if Decimal(found.get("paid_sum") or 0) > 0:
+                raise Stop("paid")
+            tool.request("POST", f"{path}reset-to-draft/")
+            status = "draft"
+        _save(invoice, step=Invoice.Step.DRAFT, invoiced=None)
     if status == "draft":
         if not invoice.total:
             return
         items = _items(invoice, _product_ids(invoice, language))
-        tool.request("PATCH", path, json=_document(invoice, items))
+        _set_lines(invoice, path, items)
         if not approved:
             return
         tool.request("POST", f"{path}finish/")
@@ -281,6 +335,72 @@ def _confirm(invoice_id: int, language: str, approved: bool) -> None:
         amount=invoice.total,
         invoiced=timezone.now(),
     )
+
+
+def _lines(items: list[dict]) -> list[tuple]:
+    """What the lines of an invoice say, to compare them."""
+    return sorted(
+        (
+            str(item["product"]),
+            (item.get("description") or "").strip(),
+            Decimal(item["quantity"]),
+            Decimal(item["price"]),
+        )
+        for item in items
+    )
+
+
+def _key(item: dict) -> tuple[str, str, Decimal]:
+    """What a line of an invoice is of, whatever its quantity."""
+    description = (item.get("description") or "").strip()
+    return str(item["product"]), description, Decimal(item["price"])
+
+
+def _set_lines(invoice: Invoice, path: str, items: list[dict]) -> None:
+    """Make the lines of the draft those of the order.
+
+    What the draft has is kept: only the quantity is changed, lines of which
+    nothing is left are removed, and missing ones are added. So a try whose
+    answer was lost adds nothing twice.
+
+    Args:
+        invoice: The invoice.
+        path: Its path in the tool.
+        items: The lines it shall have.
+
+    Raises:
+        Stop: If the draft does not show these lines and their sum afterwards.
+    """
+    found = tool.request("GET", path)["items"]
+    missing = list(items)
+    kept = 0
+    # Equal lines first, so that the same product twice is not mixed up.
+    unmatched = []
+    for line in found:
+        same = next((i for i in missing if _lines([i]) == _lines([line])), None)
+        if same is None:
+            unmatched.append(line)
+        else:
+            missing.remove(same)
+            kept += 1
+    for line in unmatched:
+        item = next((i for i in missing if _key(i) == _key(line)), None)
+        if item is None:
+            tool.request("DELETE", f"{tool.LINES}{line['id']}/")
+        else:
+            changes = {"quantity": item["quantity"]}
+            tool.request("PATCH", f"{tool.LINES}{line['id']}/", json=changes)
+            missing.remove(item)
+            kept += 1
+    if missing:
+        tool.request("PATCH", path, json=_document(invoice, missing))
+        # Where that replaced the lines, those kept have to be sent along.
+        if kept and len(tool.request("GET", path)["items"]) != len(items):
+            tool.request("PATCH", path, json=_document(invoice, items))
+    made = tool.request("GET", path)
+    total = Decimal(made["total_sum"])
+    if _lines(made["items"]) != _lines(items) or total != invoice.total:
+        raise Stop("mismatch")
 
 
 def _send(invoice: Invoice) -> None:

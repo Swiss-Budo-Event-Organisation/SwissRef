@@ -26,7 +26,7 @@ import {
 } from "../utils/Stock";
 import { actOnOrder, getMadeToOrder, getManagedOrders, OrderAction, OrderFilter } from "../utils/Processing";
 import { cancelOrder, getOrders, NewOrder, Pieces, placeOrder, setOrderEvent } from "../utils/Orders";
-import { getInvoices, InvoicedEntry, markInvoiced, sendInvoice } from "../utils/Invoices";
+import { chooseContact, getContacts, getInvoices, InvoicedEntry, markInvoiced, sendInvoice } from "../utils/Invoices";
 import { searchCycleProducts } from "../utils/CycleProducts";
 import { CollectionPoint, getCollectionEvents, getCollectionPoint, saveCollectionPoint } from "../utils/Collection";
 
@@ -266,5 +266,24 @@ export function useCycleProductsQuery(term: string) {
         queryKey: queryKeys.shopCycleProducts(term),
         queryFn: (obj) => searchCycleProducts(term, obj.signal),
         retry: false,
+    });
+}
+
+export function useContactsQuery(invoice: number) {
+    return useQuery({
+        queryKey: queryKeys.shopCycleContacts(invoice),
+        queryFn: (obj) => getContacts(invoice, obj.signal),
+        retry: false,
+        ...REFETCH_ON_MOUNT,
+    });
+}
+
+export function useChooseContactMutation() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: chooseContact,
+        onSettled: () => {
+            outdate(queryClient, [queryKeys.shopInvoices()]);
+        },
     });
 }

@@ -85,6 +85,11 @@ urlpatterns = [
         name="shop-invoices-send",
     ),
     path(
+        "shop/invoices/<int:pk>/contact/",
+        views.InvoiceContactView.as_view(),
+        name="shop-invoices-contact",
+    ),
+    path(
         "shop/cycle-invoice/products/",
         views.CycleProductsView.as_view(),
         name="shop-cycle-products",

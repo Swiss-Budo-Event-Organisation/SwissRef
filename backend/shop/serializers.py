@@ -787,13 +787,16 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "send_error",
             "send_status",
             "can_send",
+            "new_contact",
         ]
 
     def get_can_send(self, invoice: Invoice) -> bool:
         """Whether the shop can still have Cycle Invoice do something with it."""
-        done = [Invoice.Step.SENT, Invoice.Step.CANCELLED]
+        done = invoice.step == Invoice.Step.CANCELLED or (
+            invoice.step == Invoice.Step.SENT and invoice.total == invoice.amount
+        )
         untouched = not invoice.step and invoice.invoiced
-        return bool(connected() and invoice.step not in done and not untouched)
+        return bool(connected() and not done and not untouched)
 
     def get_user_name(self, invoice: Invoice) -> str:
         """The name of the user who ordered."""
@@ -809,6 +812,11 @@ class InvoicedEntrySerializer(serializers.Serializer):
     id = serializers.IntegerField()
     total = serializers.DecimalField(max_digits=10, decimal_places=2)
     reference = serializers.CharField(max_length=50, required=False, allow_blank=True)
+
+
+class ContactChoiceSerializer(serializers.Serializer):
+    # None for a new contact.
+    contact = serializers.UUIDField(allow_null=True)
 
 
 class MarkInvoicedSerializer(serializers.Serializer):

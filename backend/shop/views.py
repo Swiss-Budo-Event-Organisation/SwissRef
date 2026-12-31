@@ -53,6 +53,7 @@ from shop.serializers import CancelOrderSerializer
 from shop.serializers import CategorySerializer
 from shop.serializers import CollectionEventSerializer
 from shop.serializers import CollectionPointSerializer
+from shop.serializers import ContactChoiceSerializer
 from shop.serializers import DeliverySerializer
 from shop.serializers import HandOverSerializer
 from shop.serializers import InvoiceSerializer
@@ -68,6 +69,9 @@ from shop.serializers import StockBulkSerializer
 from shop.serializers import StockCorrectionSerializer
 from shop.serializers import StockSerializer
 from shop.serializers import VatRateSerializer
+from shop.tasks import candidates
+from shop.tasks import create_contact
+from shop.tasks import remember_contact
 
 logger = logging.getLogger(__name__)
 
@@ -607,6 +611,15 @@ class ItemChangePermissions(CataloguePermissions):
     }
 
 
+class ContactPermissions(InvoicePermissions):
+    """Seeing the contacts that could be a user is for those who invoice."""
+
+    perms_map = {
+        **InvoicePermissions.perms_map,
+        "GET": ["shop.change_invoice"],
+    }
+
+
 class InvoiceListView(generics.ListAPIView):
     """What is to be invoiced or credited, or with ?all=1 the latest orders."""
 
@@ -645,6 +658,66 @@ class SendInvoiceView(generics.GenericAPIView):
             raise ValidationError({"detail": _("Cycle Invoice is not connected.")})
         pass_on(invoice.pk, approved=True)
         return Response(status=status.HTTP_202_ACCEPTED)
+
+
+class InvoiceContactView(generics.GenericAPIView):
+    """Choose the contact of Cycle Invoice where it is not certain."""
+
+    queryset = Invoice.objects.select_related(
+        "order__user__account", "order__user__referee__address"
+    )
+    serializer_class = ContactChoiceSerializer
+    permission_classes = [ContactPermissions]
+
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Give the contacts that could be the user."""
+        found = self._candidates(self.get_object())
+        if isinstance(found, Response):
+            return found
+        fields = ["id", "first_name", "last_name", "email", "city"]
+        contacts = [
+            {name: contact.get(name, "") for name in fields} for contact in found
+        ]
+        return Response({"contacts": contacts})
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Take the contact chosen, or a new one, and go on with the invoice."""
+        invoice = self.get_object()
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        chosen = serializer.validated_data["contact"]
+        found = self._candidates(invoice)
+        if isinstance(found, Response):
+            return found
+        if chosen is None:
+            try:
+                contact = create_contact(invoice.order.user)
+            except CycleInvoiceError as error:
+                return self._failed(error)
+        else:
+            contact = str(chosen)
+            if contact not in [c["id"] for c in found]:
+                raise ValidationError({"detail": _("This contact does not fit.")})
+        remember_contact(invoice, contact, chosen is None)
+        pass_on(invoice.pk)
+        return Response(status=status.HTTP_202_ACCEPTED)
+
+    def _candidates(self, invoice: Invoice) -> list[dict] | Response:
+        """The contacts to choose from, or the answer if there is no choosing."""
+        if not connected() or invoice.step:
+            raise ValidationError({"detail": _("There is no contact to choose.")})
+        try:
+            return candidates(invoice.order.user)[1]
+        except CycleInvoiceError as error:
+            return self._failed(error)
+
+    def _failed(self, error: CycleInvoiceError) -> Response:
+        """Say that the tool did not answer, without details."""
+        logger.warning("Contacts of Cycle Invoice: %s", error)
+        return Response(
+            {"detail": _("Cycle Invoice could not be reached.")},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
 
 
 class CycleProductsView(generics.GenericAPIView):

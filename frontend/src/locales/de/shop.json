@@ -310,9 +310,22 @@
         "unreachable": "Cycle Invoice konnte nicht erreicht werden.",
         "unknown": "Cycle Invoice hat nicht geantwortet. Prüfe dort, bevor du es erneut versuchst.",
         "no_product": "Ein Artikel hat kein Produkt in Cycle Invoice. Verknüpfe es auf der Seite des Artikels.",
-        "contacts": "Mehrere Kontakte in Cycle Invoice passen. Bereinige sie dort oder stelle die Rechnung von Hand.",
-        "check_draft": "Prüfe in Cycle Invoice, ob ein Entwurf entstanden ist, stelle die Rechnung dort fertig und markiere sie hier."
-      }
+        "contacts": "Es ist nicht sicher, welcher Kontakt in Cycle Invoice das ist.",
+        "check_draft": "Prüfe in Cycle Invoice, ob ein Entwurf entstanden ist, stelle die Rechnung dort fertig und markiere sie hier.",
+        "vat": "Ein Artikel hat MwSt, die noch nicht übergeben werden kann. Stelle die Rechnung von Hand.",
+        "paid": "Auf dieser Rechnung sind Zahlungen erfasst, deshalb wurde sie nicht wieder geöffnet. Korrigiere sie in Cycle Invoice.",
+        "login": "Cycle Invoice hat die Anmeldung abgelehnt. Prüfe Benutzername und Passwort in den Servereinstellungen.",
+        "mismatch": "Der Entwurf in Cycle Invoice stimmt nicht mit der Bestellung überein. Prüfe ihn dort."
+      },
+      "contact": {
+        "choose": "Kontakt wählen",
+        "create": "Neuen Kontakt anlegen",
+        "cancel": "Schliessen",
+        "none": "Kein Kontakt passt mehr.",
+        "new": "In Cycle Invoice wurde ein neuer Kontakt angelegt.",
+        "failed": "Cycle Invoice konnte nicht erreicht werden."
+      },
+      "update": "Anpassen und erneut versenden"
     }
   }
 }

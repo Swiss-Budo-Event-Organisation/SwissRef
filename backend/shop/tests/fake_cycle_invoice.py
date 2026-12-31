@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from decimal import Decimal
 from unittest import mock
 
 import requests
@@ -14,6 +15,12 @@ class FakeCycleInvoice:
         self.products = {}
         self.calls = []
         self.mails = []
+        # Whether a PATCH replaces the lines of an invoice or adds to them.
+        self.replaces = False
+        # The login: the password and the tokens that work.
+        self.password = "secret"
+        self.access = self.refresh = None
+        self.logins = self.refreshed = self.issued = 0
         # (method, part of the path): a status or an exception to answer with.
         self.failures = {}
 
@@ -50,6 +57,19 @@ class FakeCycleInvoice:
     def request(self, method, url, params=None, json=None, **kwargs):
         path = url.split("//", 1)[1].split("/", 1)[1]
         self.calls.append((method, path, json))
+        cookies = kwargs.get("cookies", {})
+        if path == "api/auth/login/":
+            self.logins += 1
+            if json["password"] != self.password:
+                return self.answer(400)
+            return self.tokens()
+        if path == "api/auth/token/refresh/":
+            if cookies.get("auth-refresh-jwt") != self.refresh:
+                return self.answer(401)
+            self.refreshed += 1
+            return self.tokens(refresh=False)
+        if cookies.get("auth-jwt") != self.access:
+            return self.answer(401)
         for (failing, part), failure in self.failures.items():
             if failing == method and part in path:
                 if isinstance(failure, int):
@@ -58,6 +78,16 @@ class FakeCycleInvoice:
         kind, _, rest = path.removeprefix("api/").partition("/")
         _name, _, rest = rest.partition("/")
         key, _, action = rest.strip("/").partition("/")
+        if path.startswith("api/sale/document-item/"):
+            for invoice in self.invoices.values():
+                for item in list(invoice["items"]):
+                    if item["id"] == key:
+                        if method == "DELETE":
+                            invoice["items"].remove(item)
+                        else:
+                            item.update(json)
+                self.total(invoice)
+            return self.answer(204)
         if kind == "party":
             return self.contact(method, key, params, json)
         if kind == "product":
@@ -70,6 +100,23 @@ class FakeCycleInvoice:
             ]
             return self.answer(200, {"results": found, "next": None})
         return self.invoice(method, key, action, json)
+
+    def tokens(self, refresh=True):
+        self.issued += 1
+        self.access = f"access-{self.issued}"
+        response = self.answer(200, {})
+        response.cookies.set("auth-jwt", self.access)
+        if refresh:
+            self.refresh = f"refresh-{self.issued}"
+            response.cookies.set("auth-refresh-jwt", self.refresh)
+        return response
+
+    def total(self, invoice):
+        amounts = (
+            Decimal(item["quantity"]) * Decimal(item["price"])
+            for item in invoice["items"]
+        )
+        invoice["total_sum"] = str(sum(amounts, Decimal(0)))
 
     def contact(self, method, key, params, body):
         if method == "POST":
@@ -99,14 +146,23 @@ class FakeCycleInvoice:
                 "document_number": number,
                 "status": "draft",
                 "cancelled_date": None,
+                "paid_sum": "0",
+                "total_sum": "0",
             }
             return self.answer(201, self.invoices[key])
+        if key not in self.invoices:
+            return self.answer(404)
         invoice = self.invoices[key]
         if method == "PATCH":
-            invoice.update(body)
+            old = [] if self.replaces else invoice["items"]
+            new = [{**item, "id": str(uuid.uuid4())} for item in body["items"]]
+            invoice.update(body, items=old + new)
+            self.total(invoice)
         elif method == "DELETE":
             del self.invoices[key]
             return self.answer(204)
+        elif action == "reset-to-draft":
+            invoice["status"] = "draft"
         elif action == "finish":
             invoice["status"] = "open"
         elif action == "send-email":

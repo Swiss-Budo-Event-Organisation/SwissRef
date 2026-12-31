@@ -313,9 +313,22 @@
         "unreachable": "Cycle Invoice est injoignable.",
         "unknown": "Cycle Invoice n'a pas répondu. Vérifiez-y avant de réessayer.",
         "no_product": "Un article n'a pas de produit dans Cycle Invoice. Reliez-le sur la page de l'article.",
-        "contacts": "Plusieurs contacts de Cycle Invoice correspondent. Corrigez-les là-bas ou facturez à la main.",
-        "check_draft": "Vérifiez dans Cycle Invoice si un brouillon a été créé, puis terminez la facture là-bas et marquez-la ici."
-      }
+        "contacts": "Le contact correspondant dans Cycle Invoice n'est pas certain.",
+        "check_draft": "Vérifiez dans Cycle Invoice si un brouillon a été créé, puis terminez la facture là-bas et marquez-la ici.",
+        "vat": "Un article a de la TVA, qui ne peut pas encore être transmise. Facturez à la main.",
+        "paid": "Des paiements sont saisis sur cette facture, elle n'a donc pas été rouverte. Corrigez-la dans Cycle Invoice.",
+        "login": "Cycle Invoice a refusé la connexion. Vérifiez le nom d'utilisateur et le mot de passe dans les paramètres du serveur.",
+        "mismatch": "Le brouillon dans Cycle Invoice ne correspond pas à la commande. Vérifiez-le là-bas."
+      },
+      "contact": {
+        "choose": "Choisir le contact",
+        "create": "Créer un nouveau contact",
+        "cancel": "Fermer",
+        "none": "Aucun contact ne correspond plus.",
+        "new": "Un nouveau contact a été créé dans Cycle Invoice.",
+        "failed": "Cycle Invoice est injoignable."
+      },
+      "update": "Adapter et renvoyer"
     }
   }
 }

@@ -344,4 +344,37 @@ describe("ordering", () => {
         await user.click(screen.getByRole("button", { name: "Approve and send" }));
         expect(api.post).toHaveBeenLastCalledWith("/api/shop/invoices/2/send/");
     });
+
+    it("lets the shop choose the contact where it is not certain", async () => {
+        const user = userEvent.setup();
+        const invoice = {
+            id: 2,
+            number: 7,
+            user_name: "Lea",
+            ordered: "2026-12-31T10:00:00Z",
+            total: "40.00",
+            amount: "0.00",
+            reference: "",
+            lines: [{ ...ORDER.lines[0], quantity: 1 }],
+            step: "",
+            send_error: "contacts",
+            send_status: null,
+            can_send: true,
+            new_contact: false,
+        };
+        const contact = { id: "c1", first_name: "Lea", last_name: "Koch", email: "lea@example.ch", city: "Bern" };
+        const answers = (getRequest as Mock).getMockImplementation()!;
+        (getRequest as Mock).mockImplementation(async (url: string) => {
+            if (url === "/api/shop/invoices/") return [invoice];
+            if (url === "/api/shop/invoices/2/contact/") return { contacts: [contact] };
+            const answered = await answers(url);
+            return "permissions" in answered ? { ...answered, permissions: ["shop.change_invoice"] } : answered;
+        });
+        const { container } = show(<Invoices />);
+        await user.click(await screen.findByRole("button", { name: "Choose contact" }));
+        await screen.findByRole("button", { name: /Lea Koch/ });
+        await expectNoAxeViolations(container);
+        await user.click(screen.getByRole("button", { name: /Lea Koch/ }));
+        expect(api.post).toHaveBeenLastCalledWith("/api/shop/invoices/2/contact/", { contact: "c1" });
+    });
 });

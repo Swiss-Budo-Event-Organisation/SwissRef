@@ -629,6 +629,8 @@ class Invoice(models.Model):
     send_status = models.PositiveSmallIntegerField(
         null=True, blank=True, editable=False
     )
+    # Whether a contact was added to the tool for it.
+    new_contact = models.BooleanField(default=False, editable=False)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:

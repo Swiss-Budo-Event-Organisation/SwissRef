@@ -2102,3 +2102,9 @@ msgstr "Cycle Invoice n'est pas connecté."
 
 msgid "Cycle Invoice could not be reached."
 msgstr "Cycle Invoice est injoignable."
+
+msgid "This contact does not fit."
+msgstr "Ce contact ne correspond pas."
+
+msgid "There is no contact to choose."
+msgstr "Il n'y a aucun contact à choisir."
