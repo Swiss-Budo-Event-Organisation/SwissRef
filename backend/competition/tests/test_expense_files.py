@@ -6,9 +6,11 @@ receipt when the total is split.
 
 import io
 from decimal import Decimal
+from unittest import mock
 
 from openpyxl import load_workbook
 from reportlab import rl_config
+from reportlab.platypus import Paragraph
 
 from competition import expense_math
 from competition import expenses
@@ -74,6 +76,10 @@ class FilledFormTests(ExpensesTestCase):
 
         self.assertIn(b"Cup <Bern>", self.pdf_text())
 
+    def test_pdf_embeds_a_font_with_the_letters_of_names(self):
+        # The standard fonts of PDF have no Ł or ć.
+        self.assertIn(b"+Inter-Regular", self.pdf_text())
+
     def test_xlsx_does_not_turn_names_into_formulas(self):
         self.anna.user.first_name = '=HYPERLINK("https://evil.example","x")'
         self.anna.user.save()
@@ -124,10 +130,12 @@ class FilledFormTests(ExpensesTestCase):
         self.assertTrue(expenses.render_pdf(form).startswith(b"%PDF"))
 
     def test_pdf_shows_dash_for_zero(self):
-        data = self.pdf_text()
+        # The embedded font writes the dash as a code of its own, so the
+        # text of the cells is read from the paragraphs.
+        with mock.patch("reportlab.platypus.Paragraph", wraps=Paragraph) as cell:
+            data = self.pdf_text()
         self.assertIn(b"12.50", data)
-        # The en dash is written as octal escape 226 of WinAnsi encoding.
-        self.assertIn(b"(\\226)", data)
+        self.assertIn(expense_math.DASH, [call.args[0] for call in cell.call_args_list])
 
     def test_no_receipt_without_split(self):
         self.assertNotIn(b"Paid by", self.pdf_text())
