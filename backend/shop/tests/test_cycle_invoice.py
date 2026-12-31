@@ -391,6 +391,17 @@ class LoginTests(CycleInvoiceTestCase):
         self.tool.access = "expired"
         self.read_product()
         self.assertEqual((self.tool.logins, self.tool.refreshed), (1, 1))
+        # The answer's empty refresh token does not replace the stored one.
+        self.assertEqual(cycle_login.tokens(), ("access-2", "refresh-1"))
+
+    def test_a_new_refresh_token_replaces_the_old_one(self):
+        self.read_product()
+        self.tool.access, self.tool.rotate = "expired", True
+        self.read_product()
+        self.assertEqual(cycle_login.tokens(), ("access-2", "refresh-2"))
+        self.tool.access = "expired"
+        self.read_product()
+        self.assertEqual((self.tool.logins, self.tool.refreshed), (1, 2))
 
     def test_signs_in_again_when_the_refresh_is_rejected(self):
         self.read_product()

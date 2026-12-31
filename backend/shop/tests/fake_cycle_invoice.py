@@ -21,6 +21,8 @@ class FakeCycleInvoice:
         self.password = "secret"
         self.access = self.refresh = None
         self.logins = self.refreshed = self.issued = 0
+        # Whether a refresh gives a new refresh token too.
+        self.rotate = False
         # (method, part of the path): a status or an exception to answer with.
         self.failures = {}
 
@@ -67,7 +69,7 @@ class FakeCycleInvoice:
             if cookies.get("auth-refresh-jwt") != self.refresh:
                 return self.answer(401)
             self.refreshed += 1
-            return self.tokens(refresh=False)
+            return self.tokens(refresh=self.rotate)
         if cookies.get("auth-jwt") != self.access:
             return self.answer(401)
         for (failing, part), failure in self.failures.items():
@@ -104,10 +106,13 @@ class FakeCycleInvoice:
     def tokens(self, refresh=True):
         self.issued += 1
         self.access = f"access-{self.issued}"
-        response = self.answer(200, {})
-        response.cookies.set("auth-jwt", self.access)
         if refresh:
             self.refresh = f"refresh-{self.issued}"
+        # Without a new refresh token the field is there, but empty.
+        body = {"access": self.access, "refresh": self.refresh if refresh else ""}
+        response = self.answer(200, body)
+        response.cookies.set("auth-jwt", self.access)
+        if refresh:
             response.cookies.set("auth-refresh-jwt", self.refresh)
         return response
 
