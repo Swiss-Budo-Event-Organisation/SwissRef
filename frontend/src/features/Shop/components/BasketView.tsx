@@ -9,9 +9,10 @@ import LoadingIndicator from "../../../components/LoadingIndicator";
 import SubmitButton from "../../../components/SubmitButton";
 import { useFocusOnError } from "../../../hooks/useFocusOnError";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
-import { useItemsQuery, usePlaceOrderMutation } from "../hooks/useShopQueries";
+import { useCollectionEventsQuery, useItemsQuery, usePlaceOrderMutation } from "../hooks/useShopQueries";
 import { MAX_QUANTITY, saveBasket, useBasket } from "../utils/Basket";
 import { formatPrice, localized } from "../utils/Shop";
+import CollectionSelect from "./CollectionSelect";
 
 /** What the user is about to order, and placing the order. */
 function BasketView() {
@@ -21,6 +22,8 @@ function BasketView() {
     const place = usePlaceOrderMutation();
     const navigate = useNavigate();
     const [remark, setRemark] = useState("");
+    const events = useCollectionEventsQuery();
+    const [event, setEvent] = useState<number | null>(null);
     const [errors, setErrors] = useState<FieldErrors>({});
     const formRef = useRef<HTMLFormElement>(null);
     useFocusOnError(formRef, errors, Object.keys(errors).length > 0);
@@ -51,13 +54,14 @@ function BasketView() {
     const change = (at: number, quantity: number) =>
         saveBasket(basket.lines.map((line, index) => (index === at ? { ...line, quantity } : line)));
 
-    async function submit(event: FormEvent) {
-        event.preventDefault();
+    async function submit(submitted: FormEvent) {
+        submitted.preventDefault();
         setErrors({});
         try {
             await place.mutateAsync({
                 key: basket.key,
                 remark,
+                event,
                 lines: lines.map(({ variant, quantity, personalisation, item }) => ({
                     variant,
                     quantity,
@@ -73,12 +77,13 @@ function BasketView() {
             setErrors(found);
             // The prices or what can be had may have changed.
             void items.refetch();
+            void events.refetch();
         }
     }
 
     return (
         <Form ref={formRef} onSubmit={submit} noValidate>
-            <ErrorSummary messages={[...(errors.general ?? []), ...(errors.lines ?? [])]} />
+            <ErrorSummary messages={[...(errors.general ?? []), ...(errors.lines ?? []), ...(errors.event ?? [])]} />
             <ListGroup className="mb-3" aria-label={t("basket.title")}>
                 {lines.map((line, at) => (
                     <ListGroup.Item key={at} className="d-flex flex-wrap align-items-center gap-2">
@@ -118,6 +123,20 @@ function BasketView() {
                 {t("order.total", { total: formatPrice(total.toFixed(2)) })}{" "}
                 <span className="fs-6 text-body-secondary">{t("inclVat")}</span>
             </p>
+            {events.data && events.data.length > 0 && (
+                <div className="mb-3 col-md-8 col-lg-6">
+                    <CollectionSelect
+                        id="order-event"
+                        events={events.data}
+                        current={(() => {
+                            const chosen = events.data.find((entry) => entry.id === event);
+                            return chosen ? { ...chosen, available: true } : null;
+                        })()}
+                        onChange={setEvent}
+                    />
+                    <Form.Text muted>{t("collection.later")}</Form.Text>
+                </div>
+            )}
             <Form.Group controlId="order-remark" className="mb-3 col-md-8 col-lg-6">
                 <Form.Label>{t("basket.remark")}</Form.Label>
                 <Form.Control

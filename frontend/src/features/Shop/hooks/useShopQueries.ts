@@ -23,7 +23,8 @@ import {
     StockSettings,
 } from "../utils/Stock";
 import { actOnOrder, getMadeToOrder, getManagedOrders, OrderAction, OrderFilter } from "../utils/Processing";
-import { cancelOrder, getOrders, NewOrder, Pieces, placeOrder } from "../utils/Orders";
+import { cancelOrder, getOrders, NewOrder, Pieces, placeOrder, setOrderEvent } from "../utils/Orders";
+import { CollectionPoint, getCollectionEvents, getCollectionPoint, saveCollectionPoint } from "../utils/Collection";
 
 /** The items the user may see; hidden ones only come to those who keep the catalogue. */
 export function useItemsQuery() {
@@ -155,10 +156,10 @@ export function useCancelOrderMutation() {
 }
 
 /** Everyone's orders of the status, for those who process them. */
-export function useManagedOrdersQuery(filter: OrderFilter) {
+export function useManagedOrdersQuery(filter: OrderFilter, event = "") {
     return useQuery({
-        queryKey: queryKeys.shopManagedOrders(filter),
-        queryFn: (obj) => getManagedOrders(filter, obj.signal),
+        queryKey: [...queryKeys.shopManagedOrders(filter), event],
+        queryFn: (obj) => getManagedOrders(filter, event, obj.signal),
         ...REFETCH_ON_MOUNT,
     });
 }
@@ -173,5 +174,35 @@ export function useMadeToOrderQuery() {
         queryKey: queryKeys.shopMadeToOrder(),
         queryFn: (obj) => getMadeToOrder(obj.signal),
         ...REFETCH_ON_MOUNT,
+    });
+}
+
+export function useSetOrderEventMutation(byShop = false) {
+    return useOrderMutation(({ id, event }: { id: number; event: number | null }) => setOrderEvent(id, event, byShop));
+}
+
+export function useCollectionEventsQuery(all = false) {
+    return useQuery({
+        queryKey: queryKeys.shopCollectionEvents(all),
+        queryFn: (obj) => getCollectionEvents(all, obj.signal),
+        ...REFETCH_ON_MOUNT,
+    });
+}
+
+export function useCollectionPointQuery(event: number) {
+    return useQuery({
+        queryKey: queryKeys.shopCollectionPoint(event),
+        queryFn: (obj) => getCollectionPoint(event, obj.signal),
+        ...REFETCH_ON_MOUNT,
+    });
+}
+
+export function useSaveCollectionPointMutation(event: number) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (point: CollectionPoint | null) => saveCollectionPoint(event, point),
+        onSuccess: () => {
+            outdate(queryClient, affected.shopCollection(event));
+        },
     });
 }

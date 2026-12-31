@@ -1971,3 +1971,38 @@ msgstr "Ces articles sont prêts à être retirés :"
 
 msgid "We have cancelled these from your order:"
 msgstr "Nous avons annulé ceci de votre commande :"
+
+msgid "Collection event"
+msgstr "Manifestation de retrait"
+
+msgid "Collection events"
+msgstr "Manifestations de retrait"
+
+msgid "Last day to choose it"
+msgstr "Dernier jour pour la choisir"
+
+msgid "This event cannot be chosen for collecting."
+msgstr "Cette manifestation ne peut pas être choisie pour le retrait."
+
+msgid "This order can no longer be changed."
+msgstr "Cette commande ne peut plus être modifiée."
+
+#, python-format
+msgid "Packing list: %(event)s, %(date)s"
+msgstr "Liste de colisage : %(event)s, %(date)s"
+
+msgid "There is nothing to take."
+msgstr "Il n’y a rien à emporter."
+
+msgid "In all"
+msgstr "Au total"
+
+#, python-format
+msgid "%(name)s, order %(number)s"
+msgstr "%(name)s, commande %(number)s"
+
+msgid "Ready"
+msgstr "Prêt"
+
+msgid "Missing"
+msgstr "Manquant"

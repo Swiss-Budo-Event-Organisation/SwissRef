@@ -44,6 +44,13 @@ export const affected = {
         queryKeys.shopItems(),
         queryKeys.shopStock(),
     ],
+    /** An event marked or unmarked for collecting orders; orders show whether theirs still is. */
+    shopCollection: (event: number): QueryKey[] => [
+        queryKeys.shopCollectionPoint(event),
+        queryKeys.shopCollectionEvents(),
+        queryKeys.shopOrders(),
+        queryKeys.shopManagedOrders(),
+    ],
     /** A booking or setting of the stock; the shop shows what is in stock. */
     shopStock: (): QueryKey[] => [
         queryKeys.shopStock(),

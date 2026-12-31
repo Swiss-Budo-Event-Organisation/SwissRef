@@ -162,6 +162,7 @@ Click map (desktop, logged in, starting on _Overview_, the start page after logi
 | 3      | Item of the shop                                                         | _Shop_ menu → _Items_ → item                                                      |
 | 4      | Add an item to the basket · Cancel an order or item                      | _Shop_ menu → _Items_ → item → _Add to basket_ · _My orders_ → cancel             |
 | 3      | Start, hand over or cancel an order · Export made-to-order goods         | _Shop_ menu → _Process orders_ → order · _Stock_ → _Export made to order_         |
+| 3      | Mark a collection event · Packing list · Choose where to collect         | _Events_ → event → _Shop pick-up_ · _Shop_ menu → _Process orders_ · _My orders_  |
 | 3      | Invitations of the chosen competitions (overview)                        | _Admin_ menu → _Assign referees_ → grid → _Save selection_ / _To the invitations_ |
 | 3      | Assignment grid                                                          | _Admin_ menu → _Assign referees_ → choose competitions → _Continue_               |
 | 2      | Exams (list, filters)                                                    | _Admin_ menu → _Exams_ (for those who may see exams)                              |

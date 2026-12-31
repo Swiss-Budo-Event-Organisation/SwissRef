@@ -7,10 +7,19 @@ import LoadError from "../../../components/LoadError";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import { FieldErrors, fieldErrors } from "../../../lib/errors";
 import { formatDate } from "../../../lib/helper";
-import { useManagedOrdersQuery, useOrderActionMutation } from "../hooks/useShopQueries";
+import {
+    useCollectionEventsQuery,
+    useManagedOrdersQuery,
+    useOrderActionMutation,
+    useSetOrderEventMutation,
+} from "../hooks/useShopQueries";
+import { useSearchParam } from "../../../hooks/useUrlState";
+import { CollectionEvent, eventLabel } from "../utils/Collection";
 import { lineName, OrderLine, outstanding, Pieces, STATUS_COLOURS } from "../utils/Orders";
 import { ManagedOrder, OrderAction, OrderFilter } from "../utils/Processing";
 import BookingModal from "./BookingModal";
+import CollectionSelect from "./CollectionSelect";
+import { PackingListButtons } from "./EventCollection";
 
 /** Cancels pieces of an order with the reason its user is told. */
 function ShopCancelModal({ order, onClose }: { order: ManagedOrder; onClose: () => void }) {
@@ -84,9 +93,10 @@ function ShopCancelModal({ order, onClose }: { order: ManagedOrder; onClose: () 
     );
 }
 
-function ProcessCard({ order }: { order: ManagedOrder }) {
+function ProcessCard({ order, events }: { order: ManagedOrder; events: CollectionEvent[] }) {
     const { t } = useTranslation("shop");
     const act = useOrderActionMutation();
+    const move = useSetOrderEventMutation(true);
     const [cancelling, setCancelling] = useState(false);
     const open = order.status === "placed" || order.status === "in_progress";
     const inProgress = order.status === "in_progress";
@@ -100,6 +110,12 @@ function ProcessCard({ order }: { order: ManagedOrder }) {
             toast.error(fieldErrors(error).general?.[0] ?? t("process.failed"));
         }
     }
+
+    const changeEvent = (event: number | null) =>
+        move.mutateAsync({ id: order.id, event }).then(
+            () => toast.success(t("collection.saved")),
+            (error: unknown) => toast.error(fieldErrors(error).event?.[0] ?? t("process.failed")),
+        );
 
     const handOver = (line?: OrderLine) =>
         run(
@@ -152,11 +168,23 @@ function ProcessCard({ order }: { order: ManagedOrder }) {
                     </ListGroup.Item>
                 ))}
             </ListGroup>
-            {(open || order.remark || order.cancel_reason) && (
+            {(open || order.remark || order.cancel_reason || order.event) && (
                 <Card.Body className="d-flex flex-wrap align-items-center gap-2">
                     {order.remark && <span className="w-100 text-pre-line">{order.remark}</span>}
                     {order.cancel_reason && (
                         <span className="w-100 small">{t("orders.reason", { reason: order.cancel_reason })}</span>
+                    )}
+                    {open && (events.length > 0 || order.event) && (
+                        <CollectionSelect
+                            id={`process-event-${order.id}`}
+                            events={events}
+                            current={order.event}
+                            onChange={(event) => void changeEvent(event)}
+                            disabled={move.isPending}
+                        />
+                    )}
+                    {!open && order.event && (
+                        <span className="w-100 small">{t("collection.at", { event: eventLabel(order.event) })}</span>
                     )}
                     {order.status === "placed" && (
                         <Button
@@ -187,13 +215,18 @@ function ProcessCard({ order }: { order: ManagedOrder }) {
 function ProcessOrders() {
     const { t } = useTranslation("shop");
     const [filter, setFilter] = useState<OrderFilter>("open");
-    const orders = useManagedOrdersQuery(filter);
+    const [event, setEvent] = useSearchParam("event");
+    const orders = useManagedOrdersQuery(filter, event);
+    // Every marked event to filter by; those still to come to move orders to.
+    const marked = useCollectionEventsQuery(true);
+    const upcoming = useCollectionEventsQuery();
 
     let content;
     if (orders.isError) content = <LoadError message={t("loadError")} onRetry={() => void orders.refetch()} />;
     else if (orders.isPending) content = <LoadingIndicator />;
     else if (orders.data.length === 0) content = <Alert variant="secondary">{t("process.none")}</Alert>;
-    else content = orders.data.map((order) => <ProcessCard key={order.id} order={order} />);
+    else
+        content = orders.data.map((order) => <ProcessCard key={order.id} order={order} events={upcoming.data ?? []} />);
 
     return (
         <>
@@ -205,6 +238,24 @@ function ProcessOrders() {
                     <option value="cancelled">{t("orders.status.cancelled")}</option>
                 </Form.Select>
             </Form.Group>
+            {(marked.data?.length || event) && (
+                <Form.Group controlId="process-event" className="mb-3 col-md-6 col-lg-4">
+                    <Form.Label>{t("collection.label")}</Form.Label>
+                    <Form.Select value={event} onChange={(e) => setEvent(e.target.value)}>
+                        <option value="">{t("collection.any")}</option>
+                        {marked.data?.map((entry) => (
+                            <option key={entry.id} value={entry.id}>
+                                {eventLabel(entry)}
+                            </option>
+                        ))}
+                    </Form.Select>
+                </Form.Group>
+            )}
+            {event && (
+                <div className="d-flex flex-wrap gap-2 mb-3">
+                    <PackingListButtons event={Number(event)} />
+                </div>
+            )}
             {content}
         </>
     );

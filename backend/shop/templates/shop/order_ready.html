@@ -2,6 +2,7 @@
 {% block content %}
   <p>{% blocktranslate %}Dear {{ name }}{% endblocktranslate %}</p>
   <p>{% translate "These goods are ready for you to collect:" %}</p>
+  {% if event %}<p>{% translate "Collection event" %}: {{ event.name }}, {{ event.start|date:"d.m.Y" }}</p>{% endif %}
   <ul>
     {% for line in lines %}
     <li>{{ line.pieces }} x {{ line.shown_name }}{% if line.size %} ({{ line.size }}){% endif %}{% if line.personalisation %}: "{{ line.personalisation }}"{% endif %}</li>

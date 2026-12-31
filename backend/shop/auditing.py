@@ -9,6 +9,7 @@ import audit
 def register() -> None:
     """Register the models of the shop with the audit log."""
     from shop.models import Category
+    from shop.models import CollectionPoint
     from shop.models import Delivery
     from shop.models import DeliveryLine
     from shop.models import Item
@@ -27,3 +28,4 @@ def register() -> None:
     audit.register(StockCorrection)
     audit.register(Order)
     audit.register(OrderLine, related="order")
+    audit.register(CollectionPoint, related="event")

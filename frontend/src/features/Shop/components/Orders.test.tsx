@@ -8,6 +8,7 @@ import { saveBasket } from "../utils/Basket";
 import { Order } from "../utils/Orders";
 import { Item } from "../utils/Shop";
 import BasketView from "./BasketView";
+import EventCollection from "./EventCollection";
 import ItemDetail from "./ItemDetail";
 import OrderList from "./OrderList";
 import ProcessOrders from "./ProcessOrders";
@@ -49,6 +50,7 @@ const ORDER: Order = {
     status: "placed",
     remark: "Soon",
     cancel_reason: "",
+    event: null,
     created: "2026-12-30T10:00:00Z",
     total: "120.00",
     lines: [
@@ -68,11 +70,15 @@ const ORDER: Order = {
     ],
 };
 
-function answer({ items = [SHIRT], orders = [ORDER] } = {}) {
+const CUP = { id: 4, name: "Cup", start: "2027-01-12T09:00:00Z", order_until: null };
+
+function answer({ items = [SHIRT], orders = [ORDER], events = [] as (typeof CUP)[] } = {}) {
     (getRequest as Mock).mockImplementation(async (url: string) => {
         if (url === "/api/shop/items/") return items;
         if (url === "/api/shop/categories/") return [{ id: 1, name: "Clothing", parent: null }];
         if (url === "/api/shop/orders/") return orders;
+        if (url.startsWith("/api/shop/collection-events/")) return events;
+        if (url === "/api/shop/events/4/collection/") return { point: null };
         if (url.startsWith("/api/shop/manage/orders/")) {
             return orders.map((order) => ({ ...order, user_name: "Nina Muster" }));
         }
@@ -135,6 +141,7 @@ describe("ordering", () => {
         expect(api.post).toHaveBeenLastCalledWith("/api/shop/orders/", {
             key: "k1",
             remark: "",
+            event: null,
             lines: [{ variant: 12, quantity: 2, personalisation: "Nina", price: "40.00" }],
         });
         await waitFor(() => expect(stored()).toBeNull());
@@ -211,5 +218,25 @@ describe("ordering", () => {
         expect(api.post).toHaveBeenLastCalledWith("/api/shop/manage/orders/7/handover/", {
             lines: [{ id: 71, quantity: 1 }],
         });
+    });
+
+    it("chooses where to collect, and asks again when that is gone", async () => {
+        const user = userEvent.setup();
+        const gone = { id: 9, name: "Old Cup", start: "2027-01-02T09:00:00Z", available: false };
+        answer({ orders: [{ ...ORDER, event: gone }], events: [CUP] });
+        const { container } = show(<OrderList />);
+        expect(await screen.findByText("Old Cup is no longer a collection event. Choose another.")).toBeVisible();
+        await expectNoAxeViolations(container);
+        await user.selectOptions(screen.getByLabelText("Collection event"), "4");
+        expect(api.post).toHaveBeenLastCalledWith("/api/shop/orders/7/event/", { event: 4 });
+    });
+
+    it("marks an event for collecting", async () => {
+        const user = userEvent.setup();
+        (api.put as Mock).mockResolvedValue({ data: {} });
+        const { container } = show(<EventCollection event={4} />);
+        await user.click(await screen.findByRole("checkbox", { name: "Orders can be collected at this event" }));
+        expect(api.put).toHaveBeenCalledWith("/api/shop/events/4/collection/", { order_until: null });
+        await expectNoAxeViolations(container);
     });
 });

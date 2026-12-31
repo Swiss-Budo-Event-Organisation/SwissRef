@@ -73,6 +73,10 @@ export const queryKeys = {
     shopManagedOrders: (filter?: string) =>
         filter ? (["shop", "managedOrders", filter] as const) : (["shop", "managedOrders"] as const),
     shopMadeToOrder: () => ["shop", "madeToOrder"] as const,
+    // The events at which orders are collected, and the mark of one event.
+    shopCollectionEvents: (all?: boolean) =>
+        all === undefined ? (["shop", "collectionEvents"] as const) : (["shop", "collectionEvents", all] as const),
+    shopCollectionPoint: (event: number) => ["shop", "collectionPoint", event] as const,
 
     // Examinations: the list (by filter), one examination and what the user may do.
     examinations: () => ["examinations"] as const,

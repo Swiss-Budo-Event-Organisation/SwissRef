@@ -1967,3 +1967,38 @@ msgstr "Diese Artikel kannst du abholen:"
 
 msgid "We have cancelled these from your order:"
 msgstr "Wir haben Folgendes aus deiner Bestellung storniert:"
+
+msgid "Collection event"
+msgstr "Abholanlass"
+
+msgid "Collection events"
+msgstr "Abholanlässe"
+
+msgid "Last day to choose it"
+msgstr "Letzter Tag zur Auswahl"
+
+msgid "This event cannot be chosen for collecting."
+msgstr "Dieser Anlass kann nicht zum Abholen gewählt werden."
+
+msgid "This order can no longer be changed."
+msgstr "Diese Bestellung kann nicht mehr geändert werden."
+
+#, python-format
+msgid "Packing list: %(event)s, %(date)s"
+msgstr "Packliste: %(event)s, %(date)s"
+
+msgid "There is nothing to take."
+msgstr "Es gibt nichts mitzunehmen."
+
+msgid "In all"
+msgstr "Insgesamt"
+
+#, python-format
+msgid "%(name)s, order %(number)s"
+msgstr "%(name)s, Bestellung %(number)s"
+
+msgid "Ready"
+msgstr "Bereit"
+
+msgid "Missing"
+msgstr "Fehlt"
