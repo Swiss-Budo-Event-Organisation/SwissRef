@@ -40,18 +40,20 @@ function ManageCatalogue() {
             {items.data.length === 0 && <Alert variant="secondary">{t("empty")}</Alert>}
             <ListGroup className="mb-4">
                 {items.data.map((item) => (
-                    <ListGroup.Item key={item.id} className="d-flex flex-wrap align-items-center gap-2">
-                        <div className="me-auto">
-                            <Link
-                                to={`/shop/manage/items/${item.id}`}
-                                aria-label={t("manage.editItem", { name: localized(item, "name") })}
-                            >
-                                {localized(item, "name")}
-                            </Link>
-                            <div className="small text-body-secondary">
+                    <ListGroup.Item
+                        key={item.id}
+                        action
+                        as={Link}
+                        to={`/shop/manage/items/${item.id}`}
+                        aria-label={t("manage.editItem", { name: localized(item, "name") })}
+                        className="d-flex flex-wrap align-items-center gap-2"
+                    >
+                        <span className="me-auto">
+                            <span className="d-block fw-semibold">{localized(item, "name")}</span>
+                            <span className="d-block small text-body-secondary">
                                 {categoryPath(categories.data, item.category).join(" › ")}
-                            </div>
-                        </div>
+                            </span>
+                        </span>
                         <span>{formatPrice(item.price)}</span>
                         <Badge bg={STATE_VARIANTS[item.state]} text={item.state === "unavailable" ? "dark" : undefined}>
                             {t(`state.${item.state}`)}

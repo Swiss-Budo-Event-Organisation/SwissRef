@@ -74,5 +74,8 @@
     "deleteTitle": "{{name}} löschen?",
     "deleteBody": "Untergeordnete Kategorien rücken auf die oberste Ebene.",
     "deleted": "Kategorie gelöscht."
+  },
+  "card": {
+    "open": "Artikel öffnen"
   }
 }

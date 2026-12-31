@@ -74,5 +74,8 @@
     "deleteTitle": "Supprimer {{name}} ?",
     "deleteBody": "Les catégories inférieures passent au premier niveau.",
     "deleted": "Catégorie supprimée."
+  },
+  "card": {
+    "open": "Ouvrir l’article"
   }
 }

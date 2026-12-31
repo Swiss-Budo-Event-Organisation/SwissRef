@@ -48,21 +48,27 @@ function ItemList() {
                 {shown.map((item) => (
                     <Col key={item.id}>
                         <Card className="h-100">
-                            <Card.Body>
-                                <Card.Subtitle className="small text-body-secondary mb-1">
-                                    {categoryPath(categories.data, item.category).join(" › ")}
-                                </Card.Subtitle>
-                                <Card.Title as="h2" className="h5">
-                                    <Link to={`/shop/items/${item.id}`} className="stretched-link">
-                                        {localized(item, "name")}
-                                    </Link>
+                            <Card.Header className="text-bg-primary">
+                                {categoryPath(categories.data, item.category).join(" › ")}
+                            </Card.Header>
+                            <Card.Body className="d-flex flex-column align-items-start gap-2">
+                                <Card.Title as="h2" className="h5 mb-0">
+                                    {localized(item, "name")}
                                 </Card.Title>
-                                <p className="mb-0">{formatPrice(item.price)}</p>
+                                <span>{formatPrice(item.price)}</span>
                                 {item.state === "unavailable" && (
-                                    <Badge bg="warning" text="dark" className="mt-2">
+                                    <Badge bg="warning" text="dark">
                                         {t("state.unavailable")}
                                     </Badge>
                                 )}
+                                {/* stretched-link makes the whole card open the item. */}
+                                <Link
+                                    to={`/shop/items/${item.id}`}
+                                    className="btn btn-outline-primary stretched-link mt-auto align-self-end"
+                                >
+                                    {t("card.open")}
+                                    <span className="visually-hidden">: {localized(item, "name")}</span>
+                                </Link>
                             </Card.Body>
                         </Card>
                     </Col>

@@ -97,7 +97,7 @@ describe("ItemList", () => {
                 <ItemList />
             </main>,
         );
-        await screen.findByRole("link", { name: "Tie" });
+        await screen.findByRole("link", { name: "Open item: Tie" });
         expect(titles()).toEqual(["Tie", "Shirt"]);
         expect(screen.getByText("Currently unavailable")).toBeVisible();
         await expectNoAxeViolations(container);

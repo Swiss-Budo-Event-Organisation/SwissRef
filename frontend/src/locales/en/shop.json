@@ -74,5 +74,8 @@
     "deleteTitle": "Delete {{name}}?",
     "deleteBody": "Categories below it move to the top level.",
     "deleted": "Category deleted."
+  },
+  "card": {
+    "open": "Open item"
   }
 }
