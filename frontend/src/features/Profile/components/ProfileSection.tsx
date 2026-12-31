@@ -1,3 +1,5 @@
+import DateField from "../../../components/DateField";
+import { invalidDateMessage, isDay } from "../../../lib/helper";
 import { FormEvent, Fragment, ReactNode, useId, useRef, useState } from "react";
 import { Button, Form, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -178,7 +180,12 @@ function ProfileSection({
                 .filter((field) => field.required && !data[field.name])
                 .map(({ name }) => [name, [t("common:form.fieldRequired")]]),
         );
-        const found = { ...missing, ...validate?.(data) };
+        const unreadable: FieldErrors = Object.fromEntries(
+            fields
+                .filter(({ name, type }) => type === "date" && data[name] && !isDay(String(data[name])))
+                .map(({ name }) => [name, [invalidDateMessage()]]),
+        );
+        const found = { ...missing, ...unreadable, ...validate?.(data) };
         if (Object.keys(found).length) {
             setErrors(found);
             return;
@@ -268,6 +275,14 @@ function ProfileSection({
                                                         </option>
                                                     ))}
                                                 </Form.Select>
+                                            ) : field.type === "date" ? (
+                                                <DateField
+                                                    name={field.name}
+                                                    autoComplete={field.autoComplete}
+                                                    defaultValue={String(values[field.name] ?? "")}
+                                                    isInvalid={Boolean(errors[field.name])}
+                                                    disabled={saving}
+                                                />
                                             ) : (
                                                 <Form.Control
                                                     name={field.name}

@@ -1,3 +1,4 @@
+import DateField from "../../../components/DateField";
 import { useState } from "react";
 import { Alert, Button, Form } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -44,22 +45,22 @@ function CompetitionPicker() {
                         <div className="d-flex flex-wrap gap-3 mb-3">
                             <Form.Group>
                                 <Form.Label htmlFor="assignment-start">{t("picker.start")}</Form.Label>
-                                <Form.Control
+                                <DateField
                                     id="assignment-start"
-                                    type="date"
+                                    onlyDays
                                     value={start}
                                     max={end || undefined}
-                                    onChange={(e) => setStart(e.target.value)}
+                                    onChange={setStart}
                                 />
                             </Form.Group>
                             <Form.Group>
                                 <Form.Label htmlFor="assignment-end">{t("picker.end")}</Form.Label>
-                                <Form.Control
+                                <DateField
                                     id="assignment-end"
-                                    type="date"
+                                    onlyDays
                                     value={end}
                                     min={start || undefined}
-                                    onChange={(e) => setEnd(e.target.value)}
+                                    onChange={setEnd}
                                 />
                             </Form.Group>
                         </div>

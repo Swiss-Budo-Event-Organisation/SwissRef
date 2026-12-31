@@ -201,6 +201,8 @@
   },
   "date": {
     "pick": "Pick a date",
-    "invalid": "Enter the date as {{example}}."
+    "invalid": "Enter the date as {{example}}.",
+    "invalidDateTime": "Enter the date as {{example}} and a time.",
+    "time": "Time"
   }
 }

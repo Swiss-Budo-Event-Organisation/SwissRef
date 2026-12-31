@@ -105,6 +105,20 @@ describe("validateEventForm", () => {
         expect(Object.keys(errors.competitions[1]).sort()).toEqual(["category", "date", "desiredLevel", "invitor"]);
     });
 
+    it("refuses a date that names no day and a time without its date", () => {
+        const form = filledForm();
+        form.competitions[0].date = "31/2/2030";
+        form.competitions[0].applicationOpen = "T08:00";
+        form.accommodations = [
+            { ...emptyAccommodation(), name: "Hotel", street: "Main", city: "Bern", start: "2030-12-01T" },
+        ];
+        const errors = validateEventForm(form);
+        expect(errors.competitions[0].date?.[0]).toMatch(/^Enter the date as \d{2}\/\d{2}\/\d{4}\.$/);
+        expect(errors.competitions[0].applicationOpen?.[0]).toMatch(/and a time\.$/);
+        expect(errors.accommodations[0].start?.[0]).toMatch(/and a time\.$/);
+        expect(nextCompetitionDay(form.competitions[0]).date).toBe("31/2/2030");
+    });
+
     it("checks the new location and registration dates", () => {
         const form = filledForm();
         form.locationMode = "new";

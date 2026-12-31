@@ -115,10 +115,10 @@ describe("applying for an event with accommodation", () => {
         ).toBeInTheDocument();
         await user.click(within(dialog).getByRole("radio", { name: /Hotel Bern/ }));
         const departure = within(dialog).getByLabelText("Departure day");
-        expect(departure).toHaveAttribute("type", "date");
-        expect(departure).toHaveAttribute("max", "2030-12-02");
+        // The calendar offers only the days of the offer.
+        expect(dialog.querySelectorAll('input[type="date"][max="2030-12-02"]')).toHaveLength(2);
         await user.clear(departure);
-        await user.type(departure, "2030-12-04");
+        await user.type(departure, "4/12/2030");
         await user.click(within(dialog).getByRole("button", { name: "Apply" }));
 
         expect(within(dialog).getByText("The accommodation is not available on that day.")).toBeInTheDocument();
@@ -313,8 +313,8 @@ describe("in another time zone", () => {
                 within(dialog).getByText(/Earliest check-in: 30 Nov 2030, 14:00 · latest check-out: 2 Dec 2030, 11:00/),
             ).toBeInTheDocument();
             await user.click(within(dialog).getByRole("radio", { name: /Hotel Bern/ }));
-            expect(within(dialog).getByLabelText("Arrival day")).toHaveValue("2030-11-30");
-            expect(within(dialog).getByLabelText("Departure day")).toHaveValue("2030-12-02");
+            expect(within(dialog).getByLabelText("Arrival day")).toHaveValue("30/11/2030");
+            expect(within(dialog).getByLabelText("Departure day")).toHaveValue("02/12/2030");
         },
     );
 });

@@ -2,6 +2,7 @@ import { Children, cloneElement, isValidElement, ReactElement, ReactNode } from 
 import { Col, Form } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import DateField from "./DateField";
+import DateTimeField from "./DateTimeField";
 import MultiSelectDropdown from "./MultiSelectDropdown";
 import SearchPicker from "./SearchPicker";
 
@@ -30,6 +31,7 @@ const CONTROLS = new Set<unknown>([
     Form.Select,
     Form.Check,
     DateField,
+    DateTimeField,
     MultiSelectDropdown,
     SearchPicker,
 ]);

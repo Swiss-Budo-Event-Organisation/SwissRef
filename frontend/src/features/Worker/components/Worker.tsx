@@ -1,3 +1,4 @@
+import DateField from "../../../components/DateField";
 import { type ChangeEvent, useEffect, useState } from "react";
 import { Badge, Button, Col, Form, Table } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -142,7 +143,7 @@ function Runs() {
     }, [search]);
     const query = useRunsQuery(filter, true);
     const runs = query.data?.pages.flatMap((page) => page.results) ?? [];
-    const set = (name: "status" | "since" | "until") => (e: ChangeEvent<{ value: string }>) =>
+    const set = (name: "status") => (e: ChangeEvent<{ value: string }>) =>
         setFilter((f) => ({ ...f, [name]: e.target.value }));
     const filtered = JSON.stringify(filter) !== JSON.stringify(NO_RUN_FILTER) || search !== "";
     return (
@@ -178,13 +179,25 @@ function Runs() {
                     <Form.Label htmlFor="run-since" className="small mb-0">
                         {t("runs.since")}
                     </Form.Label>
-                    <Form.Control id="run-since" size="sm" type="date" value={filter.since} onChange={set("since")} />
+                    <DateField
+                        id="run-since"
+                        size="sm"
+                        onlyDays
+                        value={filter.since}
+                        onChange={(since) => setFilter((f) => ({ ...f, since }))}
+                    />
                 </Col>
                 <Col xs={6} md>
                     <Form.Label htmlFor="run-until" className="small mb-0">
                         {t("runs.until")}
                     </Form.Label>
-                    <Form.Control id="run-until" size="sm" type="date" value={filter.until} onChange={set("until")} />
+                    <DateField
+                        id="run-until"
+                        size="sm"
+                        onlyDays
+                        value={filter.until}
+                        onChange={(until) => setFilter((f) => ({ ...f, until }))}
+                    />
                 </Col>
                 <Col xs="auto">
                     <Button

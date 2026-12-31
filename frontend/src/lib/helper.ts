@@ -1,4 +1,4 @@
-import { locale } from "../i18n";
+import i18n, { locale } from "../i18n";
 import { LicenseType } from "./types";
 
 /** A day (YYYY-MM-DD) as the calendar day it names, the same in every time zone. */
@@ -32,6 +32,32 @@ export function parseDate(text: string): string | null {
     const date = new Date(year, month - 1, day);
     if (date.getMonth() !== month - 1 || date.getDate() !== day) return null;
     return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** Whether the value is a day written as YYYY-MM-DD. */
+export function isDay(value: string): boolean {
+    return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+/** Whether the value is a day and time written as YYYY-MM-DDTHH:MM. */
+export function isDateTime(value: string): boolean {
+    return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value);
+}
+
+/** The value of a typed date: the day as YYYY-MM-DD, "" for no text, or else the text itself. */
+export function readDate(text: string): string {
+    const trimmed = text.trim();
+    return parseDate(trimmed) ?? trimmed;
+}
+
+/** The message for a text that names no day. */
+export function invalidDateMessage(): string {
+    return i18n.t("common:date.invalid", { example: formatNumericDate(today()) });
+}
+
+/** The message for a date and time of which a part is missing or unreadable. */
+export function invalidDateTimeMessage(): string {
+    return i18n.t("common:date.invalidDateTime", { example: formatNumericDate(today()) });
 }
 
 /** The day of the browser as YYYY-MM-DD, as date fields want it. */
