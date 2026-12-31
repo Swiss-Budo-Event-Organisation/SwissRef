@@ -51,7 +51,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    image: referee-frontend:V0.1-dev
+    image: referee-frontend
     command: npm run dev
     ports:
       - "127.0.0.1:8080:8080"

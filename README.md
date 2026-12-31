@@ -7,9 +7,6 @@
 
 SwissRef is a web application for organising referees at budo (judo) events. Referees apply for events, and organisers manage applications, invitations, attendance, expenses and referee qualifications. It also includes a shop in which referees order equipment.
 
-> [!NOTE]
-> **First stable release.** SwissRef 1.0.0 is the first stable version. The project follows [Semantic Versioning](https://semver.org): from now on, changes that break existing setups come only with a new major version, and minor and patch releases are safe to update to.
-
 SwissRef consists of a Django backend with a REST API and a React frontend. Everything runs in Docker containers.
 
 ## Getting started

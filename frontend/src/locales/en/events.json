@@ -427,6 +427,7 @@
       "confirm": "Confirm",
       "reopen": "Reopen",
       "stepFailed": "This could not be done. Please try again.",
+      "outdated": "The amounts were changed in the meantime. Please check the new values and confirm again.",
       "statuses": {
         "draft": "Draft",
         "requested": "Asked",
