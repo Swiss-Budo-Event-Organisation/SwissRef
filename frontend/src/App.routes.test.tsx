@@ -42,7 +42,8 @@ describe("the routes of the app", () => {
         const routes = appRoutes();
         // Any value does for a parameter such as ":pk".
         const unreachable = declared.filter((path) => {
-            const matched = matchRoutes(routes, `/${path.replace(/:\w+/g, "1")}`)?.at(-1)?.route.path;
+            const matches = matchRoutes(routes, `/${path.replace(/:\w+/g, "1")}`) ?? [];
+            const matched = matches[matches.length - 1]?.route.path;
             return matched !== path;
         });
         expect(declared.length).toBeGreaterThan(0);
