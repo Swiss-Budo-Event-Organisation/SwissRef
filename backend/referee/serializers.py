@@ -374,6 +374,7 @@ class RefereeSerializer(serializers.ModelSerializer):
             "iban",
             "phone",
             "mobile",
+            "judomanager_id",
             "share_email",
             "share_phone",
             "share_mobile",

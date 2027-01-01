@@ -45,6 +45,7 @@ const PERSONAL = (): SectionField[] => [
                 <span className="text-body-secondary">{i18n.t("common:notGiven")}</span>
             ),
     },
+    { name: "judomanager_id", label: label("judomanager_id"), help: label("judomanager_idHelp"), md: 6 },
 ];
 
 const ADDRESS = (): SectionField[] => [
@@ -105,6 +106,12 @@ const KINDS = (channel: NotificationChannel, kinds: NotificationKind[]): Section
 /** Whether each kind of a channel is chosen, by the name of its field. */
 const chosen = (channel: NotificationChannel, kinds: NotificationKind[]): SectionValues =>
     Object.fromEntries(kinds.map((kind) => [`${channel}.${kind.key}`, kind.subscribed]));
+
+/** The JudoManager ID is optional, but a number. */
+function validatePersonal(values: SectionValues): FieldErrors {
+    if (/^\d{0,9}$/.test(String(values.judomanager_id ?? "").trim())) return {};
+    return { judomanager_id: [i18n.t("user:profile.judomanagerIdInvalid")] };
+}
 
 /** The address is optional, but once begun it needs a street and a city. */
 function validateAddress(values: SectionValues): FieldErrors {
@@ -268,8 +275,19 @@ function ProfilePage({ pk }: { pk: number }) {
                 <ProfileSection
                     {...editable("personal")}
                     fields={PERSONAL()}
-                    values={{ first_name: data.first_name, last_name: data.last_name, dob: referee.dob }}
-                    onSave={({ first_name, last_name, dob }) => save({ first_name, last_name }, { dob: dob || null })}
+                    values={{
+                        first_name: data.first_name,
+                        last_name: data.last_name,
+                        dob: referee.dob,
+                        judomanager_id: String(referee.judomanager_id ?? ""),
+                    }}
+                    validate={validatePersonal}
+                    onSave={({ first_name, last_name, dob, judomanager_id }) =>
+                        save(
+                            { first_name, last_name },
+                            { dob: dob || null, judomanager_id: Number(judomanager_id) || null },
+                        )
+                    }
                 />
                 <ProfileSection
                     {...editable("contact")}

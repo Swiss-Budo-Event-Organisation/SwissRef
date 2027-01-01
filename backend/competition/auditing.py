@@ -19,6 +19,7 @@ def register() -> None:
     from competition.models import AccommodationRequest
     from competition.models import Application
     from competition.models import Competition
+    from competition.models import ContestFeedback
     from competition.models import Event
     from competition.models import Expense
     from competition.models import ExpenseDay
@@ -38,6 +39,12 @@ def register() -> None:
         Grade,
         related="referee.user",
         exclude=["personal_note"],
+        action=actions.soft_delete,
+    )
+    audit.register(
+        ContestFeedback,
+        related="referee.user",
+        exclude=["client_id"],
         action=actions.soft_delete,
     )
     audit.register(Invitation, related="competition")

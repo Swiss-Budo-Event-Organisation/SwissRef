@@ -2111,3 +2111,75 @@ msgstr "Dieser Kontakt passt nicht."
 
 msgid "There is no contact to choose."
 msgstr "Es gibt keinen Kontakt zu wählen."
+
+msgid "Author"
+msgstr "Autor/in"
+
+msgid "Mat"
+msgstr "Matte"
+
+msgid "Contest number"
+msgstr "Kampfnummer"
+
+msgid "Contest description"
+msgstr "Beschreibung des Kampfs"
+
+msgid "JudoManager contest id"
+msgstr "Kampf-ID in JudoManager"
+
+msgid "JudoManager ID"
+msgstr "JudoManager-ID"
+
+msgid "Score"
+msgstr "Wertung"
+
+msgid "Penalty"
+msgstr "Strafe"
+
+msgid "Positioning"
+msgstr "Position"
+
+msgid "Voice"
+msgstr "Stimme"
+
+msgid "Gestures"
+msgstr "Gesten"
+
+msgid "Teamwork"
+msgstr "Teamarbeit"
+
+msgid "Overall"
+msgstr "Gesamteindruck"
+
+msgid "Comment"
+msgstr "Kommentar"
+
+msgid "Contest feedback"
+msgstr "Kampf-Feedback"
+
+msgid "The competition cannot change."
+msgstr "Der Wettkampftag kann nicht geändert werden."
+
+msgid "This day has not started yet."
+msgstr "Dieser Tag hat noch nicht begonnen."
+
+msgid "You can't give feedback on this referee here."
+msgstr "Zu diesem Kampfrichter kannst du hier kein Feedback geben."
+
+msgid "Rate at least one criterion or write a comment."
+msgstr "Bewerte mindestens ein Kriterium oder schreibe einen Kommentar."
+
+msgid "You may not give feedback at this event."
+msgstr "Du darfst an diesem Anlass kein Feedback geben."
+
+msgid "This id is taken."
+msgstr "Diese ID ist bereits vergeben."
+
+msgid "Enter a number."
+msgstr "Gib eine Zahl ein."
+
+msgid "You may not change this feedback."
+msgstr "Du darfst dieses Feedback nicht ändern."
+
+msgid "You may not delete this feedback."
+msgstr "Du darfst dieses Feedback nicht löschen."

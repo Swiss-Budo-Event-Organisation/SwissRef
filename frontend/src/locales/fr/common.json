@@ -160,6 +160,8 @@
     "phone": "Numéro de téléphone",
     "mobile": "Numéro de portable",
     "dob": "Date de naissance",
+    "judomanager_id": "ID JudoManager",
+    "judomanager_idHelp": "Votre numéro de personne dans JudoManager, si vous le connaissez.",
     "iban": "IBAN",
     "ibanHelp": "Seuls les membres de l'administration système et les organisateurs de vos compétitions la voient.",
     "address": "Adresse",

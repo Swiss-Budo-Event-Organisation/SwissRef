@@ -17,6 +17,7 @@ from api.tests.helpers import admin_login_data
 from competition.models import Accommodation
 from competition.models import AccommodationRequest
 from competition.models import Application
+from competition.models import ContestFeedback
 from competition.models import Expense
 from competition.models import ExpenseDay
 from competition.models import ExpenseSettings
@@ -58,6 +59,7 @@ class TestAdmin(TestCase):
         )
         invitation.invited.add(application)
         Grade.objects.create(event=event, referee=referee, grade=8)
+        ContestFeedback.objects.create(competition=competition, referee=referee)
         expense = Expense.objects.create(event=event, referee=referee)
         ExpenseDay.objects.create(expense=expense, competition=competition, amount=5)
         ExpenseSettings.objects.create(event=event, split=2)

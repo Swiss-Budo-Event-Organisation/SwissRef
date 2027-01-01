@@ -98,6 +98,10 @@ class Referee(models.Model):
     mobile = models.CharField(
         max_length=25, verbose_name=_("Mobile phone number"), default="", blank=True
     )
+    # The referee's person id in JudoManager.
+    judomanager_id = models.PositiveIntegerField(
+        verbose_name=_("JudoManager ID"), blank=True, null=True
+    )
     share_email = models.BooleanField(
         default=False,
         verbose_name=_("Share e-mail address"),
