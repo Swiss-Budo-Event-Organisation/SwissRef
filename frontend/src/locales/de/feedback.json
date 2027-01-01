@@ -72,5 +72,6 @@
   "deleteTitle": "Feedback zu {{referee}} löschen?",
   "deleteBody": "Der Kampfrichter sieht es dann nicht mehr.",
   "listFailed": "Das Kampf-Feedback konnte nicht geladen werden.",
-  "latestOnly": "Nur die neuesten {{shown}} Einträge werden angezeigt."
+  "latestOnly": "Nur die neuesten {{shown}} Einträge werden angezeigt.",
+  "chooseReferee": "Kampfrichter suchen…"
 }

@@ -72,5 +72,6 @@
   "deleteTitle": "Delete the feedback on {{referee}}?",
   "deleteBody": "The referee will no longer see it.",
   "listFailed": "The contest feedback could not be loaded.",
-  "latestOnly": "Only the latest {{shown}} entries are shown."
+  "latestOnly": "Only the latest {{shown}} entries are shown.",
+  "chooseReferee": "Search referee…"
 }

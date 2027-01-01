@@ -139,11 +139,9 @@ const routes = createRoutesFromElements(
         {protectedRoute("events/:pk/edit", EventEdit)}
         {protectedRoute("events/:pk", EventDetail)}
         {protectedRoute("competitions/:pk/attendance/grades", CompetitionGrades)}
-        {
-            (protectedRoute("competitions/:pk/attendance", CompetitionAttendance),
-            protectedRoute("competitions/:pk/feedback", ContestFeedback),
-            protectedRoute("feedback/:pk/edit", ContestFeedbackEdit))
-        }
+        {protectedRoute("competitions/:pk/attendance", CompetitionAttendance)}
+        {protectedRoute("competitions/:pk/feedback", ContestFeedback)}
+        {protectedRoute("feedback/:pk/edit", ContestFeedbackEdit)}
         {protectedRoute("competitions/:pk/invitation", CompetitionInvitation)}
         {protectedRoute("users", Users)}
         {protectedRoute("users/new", UserCreate)}
