@@ -84,3 +84,5 @@ $application-status-variants: success, info, primary, warning, danger, secondary
 $rating-thumb-size: 1.75rem;
 $rating-track-height: 0.375rem;
 $rating-hit-height: 2.75rem;
+// The numbers of named positions a criterion has.
+$rating-scales: 3, 4;

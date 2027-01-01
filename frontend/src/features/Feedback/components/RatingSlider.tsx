@@ -78,16 +78,11 @@ function RatingSlider({ criterion, value, onChange }: Props) {
                         </span>
                     ))}
                 </div>
-                <div className="d-flex justify-content-between gap-1 small lh-sm" aria-hidden="true">
+                <div className={`rating-names rating-names-${names.length} small lh-sm`} aria-hidden="true">
                     {names.map((name, index) => {
                         const near = rated && Math.abs(value - index * 2) < 2;
-                        const align =
-                            index === 0 ? "text-start" : index === names.length - 1 ? "text-end" : "text-center";
                         return (
-                            <span
-                                key={name}
-                                className={`flex-fill ${align} ${near ? "fw-bold text-primary-emphasis" : ""}`}
-                            >
+                            <span key={name} className={near ? "fw-bold text-primary-emphasis" : undefined}>
                                 {name}
                             </span>
                         );

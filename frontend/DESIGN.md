@@ -126,7 +126,7 @@ Use the existing component before writing a new one. At most 5 variants each.
 | [`MultiSelectDropdown`](src/components/MultiSelectDropdown.tsx)                                        | Pick several options                                            | One pattern everywhere: a search field (combobox) above a listbox of options; arrow keys move, Enter picks, ticked options are selected, the menu stays open                                       |
 | [`SearchSelect`](src/components/SearchSelect.tsx)                                                      | Choose one option from a long list, such as a referee or a user | The same pattern as `MultiSelectDropdown`, for one option: choosing closes the menu and returns the focus to the field. The search ignores case and accents                                        |
 | [`CopyButton`](src/components/CopyButton.tsx)                                                          | Copy a value                                                    | Confirms the copy                                                                                                                                                                                  |
-| [`RatingSlider`](src/features/Feedback/components/RatingSlider.tsx)                                    | Rate on a scale of named positions                              | Unrated: grey, dashed, no handle. Rated: blue border, handle, _Clear_. ▲ marks the best position                                                                                                   |
+| [`RatingSlider`](src/features/Feedback/components/RatingSlider.tsx)                                    | Rate on a scale of named positions                              | Unrated: grey, dashed, no handle. Rated: blue border, handle, _Clear_. ▲ marks the best position. Each name sits under its mark; on phones on two lines                                            |
 | Icons                                                                                                  | Support a label                                                 | [Bootstrap Icons](https://icons.getbootstrap.com/), `aria-hidden="true"`; an icon-only control has a `visually-hidden` label                                                                       |
 
 ## Navigation and the 5-click rule
@@ -221,6 +221,7 @@ For every pull request that changes the interface:
 
 ## Changes
 
+- **2027-01** — Contest feedback: above 8 referees, one `SearchSelect` replaces the buttons; the slider names sit under their marks.
 - **2027-01** — Contest feedback is read in a card that starts closed, shown once there are entries: on the event page, the grading step, the grade page and _Grades and exams_ (one's own, after the event). _Edit_ opens the feedback form with the entry; _Delete_ asks first.
 - **2027-01** — _Contest feedback_ per competition day, made for the phone: one page with the referee as chips, the contest (entered by hand), seven rating sliders, a comment and a _Save feedback_ button that stays at the bottom. What can't be sent is kept on the device and sent later.
   The maintainers own this guideline. Change it in the same pull request as the code it describes.

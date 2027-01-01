@@ -136,6 +136,35 @@ describe("FeedbackForm", () => {
     });
 });
 
+describe("FeedbackForm with many referees", () => {
+    it("searches the referee by name and keeps them for the next contest", async () => {
+        (getRequest as Mock).mockResolvedValue({
+            competition: 3,
+            event: 1,
+            event_name: "Swiss Open",
+            start: "2027-01-01T09:00:00Z",
+            referees: Array.from({ length: 25 }, (_, i) => ({ id: i + 1, name: `Referee ${i + 1}` })),
+        });
+        const { container } = renderWithProviders(
+            <main>
+                <FeedbackForm competition={3} />
+            </main>,
+            { user: 7, toasts: true, path: "/competitions/3/feedback" },
+        );
+        await userEvent.click(await screen.findByRole("button", { name: "Referee" }));
+        expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+        await userEvent.type(screen.getByRole("combobox"), "17");
+        await expectNoAxeViolations(container);
+        await userEvent.click(screen.getByRole("option", { name: "Referee 17" }));
+        await userEvent.type(screen.getByLabelText("Comment"), "Good.");
+        await save();
+
+        await screen.findByText("Feedback on Referee 17 saved.");
+        expect(post.mock.calls[0][1].referee).toBe(17);
+        expect(screen.getByRole("button", { name: "Referee: Referee 17" })).toBeInTheDocument();
+    });
+});
+
 describe("Outbox", () => {
     const entry = (client_id: string) => ({
         referee: "Dora Dan",
