@@ -15,8 +15,8 @@ vi.mock("../../../lib/api", () => {
 const RANKING: RankingType = {
     can_view_details: true,
     events: [
-        { id: 1, name: "Spring Cup", start: "2030-03-01T09:00:00Z" },
-        { id: 2, name: "Autumn Open", start: "2030-10-01T09:00:00Z" },
+        { id: 1, name: "Spring Cup", start: "2030-03-01T09:00:00Z", category: { id: 3, name: "National" } },
+        { id: 2, name: "Autumn Open", start: "2030-10-01T09:00:00Z", category: null },
     ],
     referees: [
         {
@@ -74,6 +74,17 @@ describe("Ranking", () => {
         expect(screen.getByRole("link", { name: "Spring Cup" })).toHaveAttribute("href", "/events/1");
         expect(cells("Bert Bell")).toEqual(["2", "7.0", "1", "–", "7.00"]);
         expect(asked()).toEqual(["/api/ranking/?details=true"]);
+    });
+
+    it("colours the events with one category and names the colours", async () => {
+        renderWithProviders(<Ranking details />, { path: "/ranking/events" });
+
+        const legend = await screen.findByRole("list", { name: "Colours of the categories" });
+        expect(legend).toHaveTextContent("National");
+        const coloured = screen.getByRole("columnheader", { name: /Spring Cup/ });
+        expect(coloured).toHaveClass("category-colour-3");
+        expect(coloured).toHaveTextContent("National");
+        expect(screen.getByRole("columnheader", { name: /Autumn Open/ }).className).not.toContain("category-colour");
     });
 
     it("asks for the chosen period and categories and keeps them when switching views", async () => {

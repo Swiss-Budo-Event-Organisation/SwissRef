@@ -129,6 +129,8 @@ class RankedEvent:
     id: int
     name: str
     start: datetime
+    # The category of the event, if all its competitions together have one.
+    category: CompetitionCategory | None = None
 
 
 @dataclass
@@ -217,6 +219,23 @@ def _ungraded(events: QuerySet[Event], graded: Collection[int]) -> list[RankedRe
     )
 
 
+def _set_categories(events: dict[int, RankedEvent]) -> None:
+    """Give each event with exactly one category that one, with one query.
+
+    Args:
+        events: The events by their id, changed in place.
+    """
+    links = Competition.category.through.objects.filter(
+        competition__event__in=events
+    ).select_related("competition", "competitioncategory")
+    found: dict[int, set[CompetitionCategory]] = {}
+    for link in links:
+        found.setdefault(link.competition.event_id, set()).add(link.competitioncategory)
+    for event, categories in found.items():
+        if len(categories) == 1:
+            events[event].category = categories.pop()
+
+
 def _ranked(referee: Referee) -> RankedReferee:
     """Start the entry of the referee in the ranking."""
     user = referee.user
@@ -270,4 +289,5 @@ def ranking(
     for referee in _ungraded(counting, referees.keys()):
         referee.position = last
         ranked.append(referee)
+    _set_categories(events)
     return ranked, sorted(events.values(), key=lambda e: (e.start, e.name, e.id))

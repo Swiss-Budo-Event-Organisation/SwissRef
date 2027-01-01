@@ -29,5 +29,6 @@
   "found_one": "{{count}} arbitre",
   "found_many": "{{count}} arbitres",
   "found_other": "{{count}} arbitres",
-  "forbidden": "Seuls les administrateurs, observateurs et lecteurs d’une catégorie peuvent voir les notes par événement."
+  "forbidden": "Seuls les administrateurs, observateurs et lecteurs d’une catégorie peuvent voir les notes par événement.",
+  "legend": "Couleurs des catégories"
 }
