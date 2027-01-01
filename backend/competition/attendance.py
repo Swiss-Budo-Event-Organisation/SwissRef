@@ -27,11 +27,18 @@ from typing import TYPE_CHECKING
 from typing import Any
 
 from django.db import transaction
+from django.db.models import Prefetch
+from django.db.models import prefetch_related_objects
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
+from rest_framework import status
+from rest_framework.exceptions import APIException
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import ValidationError
 
 import audit
+from competition.grades import attended
 from competition.grades import attended_ids
 from competition.grades import can_confirm_attendance
 from competition.grades import can_edit_admin_note
@@ -42,6 +49,7 @@ from competition.grades import may_grade_event
 from competition.grades import with_user_roles
 from competition.invitations import head_referee
 from competition.invitations import latest_sent
+from competition.invitations import with_head_referee_user
 from competition.models import Application
 from competition.models import Competition
 from competition.models import Grade
@@ -102,6 +110,121 @@ class AttendanceError(Exception):
         """
         super().__init__("; ".join(errors))
         self.errors = errors
+
+
+class AttendanceRequired(APIException):
+    """
+    Refuses a grade for an event the referee has no confirmed attendance at.
+    `days` lists the competitions the user may confirm it for, so the
+    frontend can ask which one they attended.
+    """
+
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_code = "attendance_required"
+
+    def __init__(self, referee: Referee, days: list[Competition]) -> None:
+        """Say who is missing and which days the user may confirm.
+
+        Args:
+            referee: The referee without attendance.
+            days: The competitions the user may confirm, maybe none.
+        """
+        super().__init__()
+        if days:
+            message = _(
+                "%(name)s has no confirmed attendance at this event. "
+                "Say which day they attended."
+            )
+        else:
+            message = _(
+                "%(name)s has no confirmed attendance at this event, so no grade "
+                "can be saved. An admin of the event or its head referee can "
+                "confirm it."
+            )
+        # Kept as they are, so the frontend gets numbers and dates.
+        self.detail = {
+            "detail": message % {"name": referee.name},
+            "code": self.default_code,
+            "days": [{"id": day.pk, "start": day.start} for day in days],
+        }
+
+
+def confirmable_days(event: Event, user: User) -> list[Competition]:
+    """The competitions of the event the user may confirm attendance at.
+
+    Args:
+        event: The event.
+        user: The user.
+
+    Returns:
+        The started competitions, earliest first, none if the user may not
+        confirm attendance at the event. It takes the same queries for any
+        number of days.
+    """
+    prefetch_related_objects(
+        [event],
+        Prefetch(
+            "competitions",
+            queryset=with_head_referee_user(Competition.objects.order_by("start")),
+        ),
+    )
+    now = timezone.now()
+    started = [day for day in event.competitions.all() if day.start <= now]
+    # Who may confirm is the same for every day of the event.
+    if started and can_confirm_attendance(user, started[0]):
+        return started
+    return []
+
+
+def mark_attended(competition: Competition, referee: Referee) -> None:
+    """Record that the referee attended the competition, invited or not."""
+    application, created = Application.objects.get_or_create(
+        user=referee,
+        competition=competition,
+        defaults={"status": Status.PARTICIPATED},
+    )
+    if not created:
+        application.status = Status.PARTICIPATED
+        application.save(update_fields=["status", "modified"])
+
+
+def ensure_attendance(
+    event: Event, referee: Referee, user: User, day: Competition | None
+) -> None:
+    """Check that the referee attended the event, before a grade is saved.
+
+    Without attendance, `day` is recorded as attended if the user may confirm
+    it. Call it in the transaction that saves the grade.
+
+    Args:
+        event: The event of the grade.
+        referee: The graded referee.
+        user: The user who saves the grade.
+        day: The competition the user says the referee attended, if any.
+
+    Raises:
+        AttendanceRequired: If there is no attendance and no day was sent.
+        PermissionDenied: If the user may not confirm attendance.
+        ValidationError: If the day is no started day of the event.
+    """
+    # Imported here: api.views imports this module.
+    from api.views import ensure_not_archived
+
+    if attended(referee, event):
+        return
+    days = confirmable_days(event, user)
+    if day is None:
+        raise AttendanceRequired(referee, days)
+    if not days:
+        raise PermissionDenied(
+            detail=_("You may not confirm the attendance at this event.")
+        )
+    if day not in days:
+        raise ValidationError(
+            {"attended_competition": [_("Choose a day of the event that has started.")]}
+        )
+    ensure_not_archived(event)
+    mark_attended(day, referee)
 
 
 @dataclass
@@ -231,14 +354,7 @@ def save_attendance(
         if referee.pk in listed:
             errors.append(f"{referee.name} is already on the list.")
             continue
-        application, created = Application.objects.get_or_create(
-            user=referee,
-            competition=competition,
-            defaults={"status": Status.PARTICIPATED},
-        )
-        if not created:
-            application.status = Status.PARTICIPATED
-            application.save(update_fields=["status", "modified"])
+        mark_attended(competition, referee)
     if errors:
         transaction.set_rollback(True)
         raise AttendanceError(errors)

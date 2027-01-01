@@ -796,6 +796,20 @@ msgstr ""
 "L'examen a été saisi il y a plus de quatre semaines ; seuls les membres de "
 "l'administration système peuvent encore le modifier."
 
+#, python-format
+msgid "%(name)s has no confirmed attendance at this event. Say which day they attended."
+msgstr "La présence de %(name)s à cet événement n'est pas confirmée. Indiquez le jour de sa présence."
+
+#, python-format
+msgid "%(name)s has no confirmed attendance at this event, so no grade can be saved. An admin of the event or its head referee can confirm it."
+msgstr "La présence de %(name)s à cet événement n'est pas confirmée, la note ne peut donc pas être enregistrée. Un administrateur de l'événement ou son arbitre en chef peut la confirmer."
+
+msgid "You may not confirm the attendance at this event."
+msgstr "Vous ne pouvez pas confirmer la présence à cet événement."
+
+msgid "Choose a day of the event that has started."
+msgstr "Choisissez un jour de l'événement qui a commencé."
+
 msgid "A referee is not on the attendance list."
 msgstr "Un arbitre ne figure pas sur la liste de présence."
 

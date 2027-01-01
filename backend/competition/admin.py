@@ -12,6 +12,7 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
 import audit
+from competition.grades import grade_problem
 from competition.models import Accommodation
 from competition.models import AccommodationRequest
 from competition.models import Application
@@ -280,8 +281,30 @@ admin.site.register(ExpenseDay)
 admin.site.register(ExpenseSettings)
 
 
+class GradeAdminForm(forms.ModelForm):
+    def clean(self) -> dict[str, Any]:
+        """Refuse a grade for an event the referee did not attend.
+
+        Returns:
+            The cleaned data.
+
+        Raises:
+            ValidationError: If a new or moved grade, or a new value, has no
+                attendance.
+        """
+        data = super().clean()
+        event, referee = data.get("event"), data.get("referee")
+        changed = {"event", "referee", "grade"} & set(self.changed_data)
+        if event and referee and (self.instance._state.adding or changed):
+            problem = grade_problem(event, referee)
+            if problem is not None:
+                raise forms.ValidationError(problem)
+        return data
+
+
 @admin.register(Grade)
 class GradeAdmin(SoftDeleteAdmin):
+    form = GradeAdminForm
     list_display = ["__str__", "event", "referee", "grade", "entered_by", "deleted_at"]
     list_filter = ["event", ("deleted_at", admin.EmptyFieldListFilter)]
     raw_id_fields = ["event", "referee", "entered_by"]
