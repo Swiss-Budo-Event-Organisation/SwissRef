@@ -1,7 +1,8 @@
 import { FormEvent, useRef, useState } from "react";
 import { Alert, Col, Form, Row, ToggleButton } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import BackButton from "../../../components/BackButton";
 import ErrorSummary from "../../../components/ErrorSummary";
@@ -12,9 +13,9 @@ import { useFocusOnError } from "../../../hooks/useFocusOnError";
 import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useRecordTitle } from "../../../layouts/usePageTitle";
 import { extractDay, uuid } from "../../../lib/helper";
-import type { FieldErrors } from "../../../lib/errors";
+import { fieldErrors, FieldErrors } from "../../../lib/errors";
 import { queryKeys } from "../../../lib/queryKeys";
-import { CRITERIA, FeedbackFormType, getFeedbackForm, Ratings } from "../utils/Feedback";
+import { changeFeedback, CRITERIA, FeedbackFormType, FeedbackType, getFeedbackForm, Ratings } from "../utils/Feedback";
 import { pendingFeedback, queueFeedback, sendFeedback } from "../utils/Outbox";
 import OutboxNotice from "./OutboxNotice";
 import RatingSlider from "./RatingSlider";
@@ -24,20 +25,60 @@ const NO_CONTEST = { contest_number: "", contest_label: "", comment: "" };
 /** The number typed in a field, null if it is empty or no positive whole number. */
 const number = (text: string) => (/^\d{1,4}$/.test(text.trim()) ? Number(text) : null);
 
-function Content({ data }: { data: FeedbackFormType }) {
+/** The state of the form for a saved entry. */
+const ratingsOf = (entry: FeedbackType): Ratings =>
+    Object.fromEntries(CRITERIA.flatMap(({ name }) => (entry[name] === null ? [] : [[name, entry[name]]])));
+
+const contestOf = (entry: FeedbackType) => ({
+    contest_number: entry.contest_number?.toString() ?? "",
+    contest_label: entry.contest_label,
+    comment: entry.comment,
+});
+
+/** The form for a new entry, or to change the given one. */
+function Content({ data, entry }: { data: FeedbackFormType; entry?: FeedbackType }) {
     const { t } = useTranslation(["feedback", "common"]);
     useRecordTitle(data.event_name);
-    const [referee, setReferee] = useState<number | null>(null);
-    const [mat, setMat] = useState("");
-    const [contest, setContest] = useState(NO_CONTEST);
-    const [ratings, setRatings] = useState<Ratings>({});
+    const [referee, setReferee] = useState<number | null>(entry?.referee ?? null);
+    const [mat, setMat] = useState(entry?.mat?.toString() ?? "");
+    const [contest, setContest] = useState(entry ? contestOf(entry) : NO_CONTEST);
+    const [ratings, setRatings] = useState<Ratings>(entry ? ratingsOf(entry) : {});
     const [errors, setErrors] = useState<FieldErrors>({});
     const [saving, setSaving] = useState(false);
     const formRef = useRef<HTMLFormElement>(null);
     useFocusOnError(formRef, errors, Object.keys(errors).length > 0);
     const rated = CRITERIA.filter(({ name }) => ratings[name] !== undefined).length;
     const { confirm, dialog } = useConfirm();
-    useUnsavedChangesGuard(rated > 0 || contest.comment !== "", confirm);
+    const values = JSON.stringify([referee, mat, contest, CRITERIA.map(({ name }) => ratings[name] ?? null)]);
+    const [saved] = useState(values);
+    const dirty = entry ? values !== saved : rated > 0 || contest.comment !== "";
+    const { allowLeaving } = useUnsavedChangesGuard(dirty, confirm);
+    const navigate = useNavigate();
+    const queryClient = useQueryClient();
+
+    /** Changes are saved at once, with network: only new entries wait on the device. */
+    async function change(id: number, referee: number) {
+        setSaving(true);
+        try {
+            await changeFeedback(id, {
+                ...Object.fromEntries(CRITERIA.map(({ name }) => [name, ratings[name] ?? null])),
+                referee,
+                mat: number(mat),
+                contest_number: number(contest.contest_number),
+                contest_label: contest.contest_label.trim(),
+                comment: contest.comment.trim(),
+            });
+        } catch (error) {
+            setErrors(fieldErrors(error));
+            return;
+        } finally {
+            setSaving(false);
+        }
+        await queryClient.invalidateQueries({ queryKey: ["feedback"] });
+        toast.success(t("changed"));
+        allowLeaving();
+        navigate(`/events/${data.event}`);
+    }
 
     async function save(event: FormEvent) {
         event.preventDefault();
@@ -53,6 +94,7 @@ function Content({ data }: { data: FeedbackFormType }) {
         }
         setErrors(problems);
         if (!chosen || Object.keys(problems).length > 0) return;
+        if (entry) return change(entry.id, chosen.id);
 
         const clientId = uuid();
         queueFeedback({
@@ -89,11 +131,11 @@ function Content({ data }: { data: FeedbackFormType }) {
     return (
         <>
             <BackButton fallback={`/events/${data.event}`} />
-            <h1 className="mb-1">{t("title")}</h1>
+            <h1 className="mb-1">{t(entry ? "editTitle" : "title")}</h1>
             <p className="mb-3">
                 {data.event_name}, {extractDay(data.start)}
             </p>
-            <OutboxNotice />
+            {!entry && <OutboxNotice />}
             <Form ref={formRef} noValidate onSubmit={save}>
                 <ErrorSummary messages={errors.general} />
                 <fieldset className="mb-3">
@@ -174,10 +216,10 @@ function Content({ data }: { data: FeedbackFormType }) {
                     <Form.Label>{t("comment")}</Form.Label>
                     <Form.Control as="textarea" rows={8} maxLength={4000} {...field("comment")} />
                 </Form.Group>
-                <p className="small text-body-secondary">{t("offlineHelp")}</p>
+                {!entry && <p className="small text-body-secondary">{t("offlineHelp")}</p>}
                 <div className="sticky-bottom bg-body border-top py-2">
                     <SubmitButton className="w-100" size="lg" busy={saving} busyLabel={t("common:saving")}>
-                        {t("save")}
+                        {entry ? t("common:actions.save") : t("save")}
                     </SubmitButton>
                 </div>
             </Form>
@@ -188,16 +230,17 @@ function Content({ data }: { data: FeedbackFormType }) {
 
 /**
  * The form to give feedback on a referee for one contest of a competition,
- * for the head referees and observers of its event; made for the phone.
+ * for those who give feedback at its event; made for the phone. With an
+ * entry it changes that one instead.
  */
-function FeedbackForm({ competition }: { competition: number }) {
+function FeedbackForm({ competition, entry }: { competition: number; entry?: FeedbackType }) {
     const { t } = useTranslation("feedback");
     const query = useQuery({
         queryKey: queryKeys.feedbackForm(competition),
         queryFn: ({ signal }) => getFeedbackForm(competition, signal),
     });
     // A failed reload, e.g. without network, must not take the form away.
-    if (query.data) return <Content data={query.data} />;
+    if (query.data) return <Content data={query.data} entry={entry} />;
     return (
         <QueryStatus<FeedbackFormType>
             query={query}
@@ -205,7 +248,7 @@ function FeedbackForm({ competition }: { competition: number }) {
             loadError={t("loadFailed")}
             forbidden={t("forbidden")}
         >
-            {(data) => <Content data={data} />}
+            {(data) => <Content data={data} entry={entry} />}
         </QueryStatus>
     );
 }

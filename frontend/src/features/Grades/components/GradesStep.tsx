@@ -1,3 +1,4 @@
+import FeedbackList from "../../Feedback/components/FeedbackList";
 import { FormEvent, useState } from "react";
 import { Alert, Button, Form, Table } from "react-bootstrap";
 import { Link } from "react-router-dom";
@@ -190,6 +191,7 @@ function GradesContent({ data }: { data: AttendanceOverviewType }) {
                     </SubmitButton>
                 </div>
             </Form>
+            <FeedbackList filter={{ event: data.competition.event }} />
             {/* Outside the form: the modal's own form would submit it too. */}
             {notesRow && (
                 <NotesModal

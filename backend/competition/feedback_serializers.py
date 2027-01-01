@@ -31,6 +31,7 @@ class ContestFeedbackSerializer(serializers.ModelSerializer):
     event = serializers.IntegerField(source="competition.event_id", read_only=True)
     event_name = serializers.CharField(source="competition.event.name", read_only=True)
     can_edit = serializers.SerializerMethodField()
+    can_delete = serializers.SerializerMethodField()
 
     class Meta:
         model = ContestFeedback
@@ -52,6 +53,7 @@ class ContestFeedbackSerializer(serializers.ModelSerializer):
             "created",
             "modified",
             "can_edit",
+            "can_delete",
         ]
         read_only_fields = ["created", "modified"]
 
@@ -62,6 +64,11 @@ class ContestFeedbackSerializer(serializers.ModelSerializer):
     def get_can_edit(self, entry: ContestFeedback) -> bool:
         """Tell whether the requesting user may change the entry."""
         return feedback.can_change_feedback(self.context["request"].user, entry)
+
+    def get_can_delete(self, entry: ContestFeedback) -> bool:
+        """Tell whether the requesting user may delete the entry."""
+        user = self.context["request"].user
+        return user.has_perm("competition.delete_contestfeedback")
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         """Check the entry as a whole.

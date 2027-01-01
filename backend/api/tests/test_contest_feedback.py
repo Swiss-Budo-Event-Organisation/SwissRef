@@ -276,6 +276,15 @@ class FeedbackButtonTests(FeedbackTestCase):
         self.assertEqual(self.allowed(self.staff), [False, False])
 
 
+class OwnFeedbackTests(FeedbackTestCase):
+    def test_only_the_feedback_about_the_user(self):
+        about_ben = self.entry(referee=self.ben)
+        self.entry(author=self.ben, referee=self.cleo)
+        self.assertEqual(self.listed(self.ben.user, own=1), [])
+        self.end_event()
+        self.assertEqual(self.listed(self.ben.user, own=1), [about_ben.pk])
+
+
 class ChangeFeedbackTests(FeedbackTestCase):
     def patch(self, entry, user=None, **data):
         if user is not None:

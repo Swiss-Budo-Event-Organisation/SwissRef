@@ -60,5 +60,17 @@
     "notGood": "Nicht gut",
     "ok": "OK",
     "exceptional": "Hervorragend"
-  }
+  },
+  "editTitle": "Kampf-Feedback bearbeiten",
+  "changed": "Feedback gespeichert.",
+  "cannotEdit": "Du darfst dieses Feedback nicht mehr ändern.",
+  "about": "das Feedback zu {{referee}}",
+  "by": "Von {{author}}",
+  "unknownAuthor": "gelöschtem Konto",
+  "deleted": "Feedback gelöscht.",
+  "deleteFailed": "Das Feedback konnte nicht gelöscht werden.",
+  "deleteTitle": "Feedback zu {{referee}} löschen?",
+  "deleteBody": "Der Kampfrichter sieht es dann nicht mehr.",
+  "listFailed": "Das Kampf-Feedback konnte nicht geladen werden.",
+  "latestOnly": "Nur die neuesten {{shown}} Einträge werden angezeigt."
 }

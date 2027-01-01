@@ -3,6 +3,7 @@
  * prefix of the longer ones and invalidates them too, e.g. event(1) also
  * invalidates eventApplications(1).
  */
+import type { FeedbackFilter } from "../features/Feedback/utils/Feedback";
 import type { ErrorFilter } from "../features/ErrorLog/utils/ErrorLog";
 import type { RunFilter } from "../features/Worker/utils/Worker";
 import type { AuditFilter } from "../features/AuditLog/utils/AuditLog";
@@ -60,6 +61,9 @@ export const queryKeys = {
     // Competitions.
     invitation: (competition: number) => ["competition", competition, "invitation"] as const,
     feedbackForm: (competition: number) => ["competition", competition, "feedback"] as const,
+    // All lists of contest feedback start with "feedback".
+    feedbackList: (filter: FeedbackFilter) => ["feedback", "list", filter] as const,
+    feedbackEntry: (pk: number) => ["feedback", pk] as const,
     attendance: (competition: number) => ["competition", competition, "attendance"] as const,
 
     // The shop's catalogue: the items, their categories and the VAT rates.

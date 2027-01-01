@@ -61,5 +61,17 @@
     "notGood": "Insuffisant",
     "ok": "OK",
     "exceptional": "Exceptionnel"
-  }
+  },
+  "editTitle": "Modifier le retour sur un combat",
+  "changed": "Retour enregistré.",
+  "cannotEdit": "Vous ne pouvez plus modifier ce retour.",
+  "about": "le retour sur {{referee}}",
+  "by": "Par {{author}}",
+  "unknownAuthor": "un compte supprimé",
+  "deleted": "Retour supprimé.",
+  "deleteFailed": "Le retour n'a pas pu être supprimé.",
+  "deleteTitle": "Supprimer le retour sur {{referee}} ?",
+  "deleteBody": "L'arbitre ne le verra plus.",
+  "listFailed": "Les retours sur les combats n'ont pas pu être chargés.",
+  "latestOnly": "Seules les {{shown}} entrées les plus récentes sont affichées."
 }
