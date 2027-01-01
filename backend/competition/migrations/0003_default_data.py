@@ -77,7 +77,7 @@ def create_default_data(apps, schema_editor):
     admin_permissions = list(permissions(admin_codenames()))
     observer_permissions = list(permissions(observer_codenames()))
     for name in CATEGORIES:
-        member_name, admin_name, observer_name = group_names(name)
+        member_name, admin_name, observer_name, _ = group_names(name)
         admins = groups.create(name=admin_name)
         admins.permissions.add(*admin_permissions)
         observers = groups.create(name=observer_name)

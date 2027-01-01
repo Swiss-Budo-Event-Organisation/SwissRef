@@ -6,13 +6,16 @@ from ref_sys.tests.factories import member_of
 
 
 class TestCategoryGroups(TestCase):
-    def test_new_category_gets_three_groups(self):
+    def test_new_category_gets_four_groups(self):
         category = CompetitionCategory.objects.create(name="Kata")
 
         category.refresh_from_db()
         self.assertEqual(category.members.name, "Kata")
         self.assertEqual(category.admins.name, "Kata Admin")
         self.assertEqual(category.observers.name, "Kata Observer")
+        self.assertEqual(category.viewers.name, "Kata Viewer")
+        # Being in the viewer group is all it takes.
+        self.assertFalse(category.viewers.permissions.exists())
 
     def test_admin_and_observer_permissions(self):
         category = CompetitionCategory.objects.create(name="Kata")
@@ -69,7 +72,7 @@ class TestCategoryGroups(TestCase):
         self.assertTrue(Group.objects.filter(name="Kata Open").exists())
         self.assertFalse(
             Group.objects.filter(
-                name__in=["Kata", "Kata Admin", "Kata Observer"]
+                name__in=["Kata", "Kata Admin", "Kata Observer", "Kata Viewer"]
             ).exists()
         )
 
@@ -77,7 +80,7 @@ class TestCategoryGroups(TestCase):
         category = CompetitionCategory.objects.create(name="Kata")
         category.save()
 
-        self.assertEqual(Group.objects.filter(name__startswith="Kata").count(), 3)
+        self.assertEqual(Group.objects.filter(name__startswith="Kata").count(), 4)
 
     def test_renaming_keeps_custom_group_names(self):
         team = Group.objects.create(name="Kata Team")

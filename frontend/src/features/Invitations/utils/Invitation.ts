@@ -109,6 +109,26 @@ export type InvitationOverviewType = {
     email?: InvitationEmailType;
 };
 
+/** The invitation as a viewer of the category reads it. */
+export type ReadOnlyInvitationType = {
+    read_only: true;
+    competition: Pick<
+        InvitationOverviewType["competition"],
+        "id" | "event" | "event_name" | "location" | "start" | "end"
+    >;
+    /** Being prepared and not sent yet. */
+    draft: ReadOnlyInvitationTextType | null;
+    last_sent: ReadOnlyInvitationTextType | null;
+};
+
+export type ReadOnlyInvitationTextType = {
+    subject: string;
+    message: string;
+    sent: string | null;
+    modified: string;
+    groups: { role: string; label: string; referees: string[] }[];
+};
+
 export type InvitationForm = {
     /** The invited referees in the order they were selected. */
     referees: InvitedRefereeData[];
@@ -332,7 +352,10 @@ export function invitationUrl(competition: number) {
     return `/api/competition/${competition}/invitation/`;
 }
 
-export async function getInvitation(competition: number, signal: AbortSignal): Promise<InvitationOverviewType> {
+export async function getInvitation(
+    competition: number,
+    signal: AbortSignal,
+): Promise<InvitationOverviewType | ReadOnlyInvitationType> {
     return getRequest(invitationUrl(competition), signal);
 }
 

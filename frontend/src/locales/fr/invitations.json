@@ -134,5 +134,12 @@
   "travel": {
     "count": "Groupes de covoiturage",
     "help": "Nombre de groupes de covoiturage (G1, G2, …) ; attribuez-en un à chaque arbitre ci-dessous."
+  },
+  "readOnly": {
+    "note": "Vous pouvez consulter cette invitation, mais pas la modifier.",
+    "draft": "Brouillon, non envoyé",
+    "sent": "Envoyée le {{date}}",
+    "none": "Il n’y a pas encore d’invitation.",
+    "referees": "Arbitres invités"
   }
 }

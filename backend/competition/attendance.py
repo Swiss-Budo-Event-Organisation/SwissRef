@@ -155,14 +155,14 @@ def attendance_rows(competition: Competition) -> list[Row]:
     invited_ids = set()
     if invitation is not None:
         for invited in invitation.invited_referees.select_related(
-            "application__user__user", "application__competition__event"
+            "application__user__user__account", "application__competition__event"
         ):
             rows.append(Row(invited.application, invited.role, invited=True))
             invited_ids.add(invited.application_id)
     added = (
         competition.applications.filter(status__in=ADDED_STATUSES)
         .exclude(pk__in=invited_ids)
-        .select_related("user__user", "competition__event")
+        .select_related("user__user__account", "competition__event")
     )
     rows += [Row(application, Role.REFEREE, invited=False) for application in added]
     return sorted(rows, key=lambda row: name_key(row.referee))
@@ -607,6 +607,38 @@ def _exam_data(exam: Examination | None) -> dict | None:
         "license": exam.license_id,
         "license_name": exam.license.name,
         "passed": exam.passed,
+    }
+
+
+def attendance_read_only(competition: Competition) -> dict:
+    """Describe the attendance for a viewer of the category.
+
+    That is who is on the attendance list, their role and whether they
+    attended, without grades, exams and notes.
+
+    Args:
+        competition: The competition.
+
+    Returns:
+        The page's data.
+    """
+    return {
+        "read_only": True,
+        "competition": {
+            "id": competition.pk,
+            "event": competition.event_id,
+            "event_name": competition.event.name,
+            "start": competition.start,
+        },
+        "referees": [
+            {
+                "application": row.application.pk,
+                "name": row.referee.name,
+                "role_display": str(row.role_display),
+                "attendance": row.attendance,
+            }
+            for row in attendance_rows(competition)
+        ],
     }
 
 

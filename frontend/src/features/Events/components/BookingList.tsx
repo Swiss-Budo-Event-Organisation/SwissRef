@@ -98,9 +98,10 @@ function ForwardModal({ event, onHide }: { event: number; onHide: () => void }) 
 
 /**
  * The accommodation requests of the invited referees, for the admins and
- * invitors of the event: as a table, a CSV file or an e-mail.
+ * invitors of the event: as a table, a CSV file or an e-mail. Viewers of a
+ * category only get the table.
  */
-function BookingList({ event }: { event: number }) {
+function BookingList({ event, readOnly = false }: { event: number; readOnly?: boolean }) {
     const { t } = useTranslation(["events", "common"]);
     const [open, setOpen] = useState(true);
     const [forwarding, setForwarding] = useState(false);
@@ -156,20 +157,22 @@ function BookingList({ event }: { event: number }) {
                         </tbody>
                     </Table>
                 )}
-                <div className="d-flex flex-wrap gap-2">
-                    <SubmitButton
-                        type="button"
-                        variant="outline-primary"
-                        busy={downloading}
-                        busyLabel={t("booking.downloading")}
-                        onClick={download}
-                    >
-                        <i className="bi bi-download" aria-hidden="true" /> {t("booking.download")}
-                    </SubmitButton>
-                    <Button variant="outline-primary" onClick={() => setForwarding(true)}>
-                        <i className="bi bi-envelope" aria-hidden="true" /> {t("booking.sendByEmail")}
-                    </Button>
-                </div>
+                {!readOnly && (
+                    <div className="d-flex flex-wrap gap-2">
+                        <SubmitButton
+                            type="button"
+                            variant="outline-primary"
+                            busy={downloading}
+                            busyLabel={t("booking.downloading")}
+                            onClick={download}
+                        >
+                            <i className="bi bi-download" aria-hidden="true" /> {t("booking.download")}
+                        </SubmitButton>
+                        <Button variant="outline-primary" onClick={() => setForwarding(true)}>
+                            <i className="bi bi-envelope" aria-hidden="true" /> {t("booking.sendByEmail")}
+                        </Button>
+                    </div>
+                )}
                 {forwarding && <ForwardModal event={event} onHide={() => setForwarding(false)} />}
             </CollapsibleCard>
         </div>

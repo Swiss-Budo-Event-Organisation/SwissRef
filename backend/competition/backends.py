@@ -142,16 +142,75 @@ class CategoryPermissionBackend(BaseBackend):
         return holds_in_category(user_obj, perm, in_category)
 
 
+def is_category_viewer(user: User, event: Event) -> bool:
+    """Tell whether the user views one of the event's categories.
+
+    Which of its days they may read is up to viewed_competitions. It uses the
+    annotation of with_category_roles, if there is one.
+
+    Args:
+        user: The user.
+        event: The event.
+
+    Returns:
+        True if the user is in the viewer group of one of its categories.
+    """
+    if not user.is_authenticated or not user.is_active:
+        return False
+    if hasattr(event, "user_views_category"):
+        return event.user_views_category
+    return event_categories(event).filter(viewers__in=user.groups.all()).exists()
+
+
+def viewed_competitions(user: User) -> QuerySet[Competition]:
+    """List the competitions the user views as a viewer of their categories.
+
+    Viewers may read the applications, invitations and attendance of these,
+    not of other days of the same event, and change nothing.
+
+    Args:
+        user: The user.
+
+    Returns:
+        The competitions with a category whose viewer group the user is in,
+        none for inactive users.
+    """
+    if not user.is_authenticated or not user.is_active:
+        return Competition.objects.none()
+    return Competition.objects.filter(
+        category__viewers__in=user.groups.all()
+    ).distinct()
+
+
+def can_view_applications(user: User, event: Event) -> bool:
+    """Tell whether the user may read applications of the event.
+
+    Those who may view the event read all of them, viewers of its categories
+    those of their days.
+
+    Args:
+        user: The user.
+        event: The event.
+
+    Returns:
+        True if the user may.
+    """
+    return has_event_perm(user, "competition.view_event", event) or is_category_viewer(
+        user, event
+    )
+
+
 def with_category_roles(events: QuerySet[Event], user: User) -> QuerySet[Event]:
     """Annotate the user's roles in the categories of the events.
 
     It marks whether the user is in the admin group (`user_admins_category`),
-    the observer group (`user_observes_category`) or the member group
+    the observer group (`user_observes_category`), the viewer group
+    (`user_views_category`) or the member group
     (`user_member_category`) of any category of the event, and whether they
     are an observer in the invitation sent last for one of its competitions
     (`user_invited_observer`), in the same query.
-    has_event_perm and competition.grades read them; they are only true for
-    this user.
+    has_event_perm, is_category_viewer and competition.grades read them; they
+    are only true for this user.
 
     Args:
         events: The events.
@@ -170,6 +229,7 @@ def with_category_roles(events: QuerySet[Event], user: User) -> QuerySet[Event]:
     return events.annotate(
         user_admins_category=Exists(categories.filter(admins__in=groups)),
         user_observes_category=Exists(categories.filter(observers__in=groups)),
+        user_views_category=Exists(categories.filter(viewers__in=groups)),
         user_member_category=Exists(categories.filter(members__in=groups)),
         user_invited_observer=Exists(invited),
     )

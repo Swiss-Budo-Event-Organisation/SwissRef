@@ -267,7 +267,7 @@ def booking_requests(event: Event) -> QuerySet[AccommodationRequest]:
         AccommodationRequest.objects.filter(
             event=event, accommodation__isnull=False, referee__in=invited
         )
-        .select_related("accommodation", "referee__user")
+        .select_related("accommodation", "referee__user__account")
         .order_by(
             "accommodation__name",
             "referee__user__last_name",
