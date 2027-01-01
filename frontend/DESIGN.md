@@ -155,7 +155,7 @@ Click map (desktop, logged in, starting on _Overview_, the start page after logi
 | 2      | Profile · My applications · Grades and exams · Security · Log out        | Account menu → item                                                                                                 |
 | 2      | All users · Add user · Pending accounts                                  | _Users_ menu → item                                                                                                 |
 | 1      | Ranking                                                                  | _Ranking_ (top bar)                                                                                                 |
-| 2      | Ranking by event (admins, observers and viewers of a category)           | _Ranking_ → _By event_ tab                                                                                          |
+| 2      | Ranking by event (group _Detailed Ranking Viewer_)                       | _Ranking_ → _By event_ tab                                                                                          |
 | 2      | Assign referees to several competitions (picker)                         | _Admin_ menu → _Assign referees_ (for invitors and staff)                                                           |
 | 2      | Items of the shop · Manage catalogue                                     | _Shop_ menu → _Items_ · _Manage catalogue_                                                                          |
 | 2      | Stock of the shop                                                        | _Shop_ menu → _Stock_                                                                                               |
@@ -224,6 +224,7 @@ For every pull request that changes the interface:
 ## Changes
 
 - **2027-01** — _Grades and exams_: one's own contest feedback sits with its event, next to the grade, instead of in a card of its own.
+- **2027-01** — The ranking is shown to the groups _Ranking Viewer_ and _Detailed Ranking Viewer_ only; without them the top bar has no entry and the page says it may not be viewed.
 - **2027-01** — _Ranking_ in the top bar: a compact list for everyone and a table by event (a tab) for the admins, observers and viewers of a category, with fixed left columns and columns coloured by category.
 - **2027-01** — Contest feedback: above 8 referees, one `SearchSelect` replaces the buttons; the slider names sit under their marks.
 - **2027-01** — Contest feedback is read in a card that starts closed, shown once there are entries: on the event page, the grading step and the grade page. _Edit_ opens the feedback form with the entry; _Delete_ asks first.

@@ -2256,8 +2256,8 @@ class RankingView(APIView):
     - `category`: the id of a category, may be repeated; all if left out.
     - `details`: `true` adds the events and each referee's grade at them.
 
-    `can_view_details` of the response tells whether the user may ask for
-    them.
+    Takes the permission to view the ranking, with `details` the one to view
+    it by event, see competition.ranking.
     """
 
     permission_classes = [IsAuthenticated]
@@ -2270,10 +2270,8 @@ class RankingView(APIView):
             ValidationError: If a query parameter is invalid.
         """
         details = request.query_params.get("details") == "true"
-        may_view_details = ranking.can_view_ranking_details(request.user)
-        if not ranking.can_view_ranking(request.user) or (
-            details and not may_view_details
-        ):
+        needed = ranking.VIEW_DETAILED_RANKING if details else ranking.VIEW_RANKING
+        if not request.user.has_perm(needed):
             raise PermissionDenied
         serializer = RankingQuerySerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
@@ -2284,17 +2282,11 @@ class RankingView(APIView):
         if details:
             return Response(
                 {
-                    "can_view_details": may_view_details,
                     "events": RankedEventSerializer(events, many=True).data,
                     "referees": DetailedRankingSerializer(referees, many=True).data,
                 }
             )
-        return Response(
-            {
-                "can_view_details": may_view_details,
-                "referees": RankingSerializer(referees, many=True).data,
-            }
-        )
+        return Response({"referees": RankingSerializer(referees, many=True).data})
 
 
 class GradeOptionsView(APIView):

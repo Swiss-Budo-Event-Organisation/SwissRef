@@ -45,8 +45,6 @@ export function categoryColour(category: RankedCategory): string {
 }
 
 export type RankingType = {
-    /** Whether the user may see the grade of each event. */
-    can_view_details: boolean;
     referees: RankedReferee[];
     events?: RankedEvent[];
 };

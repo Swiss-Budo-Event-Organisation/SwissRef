@@ -38,6 +38,8 @@ export function useHasPermission(permission: string): boolean | undefined {
     return useCurrentUser((user) => (user.permissions ?? []).includes(permission));
 }
 
+export const VIEW_RANKING = "competition.view_ranking";
+export const VIEW_DETAILED_RANKING = "competition.view_detailed_ranking";
 export const VIEW_LOG = "audit.view_logentry";
 export const VIEW_ERRORS = "errorlog.view_errorlog";
 export const VIEW_ITEMS = "shop.view_item";

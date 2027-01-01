@@ -15,9 +15,9 @@ which the referee attended. Grades of exams held outside an event
 have no event and so no category or date to filter by. Hidden and deleted
 accounts are not listed, and of those without a grade no deactivated ones.
 
-Every logged-in user may see the ranking; the grade of each event only the
-admins, observers and viewers of a category and those who act in all
-categories.
+Seeing the ranking takes the permission VIEW_RANKING, seeing the grade of each
+event VIEW_DETAILED_RANKING. The groups "Ranking Viewer" and "Detailed Ranking
+Viewer" grant them.
 """
 
 from __future__ import annotations
@@ -32,7 +32,6 @@ from datetime import timedelta
 from decimal import ROUND_HALF_UP
 from decimal import Decimal
 from enum import StrEnum
-from typing import TYPE_CHECKING
 
 from django.db.models import Exists
 from django.db.models import OuterRef
@@ -45,13 +44,12 @@ from competition.models import Competition
 from competition.models import CompetitionCategory
 from competition.models import Event
 from competition.models import Grade
-from competition.permissions import observed_categories
 from referee.models import Referee
 
-if TYPE_CHECKING:
-    from django.contrib.auth.models import User
-
 AVERAGE_STEP = Decimal("0.1")
+
+VIEW_RANKING = "competition.view_ranking"
+VIEW_DETAILED_RANKING = "competition.view_detailed_ranking"
 
 
 class Period(StrEnum):
@@ -65,25 +63,6 @@ class Period(StrEnum):
 
 
 DEFAULT_PERIOD = Period.ROLLING_12_MONTHS
-
-
-def can_view_ranking(user: User) -> bool:
-    """Tell whether the user may see the ranking: every logged-in user."""
-    return user is not None and user.is_authenticated and user.is_active
-
-
-def can_view_ranking_details(user: User) -> bool:
-    """Tell whether the user may see the grade of each event in the ranking.
-
-    The admins, observers and viewers of a category may, and those who act in
-    all categories.
-    """
-    if not can_view_ranking(user):
-        return False
-    return (
-        observed_categories(user).exists()
-        or CompetitionCategory.objects.filter(viewers__in=user.groups.all()).exists()
-    )
 
 
 def _years_before(day: date, years: int) -> date:

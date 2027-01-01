@@ -690,6 +690,10 @@ class Grade(SoftDeleteModel):
                 "edit_locked_records",
                 _("Can change grades and exams after the edit window"),
             ),
+            # Granted by the groups "Ranking Viewer" and "Detailed Ranking
+            # Viewer" (see competition.ranking).
+            ("view_ranking", _("Can view the ranking")),
+            ("view_detailed_ranking", _("Can view the ranking by event")),
         ]
         constraints = [
             models.UniqueConstraint(

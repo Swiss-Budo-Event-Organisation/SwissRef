@@ -12,6 +12,8 @@ import {
     useCanViewErrors,
     useCanViewPendingAccounts,
     useHasPermission,
+    VIEW_DETAILED_RANKING,
+    VIEW_RANKING,
     CHANGE_ITEMS,
     VIEW_ITEMS,
     VIEW_STOCK,
@@ -256,6 +258,20 @@ function SystemMenu() {
     return <PageMenu id="system-menu" title={t("nav.system")} pages={pages} />;
 }
 
+/** The ranking, for those who may see it; by event for those who may see only that. */
+function RankingItem() {
+    const { t } = useTranslation();
+    const { pathname } = useLocation();
+    const canView = useHasPermission(VIEW_RANKING) === true;
+    const canViewDetails = useHasPermission(VIEW_DETAILED_RANKING) === true;
+    if (!canView && !canViewDetails) return null;
+    return (
+        <NavItem to={canView ? "/ranking" : "/ranking/events"} active={within(pathname, "/ranking")}>
+            {t("nav.ranking")}
+        </NavItem>
+    );
+}
+
 export function Header() {
     const { t } = useTranslation();
     const { user } = useContext(UserContext);
@@ -274,9 +290,7 @@ export function Header() {
                         {loggedIn && (
                             <>
                                 <EventsMenu />
-                                <NavItem to="/ranking" active={within(pathname, "/ranking")}>
-                                    {t("nav.ranking")}
-                                </NavItem>
+                                <RankingItem />
                                 <ShopMenu />
                                 <UsersMenu />
                                 <AdminMenu />

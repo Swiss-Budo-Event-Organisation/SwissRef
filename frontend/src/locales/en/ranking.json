@@ -28,6 +28,7 @@
   "empty": "No referees to rank.",
   "found_one": "{{count}} referee",
   "found_other": "{{count}} referees",
-  "forbidden": "Only the admins, observers and viewers of a category can see the grades of each event.",
-  "legend": "Colours of the categories"
+  "forbidden": "You may not view the ranking.",
+  "legend": "Colours of the categories",
+  "forbiddenDetails": "You may not view the ranking by event."
 }

@@ -6,7 +6,7 @@ type RestrictedPageProps = {
     /** Whether the user may see the page; undefined while that is not known. */
     allowed: boolean | undefined;
     title: string;
-    intro: ReactNode;
+    intro?: ReactNode;
     /** Why the user may not see it. */
     forbidden: string;
     children: ReactNode;
@@ -17,10 +17,10 @@ function RestrictedPage({ allowed, title, intro, forbidden, children }: Restrict
     if (allowed === undefined) return <LoadingIndicator />;
     return (
         <>
-            <h1>{title}</h1>
+            <h1 className="mb-3">{title}</h1>
             {allowed ? (
                 <>
-                    <p className="text-body-secondary">{intro}</p>
+                    {intro && <p className="text-body-secondary">{intro}</p>}
                     {children}
                 </>
             ) : (
