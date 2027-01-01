@@ -15,6 +15,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from competition.models import Application
 from competition.models import CompetitionCategory
 from competition.models import Event
 from competition.models import Grade
@@ -23,8 +24,6 @@ from competition.ranking import period_days
 from ref_sys.tests.factories import make_competition
 from ref_sys.tests.factories import make_event
 from ref_sys.tests.factories import make_user
-from referee.models import Examination
-from referee.models import RefereeLicense
 
 NOW = timezone.make_aware(datetime(2027, 6, 15, 12, 0))
 
@@ -50,15 +49,16 @@ class RankingTestCase(APITestCase):
         make_competition(event, self.viewer.referee, category_names=categories)
         return event
 
-    def license(self, referee, passed=True):
-        Examination.objects.create(
-            candidate=referee,
-            license=RefereeLicense.objects.get(name="Regional"),
-            date=NOW.date(),
-            passed=passed,
+    def attend(self, event, referee, status=Application.Status.PARTICIPATED):
+        Application.objects.update_or_create(
+            competition=event.competitions.get(),
+            user=referee,
+            defaults={"status": status},
         )
 
     def grade(self, event, referee, value):
+        """Give the grade to a referee who attended the event."""
+        self.attend(event, referee)
         return Grade.objects.create(event=event, referee=referee, grade=value)
 
     def get(self, **params):
@@ -121,12 +121,11 @@ class TestOrder(RankingTestCase):
 
 
 class TestWhatCounts(RankingTestCase):
-    def test_referees_without_a_counting_grade_share_the_last_place(self):
-        for referee in (self.anna, self.bert, self.cleo):
-            self.license(referee)
-        self.license(self.dora, passed=False)
+    def test_attendees_without_a_grade_share_the_last_place(self):
         event = self.event("One")
         self.grade(event, self.cleo, "8.00")
+        self.attend(event, self.anna)
+        self.attend(event, self.bert)
 
         self.assertEqual(
             self.rows(),
@@ -137,13 +136,44 @@ class TestWhatCounts(RankingTestCase):
             ],
         )
 
+    def test_a_grade_without_recorded_attendance_does_not_count(self):
+        attended, missed = self.event("One"), self.event("Two")
+        self.grade(attended, self.anna, "8.00")
+        Grade.objects.create(event=missed, referee=self.anna, grade="10.00")
+        Grade.objects.create(event=missed, referee=self.bert, grade="9.00")
+
+        self.assertEqual(self.rows(), [(1, "Anna Ames", 1, "8.0")])
+
+    def test_only_a_recorded_attendance_lists_a_referee(self):
+        event = self.event("One")
+        self.attend(event, self.anna, Application.Status.NOSHOW)
+        self.attend(event, self.bert, Application.Status.INVITED)
+        self.attend(event, self.cleo, Application.Status.CANCELLED)
+
+        self.assertEqual(self.rows(), [])
+
+    def test_attendance_counts_only_within_the_period_and_categories(self):
+        CompetitionCategory.objects.create(name="Other")
+        national = CompetitionCategory.objects.get(name="National")
+        self.attend(self.event("Counts"), self.anna)
+        self.attend(self.event("Other", categories=("Other",)), self.bert)
+        self.attend(self.event("Old", start=NOW - timedelta(days=800)), self.cleo)
+        deleted = self.event("Gone")
+        self.attend(deleted, self.dora)
+        Event.objects.filter(pk=deleted.pk).update(status=Event.Status.DELETED)
+
+        self.assertEqual(self.names(category=national.pk), ["Anna Ames"])
+        self.assertEqual(self.names(), ["Anna Ames", "Bert Bell"])
+
     def test_notes_exam_and_deleted_grades_do_not_count(self):
         event = self.event("One")
+        for referee in (self.anna, self.bert, self.cleo):
+            self.attend(event, referee)
         Grade.objects.create(event=event, referee=self.anna, admin_note="note")
         Grade.objects.create(referee=self.bert, grade="8.00")  # exam, no event
         self.grade(event, self.cleo, "8.00").soft_delete()
 
-        self.assertEqual(self.rows(), [])
+        self.assertEqual([row[2] for row in self.rows()], [0, 0, 0])
 
     def test_deleted_events_do_not_count_but_archived_ones_do(self):
         deleted, archived = self.event("Gone"), self.event("Past")
@@ -230,7 +260,7 @@ class TestDetails(RankingTestCase):
         self.event("Ungraded")
         self.grade(late, self.anna, "9.00")
         self.grade(early, self.anna, "8.00")
-        Grade.objects.create(event=late, referee=self.bert, grade="7.00")
+        self.grade(late, self.bert, "7.00")
 
         data = self.get(details="true")
 
@@ -291,12 +321,13 @@ class TestQueries(RankingTestCase):
         return len(captured)
 
     def test_the_number_of_queries_does_not_grow(self):
-        self.license(self.dora)
-        self.grade(self.event("One"), self.anna, "8.00")
+        first = self.event("One")
+        self.grade(first, self.anna, "8.00")
+        self.attend(first, self.dora)
         before = self.queries()
         for number, referee in enumerate((self.anna, self.bert, self.cleo)):
             self.grade(self.event(f"More {number}"), referee, "7.00")
         for name in ("eve", "finn"):
-            self.license(self.referee(name, name.title(), "Fox"))
+            self.attend(first, self.referee(name, name.title(), "Fox"))
 
         self.assertEqual(self.queries(), before)
