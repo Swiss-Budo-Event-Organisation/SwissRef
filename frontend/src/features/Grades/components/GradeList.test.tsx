@@ -36,6 +36,7 @@ const PAGE: GradePage = {
 beforeEach(() => {
     (getRequest as Mock).mockReset();
     (getRequest as Mock).mockImplementation(async (url: string) => {
+        if (url.startsWith("/api/feedback/?")) return { count: 0, results: [] };
         if (url === "/api/grades/5/") return grade();
         if (url === "/api/grades/99/") throw { isAxiosError: true, response: { status: 404 } };
         if (url.startsWith("/api/grades/")) return PAGE;
@@ -142,7 +143,9 @@ describe("GradeDetail", () => {
 describe("GradeDetail deleting", () => {
     it("deletes the grade after asking, for those who may", async () => {
         const { api } = await import("../../../lib/api");
-        (getRequest as Mock).mockImplementation(async () => grade({ can_delete: true }));
+        (getRequest as Mock).mockImplementation(async (url: string) =>
+            url.startsWith("/api/feedback/?") ? { count: 0, results: [] } : grade({ can_delete: true }),
+        );
         (api.delete as Mock).mockResolvedValue({ data: null });
         const user = userEvent.setup();
         renderWithProviders(<GradeDetail pk={5} />, { toasts: true });

@@ -9,6 +9,7 @@ import BackButton from "../../../components/BackButton";
 import QueryStatus from "../../../components/QueryStatus";
 import { useEventQuery } from "../hooks/useEventsQueries";
 import EventSummary from "./EventSummary";
+import FeedbackList from "../../Feedback/components/FeedbackList";
 import EventGrades from "../../Grades/components/EventGrades";
 import OwnAccommodation from "./OwnAccommodation";
 import ExpenseForm from "./ExpenseForm";
@@ -69,6 +70,7 @@ function EventContent({ event }: { event: EventType }) {
                 </Structure>
             )}
             <EventGrades event={event.id} />
+            <FeedbackList filter={{ event: event.id }} />
             {marks && <EventCollection event={event.id} />}
             <AuditLog className="mt-4" target={`competition.event:${event.id}`} types={EVENT_LOG_TYPES} />
             {/* Those who see the details page find it there. */}

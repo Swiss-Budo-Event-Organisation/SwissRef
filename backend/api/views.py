@@ -2418,7 +2418,8 @@ class ContestFeedbackListView(generics.ListCreateAPIView):
     """
     GET lists the contest feedback the user may read (see
     competition.feedback), the latest first and in pages, optionally of one
-    `event`, `competition` or `referee`.
+    `event`, `competition` or `referee`, or with `own` only those about the
+    user.
 
     POST saves an entry. Sending the same `client_id` again returns the entry
     saved before with status 200.
@@ -2445,6 +2446,8 @@ class ContestFeedbackListView(generics.ListCreateAPIView):
                 if not value.isdecimal():
                     raise ValidationError({name: [_("Enter a number.")]})
                 entries = entries.filter(**{lookup: value})
+        if self.request.query_params.get("own"):
+            entries = entries.filter(referee__user=self.request.user)
         return entries
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:

@@ -60,5 +60,17 @@
     "notGood": "Not good",
     "ok": "OK",
     "exceptional": "Exceptional"
-  }
+  },
+  "editTitle": "Edit contest feedback",
+  "changed": "Feedback saved.",
+  "cannotEdit": "You may no longer change this feedback.",
+  "about": "the feedback on {{referee}}",
+  "by": "By {{author}}",
+  "unknownAuthor": "a deleted account",
+  "deleted": "Feedback deleted.",
+  "deleteFailed": "The feedback could not be deleted.",
+  "deleteTitle": "Delete the feedback on {{referee}}?",
+  "deleteBody": "The referee will no longer see it.",
+  "listFailed": "The contest feedback could not be loaded.",
+  "latestOnly": "Only the latest {{shown}} entries are shown."
 }

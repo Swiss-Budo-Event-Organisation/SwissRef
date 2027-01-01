@@ -1,7 +1,7 @@
 import { KeyboardEvent, PointerEvent, useId } from "react";
 import { Button, Card, Form } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
-import type { Criterion } from "../utils/Feedback";
+import { Criterion, ratingText } from "../utils/Feedback";
 
 /** The width of the slider's handle, $rating-thumb-size in the styles. */
 const THUMB = 28;
@@ -25,13 +25,7 @@ function RatingSlider({ criterion, value, onChange }: Props) {
     const names = criterion.positions.map((position) => t(`positions.${position}`));
     const title = t(`criteria.${criterion.name}`);
     const rated = value !== undefined;
-    let text = t("notRated");
-    if (rated) {
-        text =
-            value % 2
-                ? t("between", { first: names[(value - 1) / 2], second: names[(value + 1) / 2] })
-                : names[value / 2];
-    }
+    const text = rated ? ratingText(t, criterion, value) : t("notRated");
 
     /** Safari moves the handle only when it is dragged, so a tap sets the value here. */
     function tap(event: PointerEvent<HTMLInputElement>) {

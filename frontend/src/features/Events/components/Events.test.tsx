@@ -65,6 +65,7 @@ beforeEach(() => {
         "/api/categories/": [{ id: 1, name: "National", parent: null }],
     };
     (getRequest as Mock).mockImplementation(async (url: string) => {
+        if (url.startsWith("/api/feedback/?")) return { count: 0, results: [] };
         if (!(url in responses)) throw new Error(`Unexpected request ${url}`);
         const value = responses[url];
         if (value instanceof Error) throw value;

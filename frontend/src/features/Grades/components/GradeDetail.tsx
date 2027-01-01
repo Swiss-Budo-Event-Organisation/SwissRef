@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import { errorMessages, httpStatus } from "../../../lib/errors";
 import { useGradeQuery } from "../hooks/useGradeQueries";
+import FeedbackList from "../../Feedback/components/FeedbackList";
 import DeleteGradeButton from "./DeleteGradeButton";
 import GradeSummary from "./GradeSummary";
 import LoadError from "../../../components/LoadError";
@@ -54,6 +55,7 @@ function GradeDetail({ pk }: { pk: number }) {
                     />
                 </Card.Body>
             </Card>
+            {grade.event != null && <FeedbackList filter={{ event: grade.event, referee: grade.referee }} />}
         </>
     );
 }

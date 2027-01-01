@@ -13,6 +13,7 @@ const AssignmentOverview = lazy(() => import("./pages/AssignmentOverview"));
 const AssignmentGrid = lazy(() => import("./pages/AssignmentGrid"));
 const CompetitionAttendance = lazy(() => import("./pages/CompetitionAttendance"));
 const ContestFeedback = lazy(() => import("./pages/ContestFeedback"));
+const ContestFeedbackEdit = lazy(() => import("./pages/ContestFeedbackEdit"));
 const CompetitionGrades = lazy(() => import("./pages/CompetitionGrades"));
 const CompetitionInvitation = lazy(() => import("./pages/CompetitionInvitation"));
 const ConfirmEmail = lazy(() => import("./pages/ConfirmEmail"));
@@ -138,7 +139,8 @@ const routes = createRoutesFromElements(
         {protectedRoute("competitions/:pk/attendance/grades", CompetitionGrades)}
         {
             (protectedRoute("competitions/:pk/attendance", CompetitionAttendance),
-            protectedRoute("competitions/:pk/feedback", ContestFeedback))
+            protectedRoute("competitions/:pk/feedback", ContestFeedback),
+            protectedRoute("feedback/:pk/edit", ContestFeedbackEdit))
         }
         {protectedRoute("competitions/:pk/invitation", CompetitionInvitation)}
         {protectedRoute("users", Users)}

@@ -172,6 +172,7 @@ Click map (desktop, logged in, starting on _Overview_, the start page after logi
 | 3      | Grade with its notes                                                     | _Admin_ menu → _Grades_ → date of a grade                                         |
 | 3      | New exam · Exam with its change log                                      | _Admin_ menu → _Exams_ → _New exam_ · date of an exam                             |
 | 3      | Contest feedback (from the day of the competition)                       | Event → button (_Contest feedback_ per competition day)                           |
+| 3      | Read, edit or delete contest feedback                                    | Event → _Contest feedback_ (card) → entry; own: account menu → _Grades and exams_ |
 | 3      | Applications overview · Edit event · Invitation                          | Event → button (_Invitation_ per competition day)                                 |
 | 3      | Attendance and grades                                                    | _Events_ menu → _Past_ → _Attendance and grades_                                  |
 | 3      | Event that has started                                                   | _Events_ menu → _Past_ → _Open event_                                             |
@@ -220,6 +221,7 @@ For every pull request that changes the interface:
 
 ## Changes
 
+- **2027-01** — Contest feedback is read in a card that starts closed, shown once there are entries: on the event page, the grading step, the grade page and _Grades and exams_ (one's own, after the event). _Edit_ opens the feedback form with the entry; _Delete_ asks first.
 - **2027-01** — _Contest feedback_ per competition day, made for the phone: one page with the referee as chips, the contest (entered by hand), seven rating sliders, a comment and a _Save feedback_ button that stays at the bottom. What can't be sent is kept on the device and sent later.
   The maintainers own this guideline. Change it in the same pull request as the code it describes.
 

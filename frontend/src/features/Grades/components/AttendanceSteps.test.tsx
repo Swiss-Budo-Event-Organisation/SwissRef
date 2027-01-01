@@ -19,6 +19,7 @@ let data: AttendanceOverviewType;
 beforeEach(() => {
     data = sample();
     (getRequest as Mock).mockImplementation(async (url: string) => {
+        if (url.startsWith("/api/feedback/?")) return { count: 0, results: [] };
         if (url === "/api/competition/3/attendance/") return data;
         if (url === "/api/referees/") return [{ id: 20, user: 30, name: "Dora Dan" }];
         if (url === "/api/licenses/") return [{ id: 2, name: "Regional" }];
@@ -123,6 +124,7 @@ describe("grades step", () => {
     it("warns when the licenses could not be loaded", async () => {
         const original = (getRequest as Mock).getMockImplementation()!;
         (getRequest as Mock).mockImplementation(async (url: string) => {
+            if (url.startsWith("/api/feedback/?")) return { count: 0, results: [] };
             if (url === "/api/licenses/") throw new Error("Network error");
             return original(url);
         });
