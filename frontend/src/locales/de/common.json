@@ -49,6 +49,7 @@
     "light": "Helles Design"
   },
   "nav": {
+    "ranking": "Rangliste",
     "toggle": "Navigation ein- oder ausblenden",
     "account": "Konto",
     "profile": "Profil",
@@ -87,6 +88,7 @@
     "shopInvoices": "Rechnungen"
   },
   "titles": {
+    "ranking": "Rangliste",
     "contestFeedback": "Kampf-Feedback",
     "assignment": "Kampfrichter zuteilen",
     "assignmentOverview": "Aufgebote der Wettkämpfe",

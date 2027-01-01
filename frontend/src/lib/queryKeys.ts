@@ -8,6 +8,7 @@ import type { ErrorFilter } from "../features/ErrorLog/utils/ErrorLog";
 import type { RunFilter } from "../features/Worker/utils/Worker";
 import type { AuditFilter } from "../features/AuditLog/utils/AuditLog";
 import type { GradeFilter } from "../features/Grades/utils/GradeList";
+import type { RankingFilter } from "../features/Ranking/utils/Ranking";
 import type { ExaminationFilter } from "../features/Examinations/utils/Examinations";
 import type { HistoricSearchType } from "../features/Profile/utils/User";
 import type { EventSearchType } from "../features/Events/utils/EventSearch";
@@ -126,6 +127,8 @@ export const queryKeys = {
     gradeOptions: () => ["grades", "options"] as const,
     grade: (pk: number) => ["grades", "detail", pk] as const,
     ownGrades: () => ["grades", "own"] as const,
+    // Under `grades`, so that a changed grade refreshes it too.
+    ranking: (filter: RankingFilter, details: boolean) => ["grades", "ranking", filter, details] as const,
     allOwnExaminations: () => ["examination"] as const,
     ownExaminations: (user: number) => ["examination", "user", user] as const,
 

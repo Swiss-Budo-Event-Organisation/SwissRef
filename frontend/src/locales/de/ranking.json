@@ -1,0 +1,32 @@
+{
+  "views": {
+    "label": "Ansichten der Rangliste",
+    "ranking": "Rangliste",
+    "events": "Nach Anlass"
+  },
+  "filter": {
+    "title": "Rangliste filtern",
+    "period": "Zeitraum",
+    "categories": "Kategorien",
+    "allCategories": "Alle Kategorien"
+  },
+  "periods": {
+    "current_year": "Aktuelles Jahr",
+    "last_year": "Letztes Jahr",
+    "current_and_last_year": "Aktuelles und letztes Jahr",
+    "rolling_12_months": "Letzte 12 Monate",
+    "rolling_24_months": "Letzte 24 Monate"
+  },
+  "columns": {
+    "position": "Rang",
+    "positionShort": "Rang",
+    "referee": "Kampfrichter",
+    "events": "Anlässe",
+    "average": "Durchschnitt"
+  },
+  "loadFailed": "Die Rangliste konnte nicht geladen werden.",
+  "empty": "Keine Kampfrichter für die Rangliste.",
+  "found_one": "{{count}} Kampfrichter",
+  "found_other": "{{count}} Kampfrichter",
+  "forbidden": "Nur die Admins, Beobachter und Lesenden einer Kategorie können die Noten je Anlass sehen."
+}

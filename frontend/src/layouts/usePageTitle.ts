@@ -33,6 +33,7 @@ const TITLES: [RegExp, string][] = [
     [/^\/grades\/\d+$/, "grade"],
     [/^\/grades$/, "grades"],
     [/^\/mail$/, "mail"],
+    [/^\/ranking(\/events)?$/, "ranking"],
     [/^\/history$/, "history"],
     [/^\/worker\/schedules$/, "workerSchedules"],
     [/^\/worker\/history$/, "workerRuns"],

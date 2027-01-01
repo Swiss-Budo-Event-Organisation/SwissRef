@@ -73,6 +73,7 @@ from api.views import OwnAccommodationRequestView
 from api.views import OwnApplicationInvitationView
 from api.views import OwnGradeNoteView
 from api.views import OwnGradesView
+from api.views import RankingView
 from api.views import SearchEventsView
 from api.views import SendCompetitionInvitationView
 from api.views import SetUserActiveView
@@ -318,6 +319,7 @@ urlpatterns = [
         ContestFeedbackDetailView.as_view(),
         name="feedback-detail",
     ),
+    path("ranking/", RankingView.as_view(), name="ranking"),
     path("grades/", ListCreateGradesView.as_view(), name="grade-list"),
     path("grades/options/", GradeOptionsView.as_view(), name="grade-options"),
     path("grades/user/", OwnGradesView.as_view(), name="grades-user"),

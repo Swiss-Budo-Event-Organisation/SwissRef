@@ -56,6 +56,8 @@ const ShopProcess = lazy(() => import("./pages/ShopProcess"));
 const ShopInvoices = lazy(() => import("./pages/ShopInvoices"));
 const Security = lazy(() => import("./pages/Security"));
 const UserApplications = lazy(() => import("./pages/UserApplications"));
+const Ranking = lazy(() => import("./pages/Ranking"));
+const RankingEvents = lazy(() => import("./pages/RankingEvents"));
 const GradesHistory = lazy(() => import("./pages/GradesHistory"));
 const UserProfile = lazy(() => import("./pages/UserProfile"));
 const Users = lazy(() => import("./pages/Users"));
@@ -169,6 +171,8 @@ const routes = createRoutesFromElements(
         {protectedRoute("assignment/grid", AssignmentGrid)}
         {protectedRoute("assignment/overview", AssignmentOverview)}
         {protectedRoute("mail", Mail)}
+        {protectedRoute("ranking", Ranking)}
+        {protectedRoute("ranking/events", RankingEvents)}
         {protectedRoute("grades", Grades)}
         {protectedRoute("grades/:pk", GradeDetailPage)}
         {protectedRoute("worker/schedules", WorkerSchedules)}
