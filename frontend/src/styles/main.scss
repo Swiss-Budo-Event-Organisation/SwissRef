@@ -237,3 +237,43 @@ main {
         url("/node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff2") format("woff2"),
         url("/node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff") format("woff");
 }
+
+/*
+ * The rating slider of the contest feedback (RatingSlider.tsx): a thick handle on
+ * a tall touch target; unrated sliders have none. Vertical swipes still scroll.
+ */
+.rating-range {
+    height: $rating-hit-height;
+    touch-action: pan-y;
+    &::-webkit-slider-runnable-track {
+        height: $rating-track-height;
+        background-color: var(--bs-secondary-bg);
+    }
+    &::-moz-range-track {
+        height: $rating-track-height;
+        background-color: var(--bs-secondary-bg);
+    }
+    &::-webkit-slider-thumb {
+        width: $rating-thumb-size;
+        height: $rating-thumb-size;
+        margin-top: -($rating-thumb-size - $rating-track-height) * 0.5;
+    }
+    &::-moz-range-thumb {
+        width: $rating-thumb-size;
+        height: $rating-thumb-size;
+    }
+}
+.rating-unrated {
+    border-style: dashed;
+    .rating-range::-webkit-slider-thumb {
+        opacity: 0;
+    }
+    .rating-range::-moz-range-thumb {
+        opacity: 0;
+    }
+}
+/* The marks below the track, each centred under a position of the handle. */
+.rating-stop {
+    width: $rating-thumb-size;
+    text-align: center;
+}

@@ -1,4 +1,4 @@
-import axios, { type InternalAxiosRequestConfig } from "axios";
+import axios, { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import i18n from "../i18n";
 import { makeToken } from "../test/utils";
@@ -137,7 +137,8 @@ describe("api", () => {
 
     it("fails without a second try when the session has ended", async () => {
         logIn();
-        vi.spyOn(axios, "post").mockRejectedValue(new Error("HTTP 401"));
+        const rejected = new AxiosError("", "", undefined, undefined, { status: 401 } as AxiosResponse);
+        vi.spyOn(axios, "post").mockRejectedValue(rejected);
         const sent = answerWith(401, 200);
 
         await expect(api.get("/api/events/")).rejects.toMatchObject({ response: { status: 401 } });

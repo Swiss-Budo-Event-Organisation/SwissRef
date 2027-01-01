@@ -9,3 +9,6 @@ export const SESSION = "session";
  * HttpOnly cookie kept it. The next refresh moves it into the cookie.
  */
 export const LEGACY_REFRESH_TOKEN = "refresh";
+
+/** Key in localStorage of the contest feedback not yet sent, followed by the user id. */
+export const FEEDBACK_OUTBOX = "contestFeedback";

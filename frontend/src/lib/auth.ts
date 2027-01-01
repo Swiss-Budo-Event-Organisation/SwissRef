@@ -9,6 +9,7 @@
  * is logged in and until when is noted in localStorage, so that the app
  * knows it at once after a reload.
  */
+import { httpStatus } from "./errors";
 import axios from "axios";
 import { jwtDecode } from "jwt-decode";
 import { LEGACY_REFRESH_TOKEN, SESSION } from "./constants";
@@ -122,9 +123,11 @@ async function exchangeRefreshToken(): Promise<string | null> {
         sessionStorage.removeItem(LEGACY_REFRESH_TOKEN);
         setTokens(res.data.data.access_token, res.data.data.refresh_token_expires_at);
         return accessToken;
-    } catch {
-        // Expired, used up or revoked by a logout.
-        clearTokens();
+    } catch (error) {
+        // Refused: expired, used up or revoked by a logout. Without an answer
+        // or while the server is busy or broken, the login is kept.
+        const status = httpStatus(error);
+        if (status !== undefined && status < 500 && status !== 429) clearTokens();
         return null;
     }
 }

@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { AxiosError } from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearTokens, getUser, setTokens, validToken } from "./auth";
 import { LEGACY_REFRESH_TOKEN, SESSION } from "./constants";
@@ -102,9 +102,18 @@ describe("auth", () => {
         expect(sessionStorage.getItem(LEGACY_REFRESH_TOKEN)).toBeNull();
     });
 
+    it("stays logged in while the server cannot be reached", async () => {
+        noteSession(7);
+        vi.spyOn(axios, "post").mockRejectedValue(new AxiosError("Network Error"));
+        expect(await validToken()).toBeNull();
+        expect(getUser()).toBe(7);
+    });
+
     it("logs out when the refresh token is rejected", async () => {
         noteSession(7);
-        vi.spyOn(axios, "post").mockRejectedValue(new Error("401"));
+        vi.spyOn(axios, "post").mockRejectedValue(
+            new AxiosError("", "", undefined, undefined, { status: 401 } as never),
+        );
         expect(await validToken()).toBeNull();
         expect(localStorage.getItem(SESSION)).toBeNull();
         expect(getUser()).toBeUndefined();

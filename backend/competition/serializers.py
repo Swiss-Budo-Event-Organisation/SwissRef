@@ -19,6 +19,7 @@ from accounts.users import display_name
 from competition import accommodation as accommodation_requests
 from competition import attendance
 from competition import expenses
+from competition import feedback
 from competition import grades
 from competition.applications import ApplyBlocks
 from competition.assignment import MAX_GRID_COMPETITIONS
@@ -520,6 +521,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
     can_invite = serializers.SerializerMethodField()
     can_confirm_attendance = serializers.SerializerMethodField()
     can_enter_grades = serializers.SerializerMethodField()
+    can_give_feedback = serializers.SerializerMethodField()
     invitation_sent = serializers.SerializerMethodField()
     own_application = serializers.SerializerMethodField()
 
@@ -548,6 +550,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
             "can_invite",
             "can_confirm_attendance",
             "can_enter_grades",
+            "can_give_feedback",
             "invitation_sent",
             "own_application",
         ]
@@ -606,6 +609,24 @@ class CompetitionSerializer(serializers.ModelSerializer):
         return request is not None and grades.can_open_attendance(
             request.user, competition
         )
+
+    def get_can_give_feedback(self, competition: Competition) -> bool:
+        """Tell whether the requesting user may give contest feedback here.
+
+        See competition.feedback: from the day of the competition on, unless
+        its event is archived.
+        """
+        request = self.context.get("request")
+        if (
+            request is None
+            or not feedback.has_begun(competition)
+            or competition.event.status == Event.Status.ARCHIVED
+        ):
+            return False
+        if "feedback_events" not in self.context:
+            self.context["feedback_events"] = feedback.feedback_events(request.user)
+        events = self.context["feedback_events"]
+        return events is None or competition.event_id in events
 
     def get_invitation_sent(self, competition: Competition) -> bool:
         """Tell whether an invitation was sent.
