@@ -64,6 +64,7 @@ export const queryKeys = {
     feedbackForm: (competition: number) => ["competition", competition, "feedback"] as const,
     // All lists of contest feedback start with "feedback".
     feedbackList: (filter: FeedbackFilter) => ["feedback", "list", filter] as const,
+    ownFeedback: () => ["feedback", "own"] as const,
     feedbackEntry: (pk: number) => ["feedback", pk] as const,
     attendance: (competition: number) => ["competition", competition, "attendance"] as const,
 

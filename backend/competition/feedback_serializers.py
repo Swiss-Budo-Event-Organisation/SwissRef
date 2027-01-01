@@ -30,6 +30,9 @@ class ContestFeedbackSerializer(serializers.ModelSerializer):
     author_name = serializers.SerializerMethodField()
     event = serializers.IntegerField(source="competition.event_id", read_only=True)
     event_name = serializers.CharField(source="competition.event.name", read_only=True)
+    event_start = serializers.DateTimeField(
+        source="competition.event.start", read_only=True
+    )
     can_edit = serializers.SerializerMethodField()
     can_delete = serializers.SerializerMethodField()
 
@@ -41,6 +44,7 @@ class ContestFeedbackSerializer(serializers.ModelSerializer):
             "competition",
             "event",
             "event_name",
+            "event_start",
             "referee",
             "referee_name",
             "author_name",

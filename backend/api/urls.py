@@ -71,6 +71,7 @@ from api.views import ManageUserView
 from api.views import MarkCompetitionInvitationSentView
 from api.views import OwnAccommodationRequestView
 from api.views import OwnApplicationInvitationView
+from api.views import OwnFeedbackView
 from api.views import OwnGradeNoteView
 from api.views import OwnGradesView
 from api.views import RankingView
@@ -313,6 +314,7 @@ urlpatterns = [
     path("address/", CreateAddressView.as_view(), name="address-create"),
     path("address/<int:pk>/", AddressView.as_view(), name="address-detail"),
     path("feedback/", ContestFeedbackListView.as_view(), name="feedback-list"),
+    path("feedback/user/", OwnFeedbackView.as_view(), name="feedback-user"),
     path("feedback/form/", ContestFeedbackFormView.as_view(), name="feedback-form"),
     path(
         "feedback/<int:pk>/",

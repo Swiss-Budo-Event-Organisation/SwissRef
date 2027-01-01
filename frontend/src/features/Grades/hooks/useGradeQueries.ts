@@ -10,6 +10,7 @@ import {
     getOwnGrades,
     GradeType,
 } from "../utils/Grades";
+import { listOwnFeedback } from "../../Feedback/utils/Feedback";
 import { affected, outdate } from "../../../lib/affected";
 import { queryKeys } from "../../../lib/queryKeys";
 import { getGrade, getGradeOptions, getGradePage, GradeFilter } from "../utils/GradeList";
@@ -71,6 +72,16 @@ export function useOwnGradesQuery(enabled = true) {
         queryFn: (obj) => getOwnGrades(obj.signal),
         ...REFETCH_ON_MOUNT,
         enabled,
+    });
+}
+
+/** The contest feedback about the user, shown with their grades. */
+export function useOwnFeedbackQuery() {
+    return useQuery({
+        queryKey: queryKeys.ownFeedback(),
+        queryFn: (obj) => listOwnFeedback(obj.signal),
+        // Entries arrive from phones at any time.
+        staleTime: 0,
     });
 }
 

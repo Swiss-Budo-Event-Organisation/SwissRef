@@ -57,6 +57,7 @@ export type FeedbackType = { [name in Criterion["name"]]: number | null } & {
     competition: number;
     event: number;
     event_name: string;
+    event_start: string;
     referee: number;
     referee_name: string;
     author_name: string | null;
@@ -69,8 +70,8 @@ export type FeedbackType = { [name in Criterion["name"]]: number | null } & {
     can_delete: boolean;
 };
 
-/** Which entries to list: of an event, of one referee, or about the user. */
-export type FeedbackFilter = { event?: number; referee?: number; own?: boolean };
+/** Which entries to list: of an event or of one referee. */
+export type FeedbackFilter = { event?: number; referee?: number };
 
 export type FeedbackPage = { count: number; results: FeedbackType[] };
 
@@ -79,8 +80,12 @@ export async function listFeedback(filter: FeedbackFilter, signal: AbortSignal):
     const params = new URLSearchParams({ page_size: "200" });
     if (filter.event) params.set("event", String(filter.event));
     if (filter.referee) params.set("referee", String(filter.referee));
-    if (filter.own) params.set("own", "1");
     return getRequest(`/api/feedback/?${params}`, signal);
+}
+
+/** All the feedback about the user that they may read, the latest first. */
+export async function listOwnFeedback(signal: AbortSignal): Promise<FeedbackType[]> {
+    return getRequest("/api/feedback/user/", signal);
 }
 
 export async function getFeedback(id: number, signal: AbortSignal): Promise<FeedbackType> {

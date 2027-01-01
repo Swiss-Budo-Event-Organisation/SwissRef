@@ -1,13 +1,15 @@
 import { ReactNode, useState } from "react";
 import { Button, Card, CardText, Col, Form, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
+import LoadError from "../../../components/LoadError";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import { useLicenseQuery } from "../../../hooks/useQueries";
 import { useExaminationQuery } from "../../Profile/hooks/useUserQueries";
-import { useOwnGradesQuery } from "../hooks/useGradeQueries";
+import { useOwnFeedbackQuery, useOwnGradesQuery } from "../hooks/useGradeQueries";
 import {
     filterExams,
-    filterGrades,
+    filterGradeEntries,
+    gradeEntries,
     HistoryFilter,
     HistoryKind,
     historyYears,
@@ -66,23 +68,27 @@ function HistorySection({ id, title, query, loadFailed, none, count, total, chil
 }
 
 /**
- * The user's examinations and grades, to search and filter: by a text, by
- * the kind and by the year. Everything is loaded at once and filtered here,
- * as one referee's history stays short.
+ * The user's examinations and grades, the latter with the contest feedback of
+ * their events, to search and filter: by a text, by the kind and by the year.
+ * Everything is loaded at once and filtered here, as one referee's history
+ * stays short.
  */
 function GradesHistory({ user }: { user: number }) {
-    const { t } = useTranslation(["grades", "user", "common"]);
+    const { t } = useTranslation(["grades", "user", "feedback", "common"]);
     const [filter, setFilter] = useState<HistoryFilter>(NO_HISTORY_FILTER);
     const exams = useExaminationQuery(user);
     const grades = useOwnGradesQuery();
+    const feedback = useOwnFeedbackQuery();
     const licenses = useLicenseQuery();
     const set = (changes: Partial<HistoryFilter>) => setFilter((current) => ({ ...current, ...changes }));
 
     const allExams = exams.data ?? [];
-    const allGrades = grades.data ?? [];
+    // Together, so that no event shows up without its grade or its feedback for a moment.
+    const loaded = grades.data != null && !feedback.isPending;
+    const allEntries = loaded ? gradeEntries(grades.data ?? [], feedback.data ?? []) : [];
     const shownExams = filterExams(allExams, filter, licenses.data);
-    const shownGrades = filterGrades(allGrades, filter);
-    const years = historyYears(allExams, allGrades);
+    const shownEntries = filterGradeEntries(allEntries, filter);
+    const years = historyYears(allExams, allEntries);
     // A year from before the data changed stays selectable.
     if (filter.year && !years.includes(filter.year)) years.unshift(filter.year);
 
@@ -140,19 +146,26 @@ function GradesHistory({ user }: { user: number }) {
                     ))}
                 </HistorySection>
             )}
+            {filter.kind !== "exams" && feedback.isError && feedback.data == null && (
+                <LoadError className="mb-4" message={t("feedback:listFailed")} onRetry={() => feedback.refetch()} />
+            )}
             {filter.kind !== "exams" && (
                 <HistorySection
                     id="history-grades"
                     title={t("common:titles.grades")}
-                    query={grades}
+                    query={{
+                        isError: grades.isError,
+                        data: loaded ? allEntries : undefined,
+                        refetch: grades.refetch,
+                    }}
                     loadFailed={t("own.loadFailed")}
                     none={t("own.none")}
-                    count={shownGrades.length}
-                    total={allGrades.length}
+                    count={shownEntries.length}
+                    total={allEntries.length}
                 >
                     <ul className="list-unstyled mb-0">
-                        {shownGrades.map((grade) => (
-                            <OwnGradeItem key={grade.id} grade={grade} />
+                        {shownEntries.map((entry) => (
+                            <OwnGradeItem key={entry.key} entry={entry} />
                         ))}
                     </ul>
                 </HistorySection>
