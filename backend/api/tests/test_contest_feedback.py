@@ -285,6 +285,45 @@ class OwnFeedbackTests(FeedbackTestCase):
         self.assertEqual(self.listed(self.ben.user, own=1), [about_ben.pk])
 
 
+class OwnFeedbackListTests(FeedbackTestCase):
+    """All feedback about the user, for their grades page."""
+
+    def own(self):
+        # A fresh user, without permissions cached from an earlier request.
+        user = User.objects.get(pk=self.anna.user_id)
+        self.client.force_authenticate(user)
+        return self.client.get(reverse("feedback-user"))
+
+    def test_gives_all_entries_about_the_user_with_their_event(self):
+        self.end_event()
+        mine = [self.entry().pk for _ in range(101)]
+        self.entry(referee=self.ben)
+        response = self.own()
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertCountEqual([entry["id"] for entry in response.data], mine)
+        self.assertEqual(response.data[0]["event"], self.day1.event_id)
+        self.assertIsNotNone(response.data[0]["event_start"])
+
+    def test_nothing_before_the_event_has_ended(self):
+        self.entry()
+        self.assertEqual(self.own().data, [])
+
+    def test_needs_a_login(self):
+        response = self.client_class().get(reverse("feedback-user"))
+        self.assertIn(response.status_code, (401, 403))
+
+    def test_queries_do_not_grow_with_the_entries(self):
+        self.end_event()
+        self.entry()
+        with CaptureQueriesContext(connection) as one:
+            self.own()
+        for author in (self.hanna, self.olga, self.hanna, self.olga):
+            self.entry(author)
+        with CaptureQueriesContext(connection) as many:
+            self.assertEqual(len(self.own().data), 5)
+        self.assertEqual(len(many), len(one))
+
+
 class ChangeFeedbackTests(FeedbackTestCase):
     def patch(self, entry, user=None, **data):
         if user is not None:

@@ -128,6 +128,8 @@
     "year": "Jahr",
     "anyYear": "Alle Jahre",
     "reset": "Filter zurücksetzen",
+    "noGrade": "Keine Bewertung erfasst",
+    "feedbackFor": "zu {{title}}",
     "noMatches": "Nichts passt zum Filter.",
     "count": "{{count}} von {{total}}"
   },

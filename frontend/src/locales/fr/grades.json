@@ -130,6 +130,8 @@
     "year": "Année",
     "anyYear": "Toutes les années",
     "reset": "Réinitialiser le filtre",
+    "noGrade": "Aucune évaluation saisie",
+    "feedbackFor": "pour {{title}}",
     "noMatches": "Aucun résultat pour ce filtre.",
     "count": "{{count}} sur {{total}}"
   },

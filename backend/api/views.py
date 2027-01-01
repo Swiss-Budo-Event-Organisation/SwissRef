@@ -2583,6 +2583,23 @@ class ContestFeedbackListView(generics.ListCreateAPIView):
         )
 
 
+class OwnFeedbackView(generics.ListAPIView):
+    """
+    All contest feedback about the logged-in referee that they may read, the
+    latest first. Not in pages, as it is shown with their grades.
+    """
+
+    serializer_class = ContestFeedbackSerializer
+    permission_classes = [IsAuthenticated]
+    pagination_class = None
+
+    def get_queryset(self) -> QuerySet:
+        """Give the readable entries about the user."""
+        return feedback.visible_feedback(self.request.user).filter(
+            referee__user=self.request.user
+        )
+
+
 class ContestFeedbackFormView(APIView):
     """
     What the feedback form needs for the `competition`: its event and start,

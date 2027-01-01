@@ -14,15 +14,15 @@ import { CRITERIA, deleteFeedback, FeedbackFilter, FeedbackType, listFeedback, r
 
 type EntryProps = {
     entry: FeedbackType;
-    showEvent: boolean;
+    /** The entry is about the user, who needn't be named. */
+    ownEntry: boolean;
     onDelete: () => void;
 };
 
 /** One entry: the referee, the contest, what was rated and the comment. */
-function Entry({ entry, showEvent, onDelete }: EntryProps) {
+function Entry({ entry, ownEntry, onDelete }: EntryProps) {
     const { t } = useTranslation(["feedback", "common"]);
     const contest = [
-        showEvent && entry.event_name,
         entry.mat !== null && `${t("mat")} ${entry.mat}`,
         entry.contest_number !== null && `${t("contestNumber")} ${entry.contest_number}`,
         entry.contest_label,
@@ -30,7 +30,7 @@ function Entry({ entry, showEvent, onDelete }: EntryProps) {
     const about = <span className="visually-hidden"> {t("about", { referee: entry.referee_name })}</span>;
     return (
         <li className="border-bottom py-2">
-            <h3 className="h6 mb-0">{entry.referee_name}</h3>
+            {!ownEntry && <h3 className="h6 mb-0">{entry.referee_name}</h3>}
             <p className="small text-body-secondary mb-1">
                 {[
                     ...contest,
@@ -72,27 +72,16 @@ function Entry({ entry, showEvent, onDelete }: EntryProps) {
     );
 }
 
-type Props = {
-    filter: FeedbackFilter;
-    /** Names the event of each entry, where the list spans several. */
-    showEvent?: boolean;
-    className?: string;
+type EntriesProps = {
+    entries: FeedbackType[];
+    ownEntry?: boolean;
 };
 
-/**
- * The contest feedback the user may read that matches the filter, in a card
- * that starts closed; shown once there is any.
- */
-function FeedbackList({ filter, showEvent = false, className = "mt-4" }: Props) {
+/** The entries one below the other, with the buttons to change them. */
+export function FeedbackEntries({ entries, ownEntry = false }: EntriesProps) {
     const { t } = useTranslation(["feedback", "common"]);
     const queryClient = useQueryClient();
     const { confirm, dialog } = useConfirm();
-    const query = useQuery({
-        queryKey: queryKeys.feedbackList(filter),
-        queryFn: ({ signal }) => listFeedback(filter, signal),
-        // Entries arrive from phones at any time.
-        staleTime: 0,
-    });
     const remove = useMutation({
         mutationFn: deleteFeedback,
         onSuccess: () => {
@@ -111,25 +100,50 @@ function FeedbackList({ filter, showEvent = false, className = "mt-4" }: Props) 
         if (sure) remove.mutate(entry.id);
     }
 
+    return (
+        <>
+            <ul className="list-unstyled mb-0">
+                {entries.map((entry) => (
+                    <Entry key={entry.id} entry={entry} ownEntry={ownEntry} onDelete={() => askToDelete(entry)} />
+                ))}
+            </ul>
+            {dialog}
+        </>
+    );
+}
+
+type Props = {
+    filter: FeedbackFilter;
+    className?: string;
+};
+
+/**
+ * The contest feedback the user may read that matches the filter, in a card
+ * that starts closed; shown once there is any.
+ */
+function FeedbackList({ filter, className = "mt-4" }: Props) {
+    const { t } = useTranslation("feedback");
+    const query = useQuery({
+        queryKey: queryKeys.feedbackList(filter),
+        queryFn: ({ signal }) => listFeedback(filter, signal),
+        // Entries arrive from phones at any time.
+        staleTime: 0,
+    });
+
     if (query.isPending) return <LoadingIndicator size="md" />;
     if (query.isError) {
         return <LoadError className={className} message={t("listFailed")} onRetry={() => query.refetch()} />;
     }
     const { count, results } = query.data;
-    if (count === 0) return dialog;
+    if (count === 0) return null;
     return (
         <div className={className}>
             <CollapsibleCard title={`${t("title")} (${count})`}>
-                <ul className="list-unstyled mb-0">
-                    {results.map((entry) => (
-                        <Entry key={entry.id} entry={entry} showEvent={showEvent} onDelete={() => askToDelete(entry)} />
-                    ))}
-                </ul>
+                <FeedbackEntries entries={results} />
                 {count > results.length && (
                     <p className="small text-body-secondary mt-2 mb-0">{t("latestOnly", { shown: results.length })}</p>
                 )}
             </CollapsibleCard>
-            {dialog}
         </div>
     );
 }

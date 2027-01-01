@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import api, { getRequest } from "../../../lib/api";
 import { ExamType } from "../../../lib/types";
+import { FeedbackType } from "../../Feedback/utils/Feedback";
 import { expectNoAxeViolations } from "../../../test/axe";
 import { renderWithProviders } from "../../../test/utils";
 import { grade } from "../test/fixtures";
@@ -22,6 +23,34 @@ function exam(overrides: Partial<ExamType> = {}): ExamType {
     return { id: 1, candidate: 8, license: 1, date: "2029-05-01", passed: true, ...overrides };
 }
 
+function given(overrides: Partial<FeedbackType> = {}): FeedbackType {
+    return {
+        id: 1,
+        competition: 3,
+        event: 1,
+        event_name: "Swiss Open",
+        event_start: "2030-12-01T09:00",
+        referee: 8,
+        referee_name: "Anna Arm",
+        author_name: "Olga Observer",
+        mat: 1,
+        contest_number: null,
+        contest_label: "",
+        comment: "",
+        score: 6,
+        penalty: null,
+        positioning: null,
+        voice: null,
+        gestures: null,
+        teamwork: null,
+        overall: null,
+        created: "2030-12-01T11:00",
+        can_edit: false,
+        can_delete: false,
+        ...overrides,
+    };
+}
+
 let responses: Record<string, unknown>;
 
 beforeEach(() => {
@@ -29,6 +58,7 @@ beforeEach(() => {
     responses = {
         "/api/examinations/user/": [],
         "/api/grades/user/": [],
+        "/api/feedback/user/": [],
         "/api/licenses/": LICENSES,
     };
     (getRequest as Mock).mockImplementation(async (url: string) => {
@@ -285,6 +315,82 @@ describe("GradesHistory", () => {
             expect(grades()).toEqual(["Zürich Cup", "Swiss Open"]);
             expect(exams()).toHaveLength(2);
             expect(screen.getByLabelText("Year")).toHaveValue("");
+        });
+    });
+
+    describe("contest feedback", () => {
+        beforeEach(() => {
+            responses["/api/grades/user/"] = [grade()];
+            responses["/api/feedback/user/"] = [
+                given({ id: 1, comment: "Calm and clear." }),
+                given({ id: 2, contest_number: 12 }),
+                given({ id: 3, event: 2, event_name: "Bern Cup", event_start: "2029-03-04T09:00" }),
+            ];
+        });
+
+        async function entries() {
+            return (await section("Grades").findAllByRole("link")).map((link) => link.closest("li")!);
+        }
+
+        it("shows it under the grade of its event, closed until opened", async () => {
+            renderHistory();
+            const [atGraded] = await entries();
+            expect(atGraded).toHaveTextContent("Swiss Open");
+            expect(atGraded).toHaveTextContent("Grade 8.50");
+            expect(atGraded).not.toHaveTextContent("Calm and clear.");
+            expect(atGraded).not.toHaveTextContent("No grade given");
+
+            const toggle = within(atGraded).getByRole("button", { name: /^Contest feedback \(2\) ?for Swiss Open$/ });
+            expect(toggle).toHaveAttribute("aria-expanded", "false");
+            await userEvent.click(toggle);
+
+            expect(toggle).toHaveAttribute("aria-expanded", "true");
+            expect(atGraded).toHaveTextContent("Calm and clear.");
+            expect(atGraded).toHaveTextContent("Contest number 12");
+            await expectNoAxeViolations();
+        });
+
+        it("shows an event without a grade as such", async () => {
+            renderHistory();
+            const [, ungraded] = await entries();
+            expect(ungraded).toHaveTextContent("Bern Cup4 Mar 2029No grade given");
+            expect(ungraded).not.toHaveTextContent("8.50");
+            expect(
+                within(ungraded).getByRole("button", { name: /^Contest feedback \(1\) ?for Bern Cup$/ }),
+            ).toBeInTheDocument();
+            expect(section("Grades").getByText("2 of 2")).toBeInTheDocument();
+        });
+
+        it("does not say there are no grades when there is only feedback", async () => {
+            responses["/api/grades/user/"] = [];
+            renderHistory();
+            expect(await entries()).toHaveLength(2);
+            expect(screen.queryByText("No grades yet.")).not.toBeInTheDocument();
+        });
+
+        it("searches the feedback and filters it by year and kind", async () => {
+            const user = userEvent.setup();
+            renderHistory();
+            await entries();
+
+            await user.type(screen.getByLabelText("Search"), "calm");
+            expect(grades()).toEqual(["Swiss Open"]);
+            await user.clear(screen.getByLabelText("Search"));
+            await user.selectOptions(screen.getByLabelText("Year"), "2029");
+            expect(grades()).toEqual(["Bern Cup"]);
+            await user.selectOptions(screen.getByLabelText("Show"), "exams");
+            expect(screen.queryByRole("button", { name: /Contest feedback/ })).not.toBeInTheDocument();
+        });
+
+        it("keeps the grades and offers to try again when it could not be loaded", async () => {
+            responses["/api/feedback/user/"] = new Error("Network Error");
+            renderHistory();
+            expect(await screen.findByText("The contest feedback could not be loaded.")).toBeInTheDocument();
+            expect(grades()).toEqual(["Swiss Open"]);
+
+            responses["/api/feedback/user/"] = [given()];
+            await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+            expect(await screen.findByRole("button", { name: /^Contest feedback \(1\)/ })).toBeInTheDocument();
         });
     });
 });
