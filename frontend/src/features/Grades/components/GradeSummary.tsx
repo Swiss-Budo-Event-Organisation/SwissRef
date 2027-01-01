@@ -32,10 +32,8 @@ function GradeSummary({ grade, title, heading, showDate = false, actions, stacke
     const { t } = useTranslation(["grades", "common"]);
     const [editing, setEditing] = useState<NoteField | null>(null);
     const edit = onEdit ?? setEditing;
-    const meta = [
-        showDate && grade.event_start ? formatDate(new Date(grade.event_start)) : null,
-        grade.entered_by_name ? t("grade.enteredBy", { name: grade.entered_by_name }) : null,
-    ].filter(Boolean);
+    const date = showDate && grade.event_start ? formatDate(new Date(grade.event_start)) : null;
+    const enteredBy = grade.entered_by_name ? t("grade.enteredBy", { name: grade.entered_by_name }) : null;
     const notes = (Object.keys(NOTES) as NoteField[]).filter(
         (field) => (grade[field] ?? "") !== "" || editable(grade, field),
     );
@@ -45,9 +43,13 @@ function GradeSummary({ grade, title, heading, showDate = false, actions, stacke
         <>
             <div className="d-flex align-items-baseline column-gap-3">
                 <div className="me-auto text-break">
-                    {heading}
-                    {meta.length > 0 && (
-                        <span className={`text-body-secondary small${heading ? " ms-2" : ""}`}>{meta.join(" · ")}</span>
+                    {heading && <span className="me-1">{heading}</span>}{" "}
+                    {(date || enteredBy) && (
+                        <span className="text-body-secondary small">
+                            {date && <span className="text-nowrap">{date}</span>}
+                            {date && enteredBy && " · "}
+                            {enteredBy}
+                        </span>
                     )}
                 </div>
                 {grade.grade !== null && (

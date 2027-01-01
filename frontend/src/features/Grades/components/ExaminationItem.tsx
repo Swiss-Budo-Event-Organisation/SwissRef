@@ -14,15 +14,16 @@ function ExaminationItem({ exam }: { exam: ExamType }) {
     if (licenseQuery.isLoading) return <LoadingIndicator center={false}></LoadingIndicator>;
     const name = license(exam.license, licenseQuery.data);
     const date = exam.date ? formatDate(exam.date) : "–";
+    const dateInBrackets = <span className="text-nowrap">({date})</span>;
     const summary = exam.passed ? (
         <>
-            {name} ({date}) <i className="bi bi-check text-success" aria-hidden="true" />
+            {name} {dateInBrackets} <i className="bi bi-check text-success" aria-hidden="true" />
             <span className="visually-hidden">{t("exams.passedSuffix")}</span>
         </>
     ) : (
         <>
             <span className="text-body-secondary">
-                {name} ({date})
+                {name} {dateInBrackets}
             </span>{" "}
             <i className="bi bi-x text-danger" aria-hidden="true" />
             <span className="visually-hidden">{t("exams.failedSuffix")}</span>

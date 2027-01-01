@@ -145,6 +145,25 @@ describe("GradesHistory", () => {
         expect(router.state.location.pathname).toBe("/events/1");
     });
 
+    it("keeps each date in one piece, so that the name beside it wraps instead", async () => {
+        responses["/api/grades/user/"] = [grade()];
+        responses["/api/feedback/user/"] = [
+            given({ event: 2, event_name: "Bern Cup", event_start: "2029-11-03T09:00" }),
+        ];
+        responses["/api/examinations/user/"] = [exam()];
+        renderHistory();
+
+        const dates = [
+            await section("Grades").findByText("1 Dec 2030"),
+            section("Grades").getByText("3 Nov 2029"),
+            await section("Examinations").findByText("(1 May 2029)"),
+        ];
+        await userEvent.click(section("Grades").getByRole("button", { name: /Contest feedback/ }));
+        dates.push(section("Grades").getByText(/^1 Dec 2030, /));
+
+        for (const date of dates) expect(date).toHaveClass("text-nowrap");
+    });
+
     it("shows the notes read only, the personal note next to the note from the head referee", async () => {
         responses["/api/grades/user/"] = [
             grade({
@@ -353,7 +372,7 @@ describe("GradesHistory", () => {
         it("shows an event without a grade as such", async () => {
             renderHistory();
             const [, ungraded] = await entries();
-            expect(ungraded).toHaveTextContent("Bern Cup4 Mar 2029No grade given");
+            expect(ungraded).toHaveTextContent("Bern Cup 4 Mar 2029No grade given");
             expect(ungraded).not.toHaveTextContent("8.50");
             expect(
                 within(ungraded).getByRole("button", { name: /^Contest feedback \(1\) ?for Bern Cup$/ }),

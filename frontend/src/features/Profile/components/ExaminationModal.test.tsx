@@ -100,7 +100,7 @@ describe("ExaminationModal", () => {
         // The linked grade, laid out as in the other grade lists.
         const linked = within(await within(dialog).findByRole("region", { name: "Linked grade" }));
         expect(linked.getByRole("link", { name: "Swiss Open" })).toHaveAttribute("href", "/events/1");
-        expect(linked.getByText("1 Dec 2030 · Entered by Hanna Head")).toBeInTheDocument();
+        expect(linked.getByText("1 Dec 2030").parentElement).toHaveTextContent("1 Dec 2030 · Entered by Hanna Head");
         expect(linked.getByText("5.50")).toBeInTheDocument();
         expect(linked.getByText("Counts for the exam: Regional")).toBeInTheDocument();
         expect(linked.getByText("Well done")).toBeInTheDocument();
