@@ -87,6 +87,7 @@
     "shopInvoices": "Rechnungen"
   },
   "titles": {
+    "contestFeedback": "Kampf-Feedback",
     "assignment": "Kampfrichter zuteilen",
     "assignmentOverview": "Aufgebote der Wettkämpfe",
     "assignmentGrid": "Kampfrichter zu Wettkämpfen zuteilen",

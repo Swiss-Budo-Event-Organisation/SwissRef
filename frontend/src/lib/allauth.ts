@@ -12,6 +12,7 @@
  * answers: a 401 is how allauth asks for the next step (see pendingFlow
  * and needsReauthentication).
  */
+import { clearFeedback } from "../features/Feedback/utils/OutboxStorage";
 import axios from "axios";
 import i18n, { currentLanguage } from "../i18n";
 import { ALLAUTH_URL, clearTokens, setTokens, validToken } from "./auth";
@@ -178,6 +179,7 @@ export async function logout() {
         await call("delete", "/auth/session");
     } finally {
         sessionToken = null;
+        clearFeedback();
         clearTokens();
     }
 }

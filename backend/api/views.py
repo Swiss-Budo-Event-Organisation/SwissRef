@@ -2523,23 +2523,22 @@ class ContestFeedbackListView(generics.ListCreateAPIView):
         )
 
 
-class ContestFeedbackRefereesView(generics.ListAPIView):
+class ContestFeedbackFormView(APIView):
     """
-    The referees the user may give feedback on at the `competition`, for
-    the feedback form.
+    What the feedback form needs for the `competition`: its event and start,
+    and the referees the user may give feedback on.
     """
 
-    serializer_class = RefereeOptionSerializer
     permission_classes = [IsAuthenticated]
 
-    def get_queryset(self) -> QuerySet:
-        """Give the referees of the competition.
+    def get(self, request: Request) -> Response:
+        """Give the competition and its referees.
 
         Raises:
             Http404: If there is no such competition.
             PermissionDenied: If the user may not give feedback at the event.
         """
-        value = self.request.query_params.get("competition", "")
+        value = request.query_params.get("competition", "")
         if not value.isdecimal():
             raise Http404
         competition = get_object_or_404(
@@ -2548,9 +2547,18 @@ class ContestFeedbackRefereesView(generics.ListAPIView):
             ),
             pk=value,
         )
-        if not feedback.may_give_feedback(self.request.user, competition.event):
+        if not feedback.may_give_feedback(request.user, competition.event):
             raise PermissionDenied(_("You may not give feedback at this event."))
-        return feedback.assessable_referees(competition, self.request.user)
+        referees = feedback.assessable_referees(competition, request.user)
+        return Response(
+            {
+                "competition": competition.pk,
+                "event": competition.event_id,
+                "event_name": competition.event.name,
+                "start": competition.start,
+                "referees": RefereeOptionSerializer(referees, many=True).data,
+            }
+        )
 
 
 class ContestFeedbackDetailView(generics.RetrieveUpdateDestroyAPIView):

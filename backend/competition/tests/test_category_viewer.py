@@ -186,6 +186,17 @@ class TestViewerLimits(ViewerTestCase):
 
         self.assertEqual(self.client.get(self.url("attendance", day)).status_code, 403)
 
+    def test_no_contest_feedback(self):
+        self.invite(self.day, self.application, sent=timezone.now())
+        self.client.force_authenticate(self.viewer)
+
+        data = self.client.get(f"/api/events/{self.event.pk}/").data
+
+        for competition in data["competitions"]:
+            self.assertFalse(competition["can_give_feedback"])
+        response = self.client.get(f"/api/feedback/form/?competition={self.day.pk}")
+        self.assertEqual(response.status_code, 403)
+
     def test_changes_nothing(self):
         event = f"/api/events/{self.event.pk}"
         application = f"{event}/applications/{self.application.pk}/"

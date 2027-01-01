@@ -59,6 +59,7 @@ export const queryKeys = {
 
     // Competitions.
     invitation: (competition: number) => ["competition", competition, "invitation"] as const,
+    feedbackForm: (competition: number) => ["competition", competition, "feedback"] as const,
     attendance: (competition: number) => ["competition", competition, "attendance"] as const,
 
     // The shop's catalogue: the items, their categories and the VAT rates.

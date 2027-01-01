@@ -1,6 +1,6 @@
 import { ReactNode, useContext, useEffect } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { validToken } from "../lib/auth";
+import { getUser, validToken } from "../lib/auth";
 import LoadingIndicator from "./LoadingIndicator";
 import { UserContext } from "../layouts/UserContext";
 import { useProfileQuery } from "../features/Profile/hooks/useUserQueries";
@@ -26,7 +26,8 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
         // Logged out once the refresh token has expired or was revoked.
         validToken()
             .then((token) => {
-                if (!token) setUser({ id: undefined, isAuthenticated: false });
+                // Without network there is no token, but the user stays logged in.
+                if (!token && getUser() === undefined) setUser({ id: undefined, isAuthenticated: false });
             })
             .catch(() => setUser({ id: undefined, isAuthenticated: false }));
     }, [setUser]);

@@ -10,6 +10,7 @@ import { getUser } from "../lib/auth";
 import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
 import LoadingIndicator from "../components/LoadingIndicator";
+import { useSendFeedback } from "../features/Feedback/hooks/useSendFeedback";
 
 /** The theme kept in this browser, or the system's; it is kept from now on. */
 function initialTheme(): ThemeLiteral {
@@ -25,6 +26,7 @@ function MainLayout() {
     const id = getUser();
     const [user, setUserState] = useState<UserType>({ id, isAuthenticated: id !== undefined });
     const queryClient = useQueryClient();
+    useSendFeedback(user.id);
     const [theme, setThemeState] = useState<ThemeLiteral>(initialTheme);
     // Before the browser paints, so the page never shows in the other theme.
     useLayoutEffect(() => {

@@ -373,6 +373,15 @@ describe("CompetitionDetail for observers", () => {
     });
 });
 
+describe("CompetitionDetail for those who give feedback", () => {
+    it("links to the contest feedback", async () => {
+        const day = makeCompetition({ can_give_feedback: true });
+        renderAt(<CompetitionDetail competition={day} />, "/events/1");
+        const link = await screen.findByRole("link", { name: /^Contest feedback/ });
+        expect(link).toHaveAttribute("href", "/competitions/3/feedback");
+    });
+});
+
 describe("EventApplications", () => {
     it("asks before declining an application", async () => {
         (api.patch as Mock).mockResolvedValue({ data: {} });

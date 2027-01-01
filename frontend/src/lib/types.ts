@@ -101,6 +101,7 @@ export type CompetitionType = {
     can_confirm_attendance?: boolean;
     /** Whether the user may open the attendance to enter grades (observers, also those who confirm it). */
     can_enter_grades?: boolean;
+    can_give_feedback?: boolean;
     /** Whether an invitation was sent; observers are checked against the categories only then. */
     invitation_sent?: boolean;
     /** The user's own application for the competition, if any. */

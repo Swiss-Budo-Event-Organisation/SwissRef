@@ -163,6 +163,16 @@ function CompetitionDetail({ competition, event }: Props) {
                                     <span className="visually-hidden"> {t("competition.forDay", { day })}</span>
                                 </Link>
                             )}
+                            {competition.can_give_feedback && (
+                                <Link
+                                    to={`/competitions/${competition.id}/feedback`}
+                                    className="btn btn-outline-primary"
+                                >
+                                    <i className="bi bi-chat-square-text" aria-hidden="true" />{" "}
+                                    {t("common:titles.contestFeedback")}
+                                    <span className="visually-hidden"> {t("competition.forDay", { day })}</span>
+                                </Link>
+                            )}
                         </div>
                     </Card.Body>
                 </Card>
