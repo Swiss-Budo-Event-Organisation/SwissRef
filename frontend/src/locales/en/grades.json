@@ -177,5 +177,10 @@
       "dateBefore": "Until",
       "reset": "Reset filter"
     }
+  },
+  "readOnly": {
+    "note": "You can view the attendance, but not change it.",
+    "notRecorded": "Not recorded",
+    "none": "There are no referees on the attendance list."
   }
 }

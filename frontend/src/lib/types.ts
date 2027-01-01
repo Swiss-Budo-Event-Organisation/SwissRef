@@ -90,6 +90,9 @@ export type CompetitionType = {
     apply_blocked?: "permission" | "category" | "license" | null;
     /** Whether the user may prepare the invitation (its invitor, staff). */
     can_invite?: boolean;
+    /** Viewers of a category read the invitation and, once started, the attendance. */
+    can_view_invitation?: boolean;
+    can_view_attendance?: boolean;
     /** Whether the user may confirm the attendance (admins and head referees of the event, staff). */
     can_confirm_attendance?: boolean;
     /** Whether the user may open the attendance to enter grades (observers, also those who confirm it). */

@@ -11,6 +11,7 @@ from django.db.models import Prefetch
 from django.db.models import Q
 from django.db.models import QuerySet
 from django.http import HttpRequest
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 from rest_framework.validators import UniqueTogetherValidator
@@ -22,8 +23,10 @@ from competition import expenses
 from competition import grades
 from competition.applications import ApplyBlocks
 from competition.assignment import MAX_GRID_COMPETITIONS
+from competition.backends import can_view_applications
 from competition.backends import event_categories
 from competition.backends import has_event_perm
+from competition.backends import is_category_viewer
 from competition.backends import with_category_roles
 from competition.conflicts import InvitationConflicts
 from competition.conflicts import overlapping_appointments
@@ -520,6 +523,8 @@ class CompetitionSerializer(serializers.ModelSerializer):
     can_invite = serializers.SerializerMethodField()
     can_confirm_attendance = serializers.SerializerMethodField()
     can_enter_grades = serializers.SerializerMethodField()
+    can_view_invitation = serializers.SerializerMethodField()
+    can_view_attendance = serializers.SerializerMethodField()
     invitation_sent = serializers.SerializerMethodField()
     own_application = serializers.SerializerMethodField()
 
@@ -548,6 +553,8 @@ class CompetitionSerializer(serializers.ModelSerializer):
             "can_invite",
             "can_confirm_attendance",
             "can_enter_grades",
+            "can_view_invitation",
+            "can_view_attendance",
             "invitation_sent",
             "own_application",
         ]
@@ -605,6 +612,28 @@ class CompetitionSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         return request is not None and grades.can_open_attendance(
             request.user, competition
+        )
+
+    def get_can_view_invitation(self, competition: Competition) -> bool:
+        """Whether the requesting user may read the invitation as a viewer."""
+        request = self.context.get("request")
+        if request is None:
+            return False
+        # Once for the event, not for each of its days.
+        viewed = self.context.setdefault("viewed_events", {})
+        if competition.event_id not in viewed:
+            viewed[competition.event_id] = is_category_viewer(
+                request.user, competition.event
+            )
+        return viewed[competition.event_id]
+
+    def get_can_view_attendance(self, competition: Competition) -> bool:
+        """Whether the requesting user may read the attendance as a viewer.
+
+        It is possible once the competition has started.
+        """
+        return competition.start <= timezone.now() and self.get_can_view_invitation(
+            competition
         )
 
     def get_invitation_sent(self, competition: Competition) -> bool:
@@ -773,7 +802,7 @@ class EventSerializer(serializers.ModelSerializer):
     def get_in_my_categories(self, event: Event) -> bool:
         """Tell whether the user is in a group of one of the event's categories.
 
-        That is the member, admin or observer group.
+        That is the member, admin, observer or viewer group.
 
         Lists annotate it (see with_category_roles).
         """
@@ -785,12 +814,16 @@ class EventSerializer(serializers.ModelSerializer):
                 event.user_member_category
                 or event.user_admins_category
                 or event.user_observes_category
+                or event.user_views_category
             )
         groups = request.user.groups.all()
         return (
             event_categories(event)
             .filter(
-                Q(members__in=groups) | Q(admins__in=groups) | Q(observers__in=groups)
+                Q(members__in=groups)
+                | Q(admins__in=groups)
+                | Q(observers__in=groups)
+                | Q(viewers__in=groups)
             )
             .exists()
         )
@@ -802,9 +835,10 @@ class EventSerializer(serializers.ModelSerializer):
     def get_can_view_details(self, event: Event) -> bool:
         """Tell whether the requesting user may see all details of the event.
 
-        That includes its applications (observers, admins and staff).
+        That includes its applications (observers, viewers, admins and staff).
         """
-        return self._user_may("competition.view_event", event)
+        request = self.context.get("request")
+        return request is not None and can_view_applications(request.user, event)
 
     def get_own_accommodation_request(self, event: Event) -> dict | None:
         """Give the requesting user's accommodation request for the event, if any."""

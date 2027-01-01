@@ -94,7 +94,7 @@ function CompetitionDay({ competition, applications, total, search, lookups }: D
                             {name}
                         </Badge>
                     ))}
-                    {competition.can_invite && (
+                    {(competition.can_invite || competition.can_view_invitation) && (
                         <Link
                             to={`/competitions/${competition.id}/invitation`}
                             className="btn btn-outline-primary ms-2"

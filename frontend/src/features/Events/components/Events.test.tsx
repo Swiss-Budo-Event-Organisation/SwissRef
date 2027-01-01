@@ -84,6 +84,17 @@ function renderAt(element: ReactNode, path = "/events/new") {
 }
 
 describe("CompetitionDetail", () => {
+    it("links viewers to the invitation and the attendance", async () => {
+        const viewed = { ...competition, can_view_invitation: true, can_view_attendance: true };
+        renderAt(<CompetitionDetail competition={viewed} />, "/events/1");
+
+        expect(await screen.findByRole("link", { name: /^Invitation/ })).toHaveAttribute(
+            "href",
+            "/competitions/3/invitation",
+        );
+        expect(screen.getByRole("link", { name: /^Attendance/ })).toHaveAttribute("href", "/competitions/3/attendance");
+    });
+
     it("shows the application as busy and can't send it twice", async () => {
         let fail: (error: unknown) => void = () => {};
         (api.post as Mock).mockReturnValue(new Promise((_resolve, reject) => (fail = reject)));

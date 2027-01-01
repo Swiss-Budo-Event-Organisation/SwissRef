@@ -131,5 +131,12 @@
   "travel": {
     "count": "Travel groups",
     "help": "Number of carpools (G1, G2, …); assign each referee below."
+  },
+  "readOnly": {
+    "note": "You can view this invitation, but not change it.",
+    "draft": "Draft, not sent",
+    "sent": "Sent on {{date}}",
+    "none": "There is no invitation yet.",
+    "referees": "Invited referees"
   }
 }

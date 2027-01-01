@@ -177,5 +177,10 @@
       "dateBefore": "Bis",
       "reset": "Filter zurücksetzen"
     }
+  },
+  "readOnly": {
+    "note": "Du kannst die Anwesenheit ansehen, aber nicht ändern.",
+    "notRecorded": "Nicht erfasst",
+    "none": "Die Anwesenheitsliste ist leer."
   }
 }

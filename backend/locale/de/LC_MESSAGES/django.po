@@ -909,6 +909,9 @@ msgstr "Admin-Gruppe"
 msgid "Observer group"
 msgstr "Beobachtergruppe"
 
+msgid "Viewer group"
+msgstr "Lesegruppe"
+
 msgid "Competition category"
 msgstr "Wettkampfkategorie"
 

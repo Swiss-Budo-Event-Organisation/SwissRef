@@ -100,6 +100,13 @@ export type AttendanceOverviewType = {
     removed_grades?: string[];
 };
 
+/** The attendance as a viewer of the category reads it. */
+export type ReadOnlyAttendanceType = {
+    read_only: true;
+    competition: Pick<AttendanceOverviewType["competition"], "id" | "event" | "event_name" | "start">;
+    referees: { application: number; name: string; role_display: string; attendance: Attendance | null }[];
+};
+
 export const EXAM_CANDIDATE = "exam_candidate";
 export const MIN_GRADE = 1;
 export const MAX_GRADE = 10;
@@ -128,7 +135,10 @@ export function attendanceUrl(competition: number) {
     return `/api/competition/${competition}/attendance/`;
 }
 
-export async function getAttendance(competition: number, signal: AbortSignal): Promise<AttendanceOverviewType> {
+export async function getAttendance(
+    competition: number,
+    signal: AbortSignal,
+): Promise<AttendanceOverviewType | ReadOnlyAttendanceType> {
     return getRequest(attendanceUrl(competition), signal);
 }
 

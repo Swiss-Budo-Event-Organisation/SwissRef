@@ -14,8 +14,12 @@ import { InvitationOverviewType, InvitationPayload } from "../../utils/Invitatio
 import { errorMessages } from "../../../../lib/errors";
 import InvitationContent from "./InvitationContent";
 import BookingList from "../../../Events/components/BookingList";
+import InvitationReadOnly from "./InvitationReadOnly";
 
-/** Prepare, save and send the invitation of a competition, for its invitor. */
+/**
+ * Prepare, save and send the invitation of a competition, for its invitor.
+ * Viewers of its categories only read it.
+ */
 function InvitationView({ pk }: { pk: number }) {
     const { t } = useTranslation(["invitations", "common", "grades"]);
     const query = useInvitationQuery(pk);
@@ -35,19 +39,23 @@ function InvitationView({ pk }: { pk: number }) {
     const title = t("common:titles.invitation");
     return (
         <QueryStatus query={query} title={title} loadError={t("view.loadFailed")} forbidden={t("view.forbidden")}>
-            {(data) => (
-                <QueryStatus query={referees} title={title} loadError={t("view.refereesFailed")}>
-                    {(options) => (
-                        <InvitationPage
-                            data={data}
-                            referees={options}
-                            email={email}
-                            onCopyEmail={copyEmail}
-                            onShowEmail={setEmail}
-                        />
-                    )}
-                </QueryStatus>
-            )}
+            {(data) =>
+                "read_only" in data ? (
+                    <InvitationReadOnly data={data} />
+                ) : (
+                    <QueryStatus query={referees} title={title} loadError={t("view.refereesFailed")}>
+                        {(options) => (
+                            <InvitationPage
+                                data={data}
+                                referees={options}
+                                email={email}
+                                onCopyEmail={copyEmail}
+                                onShowEmail={setEmail}
+                            />
+                        )}
+                    </QueryStatus>
+                )
+            }
         </QueryStatus>
     );
 }

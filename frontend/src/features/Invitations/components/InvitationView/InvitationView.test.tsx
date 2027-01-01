@@ -551,3 +551,30 @@ describe("InvitationView", () => {
         });
     });
 });
+
+describe("the invitation for viewers", () => {
+    it("shows the draft and the sent invitation without any form", async () => {
+        const text = {
+            message: "Welcome",
+            modified: "2030-10-03T10:00:00+02:00",
+            groups: [{ role: "referee", label: "Referees", referees: ["Jane Roe"] }],
+        };
+        (getRequest as Mock).mockImplementation(async (url: string) =>
+            url === "/api/competition/3/invitation/"
+                ? {
+                      read_only: true,
+                      competition: invitation.competition,
+                      draft: { ...text, subject: "Update", sent: null },
+                      last_sent: { ...text, subject: "First", sent: "2030-10-02T10:00:00+02:00" },
+                  }
+                : [],
+        );
+        const { container } = renderWithProviders(<InvitationView pk={3} />);
+
+        expect(await screen.findByRole("region", { name: "Draft, not sent" })).toHaveTextContent("Update");
+        expect(screen.getByRole("region", { name: /^Sent on / })).toHaveTextContent("First");
+        expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /send|save/i })).not.toBeInTheDocument();
+        await expectNoAxeViolations(container);
+    });
+});

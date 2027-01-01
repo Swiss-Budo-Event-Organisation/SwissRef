@@ -64,6 +64,8 @@ from competition import grades
 from competition import mailing
 from competition.application_search import search_applications
 from competition.applications import check_application
+from competition.backends import can_view_applications
+from competition.backends import is_category_viewer
 from competition.conflicts import overlapping_appointments
 from competition.event_search import search_events
 from competition.feedback_serializers import ContestFeedbackSerializer
@@ -73,6 +75,7 @@ from competition.invitations import current_invitation
 from competition.invitations import email_text
 from competition.invitations import invitation_email_text
 from competition.invitations import invitation_overview
+from competition.invitations import invitation_read_only
 from competition.invitations import missing_emails
 from competition.invitations import received_invitation
 from competition.invitations import save_invitation
@@ -574,8 +577,8 @@ class SearchEventsView(generics.ListAPIView):
 class EventApplicationsView(generics.ListCreateAPIView):
     """
     All applications for the competitions of an event, by competition, status
-    (furthest along first) and date. Observers, admins and staff may list
-    them. Those who may edit the event may also add an application for any
+    (furthest along first) and date. Observers, viewers, admins and staff
+    may list them. Those who may edit the event may also add an application for any
     referee, bypassing the registration, license and membership checks.
     """
 
@@ -596,7 +599,7 @@ class EventApplicationsView(generics.ListCreateAPIView):
         """
         event = get_object_or_404(Event, pk=self.kwargs["pk"])
         if self.request.method in SAFE_METHODS:
-            if not self.request.user.has_perm("competition.view_event", event):
+            if not can_view_applications(self.request.user, event):
                 raise PermissionDenied(detail=_("You may not view this event."))
         elif not self.request.user.has_perm("competition.change_event", event):
             raise PermissionDenied(detail=CanChangeEvent.message)
@@ -997,9 +1000,14 @@ class CancelOwnApplicationView(APIView):
         )
 
 
+NOT_INVITOR = _("Only the invitor of the competition may invite referees.")
+
+
 class CompetitionInvitationView(APIView):
     """
-    The invitation of a competition, for its invitor and staff members.
+    The invitation of a competition, for its invitor and staff members. The
+    viewers of its categories may read the draft and the invitation sent last,
+    and nothing else.
 
     GET returns the draft (or the invitation sent last as starting point)
     with all applications. PUT saves the draft: selected applications become
@@ -1015,6 +1023,19 @@ class CompetitionInvitationView(APIView):
     send = False
     email = True
 
+    def find_competition(self) -> Competition:
+        """Find the competition of the URL.
+
+        Returns:
+            The competition.
+        """
+        return get_object_or_404(
+            Competition.objects.select_related(
+                "event__location", "desired_level", "minimum_level"
+            ),
+            pk=self.kwargs["pk"],
+        )
+
     def get_competition(self) -> Competition:
         """Find the competition of the URL, if the user may invite for it.
 
@@ -1024,21 +1045,23 @@ class CompetitionInvitationView(APIView):
         Raises:
             PermissionDenied: If the user is not its invitor.
         """
-        competition = get_object_or_404(
-            Competition.objects.select_related(
-                "event__location", "desired_level", "minimum_level"
-            ),
-            pk=self.kwargs["pk"],
-        )
+        competition = self.find_competition()
         if not can_invite(self.request.user, competition):
-            raise PermissionDenied(
-                detail=_("Only the invitor of the competition may invite referees.")
-            )
+            raise PermissionDenied(detail=NOT_INVITOR)
         return competition
 
     def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        """Show the invitation form of the competition."""
-        return Response(invitation_overview(self.get_competition(), request.user))
+        """Show the invitation form, or for viewers the invitation to read.
+
+        Raises:
+            PermissionDenied: If the user is neither.
+        """
+        competition = self.find_competition()
+        if can_invite(request.user, competition):
+            return Response(invitation_overview(competition, request.user))
+        if is_category_viewer(request.user, competition.event):
+            return Response(invitation_read_only(competition))
+        raise PermissionDenied(detail=NOT_INVITOR)
 
     def save(self, request: Request, competition: Competition) -> Invitation:
         """Validate and save the invitation form.
@@ -2125,7 +2148,10 @@ class CanConfirmAttendance(BasePermission):
     ) -> bool:
         """Allow opening the attendance to read and confirming it to change."""
         if request.method in SAFE_METHODS:
-            return grades.can_open_attendance(request.user, obj)
+            return grades.can_open_attendance(request.user, obj) or (
+                obj.start <= timezone.now()
+                and is_category_viewer(request.user, obj.event)
+            )
         return grades.can_confirm_attendance(request.user, obj)
 
 
@@ -2134,7 +2160,8 @@ class CompetitionAttendanceView(APIView):
     Step 1 of confirming the attendance at a competition (see
     competition.attendance). GET lists the referees invited in the
     invitation sent last and those added, by surname, with their grades
-    and exams; both steps use it. PUT saves who attended, who didn't show
+    and exams; both steps use it. Viewers of the categories get only the
+    names, roles and attendance. PUT saves who attended, who didn't show
     up and whose invitation is cancelled, and adds referees as attended.
     The response names the referees whose grade or exam was removed.
     """
@@ -2156,9 +2183,10 @@ class CompetitionAttendanceView(APIView):
 
     def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Show the attendance of the competition."""
-        return Response(
-            attendance.attendance_overview(self.get_competition(), request.user)
-        )
+        competition = self.get_competition()
+        if not grades.can_open_attendance(request.user, competition):
+            return Response(attendance.attendance_read_only(competition))
+        return Response(attendance.attendance_overview(competition, request.user))
 
     def put(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Save the attendance of the competition.
