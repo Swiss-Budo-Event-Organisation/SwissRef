@@ -22,6 +22,8 @@ export default tseslint.config(
         rules: {
             ...reactHooks.configs.recommended.rules,
             "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+            // The comma operator keeps only its last value, which once dropped routes silently.
+            "no-sequences": ["error", { allowInParentheses: false }],
         },
     },
     // Accessibility of the JSX: labels, roles, alt texts, keyboard access.

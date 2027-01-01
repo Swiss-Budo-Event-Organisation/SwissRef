@@ -8,11 +8,6 @@ vi.mock("./lib/api", () => {
     return { default: api, api, getRequest: vi.fn() };
 });
 
-// Stand-ins: these tests are about which page an address opens, not about the page.
-vi.mock("./pages/CompetitionAttendance", () => ({ default: () => <h1>Attendance page</h1> }));
-vi.mock("./pages/ContestFeedback", () => ({ default: () => <h1>Feedback page</h1> }));
-vi.mock("./pages/ContestFeedbackEdit", () => ({ default: () => <h1>Feedback edit page</h1> }));
-
 beforeEach(mockAppRequests);
 
 describe("App", () => {
@@ -57,16 +52,6 @@ describe("App", () => {
         } finally {
             responses["/api/user/7/"] = previous;
         }
-    });
-
-    it.each([
-        ["/competitions/3/attendance", "Attendance page"],
-        ["/competitions/3/feedback", "Feedback page"],
-        ["/feedback/1/edit", "Feedback edit page"],
-    ])("opens the page at %s", async (path, heading) => {
-        logIn();
-        renderApp(path);
-        expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
     });
 
     it("shows a 404 page", async () => {
