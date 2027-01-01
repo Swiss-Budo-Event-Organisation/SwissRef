@@ -331,3 +331,122 @@ main {
     width: $rating-thumb-size;
     text-align: center;
 }
+
+/*
+ * The ranking, see features/Ranking/components/RankingTable.tsx. Long names wrap, so the other
+ * columns keep their room on a phone.
+ */
+.ranking-name > div {
+    width: max-content;
+    max-width: min(34vw, 20rem);
+    overflow-wrap: anywhere;
+}
+
+/*
+ * The ranking with a column per event: position, name, average and number of events have fixed
+ * widths, so each knows where it stays while the events are scrolled sideways.
+ */
+.ranking-matrix {
+    --ranking-position: 2rem;
+    --ranking-name: 6.5rem;
+    --ranking-average: 2.25rem;
+    --ranking-events: 1.75rem;
+    --ranking-padding: 0.5rem;
+    width: auto;
+    font-size: $font-size-sm;
+
+    @include media-breakpoint-up(md) {
+        --ranking-position: 2.5rem;
+        --ranking-name: 13rem;
+        --ranking-average: 3rem;
+        --ranking-events: 2.5rem;
+        font-size: inherit;
+    }
+
+    .ranking-position,
+    .ranking-name,
+    .ranking-average,
+    .ranking-events {
+        position: sticky;
+        z-index: 1;
+    }
+    .ranking-position {
+        left: 0;
+        > div {
+            width: var(--ranking-position);
+        }
+    }
+    .ranking-name {
+        left: calc(var(--ranking-position) + var(--ranking-padding));
+        > div {
+            width: var(--ranking-name);
+            max-width: var(--ranking-name);
+        }
+    }
+    .ranking-average {
+        left: calc(var(--ranking-position) + var(--ranking-name) + 2 * var(--ranking-padding));
+        > div {
+            width: var(--ranking-average);
+        }
+    }
+    .ranking-events {
+        left: calc(var(--ranking-position) + var(--ranking-name) + var(--ranking-average) + 3 * var(--ranking-padding));
+        border-right: 2px solid var(--bs-border-color);
+        > div {
+            width: var(--ranking-events);
+        }
+    }
+
+    thead th {
+        vertical-align: bottom;
+    }
+    /* Holds the hidden category name, which would else widen the page. */
+    .ranking-event {
+        position: relative;
+    }
+    /* Read from the bottom to the top. */
+    .ranking-upwards {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        margin-inline: auto;
+        text-align: left;
+        font-size: $font-size-sm;
+        line-height: 1.15;
+    }
+    .ranking-event .ranking-upwards {
+        height: 11rem;
+    }
+    /* At most two lines; the title attribute has the whole name. */
+    .ranking-event-name {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        max-height: 100%;
+    }
+}
+
+/* Subtle colours telling the categories of the events apart, in both themes. */
+$category-colours: $blue, $green, $orange, $purple, $teal, $pink, $yellow, $gray-600;
+
+@for $index from 1 through length($category-colours) {
+    $colour: nth($category-colours, $index);
+    .category-colour-#{$index - 1} {
+        --category-colour: #{tint-color($colour, 78%)};
+    }
+    [data-bs-theme="dark"] .category-colour-#{$index - 1} {
+        --category-colour: #{shade-color($colour, 66%)};
+    }
+}
+.table > :not(caption) > * > [class*="category-colour-"] {
+    --bs-table-bg: var(--category-colour);
+}
+.category-swatch {
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    margin-right: 0.35em;
+    border: 1px solid var(--bs-border-color);
+    background-color: var(--category-colour);
+}

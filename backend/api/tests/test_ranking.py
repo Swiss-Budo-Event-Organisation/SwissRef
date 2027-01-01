@@ -284,6 +284,32 @@ class TestDetails(RankingTestCase):
             {"position", "referee", "name", "events", "average"},
         )
 
+    def test_an_event_has_a_category_if_all_its_days_have_that_one(self):
+        CompetitionCategory.objects.create(name="Other")
+        national = CompetitionCategory.objects.get(name="National")
+        one = self.event("One day", start=NOW - timedelta(days=40))
+        two = self.event("Two days", start=NOW - timedelta(days=30))
+        mixed = self.event("Mixed days", start=NOW - timedelta(days=20))
+        both = self.event(
+            "Both", start=NOW - timedelta(days=10), categories=("National", "Other")
+        )
+        make_competition(two, self.viewer.referee)
+        make_competition(mixed, self.viewer.referee, category_names=("Other",))
+        for event in (one, two, mixed, both):
+            Application.objects.create(
+                competition=event.competitions.first(),
+                user=self.anna,
+                status=Application.Status.PARTICIPATED,
+            )
+            Grade.objects.create(event=event, referee=self.anna, grade="8.00")
+
+        events = self.get(details="true")["events"]
+
+        expected = {"id": national.pk, "name": "National"}
+        self.assertEqual(
+            [e["category"] for e in events], [expected, expected, None, None]
+        )
+
     def test_only_those_with_a_category_role_get_the_details(self):
         for role, allowed in (("admins", True), ("observers", True), (None, False)):
             group = Group.objects.create(name=f"{role} group")

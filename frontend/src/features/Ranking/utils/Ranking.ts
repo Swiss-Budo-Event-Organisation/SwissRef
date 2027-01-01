@@ -26,7 +26,23 @@ export type RankedReferee = {
     grades?: Record<string, string>;
 };
 
-export type RankedEvent = { id: number; name: string; start: string };
+export type RankedCategory = { id: number; name: string };
+
+export type RankedEvent = {
+    id: number;
+    name: string;
+    start: string;
+    /** The one category of all its competitions; null with several. */
+    category: RankedCategory | null;
+};
+
+/** The number of colours for categories, see .category-colour-* in main.scss. */
+const CATEGORY_COLOURS = 8;
+
+/** The class of the category's colour. It follows the id, so no filter changes it. */
+export function categoryColour(category: RankedCategory): string {
+    return `category-colour-${category.id % CATEGORY_COLOURS}`;
+}
 
 export type RankingType = {
     /** Whether the user may see the grade of each event. */

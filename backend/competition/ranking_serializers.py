@@ -19,12 +19,20 @@ class RankingQuerySerializer(serializers.Serializer):
         return Period(value)
 
 
+class RankedCategorySerializer(serializers.Serializer):
+    """The one category of an event of the ranking."""
+
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+
 class RankedEventSerializer(serializers.Serializer):
     """An event with at least one grade in the ranking."""
 
     id = serializers.IntegerField()
     name = serializers.CharField()
     start = serializers.DateTimeField()
+    category = RankedCategorySerializer(allow_null=True)
 
 
 class RankingSerializer(serializers.Serializer):
