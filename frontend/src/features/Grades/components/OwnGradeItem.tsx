@@ -56,12 +56,14 @@ function OwnGradeItem({ entry }: { entry: GradeEntry }) {
             {grade ? (
                 <GradeSummary grade={grade} title={title} showDate heading={heading} />
             ) : (
-                <div className="d-flex align-items-baseline column-gap-3">
+                <div className="d-flex flex-wrap align-items-baseline column-gap-3">
                     <div className="me-auto text-break">
-                        {heading}
-                        <span className="text-body-secondary small ms-2">{formatDate(new Date(entry.date))}</span>
+                        <span className="me-1">{heading}</span>{" "}
+                        <span className="text-body-secondary small text-nowrap">
+                            {formatDate(new Date(entry.date))}
+                        </span>
                     </div>
-                    <span className="text-body-secondary small text-nowrap">{t("history.noGrade")}</span>
+                    <span className="text-body-secondary small text-nowrap ms-auto">{t("history.noGrade")}</span>
                 </div>
             )}
             {feedback.length > 0 && <EventFeedback entries={feedback} title={title} />}

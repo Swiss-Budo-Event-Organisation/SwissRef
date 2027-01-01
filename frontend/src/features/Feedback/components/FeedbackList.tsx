@@ -32,11 +32,9 @@ function Entry({ entry, ownEntry, onDelete }: EntryProps) {
         <li className="border-bottom py-2">
             {!ownEntry && <h3 className="h6 mb-0">{entry.referee_name}</h3>}
             <p className="small text-body-secondary mb-1">
-                {[
-                    ...contest,
-                    t("by", { author: entry.author_name ?? t("unknownAuthor") }),
-                    formatDateTime(entry.created),
-                ].join(" · ")}
+                {[...contest, t("by", { author: entry.author_name ?? t("unknownAuthor") })].join(" · ")}
+                {" · "}
+                <span className="text-nowrap">{formatDateTime(entry.created)}</span>
             </p>
             <dl className="row small mb-1">
                 {CRITERIA.map((criterion) => {

@@ -27,7 +27,7 @@ describe("the profile pages", () => {
         logIn();
         renderApp("/history");
         expect(await screen.findByRole("heading", { level: 1, name: "Grades and exams" })).toBeInTheDocument();
-        expect(await screen.findByText(/Regional \(1 May 2024\)/)).toBeInTheDocument();
+        expect(await screen.findByText("(1 May 2024)")).toBeInTheDocument();
         expect(screen.getByText(", passed")).toBeInTheDocument();
         expect(screen.getByRole("searchbox", { name: "Search" })).toBeInTheDocument();
     });
