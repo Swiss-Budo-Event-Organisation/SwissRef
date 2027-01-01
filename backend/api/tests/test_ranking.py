@@ -6,7 +6,6 @@ from datetime import timedelta
 from unittest import mock
 
 from django.contrib.auth.models import Group
-from django.contrib.auth.models import Permission
 from django.contrib.auth.models import User
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -23,6 +22,7 @@ from competition.ranking import Period
 from competition.ranking import period_days
 from ref_sys.tests.factories import make_competition
 from ref_sys.tests.factories import make_event
+from ref_sys.tests.factories import make_superuser
 from ref_sys.tests.factories import make_user
 
 NOW = timezone.make_aware(datetime(2027, 6, 15, 12, 0))
@@ -38,7 +38,13 @@ class RankingTestCase(APITestCase):
         self.bert = self.referee("bert", "Bert", "Bell")
         self.cleo = self.referee("cleo", "Cleo", "Cole")
         self.dora = self.referee("dora", "Dora", "Dunn")
+        self.viewer = self.join(self.viewer, "Detailed Ranking Viewer")
         self.client.force_authenticate(self.viewer)
+
+    def join(self, user, group):
+        """Add the user to the group, fresh so no permissions are cached."""
+        user.groups.add(Group.objects.get(name=group))
+        return User.objects.get(pk=user.pk)
 
     def referee(self, username, first, last):
         return make_user(username, first_name=first, last_name=last).referee
@@ -248,12 +254,6 @@ class TestFilters(RankingTestCase):
 
 
 class TestDetails(RankingTestCase):
-    def setUp(self):
-        super().setUp()
-        self.group = Group.objects.create(name="Category role")
-        CompetitionCategory.objects.create(name="Watched", viewers=self.group)
-        self.viewer.groups.add(self.group)
-
     def test_details_give_graded_events_oldest_first_and_grades_by_event(self):
         late = self.event("Late", start=NOW - timedelta(days=5))
         early = self.event("Early", start=NOW - timedelta(days=50))
@@ -310,19 +310,6 @@ class TestDetails(RankingTestCase):
             [e["category"] for e in events], [expected, expected, None, None]
         )
 
-    def test_only_those_with_a_category_role_get_the_details(self):
-        for role, allowed in (("admins", True), ("observers", True), (None, False)):
-            group = Group.objects.create(name=f"{role} group")
-            if role:
-                CompetitionCategory.objects.create(name=f"C {role}", **{role: group})
-            user = make_user(f"user_{role}")
-            user.groups.add(group)
-            self.client.force_authenticate(User.objects.get(pk=user.pk))
-
-            self.assertEqual(self.get()["can_view_details"], allowed, role)
-            response = self.client.get(reverse("ranking"), {"details": "true"})
-            self.assertEqual(response.status_code, 200 if allowed else 403, role)
-
     def test_login_is_required(self):
         self.client.force_authenticate(None)
 
@@ -331,14 +318,41 @@ class TestDetails(RankingTestCase):
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
-class TestQueries(RankingTestCase):
-    def setUp(self):
-        super().setUp()
-        self.viewer.user_permissions.add(
-            Permission.objects.get(codename="manage_all_categories")
+class TestAccess(RankingTestCase):
+    def statuses(self, user):
+        """The status of the ranking and of the ranking by event for the user."""
+        self.client.force_authenticate(user)
+        url = reverse("ranking")
+        return (
+            self.client.get(url).status_code,
+            self.client.get(url, {"details": "true"}).status_code,
         )
-        self.client.force_authenticate(User.objects.get(pk=self.viewer.pk))
 
+    def test_the_groups_start_empty(self):
+        for name in ("Ranking Viewer", "Detailed Ranking Viewer"):
+            group = Group.objects.get(name=name)
+            self.assertEqual(group.user_set.exclude(pk=self.viewer.pk).count(), 0)
+
+    def test_each_group_opens_its_views(self):
+        plain = self.join(make_user("plain"), "Ranking Viewer")
+        detailed = self.join(make_user("detailed"), "Detailed Ranking Viewer")
+
+        self.assertEqual(self.statuses(plain), (200, 403))
+        self.assertEqual(self.statuses(detailed), (200, 200))
+
+    def test_category_roles_and_system_administrators_see_nothing(self):
+        staff = make_user("staff", is_staff=True)
+        national = CompetitionCategory.objects.get(name="National")
+        member = make_user("role")
+        member.groups.add(national.members, national.admins, national.observers)
+        member.groups.add(national.viewers)
+
+        self.assertEqual(self.statuses(staff), (403, 403))
+        self.assertEqual(self.statuses(User.objects.get(pk=member.pk)), (403, 403))
+        self.assertEqual(self.statuses(make_superuser("boss")), (200, 200))
+
+
+class TestQueries(RankingTestCase):
     def queries(self):
         # A fresh user, without permissions cached by an earlier request.
         self.client.force_authenticate(User.objects.get(pk=self.viewer.pk))

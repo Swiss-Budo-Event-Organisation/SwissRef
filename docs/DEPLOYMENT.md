@@ -268,6 +268,11 @@ Each competition category (such as National or Region 1) has four groups:
 - `<category> Observer`: view the same without managing it. To enter grades at an event, they must be invited to it as observer.
 - `<category> Viewer`: only read the applications, invitations (drafts too) and attendance of its competition days, and the accommodation requests of these events.
 
+The ranking of the referees is shown to nobody until you add them to one of its two groups:
+
+- **Ranking Viewer:** the ranking.
+- **Detailed Ranking Viewer:** the ranking and the view with the grade at each event.
+
 The examiner groups (**Examiner International**, **Examiner National**, **Examiner Regional**) record exams for the licences of their level.
 
 The migrations add the Swiss VAT rates; check them in the admin before the first invoice.
@@ -316,6 +321,10 @@ docker compose --env-file .env.prod -f docker-compose.production.yml up -d --bui
 If you enforced the Content Security Policy (step 9), change the header's name in the new `Caddyfile` again and run `restart caddy`.
 
 A change of `API_DOMAIN` or `DOMAIN` also needs `up -d --build`, since the frontend has the API address built in.
+
+### Upgrading from 1.2
+
+- **Ranking:** it is no longer shown to every signed-in user, nor by a role in a category. Add those who may see it to **Ranking Viewer** or **Detailed Ranking Viewer** (step 9).
 
 ### Upgrading from 1.0 to 1.1
 

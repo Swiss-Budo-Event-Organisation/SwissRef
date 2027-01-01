@@ -5,7 +5,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import LoadError from "../../../components/LoadError";
 import LoadingIndicator from "../../../components/LoadingIndicator";
 import MultiSelectDropdown from "../../../components/MultiSelectDropdown";
-import { errorMessages, httpStatus } from "../../../lib/errors";
+import { useHasPermission, VIEW_DETAILED_RANKING, VIEW_RANKING } from "../../../hooks/usePermissions";
+import { errorMessages } from "../../../lib/errors";
 import { useCategoriesQuery } from "../../Events/hooks/useEventFormQueries";
 import { categoryOptions } from "../../Events/utils/EventForm";
 import { useRankingQuery } from "../hooks/useRankingQuery";
@@ -21,6 +22,9 @@ function Ranking({ details = false }: { details?: boolean }) {
     const { t } = useTranslation(["ranking", "common"]);
     const [params, setParams] = useSearchParams();
     const filter = useMemo(() => filterFromParams(params), [params]);
+    const canViewRanking = useHasPermission(VIEW_RANKING) === true;
+    const canViewDetails = useHasPermission(VIEW_DETAILED_RANKING) === true;
+    const canViewBoth = canViewRanking && canViewDetails;
     const categories = useCategoriesQuery();
     const options = useMemo(() => categoryOptions(categories.data ?? []), [categories.data]);
     const query = useRankingQuery(filter, details);
@@ -31,8 +35,6 @@ function Ranking({ details = false }: { details?: boolean }) {
     let content;
     if (query.isPending) {
         content = <LoadingIndicator />;
-    } else if (query.isError && details && httpStatus(query.error) === 403) {
-        content = <p role="alert">{t("forbidden")}</p>;
     } else if (query.isError) {
         content = (
             <LoadError
@@ -59,7 +61,7 @@ function Ranking({ details = false }: { details?: boolean }) {
 
     return (
         <>
-            {query.data?.can_view_details && (
+            {canViewBoth && (
                 <Nav variant="tabs" className="mb-3" aria-label={t("views.label")}>
                     {[
                         { path: "/ranking", label: t("views.ranking"), active: !details },

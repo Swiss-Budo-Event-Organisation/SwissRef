@@ -35,7 +35,7 @@
     "visible": {
       "title": "Who sees it in SwissRef",
       "everyone": "Every signed-in user sees your name, username and highest licence, and your grades with the event. E-mail address, phone numbers, date of birth and address are shown only if you allow it in your profile.",
-      "ranking": "The ranking shows every signed-in user the position, average grade and number of graded events of each referee who attended an event of the chosen period.",
+      "ranking": "The ranking is shown only to people who were given access to it. They see the position, average grade and number of graded events of each referee who attended an event of the chosen period; those with access to the view by event also see the grade at each event.",
       "organisers": "Those who organise, lead or observe a competition see what they need for it, such as applications, attendance, accommodation requests and expenses. System Administrators can see your full profile, including your IBAN and JudoManager ID, and so can those who invite you to a competition. Viewers of a category see, without changing anything, the applications, invitations and attendance of its competition days and the accommodation requests of these events.",
       "notes": "Notes on grades are limited: you see the feedback written to you, internal notes only those who administer or lead the event.",
       "feedback": "Contest feedback (ratings, a comment and details of the contest) is read by its author, by the event’s head referees and observers, by the admins of its categories and by System Administrators. You see the feedback about you, including the author’s name, once the event has ended."

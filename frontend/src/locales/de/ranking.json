@@ -28,6 +28,7 @@
   "empty": "Keine Kampfrichter für die Rangliste.",
   "found_one": "{{count}} Kampfrichter",
   "found_other": "{{count}} Kampfrichter",
-  "forbidden": "Nur die Admins, Beobachter und Lesenden einer Kategorie können die Noten je Anlass sehen.",
-  "legend": "Farben der Kategorien"
+  "forbidden": "Du darfst die Rangliste nicht ansehen.",
+  "legend": "Farben der Kategorien",
+  "forbiddenDetails": "Du darfst die Rangliste nach Anlass nicht ansehen."
 }
