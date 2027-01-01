@@ -49,6 +49,7 @@
     "light": "Thème clair"
   },
   "nav": {
+    "ranking": "Classement",
     "toggle": "Afficher ou masquer la navigation",
     "account": "Compte",
     "profile": "Profil",
@@ -87,6 +88,7 @@
     "shopInvoices": "Factures"
   },
   "titles": {
+    "ranking": "Classement",
     "contestFeedback": "Retour sur un combat",
     "assignment": "Attribuer les arbitres",
     "assignmentOverview": "Convocations des compétitions",

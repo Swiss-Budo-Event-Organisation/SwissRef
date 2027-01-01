@@ -49,6 +49,7 @@
     "light": "Light theme"
   },
   "nav": {
+    "ranking": "Ranking",
     "toggle": "Toggle navigation",
     "account": "Account",
     "profile": "Profile",
@@ -87,6 +88,7 @@
     "shopInvoices": "Invoices"
   },
   "titles": {
+    "ranking": "Ranking",
     "contestFeedback": "Contest feedback",
     "assignment": "Assign referees",
     "assignmentOverview": "Invitations of the competitions",

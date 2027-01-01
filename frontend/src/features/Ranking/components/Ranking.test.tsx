@@ -1,0 +1,118 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { getRequest } from "../../../lib/api";
+import { expectNoAxeViolations } from "../../../test/axe";
+import { renderWithProviders } from "../../../test/utils";
+import { filterFromParams, filterParams, RankingType } from "../utils/Ranking";
+import Ranking from "./Ranking";
+
+vi.mock("../../../lib/api", () => {
+    const api = { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() };
+    return { default: api, api, getRequest: vi.fn() };
+});
+
+const RANKING: RankingType = {
+    can_view_details: true,
+    events: [
+        { id: 1, name: "Spring Cup", start: "2030-03-01T09:00:00Z" },
+        { id: 2, name: "Autumn Open", start: "2030-10-01T09:00:00Z" },
+    ],
+    referees: [
+        {
+            position: 1,
+            referee: 7,
+            name: "Anna Ames",
+            events: 2,
+            average: "8.5",
+            grades: { "1": "8.00", "2": "9.00" },
+        },
+        { position: 2, referee: 8, name: "Bert Bell", events: 1, average: "7.0", grades: { "2": "7.00" } },
+    ],
+};
+
+let ranking: RankingType;
+
+const asked = () =>
+    (getRequest as Mock).mock.calls.map(([url]) => url).filter((url) => url.startsWith("/api/ranking/"));
+
+const cells = (name: string) =>
+    within(screen.getByRole("row", { name: new RegExp(name) }))
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent);
+
+beforeEach(() => {
+    ranking = RANKING;
+    (getRequest as Mock).mockReset();
+    (getRequest as Mock).mockImplementation(async (url: string) => {
+        if (url === "/api/categories/") return [{ id: 3, name: "National", parent: null }];
+        if (url.startsWith("/api/ranking/")) return ranking;
+        throw new Error(`Unexpected request ${url}`);
+    });
+});
+
+describe("Ranking", () => {
+    it("shows position, events and average of each referee without the events", async () => {
+        const { container } = renderWithProviders(
+            <main>
+                <Ranking />
+            </main>,
+            { path: "/ranking" },
+        );
+
+        await screen.findByRole("rowheader", { name: "Anna Ames" });
+        expect(cells("Anna Ames")).toEqual(["1", "8.5", "2"]);
+        expect(screen.queryByRole("link", { name: "Spring Cup" })).not.toBeInTheDocument();
+        expect(asked()).toEqual(["/api/ranking/"]);
+        await expectNoAxeViolations(container);
+    });
+
+    it("adds a column per event with a dash where there is no grade", async () => {
+        renderWithProviders(<Ranking details />, { path: "/ranking/events" });
+
+        await screen.findByRole("rowheader", { name: "Bert Bell" });
+        expect(screen.getByRole("link", { name: "Spring Cup" })).toHaveAttribute("href", "/events/1");
+        expect(cells("Bert Bell")).toEqual(["2", "7.0", "1", "–", "7.00"]);
+        expect(asked()).toEqual(["/api/ranking/?details=true"]);
+    });
+
+    it("asks for the chosen period and categories and keeps them when switching views", async () => {
+        const user = userEvent.setup();
+        renderWithProviders(<Ranking />, { path: "/ranking" });
+
+        await user.selectOptions(screen.getByRole("combobox", { name: "Period" }), "Last year");
+        await user.click(screen.getByRole("button", { name: "Categories" }));
+        await user.click(await screen.findByRole("option", { name: "National" }));
+
+        expect(asked()[asked().length - 1]).toBe("/api/ranking/?period=last_year&category=3");
+        expect(screen.getByRole("link", { name: "By event" })).toHaveAttribute(
+            "href",
+            "/ranking/events?period=last_year&category=3",
+        );
+    });
+
+    it("offers no view by event to those who may not see it", async () => {
+        ranking = { can_view_details: false, referees: [{ ...RANKING.referees[0], events: 0, average: null }] };
+        renderWithProviders(<Ranking />, { path: "/ranking" });
+
+        await screen.findByRole("rowheader", { name: "Anna Ames" });
+        expect(cells("Anna Ames")).toEqual(["1", "–", "0"]);
+        expect(screen.queryByRole("link", { name: "By event" })).not.toBeInTheDocument();
+    });
+
+    it("says so when there is no referee", async () => {
+        ranking = { can_view_details: false, referees: [] };
+        renderWithProviders(<Ranking />, { path: "/ranking" });
+
+        expect(await screen.findByText("No referees to rank.")).toBeInTheDocument();
+    });
+});
+
+describe("the filter in the address", () => {
+    it("leaves out invalid values and the default period", () => {
+        const filter = filterFromParams(new URLSearchParams("period=ever&category=x&category=4"));
+
+        expect(filter).toEqual({ period: "rolling_12_months", categories: [4] });
+        expect(filterParams(filter).toString()).toBe("category=4");
+    });
+});

@@ -274,6 +274,9 @@ export function Header() {
                         {loggedIn && (
                             <>
                                 <EventsMenu />
+                                <NavItem to="/ranking" active={within(pathname, "/ranking")}>
+                                    {t("nav.ranking")}
+                                </NavItem>
                                 <ShopMenu />
                                 <UsersMenu />
                                 <AdminMenu />

@@ -1,0 +1,33 @@
+{
+  "views": {
+    "label": "Vues du classement",
+    "ranking": "Classement",
+    "events": "Par événement"
+  },
+  "filter": {
+    "title": "Filtrer le classement",
+    "period": "Période",
+    "categories": "Catégories",
+    "allCategories": "Toutes les catégories"
+  },
+  "periods": {
+    "current_year": "Année en cours",
+    "last_year": "Année dernière",
+    "current_and_last_year": "Année en cours et année dernière",
+    "rolling_12_months": "12 derniers mois",
+    "rolling_24_months": "24 derniers mois"
+  },
+  "columns": {
+    "position": "Rang",
+    "positionShort": "Rang",
+    "referee": "Arbitre",
+    "events": "Événements",
+    "average": "Moyenne"
+  },
+  "loadFailed": "Le classement n’a pas pu être chargé.",
+  "empty": "Aucun arbitre à classer.",
+  "found_one": "{{count}} arbitre",
+  "found_many": "{{count}} arbitres",
+  "found_other": "{{count}} arbitres",
+  "forbidden": "Seuls les administrateurs, observateurs et lecteurs d’une catégorie peuvent voir les notes par événement."
+}

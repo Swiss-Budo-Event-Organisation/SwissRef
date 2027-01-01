@@ -62,6 +62,7 @@ from competition import expenses
 from competition import feedback
 from competition import grades
 from competition import mailing
+from competition import ranking
 from competition.application_search import search_applications
 from competition.applications import check_application
 from competition.backends import can_view_applications
@@ -96,6 +97,10 @@ from competition.permissions import administers_any
 from competition.permissions import can_invite
 from competition.permissions import can_list_grades
 from competition.permissions import full_profile_users
+from competition.ranking_serializers import DetailedRankingSerializer
+from competition.ranking_serializers import RankedEventSerializer
+from competition.ranking_serializers import RankingQuerySerializer
+from competition.ranking_serializers import RankingSerializer
 from competition.serializers import AccommodationRequestSerializer
 from competition.serializers import AssignmentSerializer
 from competition.serializers import AttendanceFormSerializer
@@ -2238,6 +2243,58 @@ class GradePagination(PageNumberPagination):
     page_size = 100
     page_size_query_param = "page_size"
     max_page_size = 100
+
+
+class RankingView(APIView):
+    """
+    The ranking of the referees by their grades, see competition.ranking.
+
+    Query parameters, all optional:
+
+    - `period`: one of competition.ranking.Period, the last 12 months if left
+      out.
+    - `category`: the id of a category, may be repeated; all if left out.
+    - `details`: `true` adds the events and each referee's grade at them.
+
+    `can_view_details` of the response tells whether the user may ask for
+    them.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request) -> Response:
+        """Give the ranking.
+
+        Raises:
+            PermissionDenied: If the user may not see it.
+            ValidationError: If a query parameter is invalid.
+        """
+        details = request.query_params.get("details") == "true"
+        may_view_details = ranking.can_view_ranking_details(request.user)
+        if not ranking.can_view_ranking(request.user) or (
+            details and not may_view_details
+        ):
+            raise PermissionDenied
+        serializer = RankingQuerySerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        referees, events = ranking.ranking(
+            serializer.validated_data["period"],
+            serializer.validated_data["category"],
+        )
+        if details:
+            return Response(
+                {
+                    "can_view_details": may_view_details,
+                    "events": RankedEventSerializer(events, many=True).data,
+                    "referees": DetailedRankingSerializer(referees, many=True).data,
+                }
+            )
+        return Response(
+            {
+                "can_view_details": may_view_details,
+                "referees": RankingSerializer(referees, many=True).data,
+            }
+        )
 
 
 class GradeOptionsView(APIView):

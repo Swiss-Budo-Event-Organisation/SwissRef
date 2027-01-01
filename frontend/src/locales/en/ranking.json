@@ -1,0 +1,32 @@
+{
+  "views": {
+    "label": "Views of the ranking",
+    "ranking": "Ranking",
+    "events": "By event"
+  },
+  "filter": {
+    "title": "Filter the ranking",
+    "period": "Period",
+    "categories": "Categories",
+    "allCategories": "All categories"
+  },
+  "periods": {
+    "current_year": "Current year",
+    "last_year": "Last year",
+    "current_and_last_year": "Current and last year",
+    "rolling_12_months": "Last 12 months",
+    "rolling_24_months": "Last 24 months"
+  },
+  "columns": {
+    "position": "Position",
+    "positionShort": "Pos.",
+    "referee": "Referee",
+    "events": "Events",
+    "average": "Average"
+  },
+  "loadFailed": "The ranking could not be loaded.",
+  "empty": "No referees to rank.",
+  "found_one": "{{count}} referee",
+  "found_other": "{{count}} referees",
+  "forbidden": "Only the admins, observers and viewers of a category can see the grades of each event."
+}
