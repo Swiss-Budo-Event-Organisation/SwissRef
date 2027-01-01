@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import BackButton from "../../../components/BackButton";
 import ErrorSummary from "../../../components/ErrorSummary";
 import QueryStatus from "../../../components/QueryStatus";
+import SearchSelect from "../../../components/SearchSelect";
 import SubmitButton from "../../../components/SubmitButton";
 import { useConfirm } from "../../../hooks/useConfirm";
 import { useFocusOnError } from "../../../hooks/useFocusOnError";
@@ -19,6 +20,9 @@ import { changeFeedback, CRITERIA, FeedbackFormType, FeedbackType, getFeedbackFo
 import { pendingFeedback, queueFeedback, sendFeedback } from "../utils/Outbox";
 import OutboxNotice from "./OutboxNotice";
 import RatingSlider from "./RatingSlider";
+
+/** Up to this many referees are offered as buttons; more are searched by name. */
+const REFEREE_BUTTONS = 8;
 
 const NO_CONTEST = { contest_number: "", contest_label: "", comment: "" };
 
@@ -49,6 +53,7 @@ function Content({ data, entry }: { data: FeedbackFormType; entry?: FeedbackType
     useFocusOnError(formRef, errors, Object.keys(errors).length > 0);
     const rated = CRITERIA.filter(({ name }) => ratings[name] !== undefined).length;
     const { confirm, dialog } = useConfirm();
+    const chosenName = data.referees.find((option) => option.id === referee)?.name;
     const values = JSON.stringify([referee, mat, contest, CRITERIA.map(({ name }) => ratings[name] ?? null)]);
     const [saved] = useState(values);
     const dirty = entry ? values !== saved : rated > 0 || contest.comment !== "";
@@ -147,6 +152,16 @@ function Content({ data, entry }: { data: FeedbackFormType; entry?: FeedbackType
                     )}
                     {data.referees.length === 0 ? (
                         <p className="text-body-secondary">{t("noReferees")}</p>
+                    ) : data.referees.length > REFEREE_BUTTONS ? (
+                        <SearchSelect
+                            id="referee"
+                            options={data.referees.map(({ id, name }) => ({ value: id, label: name }))}
+                            value={referee}
+                            onChange={setReferee}
+                            placeholder={t("chooseReferee")}
+                            // The chosen name is part of it, as it is all the button shows.
+                            aria-label={[t("referee"), chosenName].filter(Boolean).join(": ")}
+                        />
                     ) : (
                         <div className="d-flex flex-wrap gap-2">
                             {data.referees.map((option) => (

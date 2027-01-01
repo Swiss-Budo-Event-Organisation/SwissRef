@@ -73,5 +73,6 @@
   "deleteTitle": "Supprimer le retour sur {{referee}} ?",
   "deleteBody": "L'arbitre ne le verra plus.",
   "listFailed": "Les retours sur les combats n'ont pas pu être chargés.",
-  "latestOnly": "Seules les {{shown}} entrées les plus récentes sont affichées."
+  "latestOnly": "Seules les {{shown}} entrées les plus récentes sont affichées.",
+  "chooseReferee": "Rechercher un arbitre…"
 }
