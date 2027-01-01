@@ -5,11 +5,13 @@ A referee is ranked by the average of their grades, then by the number of
 graded events. Referees equal in both share a position, and the following
 positions are skipped (1, 2, 2, 4). The average is rounded to AVERAGE_STEP
 before it is compared, so referees whose averages look the same are ranked
-by the number of events. Referees without a grade that counts share the last
-place: everyone who passed an exam is a referee here.
+by the number of events. The referees listed are those recorded as having
+attended an event that counts; an invitation or application alone is not
+enough. Those without a grade that counts share the last place.
 
-Only grades with a number, given for an event that took place within the
-period and was not deleted, count. Grades of exams held outside an event
+An event counts if it starts within the period, has one of the categories and
+was not deleted. Only grades with a number count, given for such an event
+which the referee attended. Grades of exams held outside an event
 have no event and so no category or date to filter by. Hidden and deleted
 accounts are not listed, and of those without a grade no deactivated ones.
 
@@ -38,12 +40,12 @@ from django.db.models import QuerySet
 from django.utils import timezone
 
 from accounts.users import display_name
+from competition.models import Application
 from competition.models import Competition
 from competition.models import CompetitionCategory
 from competition.models import Event
 from competition.models import Grade
 from competition.permissions import observed_categories
-from referee.models import Examination
 from referee.models import Referee
 
 if TYPE_CHECKING:
@@ -158,35 +160,52 @@ def _start_of(day: date) -> datetime:
     return timezone.make_aware(datetime.combine(day, time.min))
 
 
-def _grades(period: Period, categories: Collection[int]) -> QuerySet[Grade]:
-    """The grades that count for the ranking, with one query."""
+def _events(period: Period, categories: Collection[int]) -> QuerySet[Event]:
+    """The events that count for the ranking, for use as a subquery."""
     first, last = period_days(period, timezone.localdate())
-    grades = (
-        Grade.objects.filter(
-            grade__isnull=False,
-            event__start__gte=_start_of(first),
-            event__start__lt=_start_of(last + timedelta(days=1)),
+    events = Event.objects.filter(
+        start__gte=_start_of(first),
+        start__lt=_start_of(last + timedelta(days=1)),
+    ).exclude(status=Event.Status.DELETED)
+    if categories:
+        events = events.filter(
+            pk__in=Competition.objects.filter(category__in=categories).values("event")
         )
-        .exclude(event__status=Event.Status.DELETED)
+    return events
+
+
+def _grades(events: QuerySet[Event]) -> QuerySet[Grade]:
+    """The grades given for the events to referees who attended, with one query."""
+    attended = Application.objects.filter(
+        user=OuterRef("referee"),
+        status=Application.Status.PARTICIPATED,
+        competition__event=OuterRef("event"),
+    )
+    return (
+        Grade.objects.filter(Exists(attended), grade__isnull=False, event__in=events)
         .exclude(referee__user__account__hidden=True)
         .exclude(referee__user__account__deleted=True)
+        .select_related("event", "referee__user")
     )
-    if categories:
-        grades = grades.filter(
-            event__in=Competition.objects.filter(category__in=categories).values(
-                "event"
-            )
-        )
-    return grades.select_related("event", "referee__user")
 
 
-def _ungraded(graded: Collection[int]) -> list[RankedReferee]:
-    """The referees who passed an exam and are not among `graded`, by name."""
+def _ungraded(events: QuerySet[Event], graded: Collection[int]) -> list[RankedReferee]:
+    """The referees who attended one of the events and are not among `graded`.
+
+    Args:
+        events: The events that count.
+        graded: The ids of the referees to leave out.
+
+    Returns:
+        The referees by name.
+    """
+    attended = Application.objects.filter(
+        user=OuterRef("pk"),
+        status=Application.Status.PARTICIPATED,
+        competition__event__in=events,
+    )
     referees = (
-        Referee.objects.filter(
-            Exists(Examination.objects.filter(candidate=OuterRef("pk"), passed=True)),
-            user__is_active=True,
-        )
+        Referee.objects.filter(Exists(attended), user__is_active=True)
         .exclude(pk__in=graded)
         .exclude(user__account__hidden=True)
         .exclude(user__account__deleted=True)
@@ -226,7 +245,8 @@ def ranking(
     """
     referees: dict[int, RankedReferee] = {}
     events: dict[int, RankedEvent] = {}
-    for grade in _grades(period, categories):
+    counting = _events(period, categories)
+    for grade in _grades(counting):
         referee = referees.get(grade.referee_id)
         if referee is None:
             referee = referees[grade.referee_id] = _ranked(grade.referee)
@@ -247,7 +267,7 @@ def ranking(
             shared, position = key, index
         referee.position = position
     last = len(ranked) + 1
-    for referee in _ungraded(referees.keys()):
+    for referee in _ungraded(counting, referees.keys()):
         referee.position = last
         ranked.append(referee)
     return ranked, sorted(events.values(), key=lambda e: (e.start, e.name, e.id))
