@@ -4,6 +4,9 @@ from decimal import Decimal
 
 from django.contrib.auth.models import Group
 from django.contrib.auth.models import User
+from django.db import connection
+from django.forms.models import modelform_factory
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -1066,3 +1069,175 @@ class TestGradeWithoutValue(GradeTestCase):
     def test_value_still_in_range(self):
         response = self.save_grades(self.entry(grade="0.5"))
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class TestExamGradeNeedsAttendance(GradeTestCase):
+    """A grade entered with an exam at an event takes attendance."""
+
+    def setUp(self):
+        super().setUp()
+        self.regional = RefereeLicense.objects.get(name="Regional")
+        self.regional.examiners = Group.objects.create(name="Regional examiners")
+        self.regional.save()
+        examiner = make_user("examiner")
+        examiner.groups.add(self.regional.examiners, self.national.admins)
+        self.examiner = grant(examiner, "add_examination")
+
+    def create_exam(self, **data):
+        self.client.force_authenticate(self.examiner)
+        return self.client.post(
+            reverse("examination-create"),
+            {
+                "candidate": self.eva.pk,
+                "license": self.regional.pk,
+                "date": str(timezone.localdate(self.event.start)),
+                "event": self.event.pk,
+                **data,
+            },
+            format="json",
+        )
+
+    def change_exam(self, exam, **data):
+        self.client.force_authenticate(self.examiner)
+        return self.client.patch(
+            reverse("examination-create"), {"id": exam.pk, **data}, format="json"
+        )
+
+    def later_day(self):
+        return make_competition(
+            self.event,
+            self.invitor.referee,
+            start=timezone.now() + timedelta(days=1),
+        )
+
+    def test_grade_without_attendance_is_refused_with_the_days(self):
+        self.later_day()
+
+        response = self.create_exam(new_grade="7")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data["code"], "attendance_required")
+        # Not the day that has yet to start.
+        self.assertEqual(
+            [d["id"] for d in response.data["days"]], [self.day1.pk, self.day2.pk]
+        )
+        self.assertFalse(Grade.objects.exists())
+        self.assertFalse(Examination.objects.exists())
+
+    def test_the_chosen_day_is_recorded_with_the_event_grade(self):
+        response = self.create_exam(new_grade="7", attended_competition=self.day1.pk)
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(self.application(self.eva).status, Status.PARTICIPATED)
+        grade = Grade.objects.get()
+        self.assertEqual(
+            (grade.event, grade.referee, grade.grade, grade.entered_by),
+            (self.event, self.eva, Decimal(7), self.examiner),
+        )
+        self.assertEqual(Examination.objects.get().grade, grade)
+
+    def test_a_day_without_application_is_added(self):
+        Application.objects.filter(user=self.eva).delete()
+
+        response = self.create_exam(new_grade="7", attended_competition=self.day1.pk)
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(self.application(self.eva).status, Status.PARTICIPATED)
+
+    def test_notes_alone_need_attendance_too(self):
+        response = self.create_exam(new_admin_note="Noted")
+
+        self.assertEqual(response.data["code"], "attendance_required")
+
+    def test_exam_without_grade_needs_no_attendance(self):
+        response = self.create_exam()
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+
+    def test_attendance_is_not_confirmed_by_those_who_may_not(self):
+        self.examiner.groups.remove(self.national.admins)
+
+        response = self.create_exam(new_grade="7")
+        self.assertEqual(response.data["days"], [])
+
+        response = self.create_exam(new_grade="7", attended_competition=self.day1.pk)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertNotEqual(self.application(self.eva).status, Status.PARTICIPATED)
+        self.assertFalse(Grade.objects.exists())
+
+    def test_the_day_must_be_a_started_one_of_the_event(self):
+        other = make_competition(
+            make_event("Other", start=self.day1.start),
+            self.invitor.referee,
+            start=self.day1.start,
+        )
+        for day in (other, self.later_day()):
+            response = self.create_exam(new_grade="7", attended_competition=day.pk)
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+            self.assertIn("attended_competition", response.data)
+        self.assertFalse(Grade.objects.exists())
+
+    def test_the_event_grade_there_is_changed_and_linked(self):
+        self.attend((self.eva, "attended"))
+        grade = Grade.objects.create(
+            event=self.event, referee=self.eva, grade=6, admin_note="Kept"
+        )
+
+        response = self.create_exam(new_grade="8")
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        grade.refresh_from_db()
+        self.assertEqual((grade.grade, grade.admin_note), (Decimal(8), "Kept"))
+        self.assertEqual(Examination.objects.get().grade, grade)
+
+    def test_a_grade_entered_when_changing_the_exam_needs_attendance(self):
+        self.create_exam()
+        exam = Examination.objects.get()
+
+        response = self.change_exam(exam, new_grade="7")
+        self.assertEqual(response.data["code"], "attendance_required")
+
+        response = self.change_exam(
+            exam, new_grade="7", attended_competition=self.day1.pk
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        exam.refresh_from_db()
+        self.assertEqual(exam.grade.event, self.event)
+
+    def test_changing_the_value_of_an_event_grade_needs_attendance(self):
+        grade = Grade.objects.create(event=self.event, referee=self.eva, grade=6)
+        self.create_exam(grade=grade.pk)
+
+        response = self.change_exam(Examination.objects.get(), new_grade="9")
+
+        self.assertEqual(response.data["code"], "attendance_required")
+        grade.refresh_from_db()
+        self.assertEqual(grade.grade, Decimal(6))
+
+    def test_queries_do_not_grow_with_the_days(self):
+        def count():
+            with CaptureQueriesContext(connection) as queries:
+                response = self.create_exam(new_grade="7")
+            self.assertEqual(response.data["code"], "attendance_required")
+            return len(queries)
+
+        self.examiner = User.objects.get(pk=self.examiner.pk)
+        few = count()
+        for _ in range(3):
+            make_competition(self.event, self.invitor.referee, start=self.day1.start)
+        self.examiner = User.objects.get(pk=self.examiner.pk)
+        self.assertEqual(count(), few)
+
+
+class TestGradeAdminForm(GradeTestCase):
+    def form(self):
+        from competition.admin import GradeAdminForm
+
+        fields = {"event": self.event.pk, "referee": self.eva.pk, "grade": "7"}
+        form_class = modelform_factory(Grade, form=GradeAdminForm, fields=list(fields))
+        return form_class(data=fields)
+
+    def test_grade_needs_attendance(self):
+        self.assertFalse(self.form().is_valid())
+        self.attend((self.eva, "attended"))
+        self.assertTrue(self.form().is_valid())

@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
+from competition.models import Competition
 from competition.models import Event
 from helper.serializers import public_address
 from referee.models import Examination
@@ -17,6 +18,9 @@ from referee.models import RefereeLicense
 from referee.permissions import can_edit_examination
 
 if TYPE_CHECKING:
+    from decimal import Decimal
+
+    from competition.models import Grade
     from helper.models import Address
 
 
@@ -88,8 +92,11 @@ class ExamGradeMixin:
 class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
     """
     Records an examination. Instead of linking an existing `grade`, the
-    form may hand over a `new_grade` (1 to 10) and notes for a grade held
-    outside an event, which is created together with the examination.
+    form may hand over a `new_grade` (1 to 10) and notes, saved together
+    with the examination. For an exam taken at an event they are the
+    candidate's grade for that event, which takes their attendance: without
+    it the answer is `attendance_required`, and `attended_competition` then
+    records the day they attended.
     """
 
     new_grade = serializers.DecimalField(
@@ -116,6 +123,11 @@ class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
         required=False,
         allow_null=True,
         write_only=True,
+    )
+
+    # The day to record as attended, if the candidate has no attendance yet.
+    attended_competition = serializers.PrimaryKeyRelatedField(
+        queryset=Competition.objects.all(), required=False, write_only=True
     )
 
     def validate_address(self, address: Address | None) -> Address | None:
@@ -195,23 +207,74 @@ class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
         Returns:
             The new examination.
         """
-        from competition.models import Grade
 
         number = validated_data.pop("new_grade", None)
         feedback = validated_data.pop("new_feedback_note", "")
         admin = validated_data.pop("new_admin_note", "")
+        day = validated_data.pop("attended_competition", None)
         with transaction.atomic():
             if number is not None or feedback or admin:
-                request = self.context.get("request")
-                validated_data["grade"] = Grade.objects.create(
-                    referee=validated_data["candidate"],
-                    event=None,
-                    grade=number,
-                    feedback_note=feedback,
-                    admin_note=admin,
-                    entered_by=request.user if request else None,
+                validated_data["grade"] = self._save_new_grade(
+                    validated_data["candidate"],
+                    validated_data.get("competition"),
+                    number,
+                    feedback,
+                    admin,
+                    day,
                 )
             return super().create(validated_data)
+
+    def _save_new_grade(
+        self,
+        candidate: Referee,
+        competition: Competition | None,
+        number: Decimal | None,
+        feedback: str,
+        admin: str,
+        day: Competition | None,
+    ) -> Grade:
+        """Save the grade sent with an exam that links none yet.
+
+        At a competition it is the candidate's grade for the event: the one
+        they have is changed by what was sent, as a referee gets only one.
+
+        Args:
+            candidate: The candidate.
+            competition: The competition of the exam, None outside an event.
+            number: The grade.
+            feedback: The note to the candidate.
+            admin: The administrative note.
+            day: The day to record as attended, if there is no attendance.
+
+        Returns:
+            The grade.
+        """
+        from competition.attendance import ensure_attendance
+        from competition.models import Grade
+
+        user = self.context["request"].user
+        event = competition.event if competition is not None else None
+        grade = None
+        if event is not None:
+            grade = Grade.objects.filter(event=event, referee=candidate).first()
+            if grade is None or (number is not None and number != grade.grade):
+                ensure_attendance(event, candidate, user, day)
+        if grade is None:
+            return Grade.objects.create(
+                referee=candidate,
+                event=event,
+                grade=number,
+                feedback_note=feedback,
+                admin_note=admin,
+                entered_by=user,
+            )
+        if number is not None and number != grade.grade:
+            grade.grade = number
+            grade.entered_by = user
+        grade.feedback_note = feedback or grade.feedback_note
+        grade.admin_note = admin or grade.admin_note
+        grade.save()
+        return grade
 
     def update(
         self, instance: Examination, validated_data: dict[str, Any]
@@ -229,8 +292,9 @@ class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
         Returns:
             The changed examination.
         """
-        from competition.models import Grade
+        from competition.attendance import ensure_attendance
 
+        day = validated_data.pop("attended_competition", None)
         sent = {
             name: validated_data.pop(name)
             for name in ("new_grade", "new_feedback_note", "new_admin_note")
@@ -241,21 +305,23 @@ class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
             if grade is not None and grade.deleted:
                 grade = None
             if sent and "grade" not in validated_data:
-                request = self.context.get("request")
+                user = self.context["request"].user
                 if grade is None:
                     if any(value not in (None, "") for value in sent.values()):
-                        validated_data["grade"] = Grade.objects.create(
-                            referee=instance.candidate,
-                            event=None,
-                            grade=sent.get("new_grade"),
-                            feedback_note=sent.get("new_feedback_note", ""),
-                            admin_note=sent.get("new_admin_note", ""),
-                            entered_by=request.user if request else None,
+                        validated_data["grade"] = self._save_new_grade(
+                            instance.candidate,
+                            validated_data.get("competition", instance.competition),
+                            sent.get("new_grade"),
+                            sent.get("new_feedback_note", ""),
+                            sent.get("new_admin_note", ""),
+                            day,
                         )
                 else:
                     if "new_grade" in sent and sent["new_grade"] != grade.grade:
+                        if grade.event is not None and sent["new_grade"] is not None:
+                            ensure_attendance(grade.event, grade.referee, user, day)
                         grade.grade = sent["new_grade"]
-                        grade.entered_by = request.user if request else None
+                        grade.entered_by = user
                     if "new_feedback_note" in sent:
                         grade.feedback_note = sent["new_feedback_note"]
                     if "new_admin_note" in sent:
@@ -279,6 +345,7 @@ class ExaminationSerializer(ExamGradeMixin, serializers.ModelSerializer):
             "new_grade",
             "new_feedback_note",
             "new_admin_note",
+            "attended_competition",
         ]
 
 

@@ -21,6 +21,8 @@ import {
     useUpdateExaminationMutation,
 } from "../hooks/useExaminationQueries";
 import ErrorSummary from "../../../components/ErrorSummary";
+import { MissingAttendance, missingAttendance, NewExamination } from "../utils/Examinations";
+import AttendanceDayModal from "./AttendanceDayModal";
 
 /** The local day of a date and time as YYYY-MM-DD, at most today. */
 function dayOf(moment: string): string {
@@ -49,6 +51,8 @@ function ExaminationForm({ pk }: { pk?: number }) {
     const [errors, setErrors] = useState<FieldErrors>({});
     const formRef = useRef<HTMLFormElement>(null);
     useFocusOnError(formRef, errors, Object.keys(errors).length > 0);
+    // A grade the server refused until the day of attendance is known.
+    const [missing, setMissing] = useState<MissingAttendance | null>(null);
     // The event the exam was taken at: searched among the events that have started.
     const [pickedDate, setDate] = useState<string | null>(null);
     const date = pickedDate ?? exam?.date ?? today();
@@ -109,36 +113,33 @@ function ExaminationForm({ pk }: { pk?: number }) {
             setErrors({ date: [invalidDateMessage()] });
             return;
         }
-        try {
-            if (exam) {
-                // Only what changed is sent: the grade of an event is not changed here.
-                const changes = {
-                    new_grade: grade || null,
-                    new_feedback_note: text("new_feedback_note"),
-                    new_admin_note: text("new_admin_note"),
-                };
-                const was = {
-                    new_grade: exam.grade_value ?? null,
-                    new_feedback_note: exam.feedback_note ?? "",
-                    new_admin_note: exam.admin_note ?? "",
-                };
-                const gradeChanges = Object.fromEntries(
-                    Object.entries(changes).filter(([key, value]) => value !== was[key as keyof typeof was]),
-                );
-                const newEvent = currentEvent?.value ?? null;
-                const saved = await update.mutateAsync({
-                    license: Number(text("license")),
-                    chief_examiner: currentExaminer?.value ?? null,
-                    date: text("date"),
-                    ...(newEvent !== exam.event ? { event: newEvent } : {}),
-                    passed: text("passed") === "passed",
-                    ...gradeChanges,
-                });
-                toast.success(t("form.changed"));
-                navigate(`/exams/${saved.id}`);
-                return;
-            }
-            const created = await create.mutateAsync({
+        let data: NewExamination | Partial<Omit<NewExamination, "candidate">>;
+        if (exam) {
+            // Only what changed is sent: the grade of an event is not changed here.
+            const changes = {
+                new_grade: grade || null,
+                new_feedback_note: text("new_feedback_note"),
+                new_admin_note: text("new_admin_note"),
+            };
+            const was = {
+                new_grade: exam.grade_value ?? null,
+                new_feedback_note: exam.feedback_note ?? "",
+                new_admin_note: exam.admin_note ?? "",
+            };
+            const gradeChanges = Object.fromEntries(
+                Object.entries(changes).filter(([key, value]) => value !== was[key as keyof typeof was]),
+            );
+            const newEvent = currentEvent?.value ?? null;
+            data = {
+                license: Number(text("license")),
+                chief_examiner: currentExaminer?.value ?? null,
+                date: text("date"),
+                ...(newEvent !== exam.event ? { event: newEvent } : {}),
+                passed: text("passed") === "passed",
+                ...gradeChanges,
+            };
+        } else {
+            data = {
                 candidate: currentCandidate?.value ?? 0,
                 license: Number(text("license")),
                 chief_examiner: currentExaminer?.value ?? null,
@@ -148,173 +149,213 @@ function ExaminationForm({ pk }: { pk?: number }) {
                 new_grade: grade || null,
                 new_feedback_note: text("new_feedback_note"),
                 new_admin_note: text("new_admin_note"),
-            });
-            toast.success(t("form.done"));
-            navigate(`/exams/${created.id}`);
-        } catch (error) {
-            setErrors(fieldErrors(error));
+            };
         }
+        try {
+            await send(data);
+        } catch (error) {
+            const attendance = missingAttendance(error, data);
+            if (attendance) setMissing(attendance);
+            else setErrors(fieldErrors(error));
+        }
+    }
+
+    /** Record or change the exam and show it. */
+    async function send(data: NewExamination | Partial<Omit<NewExamination, "candidate">>) {
+        const saved = exam ? await update.mutateAsync(data) : await create.mutateAsync(data as NewExamination);
+        toast.success(t(exam ? "form.changed" : "form.done"));
+        navigate(`/exams/${saved.id}`);
+    }
+
+    /** The attendance was not given: the grade is discarded, nothing is saved. */
+    function discardGrade() {
+        setMissing(null);
+        const field = formRef.current?.elements.namedItem("new_grade");
+        if (field instanceof HTMLInputElement) field.value = exam?.grade_value ?? "";
     }
 
     const busy = create.isPending || update.isPending;
     return (
-        <Form
-            ref={formRef}
-            onSubmit={handleSubmit}
-            aria-label={editing ? t("form.editTitle") : t("form.title")}
-            noValidate
-        >
-            <p className="text-body-secondary">{editing ? t("form.editIntro") : t("form.intro")}</p>
-            <ErrorSummary messages={errors.general} />
-            {(candidates.isError || examiners.isError || licenses.isError) && (
-                <Alert variant="warning">{t("form.lookupFailed")}</Alert>
-            )}
-            <Row xs={1} md={2}>
-                <FormField id="exam-candidate" label={t("columns.candidate")} errors={errors.candidate} required>
-                    <SearchPicker
-                        options={(candidates.data ?? []).map((referee) => ({ value: referee.id, label: referee.name }))}
-                        value={currentCandidate}
-                        loading={candidates.isFetching}
-                        onQueryChange={setCandidateSearch}
-                        onChange={setCandidate}
-                        placeholder={t("form.candidateSearchPlaceholder")}
-                        disabled={busy || editing}
-                    />
-                </FormField>
-                <FormField id="exam-license" label={t("columns.license")} errors={errors.license} required>
-                    <Form.Select
-                        key={examinable.length ? "loaded" : "loading"}
-                        name="license"
-                        required
-                        defaultValue={exam?.license ?? ""}
-                        isInvalid={Boolean(errors.license)}
-                        disabled={busy}
+        <>
+            <Form
+                ref={formRef}
+                onSubmit={handleSubmit}
+                aria-label={editing ? t("form.editTitle") : t("form.title")}
+                noValidate
+            >
+                <p className="text-body-secondary">{editing ? t("form.editIntro") : t("form.intro")}</p>
+                <ErrorSummary messages={errors.general} />
+                {(candidates.isError || examiners.isError || licenses.isError) && (
+                    <Alert variant="warning">{t("form.lookupFailed")}</Alert>
+                )}
+                <Row xs={1} md={2}>
+                    <FormField id="exam-candidate" label={t("columns.candidate")} errors={errors.candidate} required>
+                        <SearchPicker
+                            options={(candidates.data ?? []).map((referee) => ({
+                                value: referee.id,
+                                label: referee.name,
+                            }))}
+                            value={currentCandidate}
+                            loading={candidates.isFetching}
+                            onQueryChange={setCandidateSearch}
+                            onChange={setCandidate}
+                            placeholder={t("form.candidateSearchPlaceholder")}
+                            disabled={busy || editing}
+                        />
+                    </FormField>
+                    <FormField id="exam-license" label={t("columns.license")} errors={errors.license} required>
+                        <Form.Select
+                            key={examinable.length ? "loaded" : "loading"}
+                            name="license"
+                            required
+                            defaultValue={exam?.license ?? ""}
+                            isInvalid={Boolean(errors.license)}
+                            disabled={busy}
+                        >
+                            <option value="">{t("common:select.choose")}</option>
+                            {examinable.map((license) => (
+                                <option key={license.id} value={license.id}>
+                                    {license.name}
+                                </option>
+                            ))}
+                        </Form.Select>
+                    </FormField>
+                    <FormField id="exam-date" label={t("columns.date")} errors={errors.date} required>
+                        <DateField
+                            name="date"
+                            max={today()}
+                            value={date}
+                            onChange={setDate}
+                            isInvalid={Boolean(errors.date)}
+                            disabled={busy}
+                        />
+                    </FormField>
+                    <FormField
+                        id="exam-event"
+                        label={t("columns.event")}
+                        errors={errors.event}
+                        help={t("form.eventHelp")}
                     >
-                        <option value="">{t("common:select.choose")}</option>
-                        {examinable.map((license) => (
-                            <option key={license.id} value={license.id}>
-                                {license.name}
-                            </option>
-                        ))}
-                    </Form.Select>
-                </FormField>
-                <FormField id="exam-date" label={t("columns.date")} errors={errors.date} required>
-                    <DateField
-                        name="date"
-                        max={today()}
-                        value={date}
-                        onChange={setDate}
-                        isInvalid={Boolean(errors.date)}
-                        disabled={busy}
-                    />
-                </FormField>
-                <FormField id="exam-event" label={t("columns.event")} errors={errors.event} help={t("form.eventHelp")}>
-                    <SearchPicker
-                        options={eventList.map((event) => ({
-                            value: event.id,
-                            label: `${event.name} (${formatDate(event.start)})`,
-                        }))}
-                        value={currentEvent}
-                        loading={events.isFetching}
-                        onQueryChange={setEventSearch}
-                        onChange={(picked) => {
-                            setEvent(picked);
-                            // Choosing an event takes over its day, but never one in the future.
-                            const chosen = eventList.find((event) => event.id === picked?.value);
-                            if (chosen) setDate(dayOf(chosen.start));
-                        }}
-                        placeholder={t("form.eventSearchPlaceholder")}
-                        disabled={busy}
-                    />
-                </FormField>
-                <FormField
-                    id="exam-examiner"
-                    label={t("columns.examiner")}
-                    errors={errors.chief_examiner}
-                    help={t("form.examinerHelp")}
-                >
-                    <SearchPicker
-                        options={(examiners.data ?? []).map((referee) => ({ value: referee.id, label: referee.name }))}
-                        value={currentExaminer}
-                        loading={examiners.isFetching}
-                        onQueryChange={setExaminerSearch}
-                        onChange={setExaminer}
-                        placeholder={t("form.examinerSearchPlaceholder")}
-                        disabled={busy}
-                    />
-                </FormField>
-                <FormField id="exam-passed" label={t("columns.result")} errors={errors.passed} required>
-                    <Form.Select
-                        name="passed"
-                        defaultValue={exam && !exam.passed ? "failed" : "passed"}
-                        isInvalid={Boolean(errors.passed)}
-                        disabled={busy}
+                        <SearchPicker
+                            options={eventList.map((event) => ({
+                                value: event.id,
+                                label: `${event.name} (${formatDate(event.start)})`,
+                            }))}
+                            value={currentEvent}
+                            loading={events.isFetching}
+                            onQueryChange={setEventSearch}
+                            onChange={(picked) => {
+                                setEvent(picked);
+                                // Choosing an event takes over its day, but never one in the future.
+                                const chosen = eventList.find((event) => event.id === picked?.value);
+                                if (chosen) setDate(dayOf(chosen.start));
+                            }}
+                            placeholder={t("form.eventSearchPlaceholder")}
+                            disabled={busy}
+                        />
+                    </FormField>
+                    <FormField
+                        id="exam-examiner"
+                        label={t("columns.examiner")}
+                        errors={errors.chief_examiner}
+                        help={t("form.examinerHelp")}
                     >
-                        <option value="passed">{t("passed")}</option>
-                        <option value="failed">{t("failed")}</option>
-                    </Form.Select>
-                </FormField>
-                <FormField
-                    id="exam-grade"
-                    label={t("columns.grade")}
-                    errors={errors.new_grade}
-                    help={t("form.gradeHelp")}
-                >
-                    <Form.Control
-                        type="number"
-                        name="new_grade"
-                        defaultValue={exam?.grade_value ?? ""}
-                        min={1}
-                        max={10}
-                        step={0.01}
-                        inputMode="decimal"
-                        isInvalid={Boolean(errors.new_grade)}
-                        disabled={busy}
-                    />
-                </FormField>
-                <FormField
-                    id="exam-feedback"
-                    label={t("columns.feedbackNote")}
-                    errors={errors.new_feedback_note}
-                    help={t("form.feedbackHelp")}
-                >
-                    <Form.Control
-                        as="textarea"
-                        rows={3}
-                        name="new_feedback_note"
-                        defaultValue={exam?.feedback_note ?? ""}
-                        disabled={busy}
-                    />
-                </FormField>
-                <FormField
-                    id="exam-admin-note"
-                    label={t("columns.adminNote")}
-                    errors={errors.new_admin_note}
-                    help={t("form.adminNoteHelp")}
-                >
-                    <Form.Control
-                        as="textarea"
-                        rows={3}
-                        name="new_admin_note"
-                        defaultValue={exam?.admin_note ?? ""}
-                        disabled={busy}
-                    />
-                </FormField>
-            </Row>
-            {errors.grade && (
-                <Alert variant="danger" tabIndex={-1} data-error-summary>
-                    {errors.grade.join(" ")}
-                </Alert>
+                        <SearchPicker
+                            options={(examiners.data ?? []).map((referee) => ({
+                                value: referee.id,
+                                label: referee.name,
+                            }))}
+                            value={currentExaminer}
+                            loading={examiners.isFetching}
+                            onQueryChange={setExaminerSearch}
+                            onChange={setExaminer}
+                            placeholder={t("form.examinerSearchPlaceholder")}
+                            disabled={busy}
+                        />
+                    </FormField>
+                    <FormField id="exam-passed" label={t("columns.result")} errors={errors.passed} required>
+                        <Form.Select
+                            name="passed"
+                            defaultValue={exam && !exam.passed ? "failed" : "passed"}
+                            isInvalid={Boolean(errors.passed)}
+                            disabled={busy}
+                        >
+                            <option value="passed">{t("passed")}</option>
+                            <option value="failed">{t("failed")}</option>
+                        </Form.Select>
+                    </FormField>
+                    <FormField
+                        id="exam-grade"
+                        label={t("columns.grade")}
+                        errors={errors.new_grade}
+                        help={t("form.gradeHelp")}
+                    >
+                        <Form.Control
+                            type="number"
+                            name="new_grade"
+                            defaultValue={exam?.grade_value ?? ""}
+                            min={1}
+                            max={10}
+                            step={0.01}
+                            inputMode="decimal"
+                            isInvalid={Boolean(errors.new_grade)}
+                            disabled={busy}
+                        />
+                    </FormField>
+                    <FormField
+                        id="exam-feedback"
+                        label={t("columns.feedbackNote")}
+                        errors={errors.new_feedback_note}
+                        help={t("form.feedbackHelp")}
+                    >
+                        <Form.Control
+                            as="textarea"
+                            rows={3}
+                            name="new_feedback_note"
+                            defaultValue={exam?.feedback_note ?? ""}
+                            disabled={busy}
+                        />
+                    </FormField>
+                    <FormField
+                        id="exam-admin-note"
+                        label={t("columns.adminNote")}
+                        errors={errors.new_admin_note}
+                        help={t("form.adminNoteHelp")}
+                    >
+                        <Form.Control
+                            as="textarea"
+                            rows={3}
+                            name="new_admin_note"
+                            defaultValue={exam?.admin_note ?? ""}
+                            disabled={busy}
+                        />
+                    </FormField>
+                </Row>
+                {errors.grade && (
+                    <Alert variant="danger" tabIndex={-1} data-error-summary>
+                        {errors.grade.join(" ")}
+                    </Alert>
+                )}
+                <div className="d-flex flex-wrap gap-2">
+                    <Link to={editing ? `/exams/${pk}` : "/exams"} className="btn btn-secondary">
+                        {t("common:actions.cancel")}
+                    </Link>
+                    <SubmitButton busy={busy} busyLabel={t("common:saving")}>
+                        {editing ? t("form.save") : t("form.submit")}
+                    </SubmitButton>
+                </div>
+            </Form>
+            {/* Outside the form: the modal's own form would submit it too. */}
+            {missing && (
+                <AttendanceDayModal
+                    missing={missing}
+                    date={date}
+                    busy={busy}
+                    onSave={(day) => send({ ...missing.data, attended_competition: day })}
+                    onHide={discardGrade}
+                />
             )}
-            <div className="d-flex flex-wrap gap-2">
-                <Link to={editing ? `/exams/${pk}` : "/exams"} className="btn btn-secondary">
-                    {t("common:actions.cancel")}
-                </Link>
-                <SubmitButton busy={busy} busyLabel={t("common:saving")}>
-                    {editing ? t("form.save") : t("form.submit")}
-                </SubmitButton>
-            </div>
-        </Form>
+        </>
     );
 }
 

@@ -1,3 +1,4 @@
+import { errorCode, errorDetail, responseData } from "../../../lib/errors";
 import api, { getRequest } from "../../../lib/api";
 
 /** An examination as the list and the detail view show it. */
@@ -119,7 +120,12 @@ export type NewExamination = {
     new_grade: string | null;
     new_feedback_note: string;
     new_admin_note: string;
+    /** The day to record as attended, if the candidate has no attendance at the event yet. */
+    attended_competition?: number;
 };
+
+/** A day of an event whose attendance the user may confirm. */
+export type AttendanceDay = { id: number; start: string };
 
 export async function createExamination(data: NewExamination): Promise<ExaminationRow> {
     return (await api.post("/api/examinations/", data)).data;
@@ -128,4 +134,18 @@ export async function createExamination(data: NewExamination): Promise<Examinati
 /** Changes the examination `pk` through the endpoint that records them; the candidate stays. */
 export async function updateExamination(pk: number, data: Partial<Omit<NewExamination, "candidate">>) {
     return (await api.patch("/api/examinations/", { id: pk, ...data })).data as ExaminationRow;
+}
+
+/** What the server refused for want of attendance, and the days to choose from. */
+export type MissingAttendance = {
+    message: string;
+    days: AttendanceDay[];
+    data: NewExamination | Partial<Omit<NewExamination, "candidate">>;
+};
+
+/** Read the refusal of a grade, if the user may confirm a day of attendance. */
+export function missingAttendance(error: unknown, data: MissingAttendance["data"]): MissingAttendance | null {
+    if (errorCode(error) !== "attendance_required") return null;
+    const days = (responseData(error) as { days: AttendanceDay[] }).days;
+    return days.length > 0 ? { message: errorDetail(error) ?? "", days, data } : null;
 }

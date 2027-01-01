@@ -7,7 +7,10 @@ which
 of the invited referees attended: their application becomes participated
 or no show. A referee who attended any day of the
 event may get one grade for the whole event, a decimal number from 1 to 10
-with up to two decimal places. Not every referee gets one. An exam taken at
+with up to two decimal places. Not every referee gets one. No grade is saved
+for an event without the referee's attendance: where one can be entered for
+someone without it (the exam form), the attendance of a day is recorded with
+it (see competition.attendance.ensure_attendance). An exam taken at
 the event links to that grade instead of getting one of its own, so only
 one grade is recorded; exams held outside an event link to a grade without
 an event.

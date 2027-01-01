@@ -789,6 +789,20 @@ msgstr ""
 "Die Prüfung wurde vor mehr als vier Wochen erfasst; nur Mitglieder der "
 "Systemadministration dürfen sie jetzt noch ändern."
 
+#, python-format
+msgid "%(name)s has no confirmed attendance at this event. Say which day they attended."
+msgstr "Für %(name)s ist an diesem Anlass keine Anwesenheit bestätigt. Gib an, an welchem Tag die Person anwesend war."
+
+#, python-format
+msgid "%(name)s has no confirmed attendance at this event, so no grade can be saved. An admin of the event or its head referee can confirm it."
+msgstr "Für %(name)s ist an diesem Anlass keine Anwesenheit bestätigt, deshalb kann keine Bewertung gespeichert werden. Bestätigen können sie Admins des Anlasses oder der Hauptkampfrichter."
+
+msgid "You may not confirm the attendance at this event."
+msgstr "Du darfst an diesem Anlass keine Anwesenheit bestätigen."
+
+msgid "Choose a day of the event that has started."
+msgstr "Wähle einen bereits begonnenen Tag des Anlasses."
+
 msgid "A referee is not on the attendance list."
 msgstr "Ein Kampfrichter steht nicht auf der Anwesenheitsliste."
 

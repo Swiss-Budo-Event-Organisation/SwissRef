@@ -12,6 +12,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from competition.models import Application
 from competition.models import Grade
 from helper.models import Address
 from ref_sys.tests.factories import grant
@@ -347,6 +348,12 @@ class TestEdit(ExaminationListTestCase):
 
     def test_the_grade_of_an_event_is_changed_too(self):
         event = make_event(start=timezone.now() - timedelta(days=3))
+        competition = make_competition(event, make_user("inv").referee)
+        Application.objects.create(
+            user=self.anna.referee,
+            competition=competition,
+            status=Application.Status.PARTICIPATED,
+        )
         self.anna_exam.grade = Grade.objects.create(
             referee=self.anna.referee, event=event, grade=7
         )

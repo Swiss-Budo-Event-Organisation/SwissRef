@@ -231,6 +231,64 @@ describe("ExaminationForm", () => {
         expect(await screen.findByText("Ensure this value is less than or equal to 10.")).toBeInTheDocument();
     });
 
+    function refuse(days: { id: number; start: string }[]) {
+        return {
+            response: {
+                status: 400,
+                data: { code: "attendance_required", detail: "Anna Muster has no confirmed attendance.", days },
+            },
+            isAxiosError: true,
+        };
+    }
+
+    async function submitWithGrade(days: { id: number; start: string }[]) {
+        const user = userEvent.setup();
+        answer(OPTIONS({ can_add: true, examinable_licenses: [1] }));
+        (api.post as Mock).mockReset();
+        (api.post as Mock).mockRejectedValueOnce(refuse(days)).mockResolvedValue({ data: exam(7) });
+        const view = renderWithProviders(<ExaminationForm />, {
+            route: "*",
+            routes: [{ path: "/exams/7", element: <p>Detail page</p> }],
+        });
+        await screen.findByRole("option", { name: "Regional" });
+        await user.type(screen.getByLabelText(/Grade/), "5.5");
+        await user.click(screen.getByRole("button", { name: "Add examination" }));
+        return { user, ...view };
+    }
+
+    const DAYS = [
+        { id: 21, start: "2026-05-01T08:00:00Z" },
+        { id: 22, start: "2026-05-02T08:00:00Z" },
+    ];
+
+    it("asks for the day of attendance and saves it with the grade", async () => {
+        const { user } = await submitWithGrade(DAYS);
+        const dialog = await screen.findByRole("dialog", { name: "Which day did they attend?" });
+        await expectNoAxeViolations(dialog);
+        await user.selectOptions(within(dialog).getByLabelText("Day attended"), "22");
+        await user.click(within(dialog).getByRole("button", { name: "Confirm attendance and save" }));
+        expect(await screen.findByText("Detail page")).toBeInTheDocument();
+        expect(api.post as Mock).toHaveBeenLastCalledWith(
+            "/api/examinations/",
+            expect.objectContaining({ new_grade: "5.5", attended_competition: 22 }),
+        );
+    });
+
+    it("discards the grade and saves nothing when the question is cancelled", async () => {
+        const { user } = await submitWithGrade(DAYS);
+        const dialog = await screen.findByRole("dialog");
+        await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(screen.getByLabelText(/Grade/)).toHaveValue(null);
+        expect(api.post as Mock).toHaveBeenCalledTimes(1);
+    });
+
+    it("only shows the refusal to those who may not confirm attendance", async () => {
+        await submitWithGrade([]);
+        expect(await screen.findByText("Anna Muster has no confirmed attendance.")).toBeInTheDocument();
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
     it("tells those who may not record exams", async () => {
         answer(OPTIONS());
         renderWithProviders(<ExaminationForm />, { route: "*" });
