@@ -25,7 +25,8 @@ class CompetitionCategory(Category):
     """
     Category of a competition. Members of the `admins` group manage
     competitions of this category; members of the `observers` group may view
-    them and their applications. Members of any of the three groups may apply.
+    them and their applications. Members of the `viewers` group may only read
+    the applications, invitations and attendance of its events.
     """
 
     members = models.ForeignKey(
@@ -51,6 +52,14 @@ class CompetitionCategory(Category):
         blank=True,
         related_name="observed_categories",
         verbose_name=_("Observer group"),
+    )
+    viewers = models.ForeignKey(
+        Group,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="viewed_categories",
+        verbose_name=_("Viewer group"),
     )
 
     class Meta:

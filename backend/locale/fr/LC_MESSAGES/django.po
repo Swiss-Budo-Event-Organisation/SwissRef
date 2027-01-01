@@ -917,6 +917,9 @@ msgstr "Groupe des admins"
 msgid "Observer group"
 msgstr "Groupe des observateurs"
 
+msgid "Viewer group"
+msgstr "Groupe de consultation"
+
 msgid "Competition category"
 msgstr "Catégorie de compétition"
 

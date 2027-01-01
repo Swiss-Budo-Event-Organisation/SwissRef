@@ -1132,6 +1132,54 @@ def _invitation_data(invitation: Invitation | None) -> dict | None:
     }
 
 
+def invitation_read_only(competition: Competition) -> dict:
+    """Describe the invitation for a viewer of the category.
+
+    That is the draft being prepared and the invitation sent last, each with
+    the text and the names of the invited referees by role. The recipients of
+    copies and everything about the referees but their names stay out.
+
+    Args:
+        competition: The competition.
+
+    Returns:
+        The page's data.
+    """
+
+    def data(invitation: Invitation | None) -> dict | None:
+        if invitation is None:
+            return None
+        return {
+            "subject": invitation.subject,
+            "message": invitation.message,
+            "sent": invitation.sent,
+            "modified": invitation.modified,
+            "groups": [
+                {
+                    "role": group["role"],
+                    "label": str(group["label"]),
+                    "referees": [entry["text"] for entry in group["entries"]],
+                }
+                for group in grouped_referees(invitation)
+            ],
+        }
+
+    event = competition.event
+    return {
+        "read_only": True,
+        "competition": {
+            "id": competition.pk,
+            "event": event.pk,
+            "event_name": event.name,
+            "location": event.location.name,
+            "start": competition.start,
+            "end": competition.start + competition.duration,
+        },
+        "draft": data(draft(competition)),
+        "last_sent": data(latest_sent(competition)),
+    }
+
+
 def received_invitation(
     invitation: Invitation, application: Application | None = None
 ) -> dict:

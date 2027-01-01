@@ -20,6 +20,8 @@ export type EventType = {
     own_accommodation_request?: AccommodationRequestType | null;
     /** Whether the user may see and forward the accommodation requests (admins, invitors). */
     can_manage_accommodation?: boolean;
+    /** Viewers of a category read the accommodation list, and do nothing with it. */
+    can_view_accommodation?: boolean;
     /** Whether the user may download the expense form (admins, invitors, head referees). */
     can_download_expenses?: boolean;
 };
@@ -90,6 +92,11 @@ export type CompetitionType = {
     apply_blocked?: "permission" | "category" | "license" | null;
     /** Whether the user may prepare the invitation (its invitor, staff). */
     can_invite?: boolean;
+    /** Whether the applications of this day are shown to the user. */
+    can_view_applications?: boolean;
+    /** Viewers of a category read the invitation and, once started, the attendance. */
+    can_view_invitation?: boolean;
+    can_view_attendance?: boolean;
     /** Whether the user may confirm the attendance (admins and head referees of the event, staff). */
     can_confirm_attendance?: boolean;
     /** Whether the user may open the attendance to enter grades (observers, also those who confirm it). */

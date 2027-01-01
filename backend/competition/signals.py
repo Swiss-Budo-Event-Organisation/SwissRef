@@ -33,7 +33,7 @@ def sync_category_groups(
 ) -> None:
     """Create or rename the groups of a category.
 
-    Every new category gets its member, admin and observer group, and these
+    Every new category gets its member, admin, observer and viewer group, and these
     groups are renamed when the category is renamed.
 
     Args:

@@ -1,10 +1,13 @@
 """
 Groups belonging to a competition category.
 
-Every category has three groups: one with the category's name for its
+Every category has four groups: one with the category's name for its
 members (it grants the permission to apply), one with the suffix "Admin" for
-those managing its competitions and one with the suffix "Observer" for those
-who may view them.
+those managing its competitions, one with the suffix "Observer" for those who
+may view them and one with the suffix "Viewer" for those who may only read the
+applications, invitations and attendance. The viewer group grants no
+permissions: being in it is all it takes (see
+competition.backends.is_category_viewer).
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ if TYPE_CHECKING:
 
 ADMIN_SUFFIX = "Admin"
 OBSERVER_SUFFIX = "Observer"
+VIEWER_SUFFIX = "Viewer"
 
 # Permissions both admin and observer groups grant: they write e-mails to
 # users (see competition.mailing).
@@ -64,9 +68,14 @@ CATEGORY_PERMISSIONS = [
 ]
 
 
-def group_names(name: str) -> tuple[str, str, str]:
-    """Names of the member, admin and observer group of a category."""
-    return name, f"{name} {ADMIN_SUFFIX}", f"{name} {OBSERVER_SUFFIX}"
+def group_names(name: str) -> tuple[str, str, str, str]:
+    """Names of the member, admin, observer and viewer group of a category."""
+    return (
+        name,
+        f"{name} {ADMIN_SUFFIX}",
+        f"{name} {OBSERVER_SUFFIX}",
+        f"{name} {VIEWER_SUFFIX}",
+    )
 
 
 def _codenames(
@@ -147,14 +156,14 @@ SYSTEM_ADMIN_PERMISSIONS = [
 
 
 def create_category_groups(category: CompetitionCategory) -> None:
-    """Create the three groups of a category and link them to it.
+    """Create the four groups of a category and link them to it.
 
     Nothing is created if the category already has groups assigned.
 
     Args:
         category: The category.
     """
-    member_name, admin_name, observer_name = group_names(category.name)
+    member_name, admin_name, observer_name, viewer_name = group_names(category.name)
 
     changes = {}
     if category.members_id is None:
@@ -178,6 +187,8 @@ def create_category_groups(category: CompetitionCategory) -> None:
                 *Permission.objects.filter(permissions_query(observer_codenames()))
             )
         changes["observers"] = observer
+    if category.viewers_id is None:
+        changes["viewers"], _ = Group.objects.get_or_create(name=viewer_name)
 
     if changes:
         # update() instead of save() so that post_save is not sent again.
@@ -200,7 +211,12 @@ def rename_category_groups(category: CompetitionCategory, old_name: str) -> None
     """
     old_names = group_names(old_name)
     new_names = group_names(category.name)
-    linked = [category.members_id, category.admins_id, category.observers_id]
+    linked = [
+        category.members_id,
+        category.admins_id,
+        category.observers_id,
+        category.viewers_id,
+    ]
     for old, new, linked_id in zip(old_names, new_names, linked, strict=True):
         if linked_id is None or Group.objects.filter(name=new).exists():
             continue

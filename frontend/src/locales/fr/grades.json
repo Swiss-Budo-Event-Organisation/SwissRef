@@ -180,5 +180,10 @@
       "dateBefore": "Au",
       "reset": "Réinitialiser le filtre"
     }
+  },
+  "readOnly": {
+    "note": "Vous pouvez consulter les présences, mais pas les modifier.",
+    "notRecorded": "Non saisie",
+    "none": "La liste de présence est vide."
   }
 }

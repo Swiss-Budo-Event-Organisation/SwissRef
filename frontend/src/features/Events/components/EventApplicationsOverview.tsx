@@ -99,16 +99,19 @@ function EventDetailsContent({ event }: { event: EventType }) {
                 </Card.Body>
             </Card>
 
-            {event.competitions?.map((competition) => (
-                <CompetitionDay
-                    key={competition.id}
-                    competition={competition}
-                    applications={matches.filter((a) => a.competition === competition.id)}
-                    total={all.filter((a) => a.competition === competition.id).length}
-                    search={term}
-                    lookups={lookups}
-                />
-            ))}
+            {/* Viewers of a category see only its days. */}
+            {event.competitions
+                ?.filter((c) => c.can_view_applications !== false)
+                .map((competition) => (
+                    <CompetitionDay
+                        key={competition.id}
+                        competition={competition}
+                        applications={matches.filter((a) => a.competition === competition.id)}
+                        total={all.filter((a) => a.competition === competition.id).length}
+                        search={term}
+                        lookups={lookups}
+                    />
+                ))}
         </>
     );
 }
@@ -142,7 +145,9 @@ function OverviewPage({ event }: { event: EventType }) {
                 </div>
             </div>
             <EventDetailsContent event={event} />
-            {event.can_manage_accommodation && <BookingList event={event.id} />}
+            {(event.can_manage_accommodation || event.can_view_accommodation) && (
+                <BookingList event={event.id} readOnly={!event.can_manage_accommodation} />
+            )}
             {event.can_download_expenses && <ExpenseForm event={event.id} />}
         </div>
     );

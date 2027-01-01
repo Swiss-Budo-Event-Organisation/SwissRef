@@ -139,7 +139,7 @@ function CompetitionDetail({ competition, event }: Props) {
                                     )}
                                 </>
                             )}
-                            {competition.can_invite && (
+                            {(competition.can_invite || competition.can_view_invitation) && (
                                 <Link
                                     to={`/competitions/${competition.id}/invitation`}
                                     className="btn btn-outline-primary"
@@ -148,12 +148,14 @@ function CompetitionDetail({ competition, event }: Props) {
                                     <span className="visually-hidden"> {t("competition.forDay", { day })}</span>
                                 </Link>
                             )}
-                            {(competition.can_confirm_attendance || competition.can_enter_grades) && (
+                            {(competition.can_confirm_attendance ||
+                                competition.can_enter_grades ||
+                                competition.can_view_attendance) && (
                                 <Link
                                     to={
-                                        competition.can_confirm_attendance
-                                            ? `/competitions/${competition.id}/attendance`
-                                            : `/competitions/${competition.id}/attendance/grades`
+                                        competition.can_enter_grades && !competition.can_confirm_attendance
+                                            ? `/competitions/${competition.id}/attendance/grades`
+                                            : `/competitions/${competition.id}/attendance`
                                     }
                                     className="btn btn-outline-primary"
                                 >
