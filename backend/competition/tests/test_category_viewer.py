@@ -5,10 +5,13 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
+from competition.models import Accommodation
+from competition.models import AccommodationRequest
 from competition.models import Application
 from competition.models import Event
 from competition.models import Invitation
 from competition.models import InvitedReferee
+from helper.models import Address
 from ref_sys.tests.factories import make_competition
 from ref_sys.tests.factories import make_event
 from ref_sys.tests.factories import make_user
@@ -102,14 +105,6 @@ class TestViewerReads(ViewerTestCase):
             {"application", "name", "role_display", "attendance"},
         )
 
-    def test_other_days_of_an_event_with_the_category(self):
-        self.client.force_authenticate(self.viewer)
-
-        for name in ("invitation", "attendance"):
-            with self.subTest(name=name):
-                response = self.client.get(self.url(name, self.other_day))
-                self.assertEqual(response.status_code, 200)
-
     def test_event_flags(self):
         self.client.force_authenticate(self.viewer)
 
@@ -122,9 +117,15 @@ class TestViewerReads(ViewerTestCase):
         self.assertFalse(data["can_edit"])
         self.assertFalse(data["can_manage_accommodation"])
         self.assertFalse(data["can_download_expenses"])
+        days = {c["id"]: c for c in data["competitions"]}
+        for flag in (
+            "can_view_applications",
+            "can_view_invitation",
+            "can_view_attendance",
+        ):
+            self.assertTrue(days[self.day.pk][flag])
+            self.assertFalse(days[self.other_day.pk][flag])
         for competition in data["competitions"]:
-            self.assertTrue(competition["can_view_invitation"])
-            self.assertTrue(competition["can_view_attendance"])
             self.assertFalse(competition["can_invite"])
             self.assertFalse(competition["can_confirm_attendance"])
             self.assertFalse(competition["can_enter_grades"])
@@ -141,6 +142,27 @@ class TestViewerLimits(ViewerTestCase):
         ):
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_nothing_of_other_days_of_the_event(self):
+        self.apply(make_user("ben").referee, self.other_day)
+        self.client.force_authenticate(self.viewer)
+
+        response = self.client.get(f"/api/events/{self.event.pk}/applications/")
+
+        self.assertEqual([a["competition"] for a in response.data], [self.day.pk])
+        for name in ("invitation", "attendance"):
+            with self.subTest(name=name):
+                response = self.client.get(self.url(name, self.other_day))
+                self.assertEqual(response.status_code, 403)
+
+    def test_observers_of_another_category_still_read_every_day(self):
+        self.apply(make_user("ben").referee, self.other_day)
+        user = member_of("both", "Region 1 Viewer", "Region 2 Observer")
+        self.client.force_authenticate(user)
+
+        response = self.client.get(f"/api/events/{self.event.pk}/applications/")
+
+        self.assertEqual(len(response.data), 2)
 
     def test_others_read_nothing(self):
         self.client.force_authenticate(self.nobody)
@@ -195,7 +217,7 @@ class TestViewerLimits(ViewerTestCase):
         self.client.force_authenticate(self.viewer)
 
         for url in (
-            f"{event}/accommodation-requests/",
+            f"{event}/accommodation-requests/csv/",
             f"{event}/expenses/",
             f"{event}/expenses/log/",
             f"{event}/expenses/pdf/",
@@ -209,6 +231,67 @@ class TestViewerLimits(ViewerTestCase):
                     self.viewer.has_perm(f"competition.{perm}", self.event)
                 )
         self.assertFalse(self.client.get("/api/grades/options/").data["can_list"])
+
+
+class TestViewerAccommodation(ViewerTestCase):
+    def setUp(self):
+        super().setUp()
+        self.offer = Accommodation.objects.create(
+            event=self.event,
+            name="Hotel",
+            address=Address.objects.create(city="Bern"),
+        )
+        # Someone who applied only for the day the viewer doesn't see.
+        other = make_user("ben", first_name="Ben", last_name="Other").referee
+        self.apply(other, self.other_day)
+        for referee in (self.referee, other):
+            AccommodationRequest.objects.create(
+                referee=referee, event=self.event, accommodation=self.offer
+            )
+        self.list_url = f"/api/events/{self.event.pk}/accommodation-requests/"
+
+    def test_reads_the_requests_of_every_day(self):
+        self.client.force_authenticate(self.viewer)
+
+        response = self.client.get(self.list_url)
+
+        self.assertEqual(
+            [r["name"] for r in response.data], ["Anna Muster", "Ben Other"]
+        )
+        event = self.client.get(f"/api/events/{self.event.pk}/").data
+        self.assertTrue(event["can_view_accommodation"])
+        self.assertFalse(event["can_manage_accommodation"])
+
+    def test_neither_downloads_nor_sends_them(self):
+        self.client.force_authenticate(self.viewer)
+
+        self.assertEqual(self.client.get(f"{self.list_url}csv/").status_code, 403)
+        response = self.client.post(
+            f"{self.list_url}email/", {"emails": ["a@example.com"]}, format="json"
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_others_do_not_read_them(self):
+        self.client.force_authenticate(self.nobody)
+
+        self.assertEqual(self.client.get(self.list_url).status_code, 403)
+
+    def test_constant_queries(self):
+        def count(name):
+            self.client.force_authenticate(member_of(name, "Region 1 Viewer"))
+            with CaptureQueriesContext(connection) as queries:
+                self.assertEqual(self.client.get(self.list_url).status_code, 200)
+            return len(queries)
+
+        few = count("few")
+        for number in range(5):
+            referee = make_user(f"guest{number}").referee
+            self.apply(referee, self.day)
+            AccommodationRequest.objects.create(
+                referee=referee, event=self.event, accommodation=self.offer
+            )
+
+        self.assertEqual(count("many"), few)
 
 
 class TestViewerQueries(ViewerTestCase):

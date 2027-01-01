@@ -27,6 +27,7 @@ from competition.backends import can_view_applications
 from competition.backends import event_categories
 from competition.backends import has_event_perm
 from competition.backends import is_category_viewer
+from competition.backends import viewed_competitions
 from competition.backends import with_category_roles
 from competition.conflicts import InvitationConflicts
 from competition.conflicts import overlapping_appointments
@@ -523,6 +524,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
     can_invite = serializers.SerializerMethodField()
     can_confirm_attendance = serializers.SerializerMethodField()
     can_enter_grades = serializers.SerializerMethodField()
+    can_view_applications = serializers.SerializerMethodField()
     can_view_invitation = serializers.SerializerMethodField()
     can_view_attendance = serializers.SerializerMethodField()
     invitation_sent = serializers.SerializerMethodField()
@@ -553,6 +555,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
             "can_invite",
             "can_confirm_attendance",
             "can_enter_grades",
+            "can_view_applications",
             "can_view_invitation",
             "can_view_attendance",
             "invitation_sent",
@@ -614,18 +617,32 @@ class CompetitionSerializer(serializers.ModelSerializer):
             request.user, competition
         )
 
+    def get_can_view_applications(self, competition: Competition) -> bool:
+        """Whether the requesting user may read the applications of this day."""
+        request = self.context.get("request")
+        if request is None:
+            return False
+        # Once for the event, not for each of its days.
+        viewable = self.context.setdefault("viewable_events", {})
+        if competition.event_id not in viewable:
+            viewable[competition.event_id] = has_event_perm(
+                request.user, "competition.view_event", competition.event
+            )
+        return viewable[competition.event_id] or self.get_can_view_invitation(
+            competition
+        )
+
     def get_can_view_invitation(self, competition: Competition) -> bool:
         """Whether the requesting user may read the invitation as a viewer."""
         request = self.context.get("request")
         if request is None:
             return False
-        # Once for the event, not for each of its days.
-        viewed = self.context.setdefault("viewed_events", {})
-        if competition.event_id not in viewed:
-            viewed[competition.event_id] = is_category_viewer(
-                request.user, competition.event
+        # All at once, not for each day.
+        if "viewed_competitions" not in self.context:
+            self.context["viewed_competitions"] = set(
+                viewed_competitions(request.user).values_list("pk", flat=True)
             )
-        return viewed[competition.event_id]
+        return competition.pk in self.context["viewed_competitions"]
 
     def get_can_view_attendance(self, competition: Competition) -> bool:
         """Whether the requesting user may read the attendance as a viewer.
@@ -754,6 +771,7 @@ class EventSerializer(serializers.ModelSerializer):
     in_my_categories = serializers.SerializerMethodField()
     can_view_details = serializers.SerializerMethodField()
     can_manage_accommodation = serializers.SerializerMethodField()
+    can_view_accommodation = serializers.SerializerMethodField()
     can_download_expenses = serializers.SerializerMethodField()
 
     class Meta:
@@ -777,6 +795,7 @@ class EventSerializer(serializers.ModelSerializer):
             "in_my_categories",
             "can_view_details",
             "can_manage_accommodation",
+            "can_view_accommodation",
             "can_download_expenses",
         ]
         read_only_fields = ["created", "modified", "creator", "status"]
@@ -835,7 +854,8 @@ class EventSerializer(serializers.ModelSerializer):
     def get_can_view_details(self, event: Event) -> bool:
         """Tell whether the requesting user may see all details of the event.
 
-        That includes its applications (observers, viewers, admins and staff).
+        That includes applications (observers, viewers, admins and staff); viewers
+        only those of their days (see CompetitionSerializer).
         """
         request = self.context.get("request")
         return request is not None and can_view_applications(request.user, event)
@@ -867,6 +887,13 @@ class EventSerializer(serializers.ModelSerializer):
         if self._user_may("competition.change_event", event):
             return True
         return accommodation_requests.can_manage_requests(request.user, event)
+
+    def get_can_view_accommodation(self, event: Event) -> bool:
+        """Whether the requesting user may read the requests as a viewer."""
+        request = self.context.get("request")
+        if request is None or not event.accommodations.all():
+            return False
+        return is_category_viewer(request.user, event)
 
     def get_can_download_expenses(self, event: Event) -> bool:
         """Tell whether the requesting user may download the expense form.

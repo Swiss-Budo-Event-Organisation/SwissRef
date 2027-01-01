@@ -83,6 +83,31 @@ function renderAt(element: ReactNode, path = "/events/new") {
     return router;
 }
 
+describe("the applications overview for viewers", () => {
+    it("shows only their days and the accommodation list without actions", async () => {
+        const days = [
+            { ...competition, info: "Seniors", can_view_applications: true },
+            { ...competition, id: 4, info: "Juniors", can_view_applications: false },
+        ];
+        responses["/api/events/1/"] = {
+            ...event,
+            competitions: days,
+            can_view_details: true,
+            can_view_accommodation: true,
+        };
+        responses["/api/events/1/applications/"] = [];
+        responses["/api/categories/"] = [];
+        responses["/api/referees/"] = [];
+        responses["/api/events/1/accommodation-requests/"] = [];
+        renderAt(<EventApplicationsOverview pk={1} />, "/events/1/details");
+
+        expect(await screen.findByText("Seniors")).toBeInTheDocument();
+        expect(screen.queryByText("Juniors")).not.toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: /accommodation/i })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /download|e-mail/i })).not.toBeInTheDocument();
+    });
+});
+
 describe("CompetitionDetail", () => {
     it("links viewers to the invitation and the attendance", async () => {
         const viewed = { ...competition, can_view_invitation: true, can_view_attendance: true };

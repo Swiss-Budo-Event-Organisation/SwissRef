@@ -145,8 +145,8 @@ class CategoryPermissionBackend(BaseBackend):
 def is_category_viewer(user: User, event: Event) -> bool:
     """Tell whether the user views one of the event's categories.
 
-    Viewers may read its applications, invitations and attendance, and change
-    nothing. It uses the annotation of with_category_roles, if there is one.
+    Which of its days they may read is up to viewed_competitions. It uses the
+    annotation of with_category_roles, if there is one.
 
     Args:
         user: The user.
@@ -162,10 +162,31 @@ def is_category_viewer(user: User, event: Event) -> bool:
     return event_categories(event).filter(viewers__in=user.groups.all()).exists()
 
 
-def can_view_applications(user: User, event: Event) -> bool:
-    """Tell whether the user may read the applications of the event.
+def viewed_competitions(user: User) -> QuerySet[Competition]:
+    """List the competitions the user views as a viewer of their categories.
 
-    Those who may view the event, and the viewers of its categories.
+    Viewers may read the applications, invitations and attendance of these,
+    not of other days of the same event, and change nothing.
+
+    Args:
+        user: The user.
+
+    Returns:
+        The competitions with a category whose viewer group the user is in,
+        none for inactive users.
+    """
+    if not user.is_authenticated or not user.is_active:
+        return Competition.objects.none()
+    return Competition.objects.filter(
+        category__viewers__in=user.groups.all()
+    ).distinct()
+
+
+def can_view_applications(user: User, event: Event) -> bool:
+    """Tell whether the user may read applications of the event.
+
+    Those who may view the event read all of them, viewers of its categories
+    those of their days.
 
     Args:
         user: The user.

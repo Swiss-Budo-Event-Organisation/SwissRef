@@ -66,6 +66,7 @@ from competition.application_search import search_applications
 from competition.applications import check_application
 from competition.backends import can_view_applications
 from competition.backends import is_category_viewer
+from competition.backends import viewed_competitions
 from competition.conflicts import overlapping_appointments
 from competition.event_search import search_events
 from competition.feedback_serializers import ContestFeedbackSerializer
@@ -577,9 +578,10 @@ class SearchEventsView(generics.ListAPIView):
 class EventApplicationsView(generics.ListCreateAPIView):
     """
     All applications for the competitions of an event, by competition, status
-    (furthest along first) and date. Observers, viewers, admins and staff
-    may list them. Those who may edit the event may also add an application for any
-    referee, bypassing the registration, license and membership checks.
+    (furthest along first) and date. Observers, admins and staff may list
+    them, viewers of a category those of its days. Those who may edit the event
+    may also add an application for any referee, bypassing the registration,
+    license and membership checks.
     """
 
     serializer_class = EventApplicationSerializer
@@ -629,10 +631,16 @@ class EventApplicationsView(generics.ListCreateAPIView):
 
     def get_queryset(self) -> QuerySet:
         """Give the applications of the event, by start of the competition."""
-        return (
-            Application.objects.filter(competition__event=self.event)
-            .select_related("user__user")
-            .order_by("competition__start", "-status", "created")
+        applications = Application.objects.filter(competition__event=self.event)
+        # Viewers of a category read only its days.
+        if self.request.method in SAFE_METHODS and not self.request.user.has_perm(
+            "competition.view_event", self.event
+        ):
+            applications = applications.filter(
+                competition__in=viewed_competitions(self.request.user)
+            )
+        return applications.select_related("user__user").order_by(
+            "competition__start", "-status", "created"
         )
 
 
@@ -1059,7 +1067,7 @@ class CompetitionInvitationView(APIView):
         competition = self.find_competition()
         if can_invite(request.user, competition):
             return Response(invitation_overview(competition, request.user))
-        if is_category_viewer(request.user, competition.event):
+        if viewed_competitions(request.user).filter(pk=competition.pk).exists():
             return Response(invitation_read_only(competition))
         raise PermissionDenied(detail=NOT_INVITOR)
 
@@ -1459,20 +1467,29 @@ class EventAccommodationRequestsView(APIView):
     referees who asked for one of the offers. Those who may edit the event
     and its invitors may read it, download it as CSV (`csv/`) or e-mail it
     (`email/`) to users and further addresses. The e-mail is not saved.
+    Viewers of one of the event's categories may only read it.
     """
 
     permission_classes = [IsAuthenticated]
 
-    def get_event(self) -> Event:
+    def get_event(self, reading: bool = False) -> Event:
         """Find the event of the URL, if the user may see its requests.
 
+        Args:
+            reading: Whether the list is only shown, which viewers may too.
+
         Raises:
-            PermissionDenied: If the user may not manage the requests.
+            PermissionDenied: If the user may neither manage nor, when only
+                reading, view the requests.
         """
         event = get_object_or_404(
             Event.objects.exclude(status=Event.Status.DELETED), pk=self.kwargs["pk"]
         )
-        if not accommodation.can_manage_requests(self.request.user, event):
+        user = self.request.user
+        if not (
+            accommodation.can_manage_requests(user, event)
+            or (reading and is_category_viewer(user, event))
+        ):
             raise PermissionDenied(
                 detail=_("You may not see the accommodation requests of this event.")
             )
@@ -1480,7 +1497,7 @@ class EventAccommodationRequestsView(APIView):
 
     def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Show the accommodation requests of the event for the booking."""
-        event = self.get_event()
+        event = self.get_event(reading=True)
         return Response(
             BookingRequestSerializer(
                 accommodation.booking_requests(event), many=True
@@ -2150,7 +2167,7 @@ class CanConfirmAttendance(BasePermission):
         if request.method in SAFE_METHODS:
             return grades.can_open_attendance(request.user, obj) or (
                 obj.start <= timezone.now()
-                and is_category_viewer(request.user, obj.event)
+                and viewed_competitions(request.user).filter(pk=obj.pk).exists()
             )
         return grades.can_confirm_attendance(request.user, obj)
 
