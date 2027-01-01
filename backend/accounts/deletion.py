@@ -209,6 +209,7 @@ def _remove_details(user: User, account: Account, referee: Referee) -> None:
         account: The user's account.
         referee: The user's referee profile, if any.
     """
+    from competition.models import ContestFeedback
     from competition.models import Grade
     from helper.models import Address
     from shop.models import Order
@@ -221,6 +222,7 @@ def _remove_details(user: User, account: Account, referee: Referee) -> None:
         referee.iban = ""
         referee.phone = ""
         referee.mobile = ""
+        referee.judomanager_id = None
         for flag in ("email", "phone", "mobile", "dob", "address"):
             setattr(referee, f"share_{flag}", False)
         referee.save()
@@ -238,6 +240,7 @@ def _remove_details(user: User, account: Account, referee: Referee) -> None:
     if referee is not None:
         _reduce_examinations(referee)
     Grade.all_objects.filter(referee__user=user).delete()
+    ContestFeedback.all_objects.filter(referee__user=user).delete()
     # The orders stay as accounting records, without what the user wrote.
     OrderLine.objects.filter(order__user=user).update(personalisation="")
     Order.objects.filter(user=user).update(remark="", cancel_reason="")

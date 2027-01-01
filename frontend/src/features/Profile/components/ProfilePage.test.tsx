@@ -28,6 +28,7 @@ const profile = {
         iban: "CH00 0000 0000 0000 0000 0",
         share_email: true,
         share_phone: false,
+        judomanager_id: null,
         share_mobile: false,
         share_dob: false,
         share_address: false,
@@ -204,7 +205,7 @@ describe("ProfilePage", () => {
         await user.click(personal.getByRole("button", { name: "Save" }));
         expect(api.patch).toHaveBeenCalledWith(
             "/api/user/9/",
-            expect.objectContaining({ referee: { dob: "1991-05-02" } }),
+            expect.objectContaining({ referee: { dob: "1991-05-02", judomanager_id: null } }),
         );
     });
 
@@ -276,6 +277,26 @@ describe("ProfilePage", () => {
 
         expect(await bank.findByText("Enter a valid IBAN.")).toBeInTheDocument();
         expect(bank.getByLabelText("IBAN")).toHaveClass("is-invalid");
+    });
+
+    it("saves the JudoManager ID as a number and refuses other text", async () => {
+        const user = userEvent.setup();
+        renderPage();
+        const personal = await section("Personal details");
+        await user.click(personal.getByRole("button", { name: "Edit Personal details" }));
+        const id = personal.getByLabelText("JudoManager ID");
+        await user.type(id, "12a");
+        await user.click(personal.getByRole("button", { name: "Save" }));
+        expect(await personal.findByText("Enter digits only.", { selector: ".invalid-feedback" })).toBeInTheDocument();
+        expect(api.patch).not.toHaveBeenCalled();
+
+        await user.clear(id);
+        await user.type(id, "4711");
+        await user.click(personal.getByRole("button", { name: "Save" }));
+        expect(api.patch).toHaveBeenCalledWith(
+            "/api/user/9/",
+            expect.objectContaining({ referee: expect.objectContaining({ judomanager_id: 4711 }) }),
+        );
     });
 
     it("changes what other users may see", async () => {

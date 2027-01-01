@@ -23,6 +23,9 @@ from api.views import CompetitionAttendanceView
 from api.views import CompetitionInvitationConflictsView
 from api.views import CompetitionInvitationEmailView
 from api.views import CompetitionInvitationView
+from api.views import ContestFeedbackDetailView
+from api.views import ContestFeedbackListView
+from api.views import ContestFeedbackRefereesView
 from api.views import CreateAddressView
 from api.views import CreateEventWithCompetitionsView
 from api.views import CreateListApplicationView
@@ -308,6 +311,17 @@ urlpatterns = [
     ),
     path("address/", CreateAddressView.as_view(), name="address-create"),
     path("address/<int:pk>/", AddressView.as_view(), name="address-detail"),
+    path("feedback/", ContestFeedbackListView.as_view(), name="feedback-list"),
+    path(
+        "feedback/referees/",
+        ContestFeedbackRefereesView.as_view(),
+        name="feedback-referees",
+    ),
+    path(
+        "feedback/<int:pk>/",
+        ContestFeedbackDetailView.as_view(),
+        name="feedback-detail",
+    ),
     path("grades/", ListCreateGradesView.as_view(), name="grade-list"),
     path("grades/options/", GradeOptionsView.as_view(), name="grade-options"),
     path("grades/user/", OwnGradesView.as_view(), name="grades-user"),

@@ -185,7 +185,7 @@ def delete_event(event: Event) -> None:
 def prune_deleted() -> dict[str, int]:
     """Delete for good what was deleted long ago.
 
-    Runs monthly. It deletes the events, grades and exams deleted
+    Runs monthly. It deletes the events, grades, exams and contest feedback deleted
     PRUNE_AFTER_DAYS days ago or earlier.
 
     Returns:
@@ -195,6 +195,7 @@ def prune_deleted() -> dict[str, int]:
 
     from django.utils import timezone
 
+    from competition.models import ContestFeedback
     from competition.models import Event
     from competition.models import Grade
     from helper.models import Address
@@ -208,6 +209,8 @@ def prune_deleted() -> dict[str, int]:
         Address.objects.delete_unused(address)
     grades = Grade.all_objects.filter(deleted_at__lte=cutoff)
     pruned["grades"] = grades.delete()[1].get(Grade._meta.label, 0)
+    feedback = ContestFeedback.all_objects.filter(deleted_at__lte=cutoff)
+    pruned["feedback"] = feedback.delete()[1].get(ContestFeedback._meta.label, 0)
     events = Event.objects.filter(status=Event.Status.DELETED, deleted_at__lte=cutoff)
     pruned["events"] = 0
     for event in events:

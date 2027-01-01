@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime
 from typing import Any
 from typing import Self
@@ -699,6 +700,119 @@ class Grade(SoftDeleteModel):
         """Describe the grade by event, referee and value."""
         where = self.event if self.event is not None else _("Examination")
         return f"{where}: {self.referee.name} ({self.grade})"
+
+
+def _rating(label: str, steps: int) -> models.PositiveSmallIntegerField:
+    """A criterion of the contest feedback: 0 to `steps`, empty if not rated."""
+    return models.PositiveSmallIntegerField(
+        verbose_name=label,
+        null=True,
+        blank=True,
+        validators=[MaxValueValidator(steps)],
+    )
+
+
+class ContestFeedback(SoftDeleteModel):
+    """
+    Feedback on how a referee did in one contest, entered on the spot by a
+    head referee or an observer of the event (see competition.feedback).
+    It is independent of the referee's grade for the event: a referee can
+    get any number of them, and no grade is calculated from them.
+
+    Each criterion is rated on a scale with a half step between two named
+    positions, from 0 up to the number in RATINGS; empty means not rated.
+    The best position differs from one criterion to the next. The contest
+    is described as far as it is known, without the contestants' names.
+    """
+
+    # The criteria and the highest step of each. The named positions are
+    # the even steps.
+    RATINGS = {
+        # Wrong person, wrong score, right but hesitant, right.
+        "score": 6,
+        # Too early, just right, too late or missed.
+        "penalty": 4,
+        # Too close, just right, too far.
+        "positioning": 4,
+        # Too hesitant, just right, too forceful.
+        "voice": 4,
+        # Hesitant, unclear form, good, held too long.
+        "gestures": 6,
+        # No communication, takes input, good two-way.
+        "teamwork": 4,
+        # Not good, OK, good, exceptional.
+        "overall": 6,
+    }
+
+    competition = models.ForeignKey(
+        Competition,
+        on_delete=models.CASCADE,
+        related_name="feedback",
+        verbose_name=_("Competition"),
+    )
+    referee = models.ForeignKey(
+        Referee,
+        on_delete=models.CASCADE,
+        related_name="contest_feedback",
+        verbose_name=_("Referee"),
+    )
+    author = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("Author"),
+    )
+    # Chosen by the client, so that sending an entry again does not add it twice.
+    client_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    mat = models.PositiveSmallIntegerField(verbose_name=_("Mat"), null=True, blank=True)
+    contest_number = models.PositiveIntegerField(
+        verbose_name=_("Contest number"), null=True, blank=True
+    )
+    contest_label = models.CharField(
+        verbose_name=_("Contest description"), max_length=100, blank=True
+    )
+    # The id of the contest in JudoManager, if it was picked from there.
+    jm_contest_id = models.PositiveIntegerField(
+        verbose_name=_("JudoManager contest id"), null=True, blank=True
+    )
+    score = _rating(_("Score"), RATINGS["score"])
+    penalty = _rating(_("Penalty"), RATINGS["penalty"])
+    positioning = _rating(_("Positioning"), RATINGS["positioning"])
+    voice = _rating(_("Voice"), RATINGS["voice"])
+    gestures = _rating(_("Gestures"), RATINGS["gestures"])
+    teamwork = _rating(_("Teamwork"), RATINGS["teamwork"])
+    overall = _rating(_("Overall"), RATINGS["overall"])
+    comment = models.TextField(verbose_name=_("Comment"), blank=True, max_length=4000)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created", "-pk"]
+        verbose_name = _("Contest feedback")
+        verbose_name_plural = _("Contest feedback")
+        # The names are repeated here as the class body of Meta can't see RATINGS.
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q((f"{name}__isnull", True))
+                | models.Q((f"{name}__lte", steps)),
+                name=f"feedback_{name}_in_range",
+            )
+            for name, steps in (
+                ("score", 6),
+                ("penalty", 4),
+                ("positioning", 4),
+                ("voice", 4),
+                ("gestures", 6),
+                ("teamwork", 4),
+                ("overall", 6),
+            )
+        ]
+
+    def __str__(self) -> str:
+        """Describe the feedback by event and referee."""
+        return f"{self.competition.event}: {self.referee.name}"
 
 
 class ExpenseSettings(models.Model):

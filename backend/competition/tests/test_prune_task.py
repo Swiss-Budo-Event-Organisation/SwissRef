@@ -124,7 +124,9 @@ class TestPruneDeleted(TestCase):
             entry.soft_delete()
             deleted_ago(entry, days)
 
-        self.assertEqual(prune_deleted(), {"exams": 1, "grades": 1, "events": 0})
+        self.assertEqual(
+            prune_deleted(), {"exams": 1, "grades": 1, "feedback": 0, "events": 0}
+        )
 
         self.assertFalse(Grade.all_objects.filter(pk=old_grade.pk).exists())
         self.assertTrue(Grade.all_objects.filter(pk=recent_grade.pk).exists())

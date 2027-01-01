@@ -10,6 +10,7 @@ export type RefereeProfileType = {
     iban: string;
     phone: string;
     mobile: string;
+    judomanager_id: number | null;
     share_email: boolean;
     share_phone: boolean;
     share_mobile: boolean;

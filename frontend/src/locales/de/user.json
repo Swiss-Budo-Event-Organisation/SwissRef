@@ -1,5 +1,6 @@
 {
   "profile": {
+    "judomanagerIdInvalid": "Gib nur Ziffern ein.",
     "notifications": "Mir eine E-Mail schicken, wenn Konten auf Freigabe warten",
     "notificationsHelp": "Die E-Mail sagt nur, wie viele Konten warten, ohne Namen.",
     "emailHelp": "Eine bestätigte Adresse bleibt, bis du die neue mit dem Link bestätigst, den wir an sie schicken.",

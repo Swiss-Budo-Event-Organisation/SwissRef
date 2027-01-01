@@ -59,12 +59,14 @@ from competition import expense_actions
 from competition import expense_serializers
 from competition import expense_sheet
 from competition import expenses
+from competition import feedback
 from competition import grades
 from competition import mailing
 from competition.application_search import search_applications
 from competition.applications import check_application
 from competition.conflicts import overlapping_appointments
 from competition.event_search import search_events
+from competition.feedback_serializers import ContestFeedbackSerializer
 from competition.grade_search import search_grades
 from competition.invitations import cancel_application
 from competition.invitations import current_invitation
@@ -80,6 +82,7 @@ from competition.models import AccommodationRequest
 from competition.models import Application
 from competition.models import Competition
 from competition.models import CompetitionCategory
+from competition.models import ContestFeedback
 from competition.models import Event
 from competition.models import Expense
 from competition.models import Grade
@@ -2408,4 +2411,136 @@ class GradeDetailView(generics.RetrieveUpdateDestroyAPIView):
         """Delete the grade softly, unless its event is archived."""
         if instance.event is not None:
             ensure_not_archived(instance.event)
+        instance.soft_delete()
+
+
+class ContestFeedbackListView(generics.ListCreateAPIView):
+    """
+    GET lists the contest feedback the user may read (see
+    competition.feedback), the latest first and in pages, optionally of one
+    `event`, `competition` or `referee`.
+
+    POST saves an entry. Sending the same `client_id` again returns the entry
+    saved before with status 200.
+    """
+
+    serializer_class = ContestFeedbackSerializer
+    permission_classes = [IsAuthenticated]
+    pagination_class = GradePagination
+
+    def get_queryset(self) -> QuerySet:
+        """Give the readable entries that match the criteria.
+
+        Raises:
+            ValidationError: If a criterion is not a number.
+        """
+        entries = feedback.visible_feedback(self.request.user)
+        for name, lookup in (
+            ("event", "competition__event"),
+            ("competition", "competition"),
+            ("referee", "referee"),
+        ):
+            value = self.request.query_params.get(name)
+            if value:
+                if not value.isdecimal():
+                    raise ValidationError({name: [_("Enter a number.")]})
+                entries = entries.filter(**{lookup: value})
+        return entries
+
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Save an entry, once for each `client_id`.
+
+        Raises:
+            PermissionDenied: If the user may not give feedback at the event.
+            ValidationError: If the entry is invalid.
+        """
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        competition = serializer.validated_data["competition"]
+        if not feedback.may_give_feedback(request.user, competition.event):
+            raise PermissionDenied(
+                _("You may not give feedback at this event."),
+            )
+        ensure_not_archived(competition.event)
+        client_id = serializer.validated_data.get("client_id")
+        if client_id is None:
+            serializer.save(author=request.user)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        entry, created = ContestFeedback.all_objects.get_or_create(
+            client_id=client_id,
+            defaults={**serializer.validated_data, "author": request.user},
+        )
+        if entry.author_id != request.user.pk:
+            raise ValidationError({"client_id": [_("This id is taken.")]})
+        return Response(
+            self.get_serializer(entry).data,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+
+class ContestFeedbackRefereesView(generics.ListAPIView):
+    """
+    The referees the user may give feedback on at the `competition`, for
+    the feedback form.
+    """
+
+    serializer_class = RefereeOptionSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self) -> QuerySet:
+        """Give the referees of the competition.
+
+        Raises:
+            Http404: If there is no such competition.
+            PermissionDenied: If the user may not give feedback at the event.
+        """
+        value = self.request.query_params.get("competition", "")
+        if not value.isdecimal():
+            raise Http404
+        competition = get_object_or_404(
+            Competition.objects.select_related("event").exclude(
+                event__status=Event.Status.DELETED
+            ),
+            pk=value,
+        )
+        if not feedback.may_give_feedback(self.request.user, competition.event):
+            raise PermissionDenied(_("You may not give feedback at this event."))
+        return feedback.assessable_referees(competition, self.request.user)
+
+
+class ContestFeedbackDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """
+    Read, change or delete one contest feedback entry (see
+    competition.feedback). Deleting only marks it deleted.
+    """
+
+    serializer_class = ContestFeedbackSerializer
+    permission_classes = [IsAuthenticated]
+    http_method_names = ["get", "patch", "delete", "options"]
+
+    def get_queryset(self) -> QuerySet:
+        """Give the entries the user may read."""
+        return feedback.visible_feedback(self.request.user)
+
+    def perform_update(self, serializer: BaseSerializer) -> None:
+        """Change the entry.
+
+        Raises:
+            PermissionDenied: If the user may not change it.
+        """
+        entry = serializer.instance
+        if not feedback.can_change_feedback(self.request.user, entry):
+            raise PermissionDenied(_("You may not change this feedback."))
+        ensure_not_archived(entry.competition.event)
+        serializer.save()
+
+    def perform_destroy(self, instance: ContestFeedback) -> None:
+        """Delete the entry softly.
+
+        Raises:
+            PermissionDenied: Without the delete permission.
+        """
+        if not self.request.user.has_perm("competition.delete_contestfeedback"):
+            raise PermissionDenied(_("You may not delete this feedback."))
+        ensure_not_archived(instance.competition.event)
         instance.soft_delete()

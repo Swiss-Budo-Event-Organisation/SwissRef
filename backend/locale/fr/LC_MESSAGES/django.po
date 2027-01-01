@@ -2116,3 +2116,75 @@ msgstr "Ce contact ne correspond pas."
 
 msgid "There is no contact to choose."
 msgstr "Il n'y a aucun contact à choisir."
+
+msgid "Author"
+msgstr "Auteur"
+
+msgid "Mat"
+msgstr "Tapis"
+
+msgid "Contest number"
+msgstr "Numéro de combat"
+
+msgid "Contest description"
+msgstr "Description du combat"
+
+msgid "JudoManager contest id"
+msgstr "ID du combat dans JudoManager"
+
+msgid "JudoManager ID"
+msgstr "ID JudoManager"
+
+msgid "Score"
+msgstr "Score"
+
+msgid "Penalty"
+msgstr "Pénalité"
+
+msgid "Positioning"
+msgstr "Placement"
+
+msgid "Voice"
+msgstr "Voix"
+
+msgid "Gestures"
+msgstr "Gestes"
+
+msgid "Teamwork"
+msgstr "Travail d’équipe"
+
+msgid "Overall"
+msgstr "Impression générale"
+
+msgid "Comment"
+msgstr "Commentaire"
+
+msgid "Contest feedback"
+msgstr "Retour sur un combat"
+
+msgid "The competition cannot change."
+msgstr "La journée de compétition ne peut pas être modifiée."
+
+msgid "This day has not started yet."
+msgstr "Cette journée n’a pas encore commencé."
+
+msgid "You can't give feedback on this referee here."
+msgstr "Vous ne pouvez pas donner de retour sur cet arbitre ici."
+
+msgid "Rate at least one criterion or write a comment."
+msgstr "Évaluez au moins un critère ou écrivez un commentaire."
+
+msgid "You may not give feedback at this event."
+msgstr "Vous ne pouvez pas donner de retour à cet événement."
+
+msgid "This id is taken."
+msgstr "Cet identifiant est déjà utilisé."
+
+msgid "Enter a number."
+msgstr "Saisissez un nombre."
+
+msgid "You may not change this feedback."
+msgstr "Vous ne pouvez pas modifier ce retour."
+
+msgid "You may not delete this feedback."
+msgstr "Vous ne pouvez pas supprimer ce retour."
