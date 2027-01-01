@@ -1,9 +1,10 @@
 """
 Who may give, read and change contest feedback.
 
-The head referees of an event, the observers in the invitation sent last for
-one of its days and the system administrators give feedback on the referees
-invited to a day of the event, from that day on. Nobody rates themselves.
+The head referees and observers in the invitation sent last for one of its
+days, the admins of any of an event's categories and the system
+administrators give feedback on the referees invited to a day of the event,
+from that day on. Nobody rates themselves.
 
 Feedback is read by its author, by the event's head referees and invited
 observers, by the admins of its categories and by the system
@@ -64,6 +65,12 @@ def _headed(user: User) -> QuerySet[Competition]:
     )
 
 
+def _administered(user: User) -> QuerySet[Competition]:
+    """The competitions in a category the user administers."""
+    categories = CompetitionCategory.objects.filter(admins__in=user.groups.all())
+    return Competition.objects.filter(category__in=categories)
+
+
 def may_give_feedback(user: User, event: Event) -> bool:
     """Tell whether the user may give feedback at the event.
 
@@ -72,16 +79,41 @@ def may_give_feedback(user: User, event: Event) -> bool:
         event: The event.
 
     Returns:
-        True for its head referees and invited observers and for the system
-        administrators.
+        True for its head referees and invited observers, for the admins of one
+        of its categories and for the system administrators.
     """
     if not _active(user):
         return False
     return (
-        user.has_perm(grades.GRADE_ALL_EVENTS)
+        grades.is_event_admin(user, event)
         or grades.is_invited_observer_of_event(user, event)
         or _headed(user).filter(event=event).exists()
     )
+
+
+def feedback_events(user: User) -> set[int] | None:
+    """The events the user may give feedback at, None for every event.
+
+    Like may_give_feedback for many events in a fixed number of queries.
+
+    Args:
+        user: The user.
+
+    Returns:
+        The ids of the events.
+    """
+    if not _active(user):
+        return set()
+    admin = user.has_perm("competition.change_event")
+    if admin and user.has_perm(ALL_CATEGORIES):
+        return None
+    observed = current_invited_as(user, InvitedReferee.Role.OBSERVER)
+    events = set(_headed(user).values_list("event_id", flat=True)) | set(
+        observed.values_list("invitation__competition__event", flat=True)
+    )
+    if admin:
+        events |= set(_administered(user).values_list("event_id", flat=True))
+    return events
 
 
 def has_begun(competition: Competition) -> bool:
@@ -159,14 +191,7 @@ def visible_feedback(user: User) -> QuerySet[ContestFeedback]:
             )
         )
         if user.has_perm("competition.change_event"):
-            administered = CompetitionCategory.objects.filter(
-                admins__in=user.groups.all()
-            )
-            roles |= Q(
-                competition__event__in=Competition.objects.filter(
-                    category__in=administered
-                ).values("event")
-            )
+            roles |= Q(competition__event__in=_administered(user).values("event"))
         entries = entries.filter(roles)
     # Their own feedback only once the event is over.
     return entries.annotate(running=_running(timezone.now())).exclude(

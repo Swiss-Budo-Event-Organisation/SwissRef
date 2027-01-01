@@ -87,6 +87,7 @@
     "shopInvoices": "Invoices"
   },
   "titles": {
+    "contestFeedback": "Contest feedback",
     "assignment": "Assign referees",
     "assignmentOverview": "Invitations of the competitions",
     "assignmentGrid": "Assign referees to competitions",

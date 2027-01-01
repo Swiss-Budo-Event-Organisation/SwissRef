@@ -126,6 +126,7 @@ Use the existing component before writing a new one. At most 5 variants each.
 | [`MultiSelectDropdown`](src/components/MultiSelectDropdown.tsx)                                        | Pick several options                                            | One pattern everywhere: a search field (combobox) above a listbox of options; arrow keys move, Enter picks, ticked options are selected, the menu stays open                                       |
 | [`SearchSelect`](src/components/SearchSelect.tsx)                                                      | Choose one option from a long list, such as a referee or a user | The same pattern as `MultiSelectDropdown`, for one option: choosing closes the menu and returns the focus to the field. The search ignores case and accents                                        |
 | [`CopyButton`](src/components/CopyButton.tsx)                                                          | Copy a value                                                    | Confirms the copy                                                                                                                                                                                  |
+| [`RatingSlider`](src/features/Feedback/components/RatingSlider.tsx)                                    | Rate on a scale of named positions                              | Unrated: grey, dashed, no handle. Rated: blue border, handle, _Clear_. ▲ marks the best position                                                                                                   |
 | Icons                                                                                                  | Support a label                                                 | [Bootstrap Icons](https://icons.getbootstrap.com/), `aria-hidden="true"`; an icon-only control has a `visually-hidden` label                                                                       |
 
 ## Navigation and the 5-click rule
@@ -170,6 +171,7 @@ Click map (desktop, logged in, starting on _Overview_, the start page after logi
 | 2      | Grades (list, filters)                                                   | _Admin_ menu → _Grades_                                                           |
 | 3      | Grade with its notes                                                     | _Admin_ menu → _Grades_ → date of a grade                                         |
 | 3      | New exam · Exam with its change log                                      | _Admin_ menu → _Exams_ → _New exam_ · date of an exam                             |
+| 3      | Contest feedback (from the day of the competition)                       | Event → button (_Contest feedback_ per competition day)                           |
 | 3      | Applications overview · Edit event · Invitation                          | Event → button (_Invitation_ per competition day)                                 |
 | 3      | Attendance and grades                                                    | _Events_ menu → _Past_ → _Attendance and grades_                                  |
 | 3      | Event that has started                                                   | _Events_ menu → _Past_ → _Open event_                                             |
@@ -218,7 +220,8 @@ For every pull request that changes the interface:
 
 ## Changes
 
-The maintainers own this guideline. Change it in the same pull request as the code it describes.
+- **2027-01** — _Contest feedback_ per competition day, made for the phone: one page with the referee as chips, the contest (entered by hand), seven rating sliders, a comment and a _Save feedback_ button that stays at the bottom. What can't be sent is kept on the device and sent later.
+  The maintainers own this guideline. Change it in the same pull request as the code it describes.
 
 - **2026-12** — _Admin_ menu with _Assign referees_: choose competitions (by day and event), then a grid with the referees in rows and the competitions in columns. Cells carry a word as well as a colour (applied, picked, invited); a row is green with one pick and amber with several, the warning sits behind a `!` button (title, and a dialog with the details on click). A competition whose invitation was sent has a green column and changes only with Shift and click. After saving, an overview lists each competition with its picks and the state of its invitation (not invited, draft, sent) and a button to its invitation page. Rows and columns can be hidden (the picks stay) and the add-referee fields and the explanations sit below the grid.
 - **2026-12** — _Admin_ menu with _Grades_: all grades in a table with filters, the latest first, a click on a row opens the grade in the compact `GradeSummary` layout. Shown to every logged-in user, as grades may be read by all.

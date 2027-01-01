@@ -79,3 +79,8 @@ $application-statuses: (
 
 // The order the colours are applied in; a later one wins where they meet.
 $application-status-variants: success, info, primary, warning, danger, secondary;
+
+// Rating slider of the contest feedback. The thumb's size is also THUMB in RatingSlider.tsx.
+$rating-thumb-size: 1.75rem;
+$rating-track-height: 0.375rem;
+$rating-hit-height: 2.75rem;

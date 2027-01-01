@@ -10,6 +10,7 @@ import en_errorLog from "../locales/en/errorLog.json";
 import en_events from "../locales/en/events.json";
 import en_exams from "../locales/en/exams.json";
 import en_grades from "../locales/en/grades.json";
+import en_feedback from "../locales/en/feedback.json";
 import en_invitations from "../locales/en/invitations.json";
 import en_legal from "../locales/en/legal.json";
 import en_mail from "../locales/en/mail.json";
@@ -27,6 +28,7 @@ import de_errorLog from "../locales/de/errorLog.json";
 import de_events from "../locales/de/events.json";
 import de_exams from "../locales/de/exams.json";
 import de_grades from "../locales/de/grades.json";
+import de_feedback from "../locales/de/feedback.json";
 import de_invitations from "../locales/de/invitations.json";
 import de_legal from "../locales/de/legal.json";
 import de_mail from "../locales/de/mail.json";
@@ -44,6 +46,7 @@ import fr_errorLog from "../locales/fr/errorLog.json";
 import fr_events from "../locales/fr/events.json";
 import fr_exams from "../locales/fr/exams.json";
 import fr_grades from "../locales/fr/grades.json";
+import fr_feedback from "../locales/fr/feedback.json";
 import fr_invitations from "../locales/fr/invitations.json";
 import fr_legal from "../locales/fr/legal.json";
 import fr_mail from "../locales/fr/mail.json";
@@ -64,6 +67,7 @@ export const resources = {
         events: en_events,
         exams: en_exams,
         grades: en_grades,
+        feedback: en_feedback,
         invitations: en_invitations,
         legal: en_legal,
         mail: en_mail,
@@ -83,6 +87,7 @@ export const resources = {
         events: de_events,
         exams: de_exams,
         grades: de_grades,
+        feedback: de_feedback,
         invitations: de_invitations,
         legal: de_legal,
         mail: de_mail,
@@ -102,6 +107,7 @@ export const resources = {
         events: fr_events,
         exams: fr_exams,
         grades: fr_grades,
+        feedback: fr_feedback,
         invitations: fr_invitations,
         legal: fr_legal,
         mail: fr_mail,

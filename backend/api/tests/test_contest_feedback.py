@@ -1,6 +1,7 @@
 import uuid
 from datetime import timedelta
 
+from django.contrib.auth.models import User
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -11,7 +12,10 @@ from accounts.deletion import anonymise
 from accounts.deletion import delete_account
 from api.tests.test_grades import GradeTestCase
 from api.tests.test_grades import Role
+from api.tests.test_grades import make_user
 from api.tests.test_grades import referee
+from competition.models import Competition
+from competition.models import CompetitionCategory
 from competition.models import ContestFeedback
 from competition.models import Event
 from competition.tasks import prune_deleted
@@ -80,6 +84,14 @@ class CreateFeedbackTests(FeedbackTestCase):
                     **({} if giver != self.ben else {"referee": self.cleo.pk}),
                 )
                 self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_only_the_admins_of_the_events_categories_give_feedback(self):
+        admin = make_user("admin")
+        admin.groups.add(self.national.admins)
+        self.assertEqual(self.post(admin).status_code, status.HTTP_201_CREATED)
+        other = make_user("other")
+        other.groups.add(CompetitionCategory.objects.create(name="Regional").admins)
+        self.assertEqual(self.post(other).status_code, status.HTTP_403_FORBIDDEN)
 
     def test_saves_the_ratings_and_the_contest(self):
         response = self.post(penalty=0, comment="Early shido", mat=2, contest_number=41)
@@ -203,11 +215,12 @@ class ReadFeedbackTests(FeedbackTestCase):
                     counts.append(len(queries))
                 self.assertEqual(counts[0], counts[1])
 
-    def test_referees_for_the_form(self):
-        url = reverse("feedback-referees")
+    def test_what_the_form_needs(self):
+        url = reverse("feedback-form")
         response = self.client.get(url, {"competition": self.day1.pk})
+        self.assertEqual(response.data["event_name"], "Swiss Open")
         self.assertEqual(
-            [row["name"] for row in response.data],
+            [row["name"] for row in response.data["referees"]],
             ["Anna Arm", "Ben Bein", "Cleo Clinch", "Eva Exam"],
         )
         self.client.force_authenticate(self.cleo.user)
@@ -215,6 +228,52 @@ class ReadFeedbackTests(FeedbackTestCase):
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+
+class FeedbackButtonTests(FeedbackTestCase):
+    def allowed(self, user):
+        self.client.force_authenticate(user)
+        response = self.client.get(reverse("event-detail", args=[self.event.pk]))
+        return [day["can_give_feedback"] for day in response.data["competitions"]]
+
+    def test_who_is_offered_feedback(self):
+        admin = make_user("admin")
+        admin.groups.add(self.national.admins)
+        cases = {
+            "category admin": (admin, [True, True]),
+            "head referee": (self.hanna.user, [True, True]),
+            "observer": (self.olga.user, [True, True]),
+            "system administrator": (self.staff, [True, True]),
+            "referee": (self.cleo.user, [False, False]),
+        }
+        for name, (user, expected) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.allowed(user), expected)
+
+    def test_not_before_the_day(self):
+        self.day2.start = timezone.now() + timedelta(days=2)
+        self.day2.save()
+        self.assertEqual(self.allowed(self.hanna.user), [True, False])
+
+    def test_no_query_more_for_more_days(self):
+        admin = make_user("admin")
+        admin.groups.add(self.national.admins)
+        for user in (self.hanna.user, admin):
+            with self.subTest(user=user.username):
+                with CaptureQueriesContext(connection) as before:
+                    self.allowed(User.objects.get(pk=user.pk))
+                day = Competition.objects.get(pk=self.day1.pk)
+                day.pk = None
+                day.save()
+                day.category.set(self.day1.category.all())
+                with CaptureQueriesContext(connection) as after:
+                    self.allowed(User.objects.get(pk=user.pk))
+                self.assertEqual(len(after), len(before))
+
+    def test_not_for_an_archived_event(self):
+        self.event.status = Event.Status.ARCHIVED
+        self.event.save()
+        self.assertEqual(self.allowed(self.staff), [False, False])
 
 
 class ChangeFeedbackTests(FeedbackTestCase):

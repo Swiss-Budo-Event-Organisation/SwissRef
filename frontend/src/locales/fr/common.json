@@ -87,6 +87,7 @@
     "shopInvoices": "Factures"
   },
   "titles": {
+    "contestFeedback": "Retour sur un combat",
     "assignment": "Attribuer les arbitres",
     "assignmentOverview": "Convocations des compétitions",
     "assignmentGrid": "Attribuer les arbitres aux compétitions",
