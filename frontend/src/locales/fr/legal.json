@@ -24,19 +24,21 @@
     "shop": "L’exploitant de cette installation, indiqué en premier dans les mentions légales, reste responsable de vos données. Dès que vous passez une commande dans la boutique, les données nécessaires à son traitement sont transmises à l’exploitant de la boutique indiqué dans les mentions légales. Il s’agit notamment de votre nom, de vos adresses e-mail et postale (pour la facturation), des articles commandés avec leur taille et leur personnalisation, de votre remarque et du lieu de retrait. Votre IBAN n’est pas transmis.",
     "data": {
       "title": "Quelles données sont traitées",
-      "account": "Votre compte et votre profil : nom d’utilisateur, nom, adresse e-mail, mot de passe (enregistré uniquement sous forme de hachage), langue, thème et les seconds facteurs que vous configurez, ainsi que, dans la mesure où vous les indiquez, adresse, date de naissance, numéros de téléphone et IBAN.",
-      "activity": "Votre activité d’arbitre : licences, examens, notes et commentaires, inscriptions, invitations, présences, demandes d’hébergement et frais.",
+      "account": "Votre compte et votre profil : nom d’utilisateur, nom, adresse e-mail, mot de passe (enregistré uniquement sous forme de hachage), langue, thème, votre ID JudoManager et les seconds facteurs que vous configurez, ainsi que, dans la mesure où vous les indiquez, adresse, date de naissance, numéros de téléphone et IBAN.",
+      "activity": "Votre activité d’arbitre : licences, examens, notes et commentaires, inscriptions, invitations, présences, retours sur des combats, demandes d’hébergement et frais.",
       "technical": "Enregistrements techniques : vos sessions ouvertes avec adresse IP et navigateur, un journal des modifications et de leurs auteurs, un journal des erreurs avec la requête en cause, les journaux du serveur et les appareils sur lesquels vous avez activé les notifications."
     },
     "purpose": {
       "title": "À quoi elles servent",
-      "text": "À gérer votre compte, organiser les compétitions et les examens, désigner et inviter les arbitres, saisir les présences et les notes, réserver l’hébergement, rembourser les frais, vous informer à ce sujet et protéger l’application."
+      "text": "À gérer votre compte, organiser les compétitions et les examens, désigner et inviter les arbitres, saisir les présences et les notes, donner des retours sur les combats, classer les arbitres, réserver l’hébergement, rembourser les frais, vous informer à ce sujet et protéger l’application."
     },
     "visible": {
       "title": "Qui les voit dans SwissRef",
       "everyone": "Toute personne connectée voit votre nom, votre nom d’utilisateur, votre licence la plus élevée et vos notes avec l’événement. L’adresse e-mail, les numéros de téléphone, la date de naissance et l’adresse ne sont affichés que si vous l’autorisez dans votre profil.",
-      "organisers": "Les personnes qui organisent, dirigent ou observent une compétition voient ce qui est nécessaire, comme les inscriptions, les présences, les demandes d’hébergement et les frais. Les membres de l’administration système voient votre profil complet, et les invitants de vos compétitions votre IBAN.",
-      "notes": "Les commentaires sur les notes sont limités : vous voyez le retour qui vous est adressé, les commentaires internes uniquement les personnes qui administrent ou dirigent l’événement."
+      "ranking": "Le classement montre à toute personne connectée le rang, la note moyenne et le nombre d’événements notés de chaque arbitre ayant participé à un événement de la période choisie.",
+      "organisers": "Les personnes qui organisent, dirigent ou observent une compétition voient ce qui est nécessaire, comme les inscriptions, les présences, les demandes d’hébergement et les frais. Les membres de l’administration système voient votre profil complet, y compris votre IBAN et votre ID JudoManager, tout comme les personnes qui vous invitent à une compétition. Les lecteurs d’une catégorie voient, sans rien pouvoir modifier, les inscriptions, les invitations et les présences de ses journées de compétition ainsi que les demandes d’hébergement de ces événements.",
+      "notes": "Les commentaires sur les notes sont limités : vous voyez le retour qui vous est adressé, les commentaires internes uniquement les personnes qui administrent ou dirigent l’événement.",
+      "feedback": "Les retours sur un combat (évaluations, commentaire et informations sur le combat) sont lus par leur auteur, par les arbitres en chef et les observateurs de l’événement, par les admins de ses catégories et par l’administration système. Vous voyez les retours qui vous concernent, avec le nom de l’auteur, une fois l’événement terminé."
     },
     "sent": {
       "title": "Ce qui sort de SwissRef",
@@ -52,13 +54,13 @@
     },
     "stored": {
       "title": "Ce que votre navigateur enregistre",
-      "text": "Un cookie vous garde connecté. Votre navigateur retient aussi qui est connecté et jusqu’à quand, votre langue et votre thème, et conserve des fichiers de l’application pour qu’elle se charge plus vite. Il n’y a pas de cookies de suivi."
+      "text": "Un cookie vous garde connecté. Votre navigateur retient aussi qui est connecté et jusqu’à quand, votre langue et votre thème, et conserve des fichiers de l’application pour qu’elle se charge plus vite. Il n’y a pas de cookies de suivi. Un retour sur un combat pas encore envoyé reste sur l’appareil de la personne qui l’a saisi jusqu’à son envoi ou jusqu’à sa déconnexion."
     },
     "kept": {
       "title": "Combien de temps elles sont conservées",
       "registrations": "Les inscriptions non confirmées dans l’heure, ou non approuvées dans les 30 jours, sont supprimées.",
-      "accounts": "Un compte supprimé est anonymisé après un an : nom, coordonnées, adresse, date de naissance, IBAN et notes sont effacés. L’examen de votre licence la plus élevée, vos inscriptions et vos invitations sont conservés sans votre nom.",
-      "deleted": "Les événements, notes et examens supprimés sont définitivement effacés après un an.",
+      "accounts": "Un compte supprimé est anonymisé après un an : nom, coordonnées, adresse, date de naissance, IBAN, ID JudoManager, notes et les retours sur vos combats sont effacés. Les retours que vous avez rédigés sur d’autres sont conservés sans votre nom. L’examen de votre licence la plus élevée, vos inscriptions et vos invitations sont conservés sans votre nom.",
+      "deleted": "Les événements, notes, examens et retours sur des combats supprimés sont définitivement effacés après un an.",
       "sessions": "Les enregistrements des sessions sont effacés une fois celles-ci expirées.",
       "logs": "Les journaux des modifications et des erreurs ne sont pas effacés automatiquement. Le journal des modifications de votre compte et de votre profil est effacé lors de l’anonymisation."
     },

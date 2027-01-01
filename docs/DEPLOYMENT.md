@@ -259,7 +259,18 @@ Tick these off before handing the system over.
 
 ## 9. After it works
 
-**Roles.** The first administrator can do everything. Give the others their rights by adding them to groups, in the app's user management or the admin: **System Administrators** for those who manage all events and users, and **Shop logistics** for those who run the shop. Every user can order in the shop already. The migrations add the Swiss VAT rates; check them in the admin before the first invoice.
+**Roles.** The first administrator can do everything. Give the others their rights by adding them to groups, in the app's user management or the admin: **System Administrators** for those who manage all events and users, and **Shop logistics** for those who run the shop. Every user can order in the shop already.
+
+Each competition category (such as National or Region 1) has four groups:
+
+- `<category>`: members, who may apply for its competitions.
+- `<category> Admin`: manage its events, competitions, applications and invitations, and give contest feedback. To enter grades, they must also be in an observer group.
+- `<category> Observer`: view the same without managing it. To enter grades at an event, they must be invited to it as observer.
+- `<category> Viewer`: only read the applications, invitations (drafts too) and attendance of its competition days, and the accommodation requests of these events.
+
+The examiner groups (**Examiner International**, **Examiner National**, **Examiner Regional**) record exams for the licences of their level.
+
+The migrations add the Swiss VAT rates; check them in the admin before the first invoice.
 
 **HSTS.** Django and Caddy (for the frontend) start with a 60-second HSTS header, so a mistake with HTTPS is quickly undone. It covers subdomains too. Once everything in step 8 works, add this line to `.env.prod` and apply it with `up -d` (no `--build` needed):
 

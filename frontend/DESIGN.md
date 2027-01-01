@@ -144,44 +144,46 @@ How the structure keeps it short:
 
 Click map (desktop, logged in, starting on _Overview_, the start page after login). Paths use the labels of the interface ([`src/locales/en/`](src/locales/en/)); a button on the event page is there only for those who may use it.
 
-| Clicks | Where                                                                    | Path                                                                              |
-| ------ | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| 0      | Overview                                                                 | Start page                                                                        |
-| 1      | Upcoming events                                                          | _All upcoming events_ (or _Events_ menu → _Upcoming_, 2 clicks)                   |
-| 1      | Event, attendance or invitation shown on the overview · Pending accounts | Overview → item                                                                   |
-| 1–2    | Language · Theme                                                         | Language menu → language · Theme button                                           |
-| 2      | Event                                                                    | _All upcoming events_ → _Open event_                                              |
-| 2      | Past events · Search events · New event                                  | _Events_ menu → _Past_ · _Search_ · _New_                                         |
-| 2      | Profile · My applications · Grades and exams · Security · Log out        | Account menu → item                                                               |
-| 2      | All users · Add user · Pending accounts                                  | _Users_ menu → item                                                               |
-| 2      | Assign referees to several competitions (picker)                         | _Admin_ menu → _Assign referees_ (for invitors and staff)                         |
-| 2      | Items of the shop · Manage catalogue                                     | _Shop_ menu → _Items_ · _Manage catalogue_                                        |
-| 2      | Stock of the shop                                                        | _Shop_ menu → _Stock_                                                             |
-| 2      | Basket · My orders of the shop                                           | _Shop_ menu → _Basket_ · _My orders_                                              |
-| 2      | Process orders of the shop                                               | _Shop_ menu → _Process orders_                                                    |
-| 3      | Book a delivery · Correct the stock · Minimum of a size                  | _Shop_ menu → _Stock_ → _Book delivery_ · _Correct stock_ · size                  |
-| 3      | Item of the shop                                                         | _Shop_ menu → _Items_ → item                                                      |
-| 4      | Add an item to the basket · Cancel an order or item                      | _Shop_ menu → _Items_ → item → _Add to basket_ · _My orders_ → cancel             |
-| 3      | Start, hand over or cancel an order · Export made-to-order goods         | _Shop_ menu → _Process orders_ → order · _Stock_ → _Export made to order_         |
-| 3      | Mark a collection event · Packing list · Choose where to collect         | _Events_ → event → _Shop pick-up_ · _Shop_ menu → _Process orders_ · _My orders_  |
-| 3      | Invoice orders: export and mark as invoiced                              | _Shop_ menu → _Invoices_                                                          |
-| 3      | Invitations of the chosen competitions (overview)                        | _Admin_ menu → _Assign referees_ → grid → _Save selection_ / _To the invitations_ |
-| 3      | Assignment grid                                                          | _Admin_ menu → _Assign referees_ → choose competitions → _Continue_               |
-| 2      | Exams (list, filters)                                                    | _Admin_ menu → _Exams_ (for those who may see exams)                              |
-| 2      | Grades (list, filters)                                                   | _Admin_ menu → _Grades_                                                           |
-| 3      | Grade with its notes                                                     | _Admin_ menu → _Grades_ → date of a grade                                         |
-| 3      | New exam · Exam with its change log                                      | _Admin_ menu → _Exams_ → _New exam_ · date of an exam                             |
-| 3      | Contest feedback (from the day of the competition)                       | Event → button (_Contest feedback_ per competition day)                           |
-| 3      | Read, edit or delete contest feedback                                    | Event → _Contest feedback_ (card) → entry; own: account menu → _Grades and exams_ |
-| 3      | Applications overview · Edit event · Invitation                          | Event → button (_Invitation_ per competition day)                                 |
-| 3      | Attendance and grades                                                    | _Events_ menu → _Past_ → _Attendance and grades_                                  |
-| 3      | Event that has started                                                   | _Events_ menu → _Past_ → _Open event_                                             |
-| 3      | Edit or delete a user · Approve an account                               | _Users_ menu → page → button (below `lg`: → ⋮ menu → item, one click more)        |
-| 3      | Add a key · Set up an authenticator app                                  | Account menu → _Security_ → _Add key_ · _Set up_                                  |
-| 4      | Grades                                                                   | _Events_ menu → _Past_ → _Attendance and grades_ → _Save and continue to grades_  |
-| 3      | New item of the shop · Edit an item · Add or edit a category             | _Shop_ menu → _Manage catalogue_ → _New item_ · item · _Categories_ → category    |
-| 5      | Change an application's status                                           | Event → _Edit_ → _Remove_ → _Set to cancelled_ · _Set to declined_                |
-| 5      | Notes on a grade                                                         | … → _Save and continue to grades_ → _Notes_                                       |
+| Clicks | Where                                                                    | Path                                                                                                                |
+| ------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 0      | Overview                                                                 | Start page                                                                                                          |
+| 1      | Upcoming events                                                          | _All upcoming events_ (or _Events_ menu → _Upcoming_, 2 clicks)                                                     |
+| 1      | Event, attendance or invitation shown on the overview · Pending accounts | Overview → item                                                                                                     |
+| 1–2    | Language · Theme                                                         | Language menu → language · Theme button                                                                             |
+| 2      | Event                                                                    | _All upcoming events_ → _Open event_                                                                                |
+| 2      | Past events · Search events · New event                                  | _Events_ menu → _Past_ · _Search_ · _New_                                                                           |
+| 2      | Profile · My applications · Grades and exams · Security · Log out        | Account menu → item                                                                                                 |
+| 2      | All users · Add user · Pending accounts                                  | _Users_ menu → item                                                                                                 |
+| 1      | Ranking                                                                  | _Ranking_ (top bar)                                                                                                 |
+| 2      | Ranking by event (admins, observers and viewers of a category)           | _Ranking_ → _By event_ tab                                                                                          |
+| 2      | Assign referees to several competitions (picker)                         | _Admin_ menu → _Assign referees_ (for invitors and staff)                                                           |
+| 2      | Items of the shop · Manage catalogue                                     | _Shop_ menu → _Items_ · _Manage catalogue_                                                                          |
+| 2      | Stock of the shop                                                        | _Shop_ menu → _Stock_                                                                                               |
+| 2      | Basket · My orders of the shop                                           | _Shop_ menu → _Basket_ · _My orders_                                                                                |
+| 2      | Process orders of the shop                                               | _Shop_ menu → _Process orders_                                                                                      |
+| 3      | Book a delivery · Correct the stock · Minimum of a size                  | _Shop_ menu → _Stock_ → _Book delivery_ · _Correct stock_ · size                                                    |
+| 3      | Item of the shop                                                         | _Shop_ menu → _Items_ → item                                                                                        |
+| 4      | Add an item to the basket · Cancel an order or item                      | _Shop_ menu → _Items_ → item → _Add to basket_ · _My orders_ → cancel                                               |
+| 3      | Start, hand over or cancel an order · Export made-to-order goods         | _Shop_ menu → _Process orders_ → order · _Stock_ → _Export made to order_                                           |
+| 3      | Mark a collection event · Packing list · Choose where to collect         | _Events_ → event → _Shop pick-up_ · _Shop_ menu → _Process orders_ · _My orders_                                    |
+| 3      | Invoice orders: export and mark as invoiced                              | _Shop_ menu → _Invoices_                                                                                            |
+| 3      | Invitations of the chosen competitions (overview)                        | _Admin_ menu → _Assign referees_ → grid → _Save selection_ / _To the invitations_                                   |
+| 3      | Assignment grid                                                          | _Admin_ menu → _Assign referees_ → choose competitions → _Continue_                                                 |
+| 2      | Exams (list, filters)                                                    | _Admin_ menu → _Exams_ (for those who may see exams)                                                                |
+| 2      | Grades (list, filters)                                                   | _Admin_ menu → _Grades_                                                                                             |
+| 3      | Grade with its notes                                                     | _Admin_ menu → _Grades_ → date of a grade                                                                           |
+| 3      | New exam · Exam with its change log                                      | _Admin_ menu → _Exams_ → _New exam_ · date of an exam                                                               |
+| 3      | Contest feedback (from the day of the competition)                       | Event → button (_Contest feedback_ per competition day)                                                             |
+| 3      | Read, edit or delete contest feedback                                    | Event → _Contest feedback_ (card) → entry; own: account menu → _Grades and exams_ → _Contest feedback_ at its event |
+| 3      | Applications overview · Edit event · Invitation                          | Event → button (_Invitation_ per competition day)                                                                   |
+| 3      | Attendance and grades                                                    | _Events_ menu → _Past_ → _Attendance and grades_                                                                    |
+| 3      | Event that has started                                                   | _Events_ menu → _Past_ → _Open event_                                                                               |
+| 3      | Edit or delete a user · Approve an account                               | _Users_ menu → page → button (below `lg`: → ⋮ menu → item, one click more)                                          |
+| 3      | Add a key · Set up an authenticator app                                  | Account menu → _Security_ → _Add key_ · _Set up_                                                                    |
+| 4      | Grades                                                                   | _Events_ menu → _Past_ → _Attendance and grades_ → _Save and continue to grades_                                    |
+| 3      | New item of the shop · Edit an item · Add or edit a category             | _Shop_ menu → _Manage catalogue_ → _New item_ · item · _Categories_ → category                                      |
+| 5      | Change an application's status                                           | Event → _Edit_ → _Remove_ → _Set to cancelled_ · _Set to declined_                                                  |
+| 5      | Notes on a grade                                                         | … → _Save and continue to grades_ → _Notes_                                                                         |
 
 An event leaves _Upcoming events_ when it starts, so the attendance and the grades are reached through _Past events_. _Past events_ opens on _My open attendance_ when the user has any; another tab adds one click.
 
@@ -221,8 +223,10 @@ For every pull request that changes the interface:
 
 ## Changes
 
+- **2027-01** — _Grades and exams_: one's own contest feedback sits with its event, next to the grade, instead of in a card of its own.
+- **2027-01** — _Ranking_ in the top bar: a compact list for everyone and a table by event (a tab) for the admins, observers and viewers of a category, with fixed left columns and columns coloured by category.
 - **2027-01** — Contest feedback: above 8 referees, one `SearchSelect` replaces the buttons; the slider names sit under their marks.
-- **2027-01** — Contest feedback is read in a card that starts closed, shown once there are entries: on the event page, the grading step, the grade page and _Grades and exams_ (one's own, after the event). _Edit_ opens the feedback form with the entry; _Delete_ asks first.
+- **2027-01** — Contest feedback is read in a card that starts closed, shown once there are entries: on the event page, the grading step and the grade page. _Edit_ opens the feedback form with the entry; _Delete_ asks first.
 - **2027-01** — _Contest feedback_ per competition day, made for the phone: one page with the referee as chips, the contest (entered by hand), seven rating sliders, a comment and a _Save feedback_ button that stays at the bottom. What can't be sent is kept on the device and sent later.
   The maintainers own this guideline. Change it in the same pull request as the code it describes.
 

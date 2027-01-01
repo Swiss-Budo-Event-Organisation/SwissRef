@@ -24,19 +24,21 @@
     "shop": "Verantwortlich für deine Daten bleibt der im Impressum zuerst genannte Betreiber dieser Installation. Sobald du im Shop bestellst, werden die Daten, die für die Abwicklung der Bestellung nötig sind, an den im Impressum genannten Betreiber des Shops weitergegeben. Dazu gehören dein Name, deine E-Mail- und Postadresse (für die Rechnung), die bestellten Artikel samt Grösse und Personalisierung, deine Bemerkung und der Abholort. Deine IBAN wird nicht weitergegeben.",
     "data": {
       "title": "Welche Daten bearbeitet werden",
-      "account": "Dein Konto und Profil: Benutzername, Name, E-Mail-Adresse, Passwort (nur als Hash gespeichert), Sprache, Farbschema und die zweiten Faktoren, die du einrichtest, sowie, soweit du sie ausfüllst, Adresse, Geburtsdatum, Telefonnummern und IBAN.",
-      "activity": "Deine Tätigkeit als Kampfrichter: Lizenzen, Prüfungen, Noten und Notizen, Anmeldungen, Aufgebote, Anwesenheit, Unterkunftswünsche und Spesen.",
+      "account": "Dein Konto und Profil: Benutzername, Name, E-Mail-Adresse, Passwort (nur als Hash gespeichert), Sprache, Farbschema, deine JudoManager-ID und die zweiten Faktoren, die du einrichtest, sowie, soweit du sie ausfüllst, Adresse, Geburtsdatum, Telefonnummern und IBAN.",
+      "activity": "Deine Tätigkeit als Kampfrichter: Lizenzen, Prüfungen, Noten und Notizen, Anmeldungen, Aufgebote, Anwesenheit, Kampf-Feedback, Unterkunftswünsche und Spesen.",
       "technical": "Technische Aufzeichnungen: deine angemeldeten Sitzungen mit IP-Adresse und Browser, ein Protokoll der Änderungen und wer sie gemacht hat, ein Fehlerprotokoll mit der auslösenden Anfrage, Serverprotokolle und die Geräte, auf denen du Benachrichtigungen aktiviert hast."
     },
     "purpose": {
       "title": "Wozu sie verwendet werden",
-      "text": "Um dein Konto zu verwalten, Wettkämpfe und Prüfungen zu organisieren, Kampfrichter zuzuteilen und aufzubieten, Anwesenheit und Noten zu erfassen, Unterkünfte zu buchen, Spesen zu vergüten, dich darüber zu informieren und die Anwendung zu schützen."
+      "text": "Um dein Konto zu verwalten, Wettkämpfe und Prüfungen zu organisieren, Kampfrichter zuzuteilen und aufzubieten, Anwesenheit und Noten zu erfassen, Feedback zu Kämpfen zu geben, eine Rangliste der Kampfrichter zu führen, Unterkünfte zu buchen, Spesen zu vergüten, dich darüber zu informieren und die Anwendung zu schützen."
     },
     "visible": {
       "title": "Wer sie in SwissRef sieht",
       "everyone": "Alle angemeldeten Personen sehen deinen Namen, Benutzernamen und deine höchste Lizenz sowie deine Noten mit dem Anlass. E-Mail-Adresse, Telefonnummern, Geburtsdatum und Adresse werden nur angezeigt, wenn du es in deinem Profil erlaubst.",
-      "organisers": "Wer einen Wettkampf organisiert, leitet oder beobachtet, sieht, was dafür nötig ist, etwa Anmeldungen, Anwesenheit, Unterkunftswünsche und Spesen. Mitglieder der Systemadministration sehen dein vollständiges Profil, und wer dich zu einem Wettkampf aufbietet, deine IBAN.",
-      "notes": "Notizen zu Noten sind eingeschränkt: Du siehst das an dich gerichtete Feedback, interne Notizen nur, wer den Anlass verwaltet oder leitet."
+      "ranking": "Die Rangliste zeigt allen angemeldeten Personen Rang, Notendurchschnitt und Anzahl bewerteter Anlässe jedes Kampfrichters, der im gewählten Zeitraum an einem Anlass teilgenommen hat.",
+      "organisers": "Wer einen Wettkampf organisiert, leitet oder beobachtet, sieht, was dafür nötig ist, etwa Anmeldungen, Anwesenheit, Unterkunftswünsche und Spesen. Mitglieder der Systemadministration sehen dein vollständiges Profil samt IBAN und JudoManager-ID, ebenso wer dich zu einem Wettkampf aufbietet. Lesende einer Kategorie sehen, ohne etwas zu ändern, die Anmeldungen, Aufgebote und Anwesenheit ihrer Wettkampftage und die Unterkunftswünsche dieser Anlässe.",
+      "notes": "Notizen zu Noten sind eingeschränkt: Du siehst das an dich gerichtete Feedback, interne Notizen nur, wer den Anlass verwaltet oder leitet.",
+      "feedback": "Das Kampf-Feedback (Bewertungen, Kommentar und Angaben zum Kampf) lesen die Person, die es verfasst hat, die Hauptkampfrichter und Beobachter des Anlasses, die Admins seiner Kategorien und die Systemadministration. Das Feedback zu dir siehst du samt dem Namen der verfassenden Person, sobald der Anlass beendet ist."
     },
     "sent": {
       "title": "Was SwissRef verlässt",
@@ -52,13 +54,13 @@
     },
     "stored": {
       "title": "Was dein Browser speichert",
-      "text": "Ein Cookie hält dich angemeldet. Dein Browser merkt sich ausserdem, wer bis wann angemeldet ist, deine Sprache und dein Farbschema, und speichert Dateien der Anwendung, damit sie schneller lädt. Es gibt keine Tracking-Cookies."
+      "text": "Ein Cookie hält dich angemeldet. Dein Browser merkt sich ausserdem, wer bis wann angemeldet ist, deine Sprache und dein Farbschema, und speichert Dateien der Anwendung, damit sie schneller lädt. Es gibt keine Tracking-Cookies. Noch nicht gesendetes Kampf-Feedback bleibt auf dem Gerät der Person, die es erfasst hat, bis es gesendet ist oder sie sich abmeldet."
     },
     "kept": {
       "title": "Wie lange sie aufbewahrt werden",
       "registrations": "Registrierungen, die nicht innert einer Stunde bestätigt oder nicht innert 30 Tagen freigegeben werden, werden gelöscht.",
-      "accounts": "Ein gelöschtes Konto wird nach einem Jahr anonymisiert: Name, Kontaktangaben, Adresse, Geburtsdatum, IBAN und Noten werden entfernt. Die Prüfung deiner höchsten Lizenz sowie deine Anmeldungen und Aufgebote bleiben ohne deinen Namen erhalten.",
-      "deleted": "Gelöschte Anlässe, Noten und Prüfungen werden nach einem Jahr endgültig entfernt.",
+      "accounts": "Ein gelöschtes Konto wird nach einem Jahr anonymisiert: Name, Kontaktangaben, Adresse, Geburtsdatum, IBAN, JudoManager-ID, Noten und das Kampf-Feedback zu dir werden entfernt. Feedback, das du zu anderen verfasst hast, bleibt ohne deinen Namen erhalten. Die Prüfung deiner höchsten Lizenz sowie deine Anmeldungen und Aufgebote bleiben ohne deinen Namen erhalten.",
+      "deleted": "Gelöschte Anlässe, Noten, Prüfungen und Kampf-Feedbacks werden nach einem Jahr endgültig entfernt.",
       "sessions": "Aufzeichnungen zu Sitzungen werden entfernt, sobald diese abgelaufen sind.",
       "logs": "Änderungs- und Fehlerprotokoll werden nicht automatisch gelöscht. Das Änderungsprotokoll deines Kontos und Profils wird bei der Anonymisierung entfernt."
     },
