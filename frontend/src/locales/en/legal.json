@@ -24,19 +24,21 @@
     "shop": "The operator of this installation, named first in the imprint, remains responsible for your data. Once you place an order in the shop, the data needed to complete it is passed on to the shop operator named in the imprint. This includes your name, your e-mail and postal address (for invoicing), the items you order with their size and personalisation, your remark and where you collect them. Your IBAN is not shared.",
     "data": {
       "title": "What data is processed",
-      "account": "Your account and profile: username, name, e-mail address, password (stored only as a hash), language, theme and the second factors you set up, and, as far as you fill them in, address, date of birth, phone numbers and IBAN.",
-      "activity": "Your work as a referee: licences, exams, grades and notes, applications, invitations, attendance, accommodation requests and expenses.",
+      "account": "Your account and profile: username, name, e-mail address, password (stored only as a hash), language, theme, your JudoManager ID and the second factors you set up, and, as far as you fill them in, address, date of birth, phone numbers and IBAN.",
+      "activity": "Your work as a referee: licences, exams, grades and notes, applications, invitations, attendance, contest feedback, accommodation requests and expenses.",
       "technical": "Technical records: your signed-in sessions with IP address and browser, a log of changes and of who made them, a log of errors with the request that caused them, server logs, and the devices you turned notifications on for."
     },
     "purpose": {
       "title": "What it is used for",
-      "text": "To manage your account, to organise competitions and exams, to assign and invite referees, to record attendance and grades, to book accommodation, to reimburse expenses, to send you messages about these, and to keep the application secure."
+      "text": "To manage your account, to organise competitions and exams, to assign and invite referees, to record attendance and grades, to give feedback on contests, to rank referees, to book accommodation, to reimburse expenses, to send you messages about these, and to keep the application secure."
     },
     "visible": {
       "title": "Who sees it in SwissRef",
       "everyone": "Every signed-in user sees your name, username and highest licence, and your grades with the event. E-mail address, phone numbers, date of birth and address are shown only if you allow it in your profile.",
-      "organisers": "Those who organise, lead or observe a competition see what they need for it, such as applications, attendance, accommodation requests and expenses. System Administrators can see your full profile, and the invitors of your competitions your IBAN.",
-      "notes": "Notes on grades are limited: you see the feedback written to you, internal notes only those who administer or lead the event."
+      "ranking": "The ranking shows every signed-in user the position, average grade and number of graded events of each referee who attended an event of the chosen period.",
+      "organisers": "Those who organise, lead or observe a competition see what they need for it, such as applications, attendance, accommodation requests and expenses. System Administrators can see your full profile, including your IBAN and JudoManager ID, and so can those who invite you to a competition. Viewers of a category see, without changing anything, the applications, invitations and attendance of its competition days and the accommodation requests of these events.",
+      "notes": "Notes on grades are limited: you see the feedback written to you, internal notes only those who administer or lead the event.",
+      "feedback": "Contest feedback (ratings, a comment and details of the contest) is read by its author, by the event’s head referees and observers, by the admins of its categories and by System Administrators. You see the feedback about you, including the author’s name, once the event has ended."
     },
     "sent": {
       "title": "What is sent outside SwissRef",
@@ -52,13 +54,13 @@
     },
     "stored": {
       "title": "What your browser stores",
-      "text": "A cookie keeps you signed in. Your browser also remembers who is signed in and until when, your language and theme, and keeps files of the app so that it loads faster. There are no tracking cookies."
+      "text": "A cookie keeps you signed in. Your browser also remembers who is signed in and until when, your language and theme, and keeps files of the app so that it loads faster. There are no tracking cookies. Contest feedback that could not be sent yet stays on the device of the person who wrote it until it is sent or they log out."
     },
     "kept": {
       "title": "How long it is kept",
       "registrations": "Registrations that are not confirmed within one hour, or not approved within 30 days, are deleted.",
-      "accounts": "A deleted account is anonymised after one year: name, contact details, address, date of birth, IBAN and grades are removed. The exam of your highest licence, and your applications and invitations, stay without your name.",
-      "deleted": "Deleted events, grades and exams are removed for good after one year.",
+      "accounts": "A deleted account is anonymised after one year: name, contact details, address, date of birth, IBAN, JudoManager ID, grades and the contest feedback about you are removed. Feedback you wrote about others stays without your name. The exam of your highest licence, and your applications and invitations, stay without your name.",
+      "deleted": "Deleted events, grades, exams and contest feedback are removed for good after one year.",
       "sessions": "Records of sessions are removed once they have expired.",
       "logs": "The logs of changes and errors are not deleted automatically. The change log of your account and profile is removed when the account is anonymised."
     },

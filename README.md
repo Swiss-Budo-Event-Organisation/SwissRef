@@ -5,7 +5,7 @@
 [![Latest release](https://img.shields.io/github/v/release/Swiss-Budo-Event-Organisation/SwissRef?sort=semver)](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/releases)
 [![Docker images](https://img.shields.io/badge/ghcr.io-images-2496ED?logo=docker&logoColor=white)](https://github.com/orgs/Swiss-Budo-Event-Organisation/packages?repo_name=SwissRef)
 
-SwissRef is a web application for organising referees at budo (judo) events. Referees apply for events, and organisers manage applications, invitations, attendance, expenses and referee qualifications. It also includes a shop in which referees order equipment.
+SwissRef is a web application for organising referees at budo (judo) events. Referees apply for events, and organisers manage applications, invitations, attendance, expenses and referee qualifications. Head referees and observers give feedback on contests, and a ranking lists the referees by their grades. It also includes a shop in which referees order equipment.
 
 SwissRef consists of a Django backend with a REST API and a React frontend. Everything runs in Docker containers.
 
