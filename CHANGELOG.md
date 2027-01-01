@@ -4,6 +4,26 @@ All notable changes to SwissRef are listed here. Versions follow [Semantic Versi
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.0](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/compare/v1.1.0...v1.2.0) (2027-01-01)
+
+### Added
+
+* add a ranking list of the referees ([#322](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/322)) ([1c9f1c0](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/1c9f1c0cfe094b21acf987e0935963e22e33d091))
+* add a read-only viewer role for each competition category ([#319](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/319)) ([05c169e](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/05c169e00f90643b0356a91953e238a8ef39fb4f))
+* add contest feedback API and the JudoManager ID of referees ([#317](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/317)) ([f8314a2](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/f8314a27775811e52da8278712e295b7d3b8d550))
+* give contest feedback from the phone ([#318](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/318)) ([756573d](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/756573d5b53b7a72f648887e634b70a3841cfff7))
+* read and edit contest feedback ([#320](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/320)) ([76e226a](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/76e226a84b88122b09f328742aa122886285558f))
+
+### Fixed
+
+* choose among many referees and align the rating names ([#326](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/326)) ([f5e448e](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/f5e448e55d79eaf1da1b6ad4ec73f7d2e2e20a0d))
+* describe feedback, ranking and viewers in the privacy notice ([#329](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/329)) ([67ee86f](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/67ee86fa199cd3937b3903d267b61f77a052432b))
+* fit many events into the ranking by event ([#327](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/327)) ([b333c51](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/b333c513c713c8bb23e23b574d60af6a66ec4ed7))
+* rank only referees who attended an event ([#323](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/323)) ([f3d853b](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/f3d853be9a444501fd25eaa82262c1010098e7ce))
+* require attendance for a grade entered with an exam at an event ([#324](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/324)) ([839e5fb](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/839e5fb9e74dc20fbf65aff62decb4e131a344f9))
+* restore the attendance and contest feedback pages ([#325](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/325)) ([401422a](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/401422aea077575d6d572a91475c6fa9b14a9d6b))
+* show contest feedback with the event's grade on the grades page ([#328](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/issues/328)) ([8fbf29b](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/commit/8fbf29b989d26497ac35b66a85494332ff8f3584))
+
 ## [1.1.0](https://github.com/Swiss-Budo-Event-Organisation/SwissRef/compare/v1.0.1...v1.1.0) (2026-12-31)
 
 ### ⚠ BREAKING CHANGES
