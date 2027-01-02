@@ -7,8 +7,9 @@ The tokens are kept encrypted in the cache, so that all processes share them,
 and one process at a time gets new ones. A rejected login is not tried again
 for a while, as repeating it could lock the account.
 
-Assumed: the answers give the tokens as cookies of these names, or as `access`
-and `refresh`.
+The answers give the tokens as `access` and `refresh`, and as these cookies.
+The account must not use two-factor authentication: the login then answers
+without tokens, which counts as rejected.
 """
 
 from __future__ import annotations

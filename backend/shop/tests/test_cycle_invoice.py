@@ -7,8 +7,10 @@ from django.urls import reverse
 
 from accounts import deletion
 from audit.models import LogEntry
+from helper.models import Address
 from ref_sys.tests.factories import grant
 from ref_sys.tests.factories import make_user
+from referee.models import Referee
 from shop import cycle_invoice
 from shop import cycle_login
 from shop.models import Invoice
@@ -329,6 +331,17 @@ class ContactTests(CycleInvoiceTestCase):
         self.assertEqual((body["phone"], body["mobile"]), ("", ""))
         self.assertEqual(body["email"], "anna@example.ch")
 
+    def test_a_long_postal_code_is_cut_to_what_the_tool_takes(self):
+        address = Address.objects.create(
+            street="High Street", area_code="123456789012345", city="Bern"
+        )
+        Referee.objects.update_or_create(
+            user=self.customer, defaults={"address": address}
+        )
+        self.start()
+        self.assertEqual(self.tool.body("POST", "contact")["zip_code"], "123456789012")
+        self.assertEqual(self.invoice().send_error, "")
+
 
 class ChoosingContactTests(CycleInvoiceTestCase):
     def setUp(self):
@@ -498,6 +511,12 @@ class LoginTests(CycleInvoiceTestCase):
         self.assertEqual(self.invoice().send_error, "login")
         self.assertEqual(self.retry().send_error, "login")
         self.assertEqual(self.tool.logins, 1)
+        self.assertEqual(self.tool.invoices, {})
+
+    def test_an_account_with_two_factor_login_is_rejected(self):
+        self.tool.mfa = True
+        self.start()
+        self.assertEqual(self.invoice().send_error, "login")
         self.assertEqual(self.tool.invoices, {})
 
 
