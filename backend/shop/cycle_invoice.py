@@ -3,19 +3,18 @@ The API of Cycle Invoice, the invoicing tool, as far as the shop uses it (see
 shop.tasks for the order of the calls). Without a login nothing is
 called, and invoices are made by hand (see shop.invoicing).
 
-The tool has no public documentation and no test system. The paths and bodies
-are as its operator described them. Assumed, not confirmed:
+The tool describes its API as OpenAPI (`api/schema/`, for signed-in users) and
+has no test system. The schema leaves these open, so they are as its operator
+described them or assumed:
 
-* the login works as shop.cycle_login describes,
-* a product can be read by its id, as a contact and an invoice can,
-* contacts can be filtered with `email__icontains`,
-* `finish` and `reset-to-draft` are called with POST,
-* items are added with a PATCH of the invoice, which may add to its lines or
-  replace them (see shop.tasks),
-* a line is changed with `PATCH` and `{"quantity": "1.00"}`, and removed with
-  DELETE, both on its own path,
-* an invoice lists its lines in `items`, with the fields they were sent with
-  and an `id`, and their sum in `total_sum`.
+* it lists an invoice's `items` as read-only; items are added with a PATCH of
+  the invoice all the same, which may add to its lines or replace them (see
+  shop.tasks),
+* it does not describe those entries: they have the fields of a document item,
+  with an `id`,
+* it gives no body for `send-email` (`subject` and `message`) and
+  `cancel-by-reversal` (`date`), and no values for an invoice's `status`,
+  of which only `draft` is relied on.
 
 Errors say what failed and with which status, never what was sent or answered.
 """

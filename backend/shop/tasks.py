@@ -153,7 +153,8 @@ def create_contact(user: User) -> str:
             "street": address.street if address else "",
             "number": address.house_number if address else "",
             "additional": "",
-            "zip_code": address.area_code if address else "",
+            # The tool takes no longer postal code.
+            "zip_code": address.area_code[:12] if address else "",
             "city": address.city if address else "",
             "country": (address.country if address else "") or "Switzerland",
             "tags": [],

@@ -21,6 +21,8 @@ class FakeCycleInvoice:
         self.password = "secret"
         self.access = self.refresh = None
         self.logins = self.refreshed = self.issued = 0
+        # Whether the account uses two-factor authentication.
+        self.mfa = False
         # Whether a refresh gives a new refresh token too.
         self.rotate = False
         # (method, part of the path): a status or an exception to answer with.
@@ -64,7 +66,10 @@ class FakeCycleInvoice:
             self.logins += 1
             if json["password"] != self.password:
                 return self.answer(400)
-            return self.tokens()
+            if self.mfa:
+                challenge = {"ephemeral_token": "x", "method": "app"}
+                return self.answer(200, {**challenge, "mfa_enabled": True})
+            return self.tokens(login=True)
         if path == "api/auth/token/refresh/":
             if cookies.get("auth-refresh-jwt") != self.refresh:
                 return self.answer(401)
@@ -81,15 +86,7 @@ class FakeCycleInvoice:
         _name, _, rest = rest.partition("/")
         key, _, action = rest.strip("/").partition("/")
         if path.startswith("api/sale/document-item/"):
-            for invoice in self.invoices.values():
-                for item in list(invoice["items"]):
-                    if item["id"] == key:
-                        if method == "DELETE":
-                            invoice["items"].remove(item)
-                        else:
-                            item.update(json)
-                self.total(invoice)
-            return self.answer(204)
+            return self.line(method, key, json)
         if kind == "party":
             return self.contact(method, key, params, json)
         if kind == "product":
@@ -103,13 +100,34 @@ class FakeCycleInvoice:
             return self.answer(200, {"results": found, "next": None})
         return self.invoice(method, key, action, json)
 
-    def tokens(self, refresh=True):
+    def line(self, method, key, changes):
+        for invoice in self.invoices.values():
+            for item in invoice["items"]:
+                if item["id"] != key:
+                    continue
+                if method == "DELETE":
+                    invoice["items"].remove(item)
+                    self.total(invoice)
+                    return self.answer(204)
+                item.update(changes)
+                self.total(invoice)
+                return self.answer(200, item)
+        return self.answer(404)
+
+    def tokens(self, refresh=True, login=False):
         self.issued += 1
         self.access = f"access-{self.issued}"
         if refresh:
             self.refresh = f"refresh-{self.issued}"
         # Without a new refresh token the field is there, but empty.
-        body = {"access": self.access, "refresh": self.refresh if refresh else ""}
+        body = {
+            "access": self.access,
+            "refresh": self.refresh if refresh else "",
+            "access_expiration": "2027-01-02T10:05:00Z",
+            "refresh_expiration": "2027-01-09T10:00:00Z",
+        }
+        if login:
+            body |= {"mfa_enabled": False, "user": {}}
         response = self.answer(200, body)
         response.cookies.set("auth-jwt", self.access)
         if refresh:
@@ -125,6 +143,10 @@ class FakeCycleInvoice:
 
     def contact(self, method, key, params, body):
         if method == "POST":
+            # The lengths the tool takes.
+            limits = {"number": 10, "zip_code": 12}
+            if any(len(body[name]) > limit for name, limit in limits.items()):
+                return self.answer(400)
             key = str(uuid.uuid4())
             self.contacts[key] = {**body, "id": key}
             return self.answer(201, self.contacts[key])
@@ -161,7 +183,10 @@ class FakeCycleInvoice:
         invoice = self.invoices[key]
         if method == "PATCH":
             old = [] if self.replaces else invoice["items"]
-            new = [{**item, "id": str(uuid.uuid4())} for item in body["items"]]
+            new = [
+                {**item, "id": str(uuid.uuid4()), "document": key}
+                for item in body["items"]
+            ]
             invoice.update(body, items=old + new)
             self.total(invoice)
         elif method == "DELETE":

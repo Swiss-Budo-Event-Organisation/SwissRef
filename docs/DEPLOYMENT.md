@@ -167,7 +167,7 @@ SHOP_ORGANISATION_UID=CHE-000.000.000
 
 If any of them is set, the imprint names this organisation as the one running the shop, and the footer of the shop's packing list shows these details only, leaving out the empty ones. Otherwise the footer shows the name, address and e-mail address of the operator above.
 
-**Cycle Invoice.** To make the shop's invoices in Cycle Invoice, set the login of an account of its own:
+**Cycle Invoice.** To make the shop's invoices in Cycle Invoice, set the login of an account of its own, without two-factor authentication:
 
 ```sh
 CYCLE_INVOICE_USERNAME=shop
