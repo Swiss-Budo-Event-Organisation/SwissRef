@@ -182,6 +182,52 @@ class ApprovalTests(CycleInvoiceTestCase):
         self.assertEqual(str(self.invoice().amount), "40.00")
 
 
+@override_settings(CYCLE_INVOICE_AUTOMATIC=False)
+class OverlappingRunTests(CycleInvoiceTestCase):
+    def approve_during(self, part):
+        """Approve, and let a second approval's task run during the call."""
+        self.start()
+        answer = self.tool.invoice
+        second = []
+
+        def during(method, key, action, body):
+            response = answer(method, key, action, body)
+            if action == part and not second:
+                second.append(True)
+                send_invoice.apply([self.invoice().pk, True])
+            return response
+
+        # The second one finds the invoice taken and asks to be run later.
+        with (
+            mock.patch.object(self.tool, "invoice", during),
+            mock.patch.object(send_invoice, "apply_async") as later,
+        ):
+            send_invoice.apply([self.invoice().pk, True])
+        later.assert_called_once()
+        send_invoice.apply(later.call_args.args[0])
+
+    def test_a_second_approval_during_the_sending_sends_nothing(self):
+        self.approve_during("send-email")
+        self.assertEqual(len(self.tool.mails), 1)
+        self.assertEqual(self.invoice().step, "sent")
+
+    def test_a_run_that_waited_does_not_repeat_a_send_without_answer(self):
+        self.start()
+        self.tool.failures[("POST", "send-email")] = requests.ReadTimeout()
+        send_invoice.apply([self.invoice().pk, True])
+        self.tool.failures.clear()
+        send_invoice.apply([self.invoice().pk, True, True])
+        self.assertEqual(self.tool.mails, [])
+        # Trying again by hand still does.
+        send_invoice.apply([self.invoice().pk, True])
+        self.assertEqual(len(self.tool.mails), 1)
+
+    def test_a_second_approval_during_the_confirming_reopens_nothing(self):
+        self.approve_during("finish")
+        self.assertEqual(self.tool.count("POST", "reset-to-draft"), 0)
+        self.assertEqual(len(self.tool.mails), 1)
+
+
 class OpenListTests(CycleInvoiceTestCase):
     def open_rows(self):
         self.client.force_authenticate(self.keeper)
