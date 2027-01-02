@@ -20,6 +20,7 @@ from celery import Task
 from celery import shared_task
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 from django.utils import translation
@@ -38,6 +39,10 @@ logger = logging.getLogger(__name__)
 
 #: Days until an invoice is due.
 DUE_DAYS = 30
+
+#: How long one run may hold an invoice, and another waits to look again.
+LOCK_SECONDS = 10 * 60
+BUSY_SECONDS = 10
 
 
 class Stop(tool.CycleInvoiceError):
@@ -457,23 +462,48 @@ def _undo(invoice_id: int) -> None:
 
 
 @shared_task(bind=True, base=Task)
-def send_invoice(self: Task, invoice_id: int, approved: bool = False) -> None:
+def send_invoice(
+    self: Task, invoice_id: int, approved: bool = False, waited: bool = False
+) -> None:
     """Pass an invoice on to Cycle Invoice, or undo it there.
 
-    Each step is saved on its own, unlike in other tasks. A tool that cannot be
-    reached is tried again with a longer wait each time. What goes wrong is
-    noted on the invoice.
+    Each step is saved on its own, unlike in other tasks. Only one run at a time
+    works on an invoice; another one waits, so that two approvals do not send it
+    twice. A tool that cannot be reached is tried again with a longer wait each
+    time. What goes wrong is noted on the invoice.
 
     Args:
         self: The task.
         invoice_id: The id of the invoice.
         approved: Whether the shop approved confirming and sending it.
+        waited: Whether it had to wait for another run.
     """
     if not tool.connected():
         return
+    lock = f"cycle-invoice:invoice:{invoice_id}"
+    if not cache.add(lock, True, LOCK_SECONDS):
+        send_invoice.apply_async((invoice_id, approved, True), countdown=BUSY_SECONDS)
+        return
+    try:
+        unreachable = _run(invoice_id, approved, waited)
+    finally:
+        cache.delete(lock)
+    if unreachable and self.request.retries < mailing.MAX_RETRIES:
+        self.retry(countdown=mailing.retry_delay(self.request.retries), throw=False)
+
+
+def _run(invoice_id: int, approved: bool, waited: bool) -> bool:
+    """Do the work of send_invoice while no other run does.
+
+    Returns:
+        Whether the tool could not be reached, so that it is worth trying again.
+    """
     invoice = _load(invoice_id)
     if invoice is None or invoice.step == Invoice.Step.CANCELLED:
-        return
+        return False
+    # The run waited for may have sent it without getting the answer.
+    if waited and invoice.send_error == "unknown":
+        return False
     try:
         if invoice.total:
             _issue(invoice_id, approved or settings.CYCLE_INVOICE_AUTOMATIC)
@@ -485,8 +515,7 @@ def send_invoice(self: Task, invoice_id: int, approved: bool = False) -> None:
         Invoice.objects.filter(pk=invoice_id).update(
             send_error=error.code, send_status=detail.removeprefix("HTTP ") or None
         )
-        again = self.request.retries < mailing.MAX_RETRIES
-        if isinstance(error, tool.Unreachable) and again:
-            self.retry(countdown=mailing.retry_delay(self.request.retries), throw=False)
+        return isinstance(error, tool.Unreachable)
     else:
         Invoice.objects.filter(pk=invoice_id).update(send_error="", send_status=None)
+    return False
